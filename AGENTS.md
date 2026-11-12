@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- Shared site chrome (SiteHeader/SiteFooter) is mounted in `src/routes/__root.tsx`; site components live in `src/components/site/`. Why: one shell for every page across the phased build.
+- Site-wide content (services list, nav links, contact info) lives in `src/lib/site.ts`. Why: nav, footer and pages stay in sync.

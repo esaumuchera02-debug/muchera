@@ -1,0 +1,113 @@
+import { Link } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { navLinks, services } from "@/lib/site";
+import { Logo } from "./Logo";
+
+export function SiteHeader() {
+  const [open, setOpen] = useState(false);
+  const [drop, setDrop] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 12);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+  }, [open]);
+
+  return (
+    <header className={`sticky top-0 z-50 transition-all duration-500 ${scrolled ? "border-b border-line bg-paper/80 backdrop-blur-xl" : "bg-paper/0"}`}>
+      <div className="container-x flex h-18 items-center justify-between gap-6 py-3">
+        <Logo />
+        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+          {navLinks.map((l) =>
+            l.to === "/services" ? (
+              <div key={l.to} className="relative" onMouseEnter={() => setDrop(true)} onMouseLeave={() => setDrop(false)}>
+                <Link to="/services" className="flex items-center gap-1 rounded-full px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-ink" activeProps={{ className: "text-ink" }}>
+                  {l.label} <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${drop ? "rotate-180" : ""}`} />
+                </Link>
+                <AnimatePresence>
+                  {drop && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 8 }}
+                      transition={{ duration: 0.25 }}
+                      className="absolute left-1/2 top-full w-[26rem] -translate-x-1/2 pt-3"
+                    >
+                      <div className="rounded-2xl border border-line bg-paper p-2 shadow-[var(--shadow-soft)]">
+                        {services.map((s, i) => (
+                          <Link key={s.slug} to="/services" hash={s.slug} onClick={() => setDrop(false)} className="group flex items-start gap-4 rounded-xl p-4 transition-colors hover:bg-paper-2">
+                            <span className="text-eyebrow pt-1 text-silver">0{i + 1}</span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-display text-base text-ink">{s.name}</span>
+                              <span className="mt-1 block text-sm text-muted-foreground">{s.desc}</span>
+                            </span>
+                            <ArrowUpRight className="h-4 w-4 shrink-0 text-silver transition-all group-hover:text-ink" />
+                          </Link>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <Link key={l.to} to={l.to} activeOptions={{ exact: true }} className="rounded-full px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-ink" activeProps={{ className: "text-ink" }}>
+                {l.label}
+              </Link>
+            ),
+          )}
+        </nav>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="brand" size="pill" className="hidden sm:inline-flex">
+            <Link to="/contact">Start a Project</Link>
+          </Button>
+          <button type="button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)} className="grid h-11 w-11 place-items-center rounded-full border border-line lg:hidden">
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="surface-dark fixed inset-x-0 bottom-0 top-18 z-40 overflow-y-auto lg:hidden"
+          >
+            <nav className="container-x flex flex-col py-8" aria-label="Mobile">
+              {navLinks.map((l, i) => (
+                <motion.div key={l.to} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i, duration: 0.5 }}>
+                  <Link to={l.to} onClick={() => setOpen(false)} className="flex items-baseline gap-4 border-b border-line-dark py-5 font-display text-4xl tracking-tight">
+                    <span className="text-eyebrow text-silver">0{i + 1}</span>
+                    {l.label}
+                  </Link>
+                  {l.to === "/services" && (
+                    <div className="flex flex-wrap gap-2 py-4">
+                      {services.map((s) => (
+                        <Link key={s.slug} to="/services" hash={s.slug} onClick={() => setOpen(false)} className="rounded-full border border-line-dark px-4 py-2 text-sm text-silver">
+                          {s.name}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </motion.div>
+              ))}
+              <Button asChild variant="brand-light" size="xl" className="mt-10">
+                <Link to="/contact" onClick={() => setOpen(false)}>Start a Project <ArrowUpRight /></Link>
+              </Button>
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+}
