@@ -10,25 +10,9 @@ export const printConfigs: Record<string, PrintConfig> = {
       "Students, offices, churches and schools"
     ],
     "description": "High-volume printing for notes, assignments, past papers, reports, manuals and office documents \u2014 handled in one visit.",
-    "options": [
-      {
-        "label": "Print colour",
-        "values": [
-          "Black & white",
-          "Colour"
-        ]
-      },
-      {
-        "label": "Print sides",
-        "values": [
-          "Single-sided",
-          "Double-sided"
-        ]
-      }
-    ],
+    "options": [],
     "presets": [
-      50,
-      100,
+      200,
       250,
       500,
       1000
@@ -450,25 +434,9 @@ export const printConfigs: Record<string, PrintConfig> = {
       "Students, offices, churches and schools"
     ],
     "description": "High-volume photocopying for notes, past papers, handouts, forms and office documents \u2014 large runs handled in one visit.",
-    "options": [
-      {
-        "label": "Copy colour",
-        "values": [
-          "Black & white",
-          "Colour"
-        ]
-      },
-      {
-        "label": "Print sides",
-        "values": [
-          "Single-sided",
-          "Double-sided"
-        ]
-      }
-    ],
+    "options": [],
     "presets": [
-      50,
-      100,
+      200,
       250,
       500,
       1000

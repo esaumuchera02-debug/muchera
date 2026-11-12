@@ -2,16 +2,17 @@ import { bulkCalculatorRates as rates } from "./service-prices";
 import { contact } from "./site";
 
 export type BulkJob = { documents: { pages: number; copies: number }[]; colour: "bw" | "colour"; paper: keyof typeof rates.papers; binding: keyof typeof rates.bindings };
-export function bulkEstimate(job: BulkJob, sides: 1 | 2) {
+export function bulkPageCount(job: BulkJob) {
   if (!job.documents.length || job.documents.some(d => !Number.isSafeInteger(d.pages) || !Number.isSafeInteger(d.copies) || d.pages < 1 || d.copies < 1)) return null;
   const pages = job.documents.reduce((sum, d) => sum + d.pages * d.copies, 0);
-  if (!Number.isSafeInteger(pages)) return null;
+  return Number.isSafeInteger(pages) ? pages : null;
+}
+export function bulkEstimate(job: BulkJob, sides: 1 | 2) {
+  const pages = bulkPageCount(job);
+  if (pages === null || pages < rates.minimumPages) return null;
   const index = sides - 1;
-  const bw = rates.blackWhite;
   let raw = job.colour === "colour" ? pages * (sides === 1 ? rates.colour.single : rates.colour.double)
-    : pages < 500 ? pages * ((bw.at500[index] ?? 0) + ((bw.start[index] ?? 0) - (bw.at500[index] ?? 0)) * (1 - pages / 500) ** 3)
-    : pages < 2500 ? 500 * (bw.at500[index] ?? 0) + (pages - 500) * ((bw.at2500Total[index] ?? 0) - 500 * (bw.at500[index] ?? 0)) / 2000
-    : pages * (bw.tail[index] ?? 0);
+    : pages * (sides === 1 ? rates.blackWhite.single : rates.blackWhite.double);
   raw += pages * (rates.papers[job.paper].extra[index] ?? 0);
   const rounded = Math.ceil(raw - 1e-9);
   const printing = Math.max(rates.minimum, rounded);

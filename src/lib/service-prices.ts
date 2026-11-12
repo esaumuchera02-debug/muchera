@@ -2,12 +2,16 @@ export type PriceOption = { label: string; amount: number; unit: string };
 export type ServicePrice = { options: PriceOption[]; addOn?: number; note?: string };
 export const bulkCalculatorRates = {
   colour: { single: 7, double: 6 },
-  blackWhite: { start: [5, 4.5], at500: [3, 2.5], at2500Total: [6250, 5000], tail: [2.5, 2] },
+  blackWhite: { single: 3, double: 2.5 },
+  minimumPages: 200,
   minimum: 200,
   papers: { white80: { name: "White 80gsm", extra: [0, 0] }, cream80: { name: "Cream 80gsm", extra: [0.6, 0.6] }, white100: { name: "White 100gsm", extra: [0.5, 0.5] }, glossy150: { name: "Glossy 150gsm", extra: [15, 8] } },
   bindings: { none: { name: "No binding", fee: 0, maxSheets: null }, tape: { name: "Tape binding", fee: 50, maxSheets: 200 }, thread: { name: "Thread binding", fee: 300, maxSheets: null }, spiral: { name: "Spiral comb binding", fee: 150, maxSheets: null } },
 } as const;
 export const servicePrices: Record<string, ServicePrice> = {
+  "bulk-printing": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
+  "bulk-photocopying": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
+  "bulk-photocopy-and-printing": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
   photocopying: { options: [{ label: "Black & white", amount: 5, unit: "copy" }, { label: "Colour", amount: 10, unit: "copy" }] },
   "document-printing": { options: [{ label: "Black & white", amount: 10, unit: "page" }, { label: "Colour", amount: 20, unit: "page" }], addOn: 70 },
   "a3-printing": { options: [{ label: "Black & white", amount: 20, unit: "page" }, { label: "Colour", amount: 30, unit: "page" }], addOn: 100 },
