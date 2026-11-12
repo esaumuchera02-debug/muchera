@@ -12,3 +12,7 @@
 # Reference services page
 - [x] Review the entire Ngara Tech Hub services page.
 - [x] Apply the full reference catalogue, category browsing, quotation list, accessories section, printing helper and ordering steps; preserve existing services and quote-based pricing.
+
+# Reference prices and exact service UI
+- [x] Match reference service cards, layout, images and price list while retaining MUCHERA contacts and existing services.
+- [x] Apply reference prices to matching service detail pages and verify prices, ordering and mobile layouts.
