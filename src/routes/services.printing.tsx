@@ -1,5 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { DepartmentPage } from "@/components/site/DepartmentPage";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 export const Route = createFileRoute("/services/printing")({
   head: () => ({ meta: [
     { title: "Print Studio — MUCHERA ORIGIN" },
@@ -8,5 +7,5 @@ export const Route = createFileRoute("/services/printing")({
     { property: "og:description", content: "Professional printing, paper and finishing for business and everyday projects." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
   ] }),
-  component: () => <DepartmentPage department="printing" />,
+  component: Outlet,
 });

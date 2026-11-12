@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { enquirySchema, validateFiles, whatsappEnquiry } from "@/lib/enquiry-schema";
+import { serviceCatalog } from "@/lib/service-catalog";
+const base = { name: "Client", email: "client@example.com", phone: "+254769938095" };
+const printing = { ...base, department: "printing", serviceSlug: "flyer-printing", details: { product: "Flyers", quantity: 200, size: "A5", finishing: "Matte", fulfilment: "collection" } };
+describe("Service enquiries", () => {
+  it("keeps all 25 services uniquely accessible", () => {
+    expect(serviceCatalog).toHaveLength(25);
+    expect(new Set(serviceCatalog.map(s => `${s.department}/${s.slug}`)).size).toBe(25);
+  });
+  it("validates printing specifications without requiring a fixed price", () => {
+    expect(enquirySchema.safeParse(printing).success).toBe(true);
+    expect(enquirySchema.safeParse({ ...printing, details: { ...printing.details, quantity: "" } }).success).toBe(false);
+    expect(enquirySchema.safeParse({ ...printing, details: { ...printing.details, size: "" } }).success).toBe(false);
+  });
+  it("requires a delivery location only for delivery", () => {
+    expect(enquirySchema.safeParse({ ...printing, details: { ...printing.details, fulfilment: "delivery" } }).success).toBe(false);
+  });
+  it("requires design project details and deadline", () => {
+    const value = { ...base, department: "design", serviceSlug: "logo-design", details: { category: "Logo", description: "A new studio logo", style: "Minimal", deadline: "2026-12-01" } };
+    expect(enquirySchema.safeParse(value).success).toBe(true);
+    expect(enquirySchema.safeParse({ ...value, details: { ...value.details, description: "" } }).success).toBe(false);
+  });
+  it("requires motion platform, duration and editing requirements", () => {
+    const value = { ...base, department: "motion", serviceSlug: "reels-editing", details: { videoType: "Reel", duration: "30 seconds", platform: "Instagram", requirements: "Captions", deadline: "2026-12-01" } };
+    expect(enquirySchema.safeParse(value).success).toBe(true);
+    expect(enquirySchema.safeParse({ ...value, details: { ...value.details, platform: "" } }).success).toBe(false);
+  });
+  it("rejects invalid contact details and unsafe reference links", () => {
+    expect(enquirySchema.safeParse({ ...printing, email: "invalid" }).success).toBe(false);
+    expect(enquirySchema.safeParse({ ...base, department: "design", serviceSlug: "logo-design", details: { category: "Logo", description: "Brief", style: "Minimal", deadline: "2026-12-01", references: "javascript:alert(1)" } }).success).toBe(false);
+  });
+  it("puts service details and enquiry reference in the WhatsApp message", () => {
+    const url = new URL(whatsappEnquiry(enquirySchema.parse(printing), ["artwork.pdf"], "test-reference"));
+    expect(url.pathname).toBe("/254769938095");
+    const message = url.searchParams.get("text");
+    expect(message).toContain("Flyer Printing");
+    expect(message).toContain("Quantity: 200");
+    expect(message).toContain("Size: A5");
+    expect(message).toContain("test-reference");
+    expect(message).toContain("artwork.pdf");
+  });
+  it("rejects unsupported and oversized attachments", () => {
+    expect(validateFiles([{ size: 20, type: "text/html" }])).not.toBeNull();
+    expect(validateFiles([{ size: 11 * 1024 * 1024, type: "application/pdf" }])).not.toBeNull();
+    expect(validateFiles([{ size: 20, type: "application/pdf" }])).toBeNull();
+  });
+});

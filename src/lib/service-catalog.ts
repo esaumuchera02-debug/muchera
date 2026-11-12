@@ -1,0 +1,48 @@
+import { departments, type DepartmentKey } from "./departments";
+
+const entries = {
+  design: [
+    ["logo-design", "Logo Design", "A distinctive mark shaped around your business, audience and personality.", "Brand name and audience", "Logo concepts and refinement", "Final file formats agreed in your quote"],
+    ["brand-identity", "Brand Identity", "A connected visual language for every place your brand appears.", "Visual direction", "Typography and colour system", "Brand guidelines and applications"],
+    ["flyers-and-posters", "Flyers and Posters", "Clear promotional artwork that makes your message the focal point.", "Layout and typography", "Print dimensions and digital versions", "Print-ready artwork"],
+    ["business-cards", "Business Cards", "Considered card artwork that makes a memorable introduction.", "Front and reverse layouts", "Contact details and brand styling", "Print-ready file preparation"],
+    ["wedding-invitations", "Wedding Invitations", "Invitation artwork that reflects your occasion and personal style.", "Event details and layout", "Invitation style and dimensions", "Digital or print-ready delivery"],
+    ["menus", "Menus", "Easy-to-read menus with thoughtful hierarchy and a character of their own.", "Menu organisation", "Typography and item layout", "Single-page or multi-page formats"],
+    ["company-profiles", "Company Profiles", "Tell your business story through a structured, professional company profile.", "Content organisation", "Editorial page layout", "Digital PDF and print preparation"],
+    ["social-media-graphics", "Social Media Graphics", "Branded social visuals that keep your feed consistent and your message clear.", "Platform-specific dimensions", "Campaign or post design", "Reusable visual direction"],
+    ["roll-up-banners", "Roll-up Banners", "Large-format banner artwork with a clear message from a distance.", "Large-format layout", "Brand and contact information", "Printer-specific artwork preparation"],
+  ],
+  printing: [
+    ["bulk-photocopy-and-printing", "Bulk photocopy and printing", "Everyday copying and printing for larger document runs.", "Quantity and page count", "Colour or monochrome", "Paper size and finishing"],
+    ["business-card-printing", "Business Card Printing", "Turn your business card artwork into polished physical stationery.", "Quantity and card dimensions", "Paper stock selection", "Single or double-sided printing"],
+    ["flyer-printing", "Flyer Printing", "Printed flyers for promotions, events and everyday business communication.", "A5, A4 or custom dimensions", "Paper type and quantity", "Single or double-sided artwork"],
+    ["poster-printing", "Poster Printing", "Bring announcements and campaign visuals to life in print.", "Poster dimensions", "Colour or monochrome", "Paper and production requirements"],
+    ["colour-printing", "Colour Printing", "Colour printing for artwork, presentations and documents.", "Page size and quantity", "Artwork or document files", "Paper type and finishing"],
+    ["document-printing", "Document Printing", "Readable, neatly prepared prints for reports, assignments and documents.", "Page count and copies", "A4, A3 or custom size", "Colour, monochrome and finishing"],
+    ["wedding-card-printing", "Wedding Card Printing", "Printed invitation cards for your wedding and related celebrations.", "Invitation dimensions", "Paper selection", "Quantity and finishing preferences"],
+    ["lamination", "A3 and A4 Lamination", "Protect documents and printed pieces with A3 or A4 lamination.", "A3 or A4 size", "Number of pieces", "Collection or delivery preference"],
+    ["custom-printing", "Custom Printing", "A printing request shaped around your own format and requirements.", "Product and dimensions", "Material and quantity", "Artwork and finishing requirements"],
+  ],
+  motion: [
+    ["reels-editing", "Reels Editing", "Short vertical edits built around your story and the pace of Instagram.", "Vertical composition", "Cuts, captions and audio", "Target duration and export"],
+    ["tiktok-video-editing", "TikTok Video Editing", "Platform-focused edits that turn raw footage into a clear short-form story.", "Vertical framing", "Pacing, text and sound", "Platform-ready export"],
+    ["youtube-editing", "YouTube Video Editing", "Structured, engaging edits for longer stories and YouTube channels.", "Footage selection and sequencing", "Titles, audio and B-roll", "Widescreen or Shorts delivery"],
+    ["promotional-videos", "Promotional Videos", "Promotional edits that introduce your brand, product or occasion.", "Message and story structure", "Brand titles and graphics", "Platform and duration requirements"],
+    ["b-roll-editing", "B-roll Editing", "Supporting footage sequenced to give your story depth and visual rhythm.", "Footage selection", "Timing and transitions", "Picture and audio adjustments"],
+    ["video-advertisements", "Video Advertisements", "Focused video edits for a clear promotional message and call to action.", "Campaign brief and audience", "Titles, pacing and sound", "Placement-specific formats"],
+    ["short-form-content-editing", "Short-form Content Editing", "Compact edits for quick stories across social platforms.", "Short-form sequencing", "Captions and aspect ratios", "Platform-specific versions"],
+  ],
+} as const;
+
+export const serviceCatalog = (Object.keys(entries) as DepartmentKey[]).flatMap(department =>
+  entries[department].map(([slug, name, description, ...features]) => ({ department, slug, name, description, features, image: departments[department].image })),
+);
+export type StudioService = typeof serviceCatalog[number];
+export function findService(department: DepartmentKey, slug: string) {
+  return serviceCatalog.find(service => service.department === department && service.slug === slug);
+}
+export function serviceHead(service: StudioService | undefined, path: string) {
+  const title = service ? `${service.name} — MUCHERA ORIGIN` : "Service unavailable — MUCHERA ORIGIN";
+  const description = service ? `${service.description} Request a tailored quote from MUCHERA ORIGIN in Nairobi.` : "Explore design, print and motion services at MUCHERA ORIGIN.";
+  return { meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { property: "og:url", content: path }, { name: "twitter:card", content: "summary_large_image" }, ...(!service ? [{ name: "robots", content: "noindex" }] : [])], links: service ? [{ rel: "canonical", href: path }] : [] };
+}

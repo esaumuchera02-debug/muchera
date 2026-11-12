@@ -5,6 +5,8 @@ import { departments, type DepartmentKey } from "@/lib/departments";
 import { contact, services } from "@/lib/site";
 import { Reveal, ImageReveal } from "./Reveal";
 import { SectionLabel } from "./SectionLabel";
+import { serviceCatalog } from "@/lib/service-catalog";
+import { ServiceLink } from "./ServicePage";
 
 export function DepartmentPage({ department }: { department: DepartmentKey }) {
   const d = departments[department];
@@ -29,7 +31,7 @@ export function DepartmentPage({ department }: { department: DepartmentKey }) {
     <section className="section-y container-x">
       <Reveal className="grid gap-8 lg:grid-cols-12"><div className="lg:col-span-4"><SectionLabel>Our approach</SectionLabel></div><p className="max-w-3xl text-xl leading-relaxed text-muted-foreground sm:text-2xl lg:col-span-8">{d.intro}</p></Reveal>
       <Reveal className="mt-20"><SectionLabel>What we do</SectionLabel><h2 className="mt-6 max-w-3xl font-display text-4xl leading-tight sm:text-5xl">{d.serviceHeading}</h2></Reveal>
-      <div className="mt-12 grid gap-x-10 gap-y-12 md:grid-cols-3">{d.categories.map((category, i) => <Reveal key={category.name} delay={i * .08} className="border-t border-line pt-6"><span className="text-eyebrow text-muted-foreground">0{i+1} / {category.name}</span><ul className="mt-5">{category.items.map(item => <li key={item} className="border-b border-line py-4 font-display text-xl">{item}</li>)}</ul></Reveal>)}</div>
+      <div className="mt-12 grid gap-x-10 gap-y-12 md:grid-cols-3">{d.categories.map((category, i) => <Reveal key={category.name} delay={i * .08} className="border-t border-line pt-6"><span className="text-eyebrow text-muted-foreground">0{i+1} / {category.name}</span><ul className="mt-5">{category.items.map(item => { const service = serviceCatalog.find(s => s.department === department && s.name === item); return <li key={item} className="border-b border-line font-display text-xl">{service ? <ServiceLink service={service} className="flex items-center justify-between gap-4 py-4 transition-colors hover:text-muted-foreground">{item}<ArrowUpRight className="h-4 w-4 shrink-0" /></ServiceLink> : item}</li>; })}</ul></Reveal>)}</div>
     </section>
     <section className="surface-soft section-y">
       <div className="container-x">

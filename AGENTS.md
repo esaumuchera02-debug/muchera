@@ -32,4 +32,5 @@ use the editor.
 ## Project rules
 - Shared site chrome (SiteHeader/SiteFooter) is mounted in `src/routes/__root.tsx`; site components live in `src/components/site/`. Why: one shell for every page across the phased build.
 - Site-wide content (services list, nav links, contact info) lives in `src/lib/site.ts`. Why: nav, footer and pages stay in sync.
-- Department content lives in `src/lib/departments.ts` and renders through one shared DepartmentPage; `/services` is an Outlet layout with an index leaf. Why: consistent service pages without preventing child routes from rendering.
+- Department content lives in `src/lib/departments.ts`; service records live in `src/lib/service-catalog.ts`. Services and department parents render Outlet with index leaves, and department-scoped dynamic service leaves use one ServicePage. Why: every service is shareable without duplicating pages or hiding children.
+- Enquiries use one discriminated Zod schema on browser and public insert-only server function, with server-only private storage writes and no visitor read policies. Why: adaptable quote forms preserve customer privacy and never simulate delivery.
