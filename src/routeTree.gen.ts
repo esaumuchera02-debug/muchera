@@ -18,6 +18,8 @@ import { Route as ServicesIndexRouteImport } from './routes/services.index'
 import { Route as ServicesDesignRouteImport } from './routes/services.design'
 import { Route as ServicesMotionRouteImport } from './routes/services.motion'
 import { Route as ServicesPrintingRouteImport } from './routes/services.printing'
+import { Route as WorkIndexRouteImport } from './routes/work.index'
+import { Route as WorkProjectRouteImport } from './routes/work.$project'
 import { Route as ServicesDesignIndexRouteImport } from './routes/services.design.index'
 import { Route as ServicesDesignServiceRouteImport } from './routes/services.design.$service'
 import { Route as ServicesMotionIndexRouteImport } from './routes/services.motion.index'
@@ -70,6 +72,16 @@ const ServicesPrintingRoute = ServicesPrintingRouteImport.update({
   path: '/printing',
   getParentRoute: () => ServicesRoute,
 } as any)
+const WorkIndexRoute = WorkIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => WorkRoute,
+} as any)
+const WorkProjectRoute = WorkProjectRouteImport.update({
+  id: '/$project',
+  path: '/$project',
+  getParentRoute: () => WorkRoute,
+} as any)
 const ServicesDesignIndexRoute = ServicesDesignIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -106,11 +118,13 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/services': typeof ServicesRouteWithChildren
-  '/work': typeof WorkRoute
+  '/work': typeof WorkRouteWithChildren
   '/services/design': typeof ServicesDesignRouteWithChildren
   '/services/motion': typeof ServicesMotionRouteWithChildren
   '/services/printing': typeof ServicesPrintingRouteWithChildren
+  '/work/$project': typeof WorkProjectRoute
   '/services/': typeof ServicesIndexRoute
+  '/work/': typeof WorkIndexRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -122,8 +136,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/work': typeof WorkRoute
+  '/work/$project': typeof WorkProjectRoute
   '/services': typeof ServicesIndexRoute
+  '/work': typeof WorkIndexRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -137,11 +152,13 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
   '/services': typeof ServicesRouteWithChildren
-  '/work': typeof WorkRoute
+  '/work': typeof WorkRouteWithChildren
   '/services/design': typeof ServicesDesignRouteWithChildren
   '/services/motion': typeof ServicesMotionRouteWithChildren
   '/services/printing': typeof ServicesPrintingRouteWithChildren
+  '/work/$project': typeof WorkProjectRoute
   '/services/': typeof ServicesIndexRoute
+  '/work/': typeof WorkIndexRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -160,7 +177,9 @@ export interface FileRouteTypes {
     | '/services/design'
     | '/services/motion'
     | '/services/printing'
+    | '/work/$project'
     | '/services/'
+    | '/work/'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -172,8 +191,9 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/contact'
-    | '/work'
+    | '/work/$project'
     | '/services'
+    | '/work'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -190,7 +210,9 @@ export interface FileRouteTypes {
     | '/services/design'
     | '/services/motion'
     | '/services/printing'
+    | '/work/$project'
     | '/services/'
+    | '/work/'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -204,7 +226,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
   ServicesRoute: typeof ServicesRouteWithChildren
-  WorkRoute: typeof WorkRoute
+  WorkRoute: typeof WorkRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -271,6 +293,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/services/printing'
       preLoaderRoute: typeof ServicesPrintingRouteImport
       parentRoute: typeof ServicesRoute
+    }
+    '/work/': {
+      id: '/work/'
+      path: '/'
+      fullPath: '/work/'
+      preLoaderRoute: typeof WorkIndexRouteImport
+      parentRoute: typeof WorkRoute
+    }
+    '/work/$project': {
+      id: '/work/$project'
+      path: '/$project'
+      fullPath: '/work/$project'
+      preLoaderRoute: typeof WorkProjectRouteImport
+      parentRoute: typeof WorkRoute
     }
     '/services/design/': {
       id: '/services/design/'
@@ -376,12 +412,24 @@ const ServicesRouteWithChildren = ServicesRoute._addFileChildren(
   ServicesRouteChildren,
 )
 
+interface WorkRouteChildren {
+  WorkProjectRoute: typeof WorkProjectRoute
+  WorkIndexRoute: typeof WorkIndexRoute
+}
+
+const WorkRouteChildren: WorkRouteChildren = {
+  WorkProjectRoute: WorkProjectRoute,
+  WorkIndexRoute: WorkIndexRoute,
+}
+
+const WorkRouteWithChildren = WorkRoute._addFileChildren(WorkRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
   ServicesRoute: ServicesRouteWithChildren,
-  WorkRoute: WorkRoute,
+  WorkRoute: WorkRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

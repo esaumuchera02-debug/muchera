@@ -1,5 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { PageStub } from "@/components/site/PageStub";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/work")({
   head: () => ({
@@ -12,5 +11,5 @@ export const Route = createFileRoute("/work")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: () => <PageStub label="Our Work" title="Selected work." text="A curated portfolio of identities, print and motion. The full case studies arrive soon." />,
+  component: Outlet,
 });

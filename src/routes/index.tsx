@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { ImageReveal, Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
 import { services } from "@/lib/site";
+import { portfolioProjects } from "@/lib/portfolio";
 import hero from "@/assets/hero-composition-color.jpg";
 import designImg from "@/assets/design-studio-color.jpg";
 import printImg from "@/assets/print-studio-color.jpg";
@@ -26,12 +27,7 @@ export const Route = createFileRoute("/")({
 
 const serviceImages = { design: designImg, print: printImg, motion: motionImg } as const;
 
-const work = [
-  { title: "Aura Identity System", cat: "Brand Identity", img: designImg, span: "lg:col-span-7", ratio: "aspect-[4/3]" },
-  { title: "Monolith Editorial", cat: "Print", img: printImg, span: "lg:col-span-5", ratio: "aspect-[4/5]" },
-  { title: "Better Stories Ahead", cat: "Motion", img: motionImg, span: "lg:col-span-5", ratio: "aspect-[4/5]" },
-  { title: "Noir Launch Kit", cat: "Design + Print", img: hero, span: "lg:col-span-7", ratio: "aspect-[4/3]" },
-];
+const work = portfolioProjects.map((project, i) => ({ ...project, span: i === 0 || i === 3 ? "lg:col-span-7" : "lg:col-span-5", ratio: i === 0 || i === 3 ? "aspect-[4/3]" : "aspect-[4/5]" }));
 
 const process = [
   { n: "01", t: "Discover", d: "We listen, research and define what success looks like for your idea." },
@@ -144,18 +140,19 @@ function Home() {
           <Reveal className="flex flex-col justify-between gap-8 md:flex-row md:items-end">
             <div>
               <SectionLabel index="03">Selected Work</SectionLabel>
-              <h2 className="text-headline mt-6">Recent stories.</h2>
+              <h2 className="text-headline mt-6">Creative directions.</h2>
+              <p className="mt-4 text-sm text-muted-foreground">Illustrative concepts · Not client projects</p>
             </div>
             <Button asChild variant="brand" size="pill"><Link to="/work">View Our Work <ArrowRight /></Link></Button>
           </Reveal>
           <div className="mt-16 grid gap-x-6 gap-y-14 lg:grid-cols-12">
             {work.map((w, i) => (
               <Reveal key={w.title} delay={(i % 2) * 0.1} className={`${w.span} ${i % 2 === 1 ? "lg:mt-24" : ""}`}>
-                <Link to="/work" className="group block">
-                  <ImageReveal src={w.img} alt={w.title} width={1200} height={1500} className={`${w.ratio} rounded-2xl`} />
+                <Link to="/work/$project" params={{ project: w.slug }} className="group block">
+                  <ImageReveal src={w.image} alt={w.alt} width={1200} height={1500} className={`${w.ratio} rounded-2xl`} />
                   <div className="mt-5 flex items-center justify-between gap-4">
                     <h3 className="truncate text-xl font-medium lg:text-2xl">{w.title}</h3>
-                    <span className="text-eyebrow shrink-0 rounded-full border border-ink/15 px-3 py-1.5 text-muted-foreground">{w.cat}</span>
+                    <span className="text-eyebrow shrink-0 rounded-full border border-ink/15 px-3 py-1.5 text-muted-foreground">{w.category}</span>
                   </div>
                 </Link>
               </Reveal>

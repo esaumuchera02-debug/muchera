@@ -32,3 +32,12 @@
 # Site-wide photo colour
 - [x] Restore natural photo colours where relevant without changing the logo or monochrome page backgrounds.
 - [x] Verify homepage and shared image presentation.
+
+# Phase 4 — Portfolio
+- [x] Build a filterable portfolio with clearly labelled concept placeholders and playable motion previews.
+- [x] Create individual project pages with galleries, process, deliverables, related projects and contact links.
+- [x] Connect homepage previews and verify navigation, filtering, video playback and phone layouts.
+
+# Later phases
+- [ ] Phase 5: admin management — waits for Phase 4 completion and administrator/profile requirements.
+- [ ] Phase 6: full launch testing and Google Search setup — waits for Phase 5 and a published public URL.
