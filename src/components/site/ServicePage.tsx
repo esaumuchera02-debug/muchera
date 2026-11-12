@@ -1,4 +1,5 @@
 import { PrintServicePage } from "./PrintServicePage";
+import { CreativeServicePage } from "./CreativeServicePage";
 import { printConfigs } from "@/lib/print-configs";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -21,6 +22,7 @@ export function ServiceLink({ service, children, className }: { service: StudioS
 
 export function ServicePage({ service }: { service: StudioService }) {
   if (service.department === "printing" && printConfigs[service.slug]) return <PrintServicePage key={service.slug} service={service} />;
+  if (["design", "motion"].includes(service.department)) return <CreativeServicePage key={`${service.department}-${service.slug}`} service={service} />;
   const price = priceFor(service.department, service.slug);
   const department = departments[service.department];
   const related = serviceCatalog.filter(s => s.department === service.department && s.slug !== service.slug).slice(0, 3);

@@ -15,7 +15,7 @@ function EnquiryField({ id, label, children, errors }: { id: string; label: stri
     return <div className="space-y-2"><Label htmlFor={id}>{label}</Label>{children}{errors[id] && <p id={`${id}-error`} className="text-sm text-foreground" role="alert">{errors[id]}</p>}</div>;
   }
 
-export function EnquiryForm({ service }: { service: StudioService }) {
+export function EnquiryForm({ service, compact = false, formId }: { service: StudioService; compact?: boolean; formId?: string }) {
   const submit = useServerFn(submitEnquiry);
   const [files, setFiles] = useState<File[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -58,7 +58,7 @@ export function EnquiryForm({ service }: { service: StudioService }) {
     finally { setBusy(false); }
   }
   if (result) return <div role="status" className="border-t border-line py-10"><Check className="h-8 w-8" /><h3 className="mt-6 font-display text-3xl">Enquiry received.</h3><p className="mt-4 text-muted-foreground">Your {service.name.toLowerCase()} brief and attachments have been saved for Muchera.</p><p className="mt-4 break-all text-xs text-muted-foreground">Reference: {result.id}</p><Button asChild variant="brand" size="xl" className="mt-8 h-auto min-h-14 max-w-full whitespace-normal px-6 py-4"><a href={result.whatsapp} target="_blank" rel="noreferrer"><MessageCircle />Send details on WhatsApp <ArrowUpRight /></a></Button><p className="mt-4 text-sm text-muted-foreground">WhatsApp opens with your brief. Review it and press send; attachments remain with your saved enquiry.</p><Button variant="link" className="mt-4 block px-0" onClick={() => { setResult(null); setFiles([]); }}>Make another enquiry</Button></div>;
-  return <form onSubmit={send} noValidate aria-label={`${service.name} enquiry`} className="space-y-8">
+  return <form id={formId} onSubmit={send} noValidate aria-label={`${service.name} enquiry`} className={compact ? "creative-enquiry space-y-7" : "space-y-8"}>
     <fieldset disabled={busy} className="space-y-8"><legend className="sr-only">Enquiry details</legend>
       <div className="grid gap-6 sm:grid-cols-2">{input("name", "Your name *", { maxLength: 100, placeholder: "Full name" })}{input("email", "Email address *", { type: "email", maxLength: 255, placeholder: "you@example.com" })}{input("phone", "Phone / WhatsApp *", { type: "tel", maxLength: 30, placeholder: "+254…" })}</div>
       <div className="border-t border-line pt-8"><h3 className="mb-6 font-display text-xl">Your {accessory ? "accessory enquiry" : d === "printing" ? "print order" : "project brief"}</h3><div className="space-y-6">
@@ -71,6 +71,6 @@ export function EnquiryForm({ service }: { service: StudioService }) {
     </fieldset>
     {failure && <div role="alert" className="border border-line p-4 text-sm">{failure}</div>}
     <p className="text-sm leading-relaxed text-muted-foreground">A quotation request, not a payment or confirmed order. Scope, pricing and {d === "printing" ? "collection or delivery" : "timing"} are agreed with Muchera. Your contact details and files are shared privately with the studio.</p>
-    <Button type="submit" variant="brand" size="xl" disabled={busy} className="w-full sm:w-auto">{busy ? <><Loader2 className="animate-spin" />Saving enquiry…</> : <>Request a Quote <ArrowUpRight /></>}</Button>
+    <Button type="submit" variant="brand" size="xl" disabled={busy} className={`w-full sm:w-auto ${compact ? "service-action" : ""}`}>{busy ? <><Loader2 className="animate-spin" />Saving enquiry…</> : <>Request a Quote <ArrowUpRight /></>}</Button>
   </form>;
 }

@@ -24,3 +24,11 @@
 - [x] Match all fifteen printing detail pages with individual photos, service options, quantity controls, summary and fixed order actions.
 - [x] Preserve private upload enquiries, implement WhatsApp ordering and a local order basket, and verify totals and mobile layouts.
 - [x] Add coloured service buttons, subtle card glow and full-colour service photos.
+
+# Design and motion service UI
+- [x] Match individual design and motion pages to the Photo Printing layout while preserving their project enquiries.
+- [x] Verify catalogue navigation, enquiry validation and desktop/mobile layouts.
+
+# Site-wide photo colour
+- [x] Restore natural photo colours where relevant without changing the logo or monochrome page backgrounds.
+- [x] Verify homepage and shared image presentation.

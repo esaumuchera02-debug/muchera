@@ -1,11 +1,11 @@
-import design from "@/assets/design-studio.jpg";
-import print from "@/assets/print-studio.jpg";
-import motion from "@/assets/motion-studio.jpg";
-import composition from "@/assets/hero-composition.jpg";
+import design from "@/assets/design-studio-color.jpg";
+import print from "@/assets/print-studio-color.jpg";
+import motion from "@/assets/motion-studio-color.jpg";
+import composition from "@/assets/hero-composition-color.jpg";
 
 export const departments = {
   design: {
-    name: "Design Studio", number: "01", image: design, alt: "Monochrome brand identity and stationery concept",
+    name: "Design Studio", number: "01", image: design, alt: "Brand identity and stationery concept with teal and burgundy artwork",
     statement: "Ideas with an identity.",
     intro: "From the first sketch to the final artwork, we give your ideas a clear visual language. Thoughtful typography, considered layouts and consistent identities — made for the places your brand lives.",
     serviceHeading: "Designed to be remembered.",
@@ -20,7 +20,7 @@ export const departments = {
     cta: "Give your idea a visual identity.", action: "Enquire about design",
   },
   printing: {
-    name: "Print Studio", number: "02", image: print, alt: "Monochrome editorial print and paper concept",
+    name: "Print Studio", number: "02", image: print, alt: "Professional press producing full-colour printed artwork",
     statement: "Made to hold. Made to last.",
     intro: "Bring your artwork into the physical world. From everyday documents to considered business stationery, we help you choose the right format, material and finish for the job.",
     serviceHeading: "From one page to the next big thing.",
@@ -35,7 +35,7 @@ export const departments = {
     cta: "Let's put your ideas on paper.", action: "Request a print quote",
   },
   motion: {
-    name: "Motion Studio", number: "03", image: motion, alt: "Video editing monitor and camera in a monochrome studio",
+    name: "Motion Studio", number: "03", image: motion, alt: "Video editing monitor with coloured timeline and a camera in a studio",
     statement: "Stories that move people.",
     intro: "Turn your footage into a story worth watching. We shape the rhythm, polish the details and prepare edits for the screen — from a quick social reel to a longer YouTube story.",
     serviceHeading: "Every screen. Every story.",

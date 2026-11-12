@@ -5,10 +5,10 @@ import { Button } from "@/components/ui/button";
 import { ImageReveal, Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
 import { services } from "@/lib/site";
-import hero from "@/assets/hero-composition.jpg";
-import designImg from "@/assets/design-studio.jpg";
-import printImg from "@/assets/print-studio.jpg";
-import motionImg from "@/assets/motion-studio.jpg";
+import hero from "@/assets/hero-composition-color.jpg";
+import designImg from "@/assets/design-studio-color.jpg";
+import printImg from "@/assets/print-studio-color.jpg";
+import motionImg from "@/assets/motion-studio-color.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -17,6 +17,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Independent creative studio for graphic design, professional printing and video production. Creativity Without Limits." },
       { property: "og:title", content: "MUCHERA ORIGIN — Creative Studio" },
       { property: "og:description", content: "Graphic design, printing and motion content from an independent creative studio." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Home,

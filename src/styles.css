@@ -142,7 +142,6 @@
 
 /* Image treatment */
 @utility img-mono {
-  filter: grayscale(1) contrast(1.05);
   transition: transform 1.2s var(--ease-premium), filter 0.8s var(--ease-premium);
 }
 @utility logo-invert { filter: invert(1); }
@@ -163,6 +162,10 @@
 .print-page { font-family: "Manrope", var(--font-sans); }
 .print-page h1, .print-page h2, .print-page h3 { font-family: inherit; letter-spacing: 0; }
 .print-photo { aspect-ratio: 4 / 5; }
+.creative-enquiry label { font-size: 12px; }
+.creative-enquiry h3 { font-size: 14px; }
+.creative-enquiry fieldset { gap: 0; }
+.creative-enquiry input, .creative-enquiry textarea, .creative-enquiry [data-slot="select-trigger"] { border-radius: 8px; font-size: 13px; }
 @keyframes service-glow { from { box-shadow: none; } to { box-shadow: var(--service-glow); } }
 @media (prefers-reduced-motion: reduce) { .catalog-card:hover { animation: none; box-shadow: var(--service-glow); } }
 .catalog-section-title { font-size: 36px; font-weight: 750; line-height: 1.1; }
