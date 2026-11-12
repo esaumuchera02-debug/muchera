@@ -1,3 +1,5 @@
+import { bulkCalculatorRates } from "./service-prices";
+const bulkBindings = Object.values(bulkCalculatorRates.bindings).map(binding => binding.name);
 export type PrintOption = { label: string; values: string[] };
 export type PrintConfig = { highlights: string[]; description: string; options: PrintOption[]; presets: number[]; unit: string; binding?: string[]; laminate?: string; simple?: boolean; customSize?: boolean };
 export const printConfigs: Record<string, PrintConfig> = {
@@ -32,12 +34,7 @@ export const printConfigs: Record<string, PrintConfig> = {
       1000
     ],
     "unit": "pages",
-    "binding": [
-      "No binding",
-      "Tape binding",
-      "Stapled",
-      "Spiral binding"
-    ]
+    "binding": bulkBindings
   },
   "stickers-labels": {
     "highlights": [
@@ -477,11 +474,6 @@ export const printConfigs: Record<string, PrintConfig> = {
       1000
     ],
     "unit": "copies",
-    "binding": [
-      "No binding",
-      "Tape binding",
-      "Stapled",
-      "Spiral binding"
-    ]
+    "binding": bulkBindings
   }
 };
