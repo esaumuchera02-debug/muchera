@@ -25,9 +25,9 @@ export const departments = {
     intro: "Bring your artwork into the physical world. From everyday documents to considered business stationery, we help you choose the right format, material and finish for the job.",
     serviceHeading: "From one page to the next big thing.",
     categories: [
-      { name: "Everyday printing", items: ["Bulk photocopy and printing", "Colour Printing", "Document Printing"] },
-      { name: "Business & occasions", items: ["Business Card Printing", "Flyer Printing", "Poster Printing", "Wedding Card Printing"] },
-      { name: "Finishing & custom", items: ["A3 and A4 Lamination", "Custom Printing"] },
+      { name: "Everyday printing", items: ["Bulk Printing", "Bulk Photocopying", "Photocopying", "Bulk photocopy and printing", "Colour Printing", "Document Printing", "A3 Printing", "Photo Printing"] },
+      { name: "Business & occasions", items: ["Business Card Printing", "Flyer Printing", "Poster Printing", "Wedding Card Printing", "Envelopes", "Certificates", "Letterheads", "Brochures", "Election & Campaign Printing", "Corporate Printing & Branding"] },
+      { name: "Finishing & custom", items: ["A3 and A4 Lamination", "Custom Printing", "Stickers & Product Labels", "Phone Accessories"] },
     ],
     examples: [{ title: "Editorial & paper", detail: "Concept study · Printed collection", image: print }, { title: "Business stationery", detail: "Concept study · Cards & collateral", image: design }],
     capabilityHeading: "The difference is in the detail.",

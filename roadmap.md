@@ -11,4 +11,4 @@
 
 # Reference services page
 - [x] Review the entire Ngara Tech Hub services page.
-- [ ] Apply the requested reference treatment — awaiting which aspects to match; retain existing services and quote-based pricing unless instructed otherwise.
+- [x] Apply the full reference catalogue, category browsing, quotation list, accessories section, printing helper and ordering steps; preserve existing services and quote-based pricing.

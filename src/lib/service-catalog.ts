@@ -1,4 +1,8 @@
 import { departments, type DepartmentKey } from "./departments";
+import documents from "@/assets/catalog-documents.jpg";
+import stationery from "@/assets/catalog-stationery.jpg";
+import marketing from "@/assets/catalog-marketing.jpg";
+import accessories from "@/assets/catalog-accessories.jpg";
 
 const entries = {
   design: [
@@ -34,9 +38,24 @@ const entries = {
   ],
 } as const;
 
-export const serviceCatalog = (Object.keys(entries) as DepartmentKey[]).flatMap(department =>
+const additionalPrintServices = [
+  ["bulk-printing", "Bulk Printing", "High-volume printing for notes, reports, assignments and office documents.", documents],
+  ["bulk-photocopying", "Bulk Photocopying", "Large copy runs for handouts, past papers, notes and forms.", documents],
+  ["photocopying", "Photocopying", "Clear copies of your documents in single or multiple runs.", documents],
+  ["a3-printing", "A3 Printing", "Larger prints for drawings, charts, notices and posters.", documents],
+  ["photo-printing", "Photo Printing", "Printed photographs for portraits, events and family memories.", documents],
+  ["envelopes", "Envelopes", "Branded envelope printing with your business identity and contact details.", stationery],
+  ["certificates", "Certificates", "Certificate printing for schools, workshops, events and awards.", stationery],
+  ["letterheads", "Letterheads", "Business stationery printed with your logo and company details.", stationery],
+  ["brochures", "Brochures", "Printed folded brochures for your business, event or offer.", marketing],
+  ["campaign-printing", "Election & Campaign Printing", "Posters, flyers, stickers and printed materials for campaign teams.", marketing],
+  ["corporate-branding", "Corporate Printing & Branding", "Coordinated printed materials for a consistent business presence.", marketing],
+  ["stickers-labels", "Stickers & Product Labels", "Custom stickers and product or bottle labels in your chosen shape and size.", marketing],
+  ["phone-accessories", "Phone Accessories", "Enquire about chargers, earbuds, cases, screen protectors, cables and Oraimo accessories. Models, availability and prices are confirmed before ordering.", accessories],
+] as const;
+export const serviceCatalog: { department: DepartmentKey; slug: string; name: string; description: string; features: readonly string[]; image: string }[] = [...(Object.keys(entries) as DepartmentKey[]).flatMap(department =>
   entries[department].map(([slug, name, description, ...features]) => ({ department, slug, name, description, features, image: departments[department].image })),
-);
+), ...additionalPrintServices.map(([slug, name, description, image]) => ({ department: "printing" as const, slug, name, description, image, features: slug === "phone-accessories" ? ["Accessory type and phone model", "Quantity and availability", "Collection or delivery quote"] : ["Product, quantity and dimensions", "Material and finishing preferences", "Artwork and fulfilment requirements"] }))];
 export type StudioService = typeof serviceCatalog[number];
 export function findService(department: DepartmentKey, slug: string) {
   return serviceCatalog.find(service => service.department === department && service.slug === slug);

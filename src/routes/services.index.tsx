@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ServicesOverview } from "./services";
+import { ServicesCatalog } from "@/components/site/ServicesCatalog";
 export const Route = createFileRoute("/services/")({
   head: () => ({ meta: [
-    { title: "Creative Services — MUCHERA ORIGIN" },
-    { name: "description", content: "Explore graphic design, professional printing and video editing services at MUCHERA ORIGIN, Nairobi." },
+    { title: "Printing, Design, Motion & Accessories — MUCHERA ORIGIN" },
+    { name: "description", content: "Browse printing, photocopying, stationery, branding, labels, phone accessories, graphic design and video editing in Nairobi." },
     { property: "og:title", content: "Creative Services — MUCHERA ORIGIN" },
-    { property: "og:description", content: "Three creative departments. Design, print and motion under one roof." },
+    { property: "og:description", content: "Explore our full catalogue and request a tailored quotation in Nairobi." },
+    { property: "og:url", content: "/services" },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
-  ] }),
-  component: ServicesOverview,
+  ], links: [{ rel: "canonical", href: "/services" }] }),
+  component: ServicesCatalog,
 });

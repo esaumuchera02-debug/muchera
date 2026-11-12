@@ -34,3 +34,4 @@ use the editor.
 - Site-wide content (services list, nav links, contact info) lives in `src/lib/site.ts`. Why: nav, footer and pages stay in sync.
 - Department content lives in `src/lib/departments.ts`; service records live in `src/lib/service-catalog.ts`. Services and department parents render Outlet with index leaves, and department-scoped dynamic service leaves use one ServicePage. Why: every service is shareable without duplicating pages or hiding children.
 - Enquiries use one discriminated Zod schema on browser and public insert-only server function, with server-only private storage writes and no visitor read policies. Why: adaptable quote forms preserve customer privacy and never simulate delivery.
+- Catalogue categories are derived in `src/lib/catalog-groups.ts` from the shared service records; ServicesCatalog provides filters and links to existing detail pages. Why: catalogue browsing and individual quotation pages cannot drift apart.

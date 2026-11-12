@@ -4,9 +4,12 @@ import { serviceCatalog } from "@/lib/service-catalog";
 const base = { name: "Client", email: "client@example.com", phone: "+254769938095" };
 const printing = { ...base, department: "printing", serviceSlug: "flyer-printing", details: { product: "Flyers", quantity: 200, size: "A5", finishing: "Matte", fulfilment: "collection" } };
 describe("Service enquiries", () => {
-  it("keeps all 25 services uniquely accessible", () => {
-    expect(serviceCatalog).toHaveLength(25);
-    expect(new Set(serviceCatalog.map(s => `${s.department}/${s.slug}`)).size).toBe(25);
+  it("keeps the original services and full reference catalogue uniquely accessible", () => {
+    expect(serviceCatalog).toHaveLength(38);
+    expect(new Set(serviceCatalog.map(s => `${s.department}/${s.slug}`)).size).toBe(38);
+    for (const slug of ["bulk-printing", "bulk-photocopying", "photocopying", "a3-printing", "photo-printing", "envelopes", "certificates", "letterheads", "brochures", "campaign-printing", "corporate-branding", "stickers-labels", "phone-accessories"]) {
+      expect(serviceCatalog.some(s => s.department === "printing" && s.slug === slug)).toBe(true);
+    }
   });
   it("validates printing specifications without requiring a fixed price", () => {
     expect(enquirySchema.safeParse(printing).success).toBe(true);
