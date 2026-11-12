@@ -8,3 +8,7 @@
 - [x] Add validated service-specific enquiries and private file uploads.
 - [x] Store submissions and include details in optional WhatsApp messages.
 - [x] Verify real submissions, uploads, privacy, navigation and phone layouts.
+
+# Reference services page
+- [x] Review the entire Ngara Tech Hub services page.
+- [ ] Apply the requested reference treatment — awaiting which aspects to match; retain existing services and quote-based pricing unless instructed otherwise.
