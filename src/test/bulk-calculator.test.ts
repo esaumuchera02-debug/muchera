@@ -5,7 +5,7 @@ describe("Approved bulk calculator rules", () => {
   it("charges KES 7 per single-sided colour page", () => { expect(bulkEstimate(job, 1)?.total).toBe(700); });
   it("charges KES 6 per double-sided colour page, not sheet", () => { expect(bulkEstimate(job, 2)?.total).toBe(600); expect(bulkEstimate(job, 2)?.sheets).toBe(50); });
   it("combines pages across documents and copies", () => { expect(bulkEstimate({...job, documents: [{ pages: 100, copies: 3 }, { pages: 50, copies: 2 }]}, 1)?.total).toBe(2800); });
-  it("uses reference black-and-white volume pricing", () => { for (const [pages, single, double] of [[100, 403, 353], [500, 1500, 1250], [1500, 3875, 3125], [2500, 6250, 5000], [3000, 7500, 6000]]) { const j = {...job, colour: "bw" as const, documents: [{pages, copies: 1}]}; expect(bulkEstimate(j, 1)?.printing).toBe(single); expect(bulkEstimate(j, 2)?.printing).toBe(double); } });
+  it("uses reference black-and-white volume pricing", () => { for (const [pages, single, double] of [[100, 403, 353], [500, 1500, 1250], [1500, 3875, 3125], [2500, 6250, 5000], [3000, 7500, 6000]] as const) { const j = {...job, colour: "bw" as const, documents: [{pages, copies: 1}]}; expect(bulkEstimate(j, 1)?.printing).toBe(single); expect(bulkEstimate(j, 2)?.printing).toBe(double); } });
   it("applies KES 200 minimum before binding", () => { expect(bulkEstimate({...job, documents: [{pages: 1, copies: 1}], binding: "tape"}, 1)?.total).toBe(250); });
   it("charges cream paper KES 0.60 per page", () => { expect(bulkEstimate({...job, paper: "cream80"}, 1)?.total).toBe(760); });
   it("charges white 100gsm KES 0.50 per page", () => { expect(bulkEstimate({...job, paper: "white100"}, 2)?.total).toBe(650); });
