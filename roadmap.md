@@ -39,5 +39,5 @@
 - [x] Connect homepage previews and verify navigation, filtering, video playback and phone layouts.
 
 # Later phases
-- [ ] Phase 5: admin management — waits for Phase 4 completion and administrator/profile requirements.
+- [x] Phase 5: owner-only admin sign-in and customer enquiries dashboard (status, attachments).
 - [ ] Phase 6: full launch testing and Google Search setup — waits for Phase 5 and a published public URL.
