@@ -14,6 +14,10 @@ import { Route as AboutRouteImport } from './routes/about'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as WorkRouteImport } from './routes/work'
+import { Route as ServicesIndexRouteImport } from './routes/services.index'
+import { Route as ServicesDesignRouteImport } from './routes/services.design'
+import { Route as ServicesMotionRouteImport } from './routes/services.motion'
+import { Route as ServicesPrintingRouteImport } from './routes/services.printing'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,42 +44,100 @@ const WorkRoute = WorkRouteImport.update({
   path: '/work',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ServicesIndexRoute = ServicesIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ServicesRoute,
+} as any)
+const ServicesDesignRoute = ServicesDesignRouteImport.update({
+  id: '/design',
+  path: '/design',
+  getParentRoute: () => ServicesRoute,
+} as any)
+const ServicesMotionRoute = ServicesMotionRouteImport.update({
+  id: '/motion',
+  path: '/motion',
+  getParentRoute: () => ServicesRoute,
+} as any)
+const ServicesPrintingRoute = ServicesPrintingRouteImport.update({
+  id: '/printing',
+  path: '/printing',
+  getParentRoute: () => ServicesRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/services': typeof ServicesRoute
+  '/services': typeof ServicesRouteWithChildren
   '/work': typeof WorkRoute
+  '/services/design': typeof ServicesDesignRoute
+  '/services/motion': typeof ServicesMotionRoute
+  '/services/printing': typeof ServicesPrintingRoute
+  '/services/': typeof ServicesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/services': typeof ServicesRoute
   '/work': typeof WorkRoute
+  '/services/design': typeof ServicesDesignRoute
+  '/services/motion': typeof ServicesMotionRoute
+  '/services/printing': typeof ServicesPrintingRoute
+  '/services': typeof ServicesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/contact': typeof ContactRoute
-  '/services': typeof ServicesRoute
+  '/services': typeof ServicesRouteWithChildren
   '/work': typeof WorkRoute
+  '/services/design': typeof ServicesDesignRoute
+  '/services/motion': typeof ServicesMotionRoute
+  '/services/printing': typeof ServicesPrintingRoute
+  '/services/': typeof ServicesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/contact' | '/services' | '/work'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/contact'
+    | '/services'
+    | '/work'
+    | '/services/design'
+    | '/services/motion'
+    | '/services/printing'
+    | '/services/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/contact' | '/services' | '/work'
-  id: '__root__' | '/' | '/about' | '/contact' | '/services' | '/work'
+  to:
+    | '/'
+    | '/about'
+    | '/contact'
+    | '/work'
+    | '/services/design'
+    | '/services/motion'
+    | '/services/printing'
+    | '/services'
+  id:
+    | '__root__'
+    | '/'
+    | '/about'
+    | '/contact'
+    | '/services'
+    | '/work'
+    | '/services/design'
+    | '/services/motion'
+    | '/services/printing'
+    | '/services/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   ContactRoute: typeof ContactRoute
-  ServicesRoute: typeof ServicesRoute
+  ServicesRoute: typeof ServicesRouteWithChildren
   WorkRoute: typeof WorkRoute
 }
 
@@ -116,14 +178,60 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/services/': {
+      id: '/services/'
+      path: '/'
+      fullPath: '/services/'
+      preLoaderRoute: typeof ServicesIndexRouteImport
+      parentRoute: typeof ServicesRoute
+    }
+    '/services/design': {
+      id: '/services/design'
+      path: '/design'
+      fullPath: '/services/design'
+      preLoaderRoute: typeof ServicesDesignRouteImport
+      parentRoute: typeof ServicesRoute
+    }
+    '/services/motion': {
+      id: '/services/motion'
+      path: '/motion'
+      fullPath: '/services/motion'
+      preLoaderRoute: typeof ServicesMotionRouteImport
+      parentRoute: typeof ServicesRoute
+    }
+    '/services/printing': {
+      id: '/services/printing'
+      path: '/printing'
+      fullPath: '/services/printing'
+      preLoaderRoute: typeof ServicesPrintingRouteImport
+      parentRoute: typeof ServicesRoute
+    }
   }
 }
+
+interface ServicesRouteChildren {
+  ServicesDesignRoute: typeof ServicesDesignRoute
+  ServicesMotionRoute: typeof ServicesMotionRoute
+  ServicesPrintingRoute: typeof ServicesPrintingRoute
+  ServicesIndexRoute: typeof ServicesIndexRoute
+}
+
+const ServicesRouteChildren: ServicesRouteChildren = {
+  ServicesDesignRoute: ServicesDesignRoute,
+  ServicesMotionRoute: ServicesMotionRoute,
+  ServicesPrintingRoute: ServicesPrintingRoute,
+  ServicesIndexRoute: ServicesIndexRoute,
+}
+
+const ServicesRouteWithChildren = ServicesRoute._addFileChildren(
+  ServicesRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   ContactRoute: ContactRoute,
-  ServicesRoute: ServicesRoute,
+  ServicesRoute: ServicesRouteWithChildren,
   WorkRoute: WorkRoute,
 }
 export const routeTree = rootRouteImport

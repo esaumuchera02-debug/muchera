@@ -32,3 +32,4 @@ use the editor.
 ## Project rules
 - Shared site chrome (SiteHeader/SiteFooter) is mounted in `src/routes/__root.tsx`; site components live in `src/components/site/`. Why: one shell for every page across the phased build.
 - Site-wide content (services list, nav links, contact info) lives in `src/lib/site.ts`. Why: nav, footer and pages stay in sync.
+- Department content lives in `src/lib/departments.ts` and renders through one shared DepartmentPage; `/services` is an Outlet layout with an index leaf. Why: consistent service pages without preventing child routes from rendering.

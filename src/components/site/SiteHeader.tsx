@@ -44,7 +44,7 @@ export function SiteHeader() {
                     >
                       <div className="rounded-2xl border border-line bg-paper p-2 shadow-[var(--shadow-soft)]">
                         {services.map((s, i) => (
-                          <Link key={s.slug} to="/services" hash={s.slug} onClick={() => setDrop(false)} className="group flex items-start gap-4 rounded-xl p-4 transition-colors hover:bg-paper-2">
+                          <Link key={s.slug} to={s.to} onClick={() => setDrop(false)} className="group flex items-start gap-4 rounded-xl p-4 transition-colors hover:bg-paper-2">
                             <span className="text-eyebrow pt-1 text-silver">0{i + 1}</span>
                             <span className="min-w-0 flex-1">
                               <span className="block font-display text-base text-ink">{s.name}</span>
@@ -69,9 +69,9 @@ export function SiteHeader() {
           <Button asChild variant="brand" size="pill" className="hidden sm:inline-flex">
             <Link to="/contact">Start a Project</Link>
           </Button>
-          <button type="button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)} className="grid h-11 w-11 place-items-center rounded-full border border-line lg:hidden">
+          <Button variant="outline" size="icon" type="button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)} className="grid h-11 w-11 place-items-center rounded-full border border-line lg:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -93,7 +93,7 @@ export function SiteHeader() {
                   {l.to === "/services" && (
                     <div className="flex flex-wrap gap-2 py-4">
                       {services.map((s) => (
-                        <Link key={s.slug} to="/services" hash={s.slug} onClick={() => setOpen(false)} className="rounded-full border border-line-dark px-4 py-2 text-sm text-silver">
+                        <Link key={s.slug} to={s.to} onClick={() => setOpen(false)} className="rounded-full border border-line-dark px-4 py-2 text-sm text-silver">
                           {s.name}
                         </Link>
                       ))}

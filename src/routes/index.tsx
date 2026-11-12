@@ -117,7 +117,7 @@ function Home() {
           <div className="mt-16 grid gap-6 md:grid-cols-3">
             {services.map((s, i) => (
               <Reveal key={s.slug} delay={i * 0.1}>
-                <Link to="/services" hash={s.slug} className="group block">
+                <Link to={s.to} className="group block">
                   <ImageReveal src={serviceImages[s.slug]} alt={s.name} width={1200} height={1504} className="aspect-[4/5] rounded-2xl" />
                   <div className="mt-6 flex items-start justify-between gap-4">
                     <div className="min-w-0">
