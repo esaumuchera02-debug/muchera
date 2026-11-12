@@ -16,3 +16,6 @@
 # Reference prices and exact service UI
 - [x] Match reference service cards, layout, images and price list while retaining MUCHERA contacts and existing services.
 - [x] Apply reference prices to matching service detail pages and verify prices, ordering and mobile layouts.
+
+# Services page refinement
+- [x] Restore brand colours, remove accessories from the services page, put design and motion buttons first, and verify filtering and mobile layout.

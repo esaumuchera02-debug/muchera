@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { ServicesCatalog } from "@/components/site/ServicesCatalog";
 export const Route = createFileRoute("/services/")({
   head: () => ({ meta: [
-    { title: "Printing, Design, Motion & Accessories — MUCHERA ORIGIN" },
-    { name: "description", content: "Browse printing, photocopying, stationery, branding, labels, phone accessories, graphic design and video editing in Nairobi." },
+    { title: "Printing, Graphic Design & Motion — MUCHERA ORIGIN" },
+    { name: "description", content: "Browse printing, photocopying, stationery, branding, labels, graphic design and video editing in Nairobi." },
     { property: "og:title", content: "Creative Services — MUCHERA ORIGIN" },
     { property: "og:description", content: "Explore our full catalogue and request a tailored quotation in Nairobi." },
     { property: "og:url", content: "/services" },
