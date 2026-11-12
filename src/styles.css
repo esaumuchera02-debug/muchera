@@ -42,6 +42,8 @@
   --color-catalog-accent: var(--catalog-accent);
   --color-catalog-tint: var(--catalog-tint);
   --color-catalog-border: var(--catalog-border);
+  --color-service-accent: var(--service-accent);
+  --color-service-tint: var(--service-tint);
 }
 
 :root {
@@ -56,6 +58,9 @@
   --catalog-accent: var(--ink);
   --catalog-tint: var(--paper-2);
   --catalog-border: var(--line);
+  --service-accent: oklch(0.55 0.12 190);
+  --service-tint: oklch(0.97 0.025 190);
+  --service-glow: 0 0 22px color-mix(in oklab, var(--service-accent) 22%, transparent);
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -151,6 +156,15 @@
 .catalog-group, .catalog-group > .catalog-grid { display: contents; }
 .catalog-category-title { display: none; }
 .catalog-card { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+.catalog-card { transition: box-shadow 400ms, border-color 400ms; }
+.catalog-card:hover { border-color: var(--service-accent); animation: service-glow 2.5s ease-in-out infinite alternate; }
+.catalog-page [aria-label="Service categories"] button[aria-pressed="true"], .service-action { background: var(--service-accent); color: var(--paper); border-color: var(--service-accent); }
+.service-action:hover { background: var(--service-accent); box-shadow: var(--service-glow); }
+.print-page { font-family: "Manrope", var(--font-sans); }
+.print-page h1, .print-page h2, .print-page h3 { font-family: inherit; letter-spacing: 0; }
+.print-photo { aspect-ratio: 4 / 5; }
+@keyframes service-glow { from { box-shadow: none; } to { box-shadow: var(--service-glow); } }
+@media (prefers-reduced-motion: reduce) { .catalog-card:hover { animation: none; box-shadow: var(--service-glow); } }
 .catalog-section-title { font-size: 36px; font-weight: 750; line-height: 1.1; }
 @media (width < 768px) {
   .catalog-container { padding-inline: 20px; }
@@ -162,4 +176,5 @@
   .catalog-group > .catalog-grid { display: grid; }
   .catalog-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 82%; overflow-x: auto; gap: 16px; padding-bottom: 12px; scroll-snap-type: x mandatory; }
   .catalog-card { scroll-snap-align: start; }
+  .print-photo { aspect-ratio: 8 / 5; }
 }

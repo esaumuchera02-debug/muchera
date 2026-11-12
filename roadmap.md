@@ -19,3 +19,8 @@
 
 # Services page refinement
 - [x] Restore brand colours, remove accessories from the services page, put design and motion buttons first, and verify filtering and mobile layout.
+
+# Individual printing service reference UI
+- [x] Match all fifteen printing detail pages with individual photos, service options, quantity controls, summary and fixed order actions.
+- [x] Preserve private upload enquiries, implement WhatsApp ordering and a local order basket, and verify totals and mobile layouts.
+- [x] Add coloured service buttons, subtle card glow and full-colour service photos.
