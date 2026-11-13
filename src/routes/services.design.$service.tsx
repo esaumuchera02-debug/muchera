@@ -2,6 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { findService, serviceHead } from "@/lib/service-catalog";
 import { ServicePage } from "@/components/site/ServicePage";
 export const Route = createFileRoute("/services/design/$service")({
+  staticData: { sitemap: true },
   loader: ({ params }) => {
     const service = findService("design", params.service);
     if (!service) throw notFound();

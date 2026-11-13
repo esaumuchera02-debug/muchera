@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/work")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Our Work — MUCHERA ORIGIN" },

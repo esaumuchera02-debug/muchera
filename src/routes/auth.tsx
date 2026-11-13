@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { SectionLabel } from "@/components/site/SectionLabel";
 
 export const Route = createFileRoute("/auth")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Studio sign in — MUCHERA ORIGIN" },
     { name: "description", content: "Private sign in for the MUCHERA ORIGIN studio admin." },

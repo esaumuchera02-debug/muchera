@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PortfolioPage } from "@/components/site/PortfolioPage";
 
 export const Route = createFileRoute("/work/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Our Work — Design, Print & Motion | MUCHERA ORIGIN" },

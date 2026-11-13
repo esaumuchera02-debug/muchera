@@ -5,6 +5,7 @@ import { MessageCircle } from "lucide-react";
 import { SectionLabel } from "@/components/site/SectionLabel";
 
 export const Route = createFileRoute("/contact")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Contact — MUCHERA ORIGIN" },

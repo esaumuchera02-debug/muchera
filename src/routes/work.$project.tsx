@@ -4,6 +4,7 @@ import { ProjectDetailPage } from "@/components/site/ProjectDetailPage";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/work/$project")({
+  staticData: { sitemap: true },
   loader: ({ params }) => {
     const project = findProject(params.project);
     if (!project) throw notFound();

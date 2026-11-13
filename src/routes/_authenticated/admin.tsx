@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/site/SectionLabel";
 
 export const Route = createFileRoute("/_authenticated/admin")({
+  staticData: { sitemap: false },
   head: () => ({ meta: [
     { title: "Enquiries admin — MUCHERA ORIGIN" },
     { name: "description", content: "Private dashboard for MUCHERA ORIGIN customer enquiries." },

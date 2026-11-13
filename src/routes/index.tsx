@@ -12,6 +12,7 @@ import printImg from "@/assets/print-studio-color.jpg";
 import motionImg from "@/assets/motion-studio-color.jpg";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "MUCHERA ORIGIN — We turn ideas into visual experiences" },
