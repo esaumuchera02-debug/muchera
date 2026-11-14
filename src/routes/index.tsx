@@ -65,24 +65,8 @@ function Home() {
   return (
     <>
       {/* HERO — light */}
-      <section className="container-x pb-16 pt-10 lg:pb-24 lg:pt-16">
-        <div className="grid items-end gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }}>
-              <SectionLabel>Creative studio in Nairobi</SectionLabel>
-              <p className="mt-6 max-w-2xl font-display text-2xl font-medium lg:text-3xl">Graphic design, printing and video editing in Nairobi, Kenya.</p>
-            </motion.div>
-          </div>
-          <Reveal delay={0.4} className="lg:col-span-4 lg:pb-4">
-            <p className="max-w-sm text-lg text-muted-foreground">From graphic design to professional printing and video production, we help ideas take shape.</p>
-            <div className="mt-8 flex flex-col flex-wrap gap-3 sm:flex-row">
-              <Button asChild variant="brand" size="xl"><Link to="/services">Explore Our Services <ArrowRight /></Link></Button>
-              <Button asChild variant="brand-outline" size="xl"><Link to="/work">View Our Work</Link></Button>
-            </div>
-          </Reveal>
-        </div>
-
-        <div className="relative mt-10 lg:mt-14">
+      <section className="container-x pb-16 pt-6 lg:pb-24 lg:pt-10">
+        <div className="relative">
             <h1 className="text-display absolute inset-x-5 top-6 z-10 text-paper sm:inset-x-8 sm:top-10 lg:inset-x-12 lg:top-14">
               {["We turn ideas", "into visual", "experiences."].map((line, i) => (
                 <span key={line} className="block overflow-hidden pb-[0.08em]">
@@ -103,6 +87,13 @@ function Home() {
             ))}
           </div>
         </div>
+        <Reveal delay={0.3} className="mt-8 grid items-center gap-6 md:grid-cols-12 lg:mt-10">
+          <p className="text-lg text-muted-foreground md:col-span-7">Graphic design, professional printing and video editing — one Nairobi studio for every idea.</p>
+          <div className="flex flex-col gap-3 sm:flex-row md:col-span-5 md:justify-end">
+            <Button asChild variant="brand" size="xl"><Link to="/services">Explore Our Services <ArrowRight /></Link></Button>
+            <Button asChild variant="brand-outline" size="xl"><Link to="/work">View Our Work</Link></Button>
+          </div>
+        </Reveal>
       </section>
 
       {/* INTRO — dark */}
