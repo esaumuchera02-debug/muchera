@@ -6,6 +6,9 @@ import { ImageReveal, Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
 import { services } from "@/lib/site";
 import { portfolioProjects } from "@/lib/portfolio";
+import { serviceCatalog } from "@/lib/service-catalog";
+import { ServiceLink } from "@/components/site/ServicePage";
+import { contact } from "@/lib/site";
 import hero from "@/assets/hero-composition-color.jpg";
 import designImg from "@/assets/design-studio-color.jpg";
 import printImg from "@/assets/print-studio-color.jpg";
@@ -13,16 +16,37 @@ import motionImg from "@/assets/motion-studio-color.jpg";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
-  head: () => ({
-    meta: [
-      { title: "MUCHERA ORIGIN — We turn ideas into visual experiences" },
-      { name: "description", content: "Independent creative studio for graphic design, professional printing and video production. Creativity Without Limits." },
-      { property: "og:title", content: "MUCHERA ORIGIN — Creative Studio" },
-      { property: "og:description", content: "Graphic design, printing and motion content from an independent creative studio." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  head: () => {
+    const title = "Graphic Design, Printing & Video Editing in Nairobi — MUCHERA ORIGIN";
+    const description = "MUCHERA ORIGIN in Nairobi: logo & brand design, business cards, flyers, posters, bulk printing & photocopying, photo printing, lamination, stickers, and Reels, TikTok & YouTube video editing.";
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: "https://muchera.co.ke/" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [{ rel: "canonical", href: "https://muchera.co.ke/" }],
+      scripts: [{
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          name: "MUCHERA ORIGIN",
+          url: "https://muchera.co.ke/",
+          telephone: contact.phone,
+          email: contact.email,
+          address: { "@type": "PostalAddress", addressLocality: "Nairobi", addressCountry: "KE" },
+          areaServed: "Nairobi, Kenya",
+          description,
+          hasOfferCatalog: { "@type": "OfferCatalog", name: "Design, printing and video services", itemListElement: serviceCatalog.map((sv) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: sv.name } })) },
+        }),
+      }],
+    };
+  },
   component: Home,
 });
 
@@ -45,17 +69,9 @@ function Home() {
         <div className="grid items-end gap-10 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }}>
-              <SectionLabel>Independent Creative Studio</SectionLabel>
+              <SectionLabel>Creative studio in Nairobi</SectionLabel>
+              <p className="mt-6 max-w-2xl font-display text-2xl font-medium lg:text-3xl">Graphic design, printing and video editing in Nairobi, Kenya.</p>
             </motion.div>
-            <h1 className="text-display mt-8">
-              {["We turn ideas", "into visual", "experiences."].map((line, i) => (
-                <span key={line} className="block overflow-hidden pb-[0.08em]">
-                  <motion.span className="block" initial={{ y: "105%" }} animate={{ y: 0 }} transition={{ duration: 1, delay: 0.1 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}>
-                    {i === 2 ? <span className="text-silver">{line}</span> : line}
-                  </motion.span>
-                </span>
-              ))}
-            </h1>
           </div>
           <Reveal delay={0.4} className="lg:col-span-4 lg:pb-4">
             <p className="max-w-sm text-lg text-muted-foreground">From graphic design to professional printing and video production, we help ideas take shape.</p>
@@ -66,9 +82,20 @@ function Home() {
           </Reveal>
         </div>
 
-        <div className="relative mt-14 lg:mt-20">
+        <div className="relative mt-10 lg:mt-14">
+            <h1 className="text-display absolute inset-x-5 top-6 z-10 text-paper sm:inset-x-8 sm:top-10 lg:inset-x-12 lg:top-14">
+              {["We turn ideas", "into visual", "experiences."].map((line, i) => (
+                <span key={line} className="block overflow-hidden pb-[0.08em]">
+                  <motion.span className="block" initial={{ y: "105%" }} animate={{ y: 0 }} transition={{ duration: 1, delay: 0.1 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}>
+                    {i === 2 ? <span className="text-paper/70">{line}</span> : line}
+                  </motion.span>
+                </span>
+              ))}
+            </h1>
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-2/3 rounded-t-3xl bg-gradient-to-b from-ink/70 to-transparent" />
+
           <ImageReveal src={hero} alt="Print brochure, business card, camera lens and tablet — design, print and motion" width={1600} height={1200} eager className="aspect-[4/5] rounded-3xl sm:aspect-[16/9] lg:aspect-[21/9]" />
-          <div className="absolute inset-x-4 bottom-4 flex flex-wrap gap-2 sm:inset-x-8 sm:bottom-8">
+          <div className="absolute inset-x-4 bottom-4 z-10 flex flex-wrap gap-2 sm:inset-x-8 sm:bottom-8">
             {["Design", "Print", "Motion"].map((t, i) => (
               <motion.span key={t} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1 + i * 0.12 }} className="text-eyebrow rounded-full border border-line-dark bg-ink/60 px-4 py-2 text-paper backdrop-blur-md">
                 0{i + 1} — {t}
@@ -176,6 +203,26 @@ function Home() {
                 <h3 className="mt-6 text-3xl font-medium transition-transform duration-500 group-hover:translate-x-1">{p.t}</h3>
                 <p className="mt-4 text-silver">{p.d}</p>
               </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ALL SERVICES — light, searchable list */}
+      <section className="section-y border-t border-line">
+        <div className="container-x">
+          <SectionLabel>Everything we offer</SectionLabel>
+          <h2 className="text-headline mt-6 max-w-3xl">All our services in Nairobi.</h2>
+          <div className="mt-12 grid gap-10 md:grid-cols-3">
+            {([["design", "Graphic design"], ["printing", "Printing & photocopying"], ["motion", "Video editing & motion"]] as const).map(([dept, label]) => (
+              <div key={dept} className="border-t border-line pt-6">
+                <h3 className="text-xl font-medium">{label}</h3>
+                <ul className="mt-4 space-y-2">
+                  {serviceCatalog.filter((sv) => sv.department === dept).map((sv) => (
+                    <li key={sv.slug}><ServiceLink service={sv} className="text-muted-foreground transition-colors hover:text-foreground">{sv.name}</ServiceLink></li>
+                  ))}
+                </ul>
+              </div>
             ))}
           </div>
         </div>
