@@ -1,7 +1,7 @@
-import design from "@/assets/design-studio-color.jpg";
-import print from "@/assets/print-studio-color.jpg";
-import motion from "@/assets/motion-studio-color.jpg";
-import composition from "@/assets/hero-composition-color.jpg";
+import design from "@/assets/design-studio-color.webp";
+import print from "@/assets/print-studio-color.webp";
+import motion from "@/assets/motion-studio-color.webp";
+import composition from "@/assets/hero-composition-color.webp";
 
 export const departments = {
   design: {

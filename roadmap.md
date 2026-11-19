@@ -42,3 +42,8 @@
 - [x] Add the reference calculator to bulk printing and photocopying only; verify approved colour rates and ordering.
 - [x] Phase 5: owner-only admin sign-in and customer enquiries dashboard (status, attachments).
 - [ ] Phase 6: full launch testing and Google Search setup — waits for Phase 5 and a published public URL.
+# Search audit and implementation
+- [x] Audit all public URLs and separate overlapping service search intent without removing any page.
+- [x] Apply tailored titles, descriptions, service content, related links, structured data and lighter images.
+- [ ] Verify page and sitemap coverage, structured data, links and a phone-sized quote journey.
+- [ ] Document Google Search Console status and launch checks.

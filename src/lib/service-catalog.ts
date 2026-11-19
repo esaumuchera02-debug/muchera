@@ -1,3 +1,5 @@
+import { breadcrumbs, nairobi, pageHead, schemaScript, siteOrigin, studioId } from "./seo";
+import { serviceEditorial } from "./service-editorial";
 import { departments, type DepartmentKey } from "./departments";
 import documents from "@/assets/catalog-documents.jpg";
 import stationery from "@/assets/catalog-stationery.jpg";
@@ -60,8 +62,25 @@ export type StudioService = typeof serviceCatalog[number];
 export function findService(department: DepartmentKey, slug: string) {
   return serviceCatalog.find(service => service.department === department && service.slug === slug);
 }
-export function serviceHead(service: StudioService | undefined, path: string) {
-  const title = service ? `${service.name} — MUCHERA ORIGIN` : "Service unavailable — MUCHERA ORIGIN";
-  const description = service ? `${service.description} Request a tailored quote from MUCHERA ORIGIN in Nairobi.` : "Explore design, print and motion services at MUCHERA ORIGIN.";
-  return { meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { property: "og:url", content: path }, { name: "twitter:card", content: "summary_large_image" }, ...(!service ? [{ name: "robots", content: "noindex" }] : [])], links: service ? [{ rel: "canonical", href: path }] : [] };
+export function serviceHead(service: StudioService | undefined) {
+  if (!service) return { meta: [{ title: "Service unavailable — MUCHERA ORIGIN" }, { name: "robots", content: "noindex" }] };
+  const departmentPath = `/services/${service.department}`;
+  const path = `${departmentPath}/${service.slug}`;
+  const [topic, market, description] = serviceEditorial[service.slug] ?? [service.name, "Nairobi", service.description];
+  const url = `${siteOrigin}${path}`;
+  const trail = breadcrumbs({ name: "Services", path: "/services" }, { name: departments[service.department].name, path: departmentPath }, { name: topic, path });
+  const schema = {
+    "@type": "Service",
+    "@id": `${url}#service`,
+    name: topic,
+    serviceType: topic,
+    description,
+    url,
+    provider: { "@id": studioId },
+    areaServed: market === "Kenya" ? { "@type": "Country", name: "Kenya" } : nairobi,
+  };
+  return {
+    ...pageHead(path, `${topic} in ${market} | MUCHERA ORIGIN`, description),
+    scripts: service.slug === "phone-accessories" ? schemaScript(trail) : schemaScript(trail, schema),
+  };
 }

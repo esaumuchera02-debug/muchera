@@ -1,3 +1,4 @@
+import { breadcrumbs, pageHead, schemaScript } from "@/lib/seo";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { findProject } from "@/lib/portfolio";
 import { ProjectDetailPage } from "@/components/site/ProjectDetailPage";
@@ -10,12 +11,13 @@ export const Route = createFileRoute("/work/$project")({
     if (!project) throw notFound();
     return { project };
   },
-  head: ({ params, loaderData }) => {
-    const title = loaderData ? `${loaderData.project.title} — Concept | MUCHERA ORIGIN` : "Project unavailable — MUCHERA ORIGIN";
-    const description = loaderData?.project.description ?? "Explore MUCHERA ORIGIN's portfolio of design, print and motion concepts.";
+  head: ({ loaderData }) => {
+    const project = loaderData?.project;
+    if (!project) return { meta: [{ title: "Project unavailable — MUCHERA ORIGIN" }, { name: "robots", content: "noindex" }] };
+    const path = `/work/${project.slug}`;
     return {
-      meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "article" }, { name: "twitter:card", content: "summary_large_image" }, { property: "og:url", content: `/work/${params.project}` }, ...(!loaderData ? [{ name: "robots", content: "noindex" }] : [])],
-      links: loaderData ? [{ rel: "canonical", href: `/work/${params.project}` }] : [],
+      ...pageHead(path, `${project.title} — Concept | MUCHERA ORIGIN`, project.description, "article"),
+      scripts: schemaScript(breadcrumbs({ name: "Our Work", path: "/work" }, { name: project.title, path })),
     };
   },
   component: ProjectRoute,

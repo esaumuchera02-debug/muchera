@@ -1,14 +1,11 @@
+import { breadcrumbs, pageHead, schemaScript } from "@/lib/seo";
 import { createFileRoute } from "@tanstack/react-router";
 import { DepartmentPage } from "@/components/site/DepartmentPage";
 export const Route = createFileRoute("/services/motion/")({
   staticData: { sitemap: true },
-  head: () => ({ meta: [
-    { title: "Motion Studio: Reels, TikTok & YouTube Editing — MUCHERA ORIGIN" },
-    { name: "description", content: "Explore motion services and request a tailored quote from MUCHERA ORIGIN in Nairobi." },
-    { property: "og:title", content: "Motion Studio: Reels, TikTok & YouTube Editing — MUCHERA ORIGIN" },
-    { property: "og:description", content: "Explore motion services at MUCHERA ORIGIN." },
-    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary_large_image" },
-    { property: "og:url", content: "/services/motion" },
-  ], links: [{ rel: "canonical", href: "/services/motion" }] }),
+  head: () => ({
+    ...pageHead("/services/motion", "Video Editing Services in Nairobi | MUCHERA ORIGIN", "Get video editing for Reels, TikTok, YouTube, promotional videos and ads. Share your footage and request a quote from our Nairobi studio."),
+    scripts: schemaScript(breadcrumbs({ name: "Services", path: "/services" }, { name: "Motion Studio", path: "/services/motion" })),
+  }),
   component: () => <DepartmentPage department="motion" />,
 });

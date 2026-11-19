@@ -1,7 +1,7 @@
-import design from "@/assets/design-studio-color.jpg";
-import printing from "@/assets/print-studio-color.jpg";
-import motion from "@/assets/motion-studio-color.jpg";
-import composition from "@/assets/hero-composition-color.jpg";
+import design from "@/assets/design-studio-color.webp";
+import printing from "@/assets/print-studio-color.webp";
+import motion from "@/assets/motion-studio-color.webp";
+import composition from "@/assets/hero-composition-color.webp";
 
 export const portfolioCategories = ["All Work", "Branding", "Graphic Design", "Print", "Motion"] as const;
 export type PortfolioCategory = typeof portfolioCategories[number];

@@ -1,3 +1,4 @@
+import { breadcrumbs, pageHead, schemaScript } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
@@ -21,16 +22,8 @@ const approach = [
 export const Route = createFileRoute("/about")({
   staticData: { sitemap: true },
   head: () => ({
-    meta: [
-      { title: "About MUCHERA ORIGIN — Creative Studio in Nairobi" },
-      { name: "description", content: description },
-      { property: "og:title", content: "About MUCHERA ORIGIN — Creative Studio in Nairobi" },
-      { property: "og:description", content: description },
-      { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://muchera.co.ke/about" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [{ rel: "canonical", href: "https://muchera.co.ke/about" }],
+    ...pageHead("/about", "About MUCHERA ORIGIN | Creative Studio in Nairobi", description),
+    scripts: schemaScript(breadcrumbs({ name: "About", path: "/about" })),
   }),
   component: AboutPage,
 });

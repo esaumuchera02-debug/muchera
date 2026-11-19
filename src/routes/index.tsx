@@ -8,43 +8,30 @@ import { services } from "@/lib/site";
 import { portfolioProjects } from "@/lib/portfolio";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { ServiceLink } from "@/components/site/ServicePage";
-import { contact } from "@/lib/site";
-import hero from "@/assets/hero-composition-color.jpg";
-import designImg from "@/assets/design-studio-color.jpg";
-import printImg from "@/assets/print-studio-color.jpg";
-import motionImg from "@/assets/motion-studio-color.jpg";
+import { pageHead, schemaScript, siteOrigin, studioSchema, websiteSchema } from "@/lib/seo";
+import hero from "@/assets/hero-composition-color.webp";
+import designImg from "@/assets/design-studio-color.webp";
+import printImg from "@/assets/print-studio-color.webp";
+import motionImg from "@/assets/motion-studio-color.webp";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => {
-    const title = "Graphic Design, Printing & Video Editing in Nairobi — MUCHERA ORIGIN";
-    const description = "MUCHERA ORIGIN in Nairobi: logo & brand design, business cards, flyers, posters, bulk printing & photocopying, photo printing, lamination, stickers, and Reels, TikTok & YouTube video editing.";
+    const description = "MUCHERA ORIGIN is a Nairobi creative studio for graphic design, business and bulk printing, and video editing for Reels, TikTok and YouTube.";
     return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:type", content: "website" },
-        { property: "og:url", content: "https://muchera.co.ke/" },
-        { name: "twitter:card", content: "summary_large_image" },
-      ],
-      links: [{ rel: "canonical", href: "https://muchera.co.ke/" }],
-      scripts: [{
-        type: "application/ld+json",
-        children: JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "LocalBusiness",
-          name: "MUCHERA ORIGIN",
-          url: "https://muchera.co.ke/",
-          telephone: contact.phone,
-          email: contact.email,
-          address: { "@type": "PostalAddress", addressLocality: "Nairobi", addressCountry: "KE" },
-          areaServed: "Nairobi, Kenya",
-          description,
-          hasOfferCatalog: { "@type": "OfferCatalog", name: "Design, printing and video services", itemListElement: serviceCatalog.map((sv) => ({ "@type": "Offer", itemOffered: { "@type": "Service", name: sv.name } })) },
-        }),
-      }],
+      ...pageHead("/", "Creative Studio in Nairobi | MUCHERA ORIGIN", description),
+      scripts: schemaScript({
+        ...studioSchema,
+        description,
+        hasOfferCatalog: {
+          "@type": "OfferCatalog",
+          name: "Design, printing and video services",
+          itemListElement: serviceCatalog.filter((service) => service.slug !== "phone-accessories").map((service) => ({
+            "@type": "Offer",
+            itemOffered: { "@id": `${siteOrigin}/services/${service.department}/${service.slug}#service` },
+          })),
+        },
+      }, websiteSchema),
     };
   },
   component: Home,
