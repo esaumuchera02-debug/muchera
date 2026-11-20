@@ -42,7 +42,7 @@ export function ServicesCatalog() {
   </div>;
 }
 
-function CatalogCard({ service }: { service: typeof serviceCatalog[number] }) {
+export function CatalogCard({ service }: { service: typeof serviceCatalog[number] }) {
   const price = priceFor(service.department, service.slug)?.options[0];
   const media = service.department === "printing" ? referenceImages[service.slug] : undefined;
   const bulk = ["bulk-printing", "bulk-photocopying"].includes(service.slug);
