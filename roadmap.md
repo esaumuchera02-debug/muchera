@@ -45,5 +45,5 @@
 # Search audit and implementation
 - [x] Audit all public URLs and separate overlapping service search intent without removing any page.
 - [x] Apply tailored titles, descriptions, service content, related links, structured data and lighter images.
-- [ ] Verify page and sitemap coverage, structured data, links and a phone-sized quote journey.
+- [x] Verify page and sitemap coverage, structured data, links and a phone-sized quote journey.
 - [ ] Document Google Search Console status and launch checks.
