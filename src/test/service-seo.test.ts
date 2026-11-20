@@ -9,7 +9,7 @@ describe("Public service search rules", () => {
     for (const service of serviceCatalog) {
       const officialUrl = `https://muchera.co.ke/services/${service.department}/${service.slug}`;
       const head = serviceHead(service);
-      expect(head.links).toEqual([{ rel: "canonical", href: officialUrl }]);
+      expect("links" in head ? head.links : undefined).toEqual([{ rel: "canonical", href: officialUrl }]);
       expect(head.meta).toContainEqual({ property: "og:url", content: officialUrl });
     }
   });
@@ -35,7 +35,8 @@ describe("Public service search rules", () => {
   });
 
   it("treats the legacy phone accessory enquiry as a listing, not a creative service", () => {
-    const scripts = serviceHead(bySlug.get("phone-accessories")).scripts ?? [];
-    expect(scripts.map((script) => JSON.parse(script.children)["@graph"].map((node: { "@type": string }) => node["@type"]))).toEqual([["BreadcrumbList"]]);
+    const head0 = serviceHead(bySlug.get("phone-accessories"));
+    const scripts: { children: string }[] = "scripts" in head0 ? head0.scripts : [];
+    expect(scripts.map((script: { children: string }) => JSON.parse(script.children)["@graph"].map((node: { "@type": string }) => node["@type"]))).toEqual([["BreadcrumbList"]]);
   });
 });
