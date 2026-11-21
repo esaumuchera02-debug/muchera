@@ -15,6 +15,7 @@ import image13 from "@/assets/reference-campaign-printing.jpg.asset.json";
 import image14 from "@/assets/reference-corporate-branding.jpg.asset.json";
 import image15 from "@/assets/reference-stickers-labels.png.asset.json";
 import image16 from "@/assets/reference-phone-accessories.jpg.asset.json";
+import { serviceImages } from "./service-images";
 
 export const referenceImages: Record<string, { image: string; alt: string }> = {
   "bulk-printing": { image: image0.url, alt: "Binders packed with bulk printed documents \u2014 Bulk Printing" },
@@ -33,5 +34,6 @@ export const referenceImages: Record<string, { image: string; alt: string }> = {
   "campaign-printing": { image: image13.url, alt: "Megaphone raised at a campaign rally \u2014 Election & Campaign Printing" },
   "corporate-branding": { image: image14.url, alt: "Printed brand materials laid out on a desk \u2014 Corporate Printing & Branding" },
   "stickers-labels": { image: image15.url, alt: "Custom printed label on a water bottle \u2014 Stickers & Product Labels" },
-  "phone-accessories": { image: image16.url, alt: "Phone accessories including chargers and earbuds \u2014 Phone Accessories" }
+  "phone-accessories": { image: image16.url, alt: "Phone accessories including chargers and earbuds \u2014 Phone Accessories" },
+  ...serviceImages,
 };

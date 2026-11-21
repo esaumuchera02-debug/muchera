@@ -1,6 +1,7 @@
 import { breadcrumbs, nairobi, pageHead, schemaScript, siteOrigin, studioId } from "./seo";
 import { serviceEditorial } from "./service-editorial";
 import { departments, type DepartmentKey } from "./departments";
+import { referenceImages } from "./reference-images";
 import documents from "@/assets/catalog-documents.jpg";
 import stationery from "@/assets/catalog-stationery.jpg";
 import marketing from "@/assets/catalog-marketing.jpg";
@@ -57,7 +58,7 @@ const additionalPrintServices = [
 ] as const;
 export const serviceCatalog: { department: DepartmentKey; slug: string; name: string; description: string; features: readonly string[]; image: string }[] = [...(Object.keys(entries) as DepartmentKey[]).flatMap(department =>
   entries[department].map(([slug, name, description, ...features]) => ({ department, slug, name, description, features, image: departments[department].image })),
-), ...additionalPrintServices.map(([slug, name, description, image]) => ({ department: "printing" as const, slug, name, description, image, features: slug === "phone-accessories" ? ["Accessory type and phone model", "Quantity and availability", "Collection or delivery quote"] : ["Product, quantity and dimensions", "Material and finishing preferences", "Artwork and fulfilment requirements"] }))];
+), ...additionalPrintServices.map(([slug, name, description, image]) => ({ department: "printing" as const, slug, name, description, image, features: slug === "phone-accessories" ? ["Accessory type and phone model", "Quantity and availability", "Collection or delivery quote"] : ["Product, quantity and dimensions", "Material and finishing preferences", "Artwork and fulfilment requirements"] }))].map(service => ({ ...service, image: referenceImages[service.slug]?.image ?? service.image }));
 export type StudioService = typeof serviceCatalog[number];
 export function findService(department: DepartmentKey, slug: string) {
   return serviceCatalog.find(service => service.department === department && service.slug === slug);
