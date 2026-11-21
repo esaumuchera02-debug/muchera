@@ -51,4 +51,4 @@
 # Service and homepage photos
 - [x] Apply the generated, service-specific photos to cards and detail pages and replace the homepage photo.
 - [x] Verify photo loading, unique service photos and phone/desktop layouts (38 unique department card photos, matching detail photos, 110 tests passing).
-- [ ] Publish the verified photo updates.
+- [x] Publishing requested for the verified photo updates at https://muchera.co.ke; deployment completion not yet confirmed.
