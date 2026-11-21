@@ -9,7 +9,7 @@ import { portfolioProjects } from "@/lib/portfolio";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { ServiceLink } from "@/components/site/ServicePage";
 import { pageHead, schemaScript, siteOrigin, studioSchema, websiteSchema } from "@/lib/seo";
-import hero from "@/assets/home-studio.webp.asset.json";
+import hero from "@/assets/team-workspace.webp.asset.json";
 import designImg from "@/assets/design-studio-color.webp";
 import printImg from "@/assets/print-studio-color.webp";
 import motionImg from "@/assets/motion-studio-color.webp";
@@ -65,7 +65,7 @@ function Home() {
             </h1>
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-2/3 rounded-t-3xl bg-gradient-to-b from-ink/70 to-transparent" />
 
-          <ImageReveal src={hero.url} alt="Nairobi creative studio with video editing, a camera and colourful printed design materials" width={1536} height={1024} eager className="aspect-[4/5] rounded-3xl sm:aspect-[16/9] lg:aspect-[21/9]" />
+          <ImageReveal src={hero.url} alt="Team working together around a shared table with laptops, notebooks and headphones" width={2000} height={1333} eager className="aspect-[4/5] rounded-3xl sm:aspect-[16/9] lg:aspect-[21/9]" />
           <div className="absolute inset-x-4 bottom-4 z-10 flex flex-wrap gap-2 sm:inset-x-8 sm:bottom-8">
             {["Design", "Print", "Motion"].map((t, i) => (
               <motion.span key={t} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1 + i * 0.12 }} className="text-eyebrow rounded-full border border-line-dark bg-ink/60 px-4 py-2 text-paper backdrop-blur-md">
