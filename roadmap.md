@@ -52,3 +52,11 @@
 - [x] Apply the generated, service-specific photos to cards and detail pages and replace the homepage photo.
 - [x] Verify photo loading, unique service photos and phone/desktop layouts (38 unique department card photos, matching detail photos, 110 tests passing).
 - [x] Publishing requested for the verified photo updates at https://muchera.co.ke; deployment completion not yet confirmed.
+
+# Browsing and ordering improvements
+- [ ] Add service search, counted department tabs and department category filters.
+- [ ] Make the print cart accessible from every page with a live item count and WhatsApp checkout.
+- [ ] Carry bulk calculator selections into the existing turnaround/delivery form and WhatsApp quote.
+- [ ] Improve mobile option spacing and avoid overlapping WhatsApp actions; verify browsing and ordering.
+- [ ] Display owner-confirmed M-Pesa, bank, card and PayPal payment methods (payment details agreed in chat; no online charging).
+- [ ] Add genuine customer reviews and recent work — waiting for owner-approved reviews and photos.

@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { FloatingWhatsApp } from "@/components/site/FloatingWhatsApp";
+import { PrintCartProvider } from "@/components/site/PrintCart";
 
 function NotFoundComponent() {
   return (
@@ -130,6 +131,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <PrintCartProvider>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SiteHeader />
       <main>
@@ -137,6 +139,7 @@ function RootComponent() {
       </main>
       <SiteFooter />
       <FloatingWhatsApp />
+      </PrintCartProvider>
     </QueryClientProvider>
   );
 }

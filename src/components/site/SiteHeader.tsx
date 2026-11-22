@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { navLinks, services } from "@/lib/site";
 import { Logo } from "./Logo";
+import { HeaderCart } from "./PrintCart";
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -24,7 +25,7 @@ export function SiteHeader() {
 
   return (
     <header className={`sticky top-0 z-50 transition-all duration-500 ${scrolled ? "border-b border-line bg-paper/80 backdrop-blur-xl" : "bg-paper/0"}`}>
-      <div className="container-x flex h-18 items-center justify-between gap-6 py-3">
+      <div className="container-x flex h-18 items-center justify-between gap-3 py-3">
         <Logo />
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
           {navLinks.map((l) =>
@@ -66,6 +67,7 @@ export function SiteHeader() {
           )}
         </nav>
         <div className="flex items-center gap-2">
+          <HeaderCart />
           <Button asChild variant="brand" size="pill" className="hidden sm:inline-flex">
             <Link to="/contact">Start a Project</Link>
           </Button>

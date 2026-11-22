@@ -28,7 +28,7 @@ export function CreativeServicePage({ service }: { service: StudioService }) {
           </section>
         </aside>
         <div className="min-w-0 space-y-7 pb-6">
-          <header><p className="text-[10px] font-bold uppercase text-service-accent">MUCHERA ORIGIN</p><h1 className="mt-3 text-3xl font-bold leading-tight">{editorial?.[0] ?? service.name}</h1><p className="mt-3 text-lg font-semibold text-service-accent">Quote based on your brief</p><p className="mt-4 text-sm leading-relaxed text-muted-foreground">{editorial?.[2] ?? service.description}</p></header>
+          <header><p className="text-[10px] font-bold uppercase text-service-accent">MUCHERA ORIGIN</p><h1 className="mt-3 text-3xl font-bold leading-tight">{editorial?.[0] ?? service.name}</h1><p className="mt-3 text-lg font-semibold text-service-accent">Quote based on your brief</p><p className="mt-4 text-sm leading-relaxed text-muted-foreground">{editorial?.[2] ?? service.description}</p><p className="mt-4 text-xs text-muted-foreground">Send your brief and artwork files in the same WhatsApp chat.</p></header>
           <EnquiryForm key={service.slug} service={service} compact formId="creative-enquiry" />
         </div>
       </div>

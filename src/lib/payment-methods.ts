@@ -1,0 +1,1 @@
+export const paymentMethods = ["M-Pesa", "Bank", "Card", "PayPal"] as const;
