@@ -54,9 +54,10 @@
 - [x] Publishing requested for the verified photo updates at https://muchera.co.ke; deployment completion not yet confirmed.
 
 # Browsing and ordering improvements
-- [ ] Add service search, counted department tabs and department category filters.
-- [ ] Make the print cart accessible from every page with a live item count and WhatsApp checkout.
-- [ ] Carry bulk calculator selections into the existing turnaround/delivery form and WhatsApp quote.
-- [ ] Improve mobile option spacing and avoid overlapping WhatsApp actions; verify browsing and ordering.
-- [ ] Display owner-confirmed M-Pesa, bank, card and PayPal payment methods (payment details agreed in chat; no online charging).
-- [ ] Add genuine customer reviews and recent work — waiting for owner-approved reviews and photos.
+- [x] Add service search, counted department tabs and department category filters.
+- [x] Make the print cart accessible from every page with a live item count and WhatsApp checkout.
+- [x] Carry bulk calculator selections into the existing turnaround/delivery form and WhatsApp quote.
+- [x] Improve mobile option spacing and avoid overlapping WhatsApp actions; verify browsing and ordering (393px, 695px and 1280px; no runtime errors; 119 tests pass).
+- [x] Display owner-confirmed M-Pesa, bank, card and PayPal payment methods (payment details agreed in chat; no online charging).
+- [ ] Add genuine customer reviews — waiting for owner-approved reviews, not fabricated testimonials.
+- [ ] Add recent completed-work photos — deferred by owner until photos are supplied later.

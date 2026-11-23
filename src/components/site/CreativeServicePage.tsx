@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import type { StudioService } from "@/lib/service-catalog";
 import { contact } from "@/lib/site";
 import { EnquiryForm } from "./EnquiryForm";
+import { PaymentMethods } from "./PaymentMethods";
 
 export function CreativeServicePage({ service }: { service: StudioService }) {
   const editorial = serviceEditorial[service.slug];
@@ -25,6 +26,7 @@ export function CreativeServicePage({ service }: { service: StudioService }) {
             <dl className="mt-4 space-y-3 text-xs"><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Service</dt><dd className="text-right">{service.name}</dd></div><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Delivery</dt><dd>Digital files</dd></div><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Schedule</dt><dd>Agreed with your quote</dd></div></dl>
             <div className="mt-5 flex items-end justify-between gap-4 border-t border-line pt-5"><span className="text-sm font-semibold">Price</span><strong className="text-lg text-service-accent">Custom quote</strong></div>
             <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Scope, deliverables and price confirmed before work begins.</p>
+            <div className="mt-5"><PaymentMethods /></div>
           </section>
         </aside>
         <div className="min-w-0 space-y-7 pb-6">

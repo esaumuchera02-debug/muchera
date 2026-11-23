@@ -15,7 +15,8 @@ export function DepartmentPage({ department }: { department: DepartmentKey }) {
   const d = departments[department];
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
-  const groups = d.categories.map(group => ({ ...group, services: serviceCatalog.filter(service => service.department === department && group.items.includes(service.name) && matchesService(service, query)) })).filter(group => (category === "All" || category === group.name) && group.services.length > 0);
+  const filtered = query.trim().length > 0 || category !== "All";
+  const groups = d.categories.map(group => ({ ...group, services: serviceCatalog.filter(service => service.department === department && group.items.some(item => item === service.name) && matchesService(service, query)) })).filter(group => (category === "All" || category === group.name) && group.services.length > 0);
   const count = groups.reduce((sum, group) => sum + group.services.length, 0);
   const enquiry = `${contact.whatsapp}?text=${encodeURIComponent(`Hello Muchera, I'd like to enquire about ${d.name}.`)}`;
   return <>
@@ -33,9 +34,9 @@ export function DepartmentPage({ department }: { department: DepartmentKey }) {
       </div>
     </section>
     <div className="sticky top-18 z-30 border-b border-line bg-paper"><div className="container-x py-3"><div className="grid min-w-0 gap-2 lg:grid-cols-[1fr_320px] lg:items-center"><DepartmentTabs active={department} /><ServiceSearch value={query} onChange={setQuery} /></div><nav aria-label="Department categories" className="flex gap-2 overflow-x-auto pt-2">{["All", ...d.categories.map(group => group.name)].map(name => <Button key={name} variant={category === name ? "brand" : "ghost"} size="sm" aria-pressed={category === name} className="h-9 shrink-0" onClick={() => { setCategory(name); document.getElementById("department-services")?.scrollIntoView({ behavior: "auto", block: "start" }); }}>{name}</Button>)}</nav></div></div>
-    <section className="section-y container-x">
-      <Reveal className="grid gap-8 lg:grid-cols-12"><div className="lg:col-span-4"><SectionLabel>Our approach</SectionLabel></div><p className="max-w-3xl text-xl leading-relaxed text-muted-foreground sm:text-2xl lg:col-span-8">{d.intro}</p></Reveal>
-      <div id="department-services" className="mt-20 scroll-mt-64"><SectionLabel>What we do</SectionLabel><h2 className="mt-6 max-w-3xl font-display text-4xl leading-tight sm:text-5xl">{d.serviceHeading}</h2><p role="status" className="mt-5 text-sm text-muted-foreground">{count} {count === 1 ? "service" : "services"}{query.trim() ? ` matching “${query.trim()}”` : ""}</p></div>
+    <section className={filtered ? "container-x py-8" : "section-y container-x"}>
+      {!filtered && <Reveal className="grid gap-8 lg:grid-cols-12"><div className="lg:col-span-4"><SectionLabel>Our approach</SectionLabel></div><p className="max-w-3xl text-xl leading-relaxed text-muted-foreground sm:text-2xl lg:col-span-8">{d.intro}</p></Reveal>}
+      <div id="department-services" className={`${filtered ? "" : "mt-20"} scroll-mt-64`}><SectionLabel>What we do</SectionLabel><h2 className={`mt-6 max-w-3xl font-display leading-tight ${filtered ? "text-2xl sm:text-3xl" : "text-4xl sm:text-5xl"}`}>{filtered ? d.name : d.serviceHeading}</h2><p role="status" className="mt-5 text-sm text-muted-foreground">{count} {count === 1 ? "service" : "services"}{query.trim() ? ` matching “${query.trim()}”` : ""}</p></div>
       {groups.map((group, i) => <div key={group.name} className="mt-14"><h3 className="text-eyebrow text-muted-foreground">0{i+1} / {group.name}</h3><div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{group.services.map(service => <CatalogCard key={service.slug} service={service} />)}</div></div>)}
       {!count && <div className="border-b border-line py-12"><h3 className="text-xl font-semibold">No matching services</h3><Button variant="brand-outline" className="mt-5" onClick={() => {setQuery(""); setCategory("All");}}>Clear filters</Button></div>}
     </section>

@@ -19,7 +19,7 @@ const wa = (text: string) => `${contact.whatsapp}?text=${encodeURIComponent(text
 export function ServicesCatalog() {
   const [active, setActive] = useState<"All" | CatalogGroup>("All");
   const [query, setQuery] = useState("");
-  const matching = serviceCatalog.filter(service => matchesService(service, query));
+  const matching = serviceCatalog.filter(service => serviceGroup(service) !== "Phone Accessories" && matchesService(service, query));
   const resultCount = matching.filter(service => active === "All" || serviceGroup(service) === active).length;
   const [suggestion, setSuggestion] = useState<{ text: string; service: typeof serviceCatalog[number] | undefined } | null>(null);
   const pageGroups: CatalogGroup[] = ["Graphic Design", "Video & Motion", ...catalogGroups.filter(g=>g!=="Graphic Design" && g!=="Video & Motion" && g!=="Phone Accessories")];

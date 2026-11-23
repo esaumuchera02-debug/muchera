@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cartEstimate, cartWhatsApp, printCartKey, readPrintCart } from "@/lib/print-cart";
 import { orderEstimate, type PrintOrder } from "@/lib/print-order";
+import { PaymentMethods } from "./PaymentMethods";
 
 type CartContext = { items: PrintOrder[]; ready: boolean; add: (order: PrintOrder) => void; open: () => void };
 const PrintCartContext = createContext<CartContext | null>(null);
@@ -40,6 +41,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
         <ul className="space-y-4">{items.map((item, index) => <li key={`${item.slug}-${index}`} className="flex min-w-0 justify-between gap-3 border-b border-line pb-4"><div className="min-w-0"><strong className="break-words">{item.name}</strong><p className="mt-1 text-sm text-muted-foreground">{item.quantity} {item.unit} · {item.speed}</p><p className="mt-1 break-words text-xs text-muted-foreground">{Object.values(item.selections).filter(Boolean).join(" · ")}</p><p className="mt-2 text-sm">{orderEstimate(item).total === null ? "Quoted on WhatsApp" : money(orderEstimate(item).total ?? 0)}</p></div><Button variant="ghost" size="icon" title={`Remove ${item.name}`} aria-label={`Remove ${item.name}`} onClick={() => setItems(previous => previous.filter((_, i) => i !== index))} className="shrink-0"><Trash2 /></Button></li>)}</ul>
         <div className="flex flex-wrap justify-between gap-3 border-b border-line py-4"><span className="text-sm">{total.needsQuote ? "Priced items subtotal" : "Estimated total"}</span><strong>{money(total.knownTotal)}</strong></div>
         <p className="text-xs text-muted-foreground">{total.needsQuote ? "Some items need a quote. " : ""}Final pricing and additional fees are confirmed before printing.</p>
+        <PaymentMethods />
         <Button asChild variant="brand" className="service-action h-auto min-h-12 whitespace-normal"><a href={url} target="_blank" rel="noopener noreferrer"><MessageCircle />Order cart on WhatsApp</a></Button><p className="text-xs text-muted-foreground">Send your artwork files in the same WhatsApp chat.</p>
       </>}
     </DialogContent></Dialog>

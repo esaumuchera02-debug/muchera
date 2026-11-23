@@ -18,8 +18,10 @@ export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   head: () => {
     const description = "MUCHERA ORIGIN is a Nairobi creative studio for graphic design, business and bulk printing, and video editing for Reels, TikTok and YouTube.";
+    const head = pageHead("/", "Creative Studio in Nairobi | MUCHERA ORIGIN", description);
     return {
-      ...pageHead("/", "Creative Studio in Nairobi | MUCHERA ORIGIN", description),
+      ...head,
+      meta: [...head.meta, { property: "og:image", content: hero.url }, { name: "twitter:image", content: hero.url }],
       scripts: schemaScript({
         ...studioSchema,
         description,

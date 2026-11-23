@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { contact, navLinks, services } from "@/lib/site";
 import { Logo } from "./Logo";
+import { PaymentMethods } from "./PaymentMethods";
 
 const socials = [
   { label: "Instagram", href: "https://instagram.com" },
@@ -19,6 +20,7 @@ export function SiteFooter() {
             <Logo dark />
             <p className="mt-8 max-w-sm font-display text-3xl leading-tight tracking-tight">Creativity Without Limits.</p>
             <p className="mt-4 max-w-sm text-sm text-silver">An independent creative studio for design, print and motion.</p>
+            <div className="mt-6"><PaymentMethods dark /></div>
           </div>
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:col-span-7">
             <FooterCol title="Studio">
