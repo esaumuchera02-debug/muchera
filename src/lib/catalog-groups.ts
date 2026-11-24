@@ -12,7 +12,7 @@ export function serviceGroup(service: typeof serviceCatalog[number]): CatalogGro
   if (service.slug === "phone-accessories") return "Phone Accessories";
   if (service.slug === "stickers-labels") return "Stickers & Labels";
   if (["business-card-printing", "envelopes", "certificates", "letterheads", "wedding-card-printing"].includes(service.slug)) return "Stationery";
-  if (["flyer-printing", "poster-printing", "brochures", "campaign-printing", "corporate-branding", "custom-printing"].includes(service.slug)) return "Marketing & Branding";
+  if (["roll-up-banner-printing", "flyer-printing", "poster-printing", "brochures", "campaign-printing", "corporate-branding", "custom-printing"].includes(service.slug)) return "Marketing & Branding";
   return "Bulk & Documents";
 }
 export const groupImages: Partial<Record<CatalogGroup, string>> = { "Bulk & Documents": documents, "Stationery": stationery, "Marketing & Branding": marketing, "Stickers & Labels": marketing, "Phone Accessories": accessories };

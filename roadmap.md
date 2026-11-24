@@ -1,3 +1,8 @@
+# Requested website update
+- [x] Add Fiverr and Upwork hiring buttons to About.
+- [x] Add Roll-Up Banner Printing at KSh 8,000 with use cases and WhatsApp ordering.
+- [x] Verify profile links, banner price, SEO and mobile/desktop presentation.
+
 # Phase 2
 - [x] Update contact details and WhatsApp enquiry links (direct links only; account connection deferred).
 - [x] Build design, printing and motion department pages and connect navigation.

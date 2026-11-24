@@ -30,6 +30,7 @@ export const serviceImages: Record<string, { image: string; alt: string }> = {
   "menus": { image: menus.url, alt: "Restaurant menu layout beside a meal and coffee" },
   "company-profiles": { image: profiles.url, alt: "Open company profile with editorial layouts and charts" },
   "social-media-graphics": { image: social.url, alt: "Branded social media posts presented alongside a phone feed" },
+  "roll-up-banner-printing": { image: banners.url, alt: "Freestanding roll-up banner printing display concept" },
   "roll-up-banners": { image: banners.url, alt: "Two freestanding roll-up banner design concepts" },
   "reels-editing": { image: reels.url, alt: "Vertical video edit on a studio monitor beside a camera" },
   "tiktok-video-editing": { image: tiktok.url, alt: "Creator recording a vertical video with a phone and ring light" },

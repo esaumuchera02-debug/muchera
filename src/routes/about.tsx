@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
+import { ArrowUpRight } from "lucide-react";
 import { contact } from "@/lib/site";
 
 const description = "MUCHERA ORIGIN is a Nairobi creative studio offering graphic design, professional printing and video editing under one roof.";
@@ -35,6 +36,10 @@ function AboutPage() {
         <SectionLabel>About / MUCHERA ORIGIN</SectionLabel>
         <h1 className="text-display mt-8 max-w-5xl">Creativity Without Limits.</h1>
         <p className="mt-8 max-w-2xl text-lg text-muted-foreground">We turn ideas into visual experiences. MUCHERA ORIGIN is an independent creative studio in {contact.location} bringing graphic design, professional printing and video editing together, so your brand looks consistent on paper, on screen and everywhere in between.</p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Button asChild variant="brand" size="pill"><a href="https://www.fiverr.com/s/61zGX5X" target="_blank" rel="noopener noreferrer">Hire Me on Fiverr <ArrowUpRight /></a></Button>
+          <Button asChild variant="brand-outline" size="pill"><a href="https://www.upwork.com/freelancers/~01693ddf17d4f92d84?mp_source=share" target="_blank" rel="noopener noreferrer">Hire Me on Upwork <ArrowUpRight /></a></Button>
+        </div>
       </Reveal>
     </section>
     <section className="bg-ink text-paper">

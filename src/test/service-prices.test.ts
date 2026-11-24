@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { servicePrices, priceFor, turnaround } from "@/lib/service-prices";
 describe("Approved reference rates", () => {
   const rules = [
+    ["roll-up-banner-printing", [8000], undefined],
     ["photocopying", [5, 10], undefined], ["document-printing", [10, 20], 70],
     ["a3-printing", [20, 30], 100], ["photo-printing", [100], undefined],
     ["lamination", [50, 70, 100], undefined], ["business-card-printing", [10], undefined],

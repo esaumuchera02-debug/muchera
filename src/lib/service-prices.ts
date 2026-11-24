@@ -9,6 +9,7 @@ export const bulkCalculatorRates = {
   bindings: { none: { name: "No binding", fee: 0, maxSheets: null }, tape: { name: "Tape binding", fee: 50, maxSheets: 200 }, thread: { name: "Thread binding", fee: 300, maxSheets: null }, spiral: { name: "Spiral comb binding", fee: 150, maxSheets: null } },
 } as const;
 export const servicePrices: Record<string, ServicePrice> = {
+  "roll-up-banner-printing": { options: [{ label: "Roll-Up Banner Printing", amount: 8000, unit: "banner" }] },
   "bulk-printing": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
   "bulk-photocopying": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
   "bulk-photocopy-and-printing": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },

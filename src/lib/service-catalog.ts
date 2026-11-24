@@ -20,6 +20,7 @@ const entries = {
     ["roll-up-banners", "Roll-up Banners", "Large-format banner artwork with a clear message from a distance.", "Large-format layout", "Brand and contact information", "Printer-specific artwork preparation"],
   ],
   printing: [
+    ["roll-up-banner-printing", "Roll-Up Banner Printing", "Make your brand stand out with professional roll-up banner printing for business promotions, corporate events, exhibitions and trade shows, product launches and marketing campaigns.", "Business promotions and marketing campaigns", "Corporate events, exhibitions and trade shows", "Product launches and branded displays"],
     ["bulk-photocopy-and-printing", "Bulk photocopy and printing", "Everyday copying and printing for larger document runs.", "Quantity and page count", "Colour or monochrome", "Paper size and finishing"],
     ["business-card-printing", "Business Card Printing", "Turn your business card artwork into polished physical stationery.", "Quantity and card dimensions", "Paper stock selection", "Single or double-sided printing"],
     ["flyer-printing", "Flyer Printing", "Printed flyers for promotions, events and everyday business communication.", "A5, A4 or custom dimensions", "Paper type and quantity", "Single or double-sided artwork"],
@@ -82,6 +83,11 @@ export function serviceHead(service: StudioService | undefined) {
   };
   return {
     ...pageHead(path, `${topic} in ${market} | MUCHERA ORIGIN`, description),
+    ...(service.slug === "roll-up-banner-printing" && service.image.startsWith("https://") ? {
+      meta: [...pageHead(path, `${topic} in ${market} | MUCHERA ORIGIN`, description).meta,
+        { property: "og:image", content: service.image },
+        { name: "twitter:image", content: service.image }],
+    } : {}),
     scripts: service.slug === "phone-accessories" ? schemaScript(trail) : schemaScript(trail, schema),
   };
 }
