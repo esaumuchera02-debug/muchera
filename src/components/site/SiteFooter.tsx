@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { contact, navLinks, services } from "@/lib/site";
+import { CookieSettingsLink } from "./CookieConsent";
 import { Logo } from "./Logo";
 import { PaymentMethods } from "./PaymentMethods";
 
@@ -43,6 +44,8 @@ export function SiteFooter() {
         </div>
         <div className="mt-20 flex flex-col gap-6 border-t border-line-dark pt-8 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <CookieSettingsLink />
+            <Link to="/privacy" className="text-sm text-silver hover:text-paper">Privacy policy</Link>
             {socials.map((s) => (
               <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="group inline-flex items-center gap-1 text-sm text-silver hover:text-paper">
                 {s.label} <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

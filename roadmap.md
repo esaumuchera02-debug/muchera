@@ -1,3 +1,7 @@
+# Visitor privacy choices
+- [ ] Add connected analytics consent banner, permanent settings and privacy policy.
+- [ ] Verify acceptance, refusal, saved settings, privacy signals and phone layout.
+
 # Requested website update
 - [x] Add Fiverr and Upwork hiring buttons to About.
 - [x] Add Roll-Up Banner Printing at KSh 8,000 with use cases and WhatsApp ordering.

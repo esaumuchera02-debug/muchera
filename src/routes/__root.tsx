@@ -10,6 +10,8 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 
+import consentDefaults from "@/lib/consent-defaults.js?raw";
+import { CookieConsentProvider } from "@/components/site/CookieConsent";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
@@ -92,6 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
+    scripts: [{ children: consentDefaults }],
     links: [
       {
         rel: "stylesheet",
@@ -131,6 +134,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <CookieConsentProvider>
       <PrintCartProvider>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SiteHeader />
@@ -140,6 +144,7 @@ function RootComponent() {
       <SiteFooter />
       <FloatingWhatsApp />
       </PrintCartProvider>
+      </CookieConsentProvider>
     </QueryClientProvider>
   );
 }
