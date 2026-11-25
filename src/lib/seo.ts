@@ -43,8 +43,30 @@ export const studioSchema = {
   name: studioName,
   url: `${siteOrigin}/`,
   telephone: contact.phone.replace(/\s/g, ""),
-  address: { "@type": "PostalAddress", addressLocality: "Nairobi", addressCountry: "KE" },
+  description: "Creative studio in Ngara, Nairobi offering printing, photocopying, business stationery, graphic design and video editing.",
+  address: { "@type": "PostalAddress", addressLocality: "Ngara, Nairobi", addressCountry: "KE" },
   areaServed: nairobi,
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: "Printing and photocopying in Ngara, Nairobi",
+    itemListElement: [
+      ["Document Printing", "document-printing"],
+      ["Photocopying", "photocopying"],
+      ["Bulk Printing", "bulk-printing"],
+      ["Bulk Photocopying", "bulk-photocopying"],
+      ["Colour Printing", "colour-printing"],
+      ["A3 Printing", "a3-printing"],
+      ["Lamination", "lamination"],
+    ].map(([name, slug]) => ({
+      "@type": "Offer",
+      itemOffered: {
+        "@type": "Service", name,
+        url: `${siteOrigin}/services/printing/${slug}`,
+        areaServed: nairobi,
+        provider: { "@id": studioId },
+      },
+    })),
+  },
 };
 
 export const websiteSchema = {

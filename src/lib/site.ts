@@ -16,5 +16,5 @@ export const contact = {
   email: "mucheramodani@outlook.com",
   phone: "+254 769 938 095",
   whatsapp: "https://wa.me/254769938095",
-  location: "Nairobi, Kenya",
+  location: "Ngara, Nairobi, Kenya",
 };

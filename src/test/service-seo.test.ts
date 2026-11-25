@@ -1,10 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { serviceCatalog, serviceHead } from "@/lib/service-catalog";
 import { serviceEditorial } from "@/lib/service-editorial";
+import { studioSchema } from "@/lib/seo";
+import { contact } from "@/lib/site";
 
 const bySlug = new Map(serviceCatalog.map((service) => [service.slug, service]));
 
 describe("Public service search rules", () => {
+  it("uses the confirmed Ngara location without inventing a precise address or map pin", () => {
+    expect(contact.location).toBe("Ngara, Nairobi, Kenya");
+    expect(studioSchema.address).toEqual({ "@type": "PostalAddress", addressLocality: "Ngara, Nairobi", addressCountry: "KE" });
+    expect(studioSchema).not.toHaveProperty("geo");
+    expect(studioSchema.address).not.toHaveProperty("streetAddress");
+  });
+
+  it("links local printing offers to existing printing services", () => {
+    const offers = studioSchema.hasOfferCatalog.itemListElement;
+    expect(offers).toHaveLength(7);
+    for (const { itemOffered } of offers) {
+      const slug = itemOffered.url.split("/").at(-1);
+      expect(slug ? bySlug.get(slug)?.department : undefined).toBe("printing");
+      expect(itemOffered.provider["@id"]).toBe("https://muchera.co.ke/#studio");
+      expect(itemOffered.areaServed.name).toBe("Nairobi");
+    }
+  });
+
   it("uses the preferred domain for every service canonical and Open Graph URL", () => {
     for (const service of serviceCatalog) {
       const officialUrl = `https://muchera.co.ke/services/${service.department}/${service.slug}`;

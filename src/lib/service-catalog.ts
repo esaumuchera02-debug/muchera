@@ -1,4 +1,4 @@
-import { breadcrumbs, nairobi, pageHead, schemaScript, siteOrigin, studioId } from "./seo";
+import { breadcrumbs, nairobi, pageHead, schemaScript, siteOrigin, studioId, studioSchema } from "./seo";
 import { serviceEditorial } from "./service-editorial";
 import { departments, type DepartmentKey } from "./departments";
 import { referenceImages } from "./reference-images";
@@ -88,6 +88,6 @@ export function serviceHead(service: StudioService | undefined) {
         { property: "og:image", content: service.image },
         { name: "twitter:image", content: service.image }],
     } : {}),
-    scripts: service.slug === "phone-accessories" ? schemaScript(trail) : schemaScript(trail, schema),
+    scripts: service.slug === "phone-accessories" ? schemaScript(trail) : service.department === "printing" ? schemaScript(studioSchema, trail, schema) : schemaScript(trail, schema),
   };
 }

@@ -1,3 +1,8 @@
+# Local printing search
+- [ ] Strengthen Ngara, Nairobi printing and photocopy information and business search details.
+- [ ] Verify search details and printing page on phone and desktop.
+- [ ] Create and verify Google Business Profile — owner confirmed none exists; requires their Google account and verification. Exact building/map pin also awaits owner details.
+
 # Visitor privacy choices
 - [ ] Add connected analytics consent banner, permanent settings and privacy policy.
 - [ ] Verify acceptance, refusal, saved settings, privacy signals and phone layout.
