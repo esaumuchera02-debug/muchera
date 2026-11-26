@@ -7,7 +7,7 @@ export function FloatingWhatsApp() {
   const { pathname } = useLocation();
   const parts = pathname.split("/").filter(Boolean);
   const slug = parts[2];
-  const hasStickyOrder = parts[0] === "services" && parts.length === 3 && (parts[1] === "design" || parts[1] === "motion" || (parts[1] === "printing" && slug && printConfigs[slug] && !slug.startsWith("bulk-")));
+  const hasStickyOrder = parts[0] === "services" && parts.length === 3 && (parts[1] === "design" || parts[1] === "motion" || (parts[1] === "printing" && slug && (slug === "roll-up-banner-printing" || printConfigs[slug]) && !slug.startsWith("bulk-")));
   if (hasStickyOrder) return null;
   const href = `${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like to ask about a project.")}`;
   return (

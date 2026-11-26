@@ -1,3 +1,8 @@
+# Banner printing reference update
+- [x] Match the reference product layout while keeping Muchera pricing and branding.
+- [x] Include stand, printed material, carry bag, KES 1,500 design, same-day printing and quoted rush fee.
+- [x] Verify banner ordering, cart and phone/desktop layout.
+
 # Local printing search
 - [ ] Strengthen Ngara, Nairobi printing and photocopy information and business search details.
 - [ ] Verify search details and printing page on phone and desktop.

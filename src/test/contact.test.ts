@@ -5,7 +5,7 @@ describe("Studio contact details", () => {
     expect(contact.whatsapp).toBe("https://wa.me/254769938095");
     expect(contact.phone.replace(/\D/g, "")).toBe("254769938095");
   });
-  it("uses the user's Nairobi location", () => {
-    expect(contact.location).toBe("Nairobi, Kenya");
+  it("uses the user's confirmed Ngara location", () => {
+    expect(contact.location).toBe("Ngara, Nairobi, Kenya");
   });
 });

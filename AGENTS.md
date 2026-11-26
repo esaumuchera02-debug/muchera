@@ -50,3 +50,4 @@ use the editor.
 - PaymentMethods and the FAQ read payment-methods without processing transactions. Why: accepted-method labels stay consistent without inventing checkout credentials or instructions.
 
 - CookieConsentProvider owns the single privacy panel; consent.ts is the unchanged shared purpose-based module and consent-defaults.js runs first in root head scripts. Why: saved preferences and tracking signals remain consistent across pages and tabs.
+- BannerPrintPage uses the shared print-order/cart flow and bannerTerms for its product layout; unknown rush fees produce quote-only totals. Why: banner-specific fulfilment does not inherit unrelated printing surcharges.

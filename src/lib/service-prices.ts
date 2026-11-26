@@ -9,7 +9,7 @@ export const bulkCalculatorRates = {
   bindings: { none: { name: "No binding", fee: 0, maxSheets: null }, tape: { name: "Tape binding", fee: 50, maxSheets: 200 }, thread: { name: "Thread binding", fee: 300, maxSheets: null }, spiral: { name: "Spiral comb binding", fee: 150, maxSheets: null } },
 } as const;
 export const servicePrices: Record<string, ServicePrice> = {
-  "roll-up-banner-printing": { options: [{ label: "Roll-Up Banner Printing", amount: 8000, unit: "banner" }] },
+  "roll-up-banner-printing": { options: [{ label: "Roll-Up Banner Printing", amount: 8000, unit: "banner" }], note: "Includes stand, printed material and carry bag" },
   "bulk-printing": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
   "bulk-photocopying": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
   "bulk-photocopy-and-printing": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
@@ -26,6 +26,7 @@ export const servicePrices: Record<string, ServicePrice> = {
   brochures: { options: [{ label: "", amount: 70, unit: "brochure" }] },
 };
 export const turnaround = [{ name: "Rush", duration: "24 hrs", extra: true }, { name: "Express", duration: "2 days", extra: true }, { name: "Standard", duration: "3 days", extra: false }] as const;
+export const bannerTerms = { designFee: 1500, includesStand: true, includesPrintedMaterial: true, includesCarryBag: true, sameDayPrinting: true, rushFee: null } as const;
 export function priceFor(department: string, slug: string) { return department === "printing" ? servicePrices[slug] : undefined; }
 export const referenceServiceOrder = ["bulk-printing", "bulk-photocopying", "photocopying", "document-printing", "a3-printing", "photo-printing", "lamination", "business-card-printing", "envelopes", "certificates", "letterheads", "flyer-printing", "brochures", "campaign-printing", "corporate-branding", "stickers-labels", "phone-accessories"];
 export const referenceNames: Record<string, string> = { "business-card-printing": "Business Cards", "flyer-printing": "Posters & Flyers", lamination: "Lamination" };
