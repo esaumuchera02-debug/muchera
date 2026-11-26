@@ -1,3 +1,5 @@
+const REFUSAL_DAYS = 183;
+
 export type Purpose = "analytics" | "advertising";
 export type Choice = "granted" | "denied";
 
@@ -6,7 +8,7 @@ const PURPOSES = {
   advertising: ["ad_storage", "ad_user_data", "ad_personalization"],
 } satisfies Record<Purpose, string[]>;
 const LEGACY_KEY = "cookie_consent";
-const MAX_AGE_DAYS: Record<Choice, number> = { denied: 183, granted: 365 };
+const MAX_AGE_DAYS: Record<Choice, number> = { denied: REFUSAL_DAYS, granted: 365 };
 const DAY_MS = 86_400_000;
 const CHANGE_EVENT = "consent-change";
 const CONSENT_COUNTRIES =
@@ -28,8 +30,16 @@ function gtag(...args: unknown[]) {
   (window as unknown as { gtag?: (...args: unknown[]) => void }).gtag?.(...args);
 }
 
+// Set by the Consent Mode defaults head script.
+function askEverywhere(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    (window as unknown as { consentAskEverywhere?: boolean }).consentAskEverywhere === true
+  );
+}
+
 function isConsentRequiredRegion(): Promise<boolean> {
-  return (consentRegion ??= lookupConsentRegion());
+  return (consentRegion ??= askEverywhere() ? Promise.resolve(true) : lookupConsentRegion());
 }
 
 async function lookupConsentRegion(): Promise<boolean> {

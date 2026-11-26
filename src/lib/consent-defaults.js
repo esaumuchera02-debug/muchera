@@ -1,12 +1,14 @@
+window.consentAskEverywhere = true;
 window.dataLayer = window.dataLayer || [];
 function gtag() {
   dataLayer.push(arguments);
 }
+var outsideConsentRegions = window.consentAskEverywhere === true ? "denied" : "granted";
 gtag("consent", "default", {
-  analytics_storage: "granted",
-  ad_storage: "granted",
-  ad_user_data: "granted",
-  ad_personalization: "granted",
+  analytics_storage: outsideConsentRegions,
+  ad_storage: outsideConsentRegions,
+  ad_user_data: outsideConsentRegions,
+  ad_personalization: outsideConsentRegions,
 });
 gtag("consent", "default", {
   analytics_storage: "denied",
