@@ -21,7 +21,7 @@ export const Route = createFileRoute("/")({
     const head = pageHead("/", "Creative Studio in Nairobi | MUCHERA ORIGIN", description);
     return {
       ...head,
-      meta: [...head.meta, { property: "og:image", content: hero.url }, { name: "twitter:image", content: hero.url }],
+      meta: [...head.meta, { property: "og:image", content: new URL(hero.url, siteOrigin).href }, { name: "twitter:image", content: new URL(hero.url, siteOrigin).href }],
       scripts: schemaScript({
         ...studioSchema,
         description,
