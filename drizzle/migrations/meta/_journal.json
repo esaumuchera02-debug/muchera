@@ -15,6 +15,13 @@
       "when": 1794491781097,
       "tag": "0001_admin_enquiries",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795767792437,
+      "tag": "0002_restrict_has_role",
+      "breakpoints": true
     }
   ]
 }

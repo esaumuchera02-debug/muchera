@@ -47,8 +47,12 @@ function AdminPage() {
     qc.invalidateQueries({ queryKey: ["enquiries"] });
   }
   async function openFile(a: Attachment) {
-    const { data } = await supabase.storage.from("enquiry-files").createSignedUrl(a.path, 300, { download: a.name });
-    if (data?.signedUrl) window.open(data.signedUrl, "_blank", "noopener");
+    const { data } = await supabase.storage.from("enquiry-files").download(a.path);
+    if (!data) return;
+    const url = URL.createObjectURL(data);
+    const link = document.createElement("a");
+    link.href = url; link.download = a.name; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   const rows = (list.data ?? []).filter(r => filter === "all" || r.status === filter);
