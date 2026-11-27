@@ -80,3 +80,7 @@
 - [x] Display owner-confirmed M-Pesa, bank, card and PayPal payment methods (payment details agreed in chat; no online charging).
 - [ ] Add genuine customer reviews — waiting for owner-approved reviews, not fabricated testimonials.
 - [ ] Add recent completed-work photos — deferred by owner until photos are supplied later.
+
+## Queued
+- [ ] AI project brief assistant
+- [ ] Absolute share images for service and portfolio pages
