@@ -24,6 +24,7 @@ export function ServiceDetails({ service }: { service: StudioService }) {
         <div>
           <h2 className="font-display text-2xl">About {topic}</h2>
           <p className="mt-4 max-w-prose text-sm leading-relaxed text-muted-foreground">{details}</p>
+          {["photocopying", "bulk-photocopying", "bulk-photocopy-and-printing"].includes(service.slug) && <p className="mt-4 text-sm"><Link to="/photocopy-prices" className="underline underline-offset-4">See our photocopy price per page guide</Link></p>}
           <p className="mt-4 text-sm text-muted-foreground">
             {service.department === "printing"
               ? "Based in Nairobi, Kenya. Confirm collection or delivery details with the studio."
