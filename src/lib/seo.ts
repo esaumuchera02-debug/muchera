@@ -4,7 +4,10 @@ export const siteOrigin = "https://muchera.co.ke";
 export const studioName = "MUCHERA ORIGIN";
 export const studioId = `${siteOrigin}/#studio`;
 
-export function pageHead(path: string, title: string, description: string, type = "website") {
+type PageMeta = { title?: string; name?: string; property?: string; content?: string };
+type PageHead = { meta: PageMeta[]; links: { rel: string; href: string }[] };
+
+export function pageHead(path: string, title: string, description: string, type = "website", image?: string): PageHead {
   const url = `${siteOrigin}${path}`;
   return {
     meta: [
@@ -12,9 +15,22 @@ export function pageHead(path: string, title: string, description: string, type 
       { property: "og:title", content: title }, { property: "og:description", content: description },
       { property: "og:type", content: type }, { property: "og:url", content: url },
       { name: "twitter:card", content: "summary_large_image" },
+      ...socialImageMeta(image),
     ],
     links: [{ rel: "canonical", href: url }],
   };
+}
+
+export function socialImageMeta(image?: string) {
+  if (!image) return [];
+  const url = new URL(image, siteOrigin).href;
+  if (!url.startsWith("https://")) return [];
+  return [
+    { property: "og:image", content: url },
+    { name: "twitter:image", content: url },
+    { property: "og:image:width", content: "1200" },
+    { property: "og:image:height", content: "630" },
+  ];
 }
 
 export type Crumb = { name: string; path: string };

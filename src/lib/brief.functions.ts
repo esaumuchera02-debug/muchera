@@ -1,12 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { serviceCatalog } from "./service-catalog";
+import { briefInput, resolveBrief, type ProjectBrief } from "./project-brief";
 
-export type BriefResult = { ok: true; brief: { department: string; slug: string; serviceName: string; reason: string; title: string; summary: string; goals: string[]; deliverables: string[]; questions: string[] } } | { ok: false; error: string };
+export type BriefResult = { ok: true; brief: ProjectBrief } | { ok: false; error: string };
 
 export const draftBrief = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => z.object({ description: z.string().trim().min(15).max(2000) }).parse(d))
+  .inputValidator((d: unknown) => briefInput.parse(d))
   .handler(async ({ data }): Promise<BriefResult> => {
     const services = serviceCatalog.filter(s => s.slug !== "phone-accessories");
     const list = services.map(s => `${s.department}/${s.slug}: ${s.name} — ${s.description}`).join("\n");
@@ -19,11 +19,7 @@ export const draftBrief = createServerFn({ method: "POST" })
         text: { format: { type: "json_schema", name: "brief", strict: true, schema: { type: "object", additionalProperties: false, required: ["service", "reason", "title", "summary", "goals", "deliverables", "questions"], properties: { service: str, reason: str, title: str, summary: str, goals: arr, deliverables: arr, questions: arr } } } },
       });
       const text = res.output.flatMap(o => o.type === "message" ? o.content : []).map(c => c.type === "output_text" ? c.text : "").join("");
-      const p = JSON.parse(text) as { service: string; reason: string; title: string; summary: string; goals: string[]; deliverables: string[]; questions: string[] };
-      const [dep, slug] = p.service.split("/");
-      const svc = services.find(s => s.department === dep && s.slug === slug);
-      if (!svc) return { ok: false, error: "We couldn't match a service. Please add a little more detail." };
-      return { ok: true, brief: { department: svc.department, slug: svc.slug, serviceName: svc.name, reason: p.reason, title: p.title, summary: p.summary, goals: p.goals, deliverables: p.deliverables, questions: p.questions } };
+      return { ok: true, brief: resolveBrief(JSON.parse(text)) };
     } catch (e) {
       console.error("draftBrief failed", e instanceof GatewayError ? { code: e.code, ids: e.ids } : e);
       return { ok: false, error: "The brief assistant is unavailable right now. Please try again shortly or message us on WhatsApp." };

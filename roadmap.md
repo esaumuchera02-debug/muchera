@@ -82,5 +82,5 @@
 - [ ] Add recent completed-work photos — deferred by owner until photos are supplied later.
 
 ## Queued
-- [ ] AI project brief assistant
-- [ ] Absolute share images for service and portfolio pages
+- [x] AI project brief assistant on Contact: real model recommendation, validated brief, service link and WhatsApp draft verified on desktop and phone.
+- [x] Absolute share images for service and portfolio pages: distinct 1200×630 crops of existing photos, with matching Open Graph and Twitter tags verified.

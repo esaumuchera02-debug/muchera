@@ -2,6 +2,7 @@ import { breadcrumbs, nairobi, pageHead, schemaScript, siteOrigin, studioId, stu
 import { serviceEditorial } from "./service-editorial";
 import { departments, type DepartmentKey } from "./departments";
 import { referenceImages } from "./reference-images";
+import { shareImages } from "./share-images";
 import documents from "@/assets/catalog-documents.jpg";
 import stationery from "@/assets/catalog-stationery.jpg";
 import marketing from "@/assets/catalog-marketing.jpg";
@@ -64,8 +65,8 @@ export type StudioService = typeof serviceCatalog[number];
 export function findService(department: DepartmentKey, slug: string) {
   return serviceCatalog.find(service => service.department === department && service.slug === slug);
 }
-export function serviceHead(service: StudioService | undefined) {
-  if (!service) return { meta: [{ title: "Service unavailable — MUCHERA ORIGIN" }, { name: "robots", content: "noindex" }] };
+export function serviceHead(service: StudioService | undefined): ReturnType<typeof pageHead> & { scripts?: ReturnType<typeof schemaScript> } {
+  if (!service) return { meta: [{ title: "Service unavailable — MUCHERA ORIGIN" }, { name: "robots", content: "noindex" }], links: [] };
   const departmentPath = `/services/${service.department}`;
   const path = `${departmentPath}/${service.slug}`;
   const [topic, market, description] = serviceEditorial[service.slug] ?? [service.name, "Nairobi", service.description];
@@ -82,12 +83,7 @@ export function serviceHead(service: StudioService | undefined) {
     areaServed: market === "Kenya" ? { "@type": "Country", name: "Kenya" } : nairobi,
   };
   return {
-    ...pageHead(path, `${topic} in ${market} | MUCHERA ORIGIN`, description),
-    ...(service.slug === "roll-up-banner-printing" && service.image.startsWith("https://") ? {
-      meta: [...pageHead(path, `${topic} in ${market} | MUCHERA ORIGIN`, description).meta,
-        { property: "og:image", content: service.image },
-        { name: "twitter:image", content: service.image }],
-    } : {}),
+    ...pageHead(path, `${topic} in ${market} | MUCHERA ORIGIN`, description, "website", shareImages[service.slug]),
     scripts: service.slug === "phone-accessories" ? schemaScript(trail) : service.department === "printing" ? schemaScript(studioSchema, trail, schema) : schemaScript(trail, schema),
   };
 }

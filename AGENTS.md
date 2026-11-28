@@ -30,6 +30,8 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Project descriptions are processed by a public server function through AI Gateway; validated catalogue recommendations and briefs are not persisted. Why: visitors can explore services without creating enquiries or exposing credentials.
+- Share image pointers live in share-images and are 1200×630 crops of the corresponding visible photos; leaf heads resolve them against the official origin. Why: every service and project has crawler-readable imagery without changing its presentation.
 - Shared site chrome (SiteHeader/SiteFooter) is mounted in `src/routes/__root.tsx`; site components live in `src/components/site/`. Why: one shell for every page across the phased build.
 - Site-wide content (services list, nav links, contact info) lives in `src/lib/site.ts`. Why: nav, footer and pages stay in sync.
 - Department content lives in `src/lib/departments.ts`; service records live in `src/lib/service-catalog.ts`. Services and department parents render Outlet with index leaves, and department-scoped dynamic service leaves use one ServicePage. Why: every service is shareable without duplicating pages or hiding children.

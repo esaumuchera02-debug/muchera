@@ -3,6 +3,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { findProject } from "@/lib/portfolio";
 import { ProjectDetailPage } from "@/components/site/ProjectDetailPage";
 import { Button } from "@/components/ui/button";
+import { shareImages } from "@/lib/share-images";
 
 export const Route = createFileRoute("/work/$project")({
   staticData: { sitemap: true },
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/work/$project")({
     if (!project) return { meta: [{ title: "Project unavailable — MUCHERA ORIGIN" }, { name: "robots", content: "noindex" }] };
     const path = `/work/${project.slug}`;
     return {
-      ...pageHead(path, `${project.title} — Concept | MUCHERA ORIGIN`, project.description, "article"),
+      ...pageHead(path, `${project.title} — Concept | MUCHERA ORIGIN`, project.description, "article", shareImages[project.slug]),
       scripts: schemaScript(breadcrumbs({ name: "Our Work", path: "/work" }, { name: project.title, path })),
     };
   },
