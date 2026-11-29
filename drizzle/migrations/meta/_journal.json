@@ -22,6 +22,13 @@
       "when": 1795767792437,
       "tag": "0002_restrict_has_role",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795950134489,
+      "tag": "0003_private_client_projects",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,83 @@ export type Database = {
   }
   public: {
     Tables: {
+      client_projects: {
+        Row: {
+          contact_email: string
+          contact_name: string
+          created_at: string
+          delivery_files: Json
+          description: string
+          id: string
+          progress_note: string
+          service_slug: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          contact_email: string
+          contact_name: string
+          created_at?: string
+          delivery_files?: Json
+          description: string
+          id?: string
+          progress_note?: string
+          service_slug: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          contact_email?: string
+          contact_name?: string
+          created_at?: string
+          delivery_files?: Json
+          description?: string
+          id?: string
+          progress_note?: string
+          service_slug?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_updates: {
+        Row: {
+          created_at: string
+          id: string
+          note: string
+          project_id: string
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string
+          project_id: string
+          status: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string
+          project_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_updates_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       service_enquiries: {
         Row: {
           attachments: Json

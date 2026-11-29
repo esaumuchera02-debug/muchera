@@ -1,10 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageReveal, Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
-import { services } from "@/lib/site";
+import { contact, services } from "@/lib/site";
 import { portfolioProjects } from "@/lib/portfolio";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { ServiceLink } from "@/components/site/ServicePage";
@@ -41,6 +41,12 @@ export const Route = createFileRoute("/")({
 
 const serviceImages = { design: designImg, print: printImg, motion: motionImg } as const;
 
+const popularServices = ["roll-up-banner-printing", "bulk-photocopying", "business-card-printing", "logo-design", "reels-editing"]
+  .flatMap(slug => {
+    const service = serviceCatalog.find(item => item.slug === slug);
+    return service ? [service] : [];
+  });
+
 const work = portfolioProjects.map((project, i) => ({ ...project, span: i === 0 || i === 3 ? "lg:col-span-7" : "lg:col-span-5", ratio: i === 0 || i === 3 ? "aspect-[4/3]" : "aspect-[4/5]" }));
 
 const process = [
@@ -66,21 +72,21 @@ function Home() {
               ))}
             </h1>
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-2/3 rounded-t-3xl bg-gradient-to-b from-ink/70 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-1/2 rounded-b-3xl bg-gradient-to-t from-ink/80 to-transparent" />
 
           <ImageReveal src={hero.url} alt="Team working together around a shared table with laptops, notebooks and headphones" width={2000} height={1333} eager className="aspect-[4/5] rounded-3xl sm:aspect-[16/9] lg:aspect-[21/9]" />
-          <div className="absolute inset-x-4 bottom-4 z-10 flex flex-wrap gap-2 sm:inset-x-8 sm:bottom-8">
-            {["Design", "Print", "Motion"].map((t, i) => (
-              <motion.span key={t} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1 + i * 0.12 }} className="text-eyebrow rounded-full border border-line-dark bg-ink/60 px-4 py-2 text-paper backdrop-blur-md">
-                0{i + 1} — {t}
-              </motion.span>
-            ))}
+          <div className="absolute inset-x-5 bottom-5 z-10 flex flex-col gap-3 sm:inset-x-8 sm:bottom-8 sm:flex-row lg:inset-x-12">
+            <Button asChild variant="brand-light" size="xl" className="h-auto min-h-12 whitespace-normal px-5 py-3 text-center"><Link to="/services">Explore Services &amp; Pricing <ArrowRight /></Link></Button>
+            <Button asChild variant="brand-outline-light" size="xl" className="h-auto min-h-12 whitespace-normal bg-ink/50 px-5 py-3 text-center"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Chat on WhatsApp</a></Button>
           </div>
         </div>
-        <Reveal delay={0.3} className="mt-8 grid items-center gap-6 md:grid-cols-12 lg:mt-10">
-          <p className="text-lg text-muted-foreground md:col-span-7">Graphic design, professional printing and video editing — one Nairobi studio for every idea.</p>
-          <div className="flex flex-col gap-3 sm:flex-row md:col-span-5 md:justify-end">
-            <Button asChild variant="brand" size="xl"><Link to="/services">Explore Our Services <ArrowRight /></Link></Button>
-            <Button asChild variant="brand-outline" size="xl"><Link to="/work">View Our Work</Link></Button>
+        <Reveal delay={0.3} className="mt-6 lg:mt-8">
+          <p className="max-w-2xl text-lg text-muted-foreground">Graphic design, professional printing and video editing — one Nairobi studio for every idea.</p>
+          <div className="mt-6 border-t border-line pt-5">
+            <p className="text-sm font-medium">Popular services</p>
+            <nav aria-label="Popular services" className="mt-3 flex flex-wrap gap-2">
+              {popularServices.map(service => <Button key={service.slug} asChild variant="brand-outline" size="pill" className="h-auto min-h-11 max-w-full whitespace-normal px-4 py-2 text-left"><ServiceLink service={service}>{service.name}<ArrowUpRight /></ServiceLink></Button>)}
+            </nav>
           </div>
         </Reveal>
       </section>

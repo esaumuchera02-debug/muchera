@@ -15,7 +15,7 @@ export function BriefAssistant() {
   const r: BriefResult | undefined = m.data;
   const b = !m.isPending && r?.ok ? r.brief : null;
   const message = b ? briefMessage(b) : "";
-  return <section className="border-t border-border py-10" aria-labelledby="brief-h" aria-busy={m.isPending}>
+  return <section id="project-brief" className="scroll-mt-28 border-t border-border py-10" aria-labelledby="brief-h" aria-busy={m.isPending}>
     <h2 id="brief-h" className="font-display text-2xl sm:text-3xl">Not sure which service you need?</h2>
     <form className="mt-5" onSubmit={e => { e.preventDefault(); if (text.trim().length >= 15) m.mutate(text); }}>
       <label htmlFor="brief-text" className="sr-only">Project description</label>

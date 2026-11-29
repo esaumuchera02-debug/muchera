@@ -53,3 +53,4 @@ use the editor.
 
 - CookieConsentProvider owns the single privacy panel; consent.ts is the unchanged shared purpose-based module and consent-defaults.js runs first in root head scripts. Why: saved preferences and tracking signals remain consistent across pages and tabs.
 - BannerPrintPage uses the shared print-order/cart flow and bannerTerms for its product layout; unknown rush fees produce quote-only totals. Why: banner-specific fulfilment does not inherit unrelated printing surcharges.
+- Catalogue turnaround labels derive from service-turnaround using existing print configs and terms; homepage shortcuts resolve catalogue records and the brief CTA links to the existing Contact assistant. Why: discovery never invents service promises or duplicates the AI flow.
