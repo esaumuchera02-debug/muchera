@@ -20,12 +20,15 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
 import { Route as ServicesIndexRouteImport } from './routes/services.index'
 import { Route as ServicesDesignRouteImport } from './routes/services.design'
 import { Route as ServicesMotionRouteImport } from './routes/services.motion'
 import { Route as ServicesPrintingRouteImport } from './routes/services.printing'
 import { Route as WorkIndexRouteImport } from './routes/work.index'
 import { Route as WorkProjectRouteImport } from './routes/work.$project'
+import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated/projects.index'
+import { Route as AuthenticatedProjectsProjectRouteImport } from './routes/_authenticated/projects.$project'
 import { Route as ServicesDesignIndexRouteImport } from './routes/services.design.index'
 import { Route as ServicesDesignServiceRouteImport } from './routes/services.design.$service'
 import { Route as ServicesMotionIndexRouteImport } from './routes/services.motion.index'
@@ -87,6 +90,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ServicesIndexRoute = ServicesIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -117,6 +125,18 @@ const WorkProjectRoute = WorkProjectRouteImport.update({
   path: '/$project',
   getParentRoute: () => WorkRoute,
 } as any)
+const AuthenticatedProjectsIndexRoute =
+  AuthenticatedProjectsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedProjectsRoute,
+  } as any)
+const AuthenticatedProjectsProjectRoute =
+  AuthenticatedProjectsProjectRouteImport.update({
+    id: '/$project',
+    path: '/$project',
+    getParentRoute: () => AuthenticatedProjectsRoute,
+  } as any)
 const ServicesDesignIndexRoute = ServicesDesignIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -159,15 +179,18 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRouteWithChildren
   '/admin': typeof AuthenticatedAdminRoute
+  '/projects': typeof AuthenticatedProjectsRouteWithChildren
   '/services/design': typeof ServicesDesignRouteWithChildren
   '/services/motion': typeof ServicesMotionRouteWithChildren
   '/services/printing': typeof ServicesPrintingRouteWithChildren
   '/work/$project': typeof WorkProjectRoute
   '/services/': typeof ServicesIndexRoute
   '/work/': typeof WorkIndexRoute
+  '/projects/$project': typeof AuthenticatedProjectsProjectRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
+  '/projects/': typeof AuthenticatedProjectsIndexRoute
   '/services/design/': typeof ServicesDesignIndexRoute
   '/services/motion/': typeof ServicesMotionIndexRoute
   '/services/printing/': typeof ServicesPrintingIndexRoute
@@ -184,9 +207,11 @@ export interface FileRoutesByTo {
   '/work/$project': typeof WorkProjectRoute
   '/services': typeof ServicesIndexRoute
   '/work': typeof WorkIndexRoute
+  '/projects/$project': typeof AuthenticatedProjectsProjectRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
+  '/projects': typeof AuthenticatedProjectsIndexRoute
   '/services/design': typeof ServicesDesignIndexRoute
   '/services/motion': typeof ServicesMotionIndexRoute
   '/services/printing': typeof ServicesPrintingIndexRoute
@@ -204,15 +229,18 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/projects': typeof AuthenticatedProjectsRouteWithChildren
   '/services/design': typeof ServicesDesignRouteWithChildren
   '/services/motion': typeof ServicesMotionRouteWithChildren
   '/services/printing': typeof ServicesPrintingRouteWithChildren
   '/work/$project': typeof WorkProjectRoute
   '/services/': typeof ServicesIndexRoute
   '/work/': typeof WorkIndexRoute
+  '/_authenticated/projects/$project': typeof AuthenticatedProjectsProjectRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
+  '/_authenticated/projects/': typeof AuthenticatedProjectsIndexRoute
   '/services/design/': typeof ServicesDesignIndexRoute
   '/services/motion/': typeof ServicesMotionIndexRoute
   '/services/printing/': typeof ServicesPrintingIndexRoute
@@ -230,15 +258,18 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/admin'
+    | '/projects'
     | '/services/design'
     | '/services/motion'
     | '/services/printing'
     | '/work/$project'
     | '/services/'
     | '/work/'
+    | '/projects/$project'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
+    | '/projects/'
     | '/services/design/'
     | '/services/motion/'
     | '/services/printing/'
@@ -255,9 +286,11 @@ export interface FileRouteTypes {
     | '/work/$project'
     | '/services'
     | '/work'
+    | '/projects/$project'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
+    | '/projects'
     | '/services/design'
     | '/services/motion'
     | '/services/printing'
@@ -274,15 +307,18 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/work'
     | '/_authenticated/admin'
+    | '/_authenticated/projects'
     | '/services/design'
     | '/services/motion'
     | '/services/printing'
     | '/work/$project'
     | '/services/'
     | '/work/'
+    | '/_authenticated/projects/$project'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
+    | '/_authenticated/projects/'
     | '/services/design/'
     | '/services/motion/'
     | '/services/printing/'
@@ -380,6 +416,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/projects': {
+      id: '/_authenticated/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof AuthenticatedProjectsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/services/': {
       id: '/services/'
       path: '/'
@@ -421,6 +464,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/work/$project'
       preLoaderRoute: typeof WorkProjectRouteImport
       parentRoute: typeof WorkRoute
+    }
+    '/_authenticated/projects/': {
+      id: '/_authenticated/projects/'
+      path: '/'
+      fullPath: '/projects/'
+      preLoaderRoute: typeof AuthenticatedProjectsIndexRouteImport
+      parentRoute: typeof AuthenticatedProjectsRoute
+    }
+    '/_authenticated/projects/$project': {
+      id: '/_authenticated/projects/$project'
+      path: '/$project'
+      fullPath: '/projects/$project'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectRouteImport
+      parentRoute: typeof AuthenticatedProjectsRoute
     }
     '/services/design/': {
       id: '/services/design/'
@@ -467,12 +524,29 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedProjectsRouteChildren {
+  AuthenticatedProjectsProjectRoute: typeof AuthenticatedProjectsProjectRoute
+  AuthenticatedProjectsIndexRoute: typeof AuthenticatedProjectsIndexRoute
+}
+
+const AuthenticatedProjectsRouteChildren: AuthenticatedProjectsRouteChildren = {
+  AuthenticatedProjectsProjectRoute: AuthenticatedProjectsProjectRoute,
+  AuthenticatedProjectsIndexRoute: AuthenticatedProjectsIndexRoute,
+}
+
+const AuthenticatedProjectsRouteWithChildren =
+  AuthenticatedProjectsRoute._addFileChildren(
+    AuthenticatedProjectsRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedProjectsRoute: AuthenticatedProjectsRouteWithChildren,
 }
 
 const AuthenticatedRouteRouteWithChildren =
