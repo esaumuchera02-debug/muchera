@@ -1,0 +1,18 @@
+import { z } from "zod";
+import { serviceCatalog } from "./service-catalog";
+
+export const projectStatuses = ["submitted", "reviewing", "in_progress", "client_review", "delivered"] as const;
+export const projectStatusLabels: Record<typeof projectStatuses[number], string> = { submitted: "Submitted", reviewing: "Brief review", in_progress: "In progress", client_review: "Client review", delivered: "Delivered" };
+export const projectDraftKey = "muchera-project-draft";
+export const projectInput = z.object({
+  title: z.string().trim().min(3).max(120),
+  description: z.string().trim().min(15).max(6000),
+  service_slug: z.string().refine(slug => serviceCatalog.some(s => s.slug === slug && s.slug !== "phone-accessories"), "Choose a studio service"),
+  contact_name: z.string().trim().min(2).max(120),
+  contact_email: z.string().trim().email().max(254),
+});
+export const deliveryFileSchema = z.object({ path: z.string().min(1).max(300).regex(/^[a-f0-9-]+\/[a-f0-9-]+\.[a-z0-9]+$/), name: z.string().min(1).max(180) });
+export const projectUpdateInput = z.object({ id: z.string().uuid(), status: z.enum(projectStatuses), progress_note: z.string().trim().max(3000), delivery_files: z.array(deliveryFileSchema).max(10) }).superRefine((value, ctx) => {
+  if (value.delivery_files.some(file => !file.path.startsWith(`${value.id}/`))) ctx.addIssue({ code: "custom", message: "Delivery files must belong to this project" });
+  if (value.status === "delivered" && value.delivery_files.length === 0 && value.progress_note.length < 3) ctx.addIssue({ code: "custom", message: "Add delivery files or a delivery confirmation" });
+});

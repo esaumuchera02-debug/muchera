@@ -1,14 +1,16 @@
 import { useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { draftBrief, type BriefResult } from "@/lib/brief.functions";
 import { Button } from "@/components/ui/button";
 import { contact } from "@/lib/site";
 import { briefMessage } from "@/lib/project-brief";
+import { projectDraftKey } from "@/lib/project-schemas";
 import { MessageCircle, Sparkles, LoaderCircle, ArrowUpRight } from "lucide-react";
 
 export function BriefAssistant() {
+  const navigate = useNavigate();
   const [text, setText] = useState("");
   const run = useServerFn(draftBrief);
   const m = useMutation({ mutationFn: (description: string) => run({ data: { description } }) });
@@ -33,6 +35,11 @@ export function BriefAssistant() {
       <p className="mt-2 text-sm">{b.summary}</p>
       {([["Goals", b.goals], ["Deliverables", b.deliverables], ["Questions we'll ask", b.questions]] as const).map(([h, items]) => items.length > 0 && <div key={h} className="mt-4"><p className="text-sm font-medium">{h}</p><ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">{items.map(i => <li key={i}>{i}</li>)}</ul></div>)}
       <div className="mt-6 flex flex-wrap gap-3">
+        <Button variant="brand" size="pill" className="h-auto min-h-12 whitespace-normal" onClick={() => {
+          try { sessionStorage.setItem(projectDraftKey, JSON.stringify({ title: b.title.slice(0, 120), description: message.slice(0, 6000), service_slug: b.slug })); }
+          catch { /* Submission remains available if browser storage is disabled. */ }
+          void navigate({ to: "/projects", hash: "submit-brief" });
+        }}><ArrowUpRight />Submit & track project</Button>
         <Button asChild variant="brand" size="pill" className="h-auto min-h-12 whitespace-normal"><a href={`${contact.whatsapp}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Send brief on WhatsApp</a></Button>
         <Button asChild variant="brand-outline" size="pill" className="h-auto min-h-12 whitespace-normal"><Link to={b.department === "design" ? "/services/design/$service" : b.department === "motion" ? "/services/motion/$service" : "/services/printing/$service"} params={{ service: b.slug }}><ArrowUpRight />View {b.serviceName}</Link></Button>
       </div>

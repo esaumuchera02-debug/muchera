@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { projectInput, projectUpdateInput, projectStatuses } from "@/lib/project-schemas";
+
+const id = "141d14ee-aa83-4ed5-826e-2e767be8d6e0";
+describe("Private project workflow", () => {
+  it("accepts a real catalogue service brief", () => {
+    expect(projectInput.safeParse({ title: "Juice bar branding", description: "A logo for a new juice bar in Nairobi.", service_slug: "logo-design", contact_name: "Test Client", contact_email: "client@example.com" }).success).toBe(true);
+    expect(projectInput.safeParse({ title: "Juice bar branding", description: "A logo for a new juice bar in Nairobi.", service_slug: "phone-accessories", contact_name: "Test Client", contact_email: "client@example.com" }).success).toBe(false);
+  });
+  it("tracks the five stages through delivery", () => {
+    expect(projectStatuses).toEqual(["submitted", "reviewing", "in_progress", "client_review", "delivered"]);
+    expect(projectUpdateInput.safeParse({ id, status: "invented", progress_note: "", delivery_files: [] }).success).toBe(false);
+  });
+  it("requires files or a confirmation for delivery", () => {
+    expect(projectUpdateInput.safeParse({ id, status: "delivered", progress_note: "", delivery_files: [] }).success).toBe(false);
+    expect(projectUpdateInput.safeParse({ id, status: "delivered", progress_note: "Delivered in person", delivery_files: [] }).success).toBe(true);
+  });
+  it("rejects delivery files belonging to another project", () => {
+    expect(projectUpdateInput.safeParse({ id, status: "client_review", progress_note: "Draft ready", delivery_files: [{ path: `00000000-0000-4000-8000-000000000000/${id}.pdf`, name: "draft.pdf" }] }).success).toBe(false);
+    expect(projectUpdateInput.safeParse({ id, status: "client_review", progress_note: "Draft ready", delivery_files: [{ path: `${id}/${id}.pdf`, name: "draft.pdf" }] }).success).toBe(true);
+  });
+});

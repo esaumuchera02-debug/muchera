@@ -1,9 +1,9 @@
 # Conversion and discovery improvements
-- [ ] Build private client project submission, progress tracking and delivery, connected to the brief assistant and studio admin.
-- [ ] Add immediate homepage actions and popular service shortcuts.
-- [ ] Surface the project brief assistant from the service catalogue.
-- [ ] Show only confirmed service turnaround labels and verify mobile order actions.
-- [ ] Verify homepage-to-service and assistant journeys on desktop and phone.
+- [x] Build private client project submission, progress tracking and delivery, connected to the brief assistant and studio admin; verified submission, saved history, studio upload and client download with a temporary test account.
+- [x] Add immediate homepage actions and popular service shortcuts.
+- [x] Surface the project brief assistant from the service catalogue.
+- [x] Show only confirmed service turnaround labels and verify mobile order actions.
+- [x] Verify homepage-to-service and assistant journeys on desktop and phone; 144 tests pass, real AI brief handoff and Client Portal navigation verified.
 - [ ] Replace concept work with genuine client samples and reviews — awaiting owner-supplied photos and approved reviews.
 
 # Banner printing reference update
