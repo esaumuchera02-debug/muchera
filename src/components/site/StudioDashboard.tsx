@@ -19,7 +19,7 @@ const studioProjectsQuery = queryOptions({
     return data;
   },
 });
-type Project = NonNullable<Awaited<ReturnType<typeof studioProjectsQuery.queryFn>>>[number];
+type Project = { id: string; title: string; service_slug: string; status: string; progress_note: string; delivery_files: unknown; contact_name: string; contact_email: string; created_at: string; updated_at: string };
 const isStatus = (s: string): s is Status => (projectStatuses as readonly string[]).includes(s);
 const label = (s: string) => (isStatus(s) ? projectStatusLabels[s] : s);
 

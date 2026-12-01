@@ -4,7 +4,6 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/site/SectionLabel";
-import { Suspense } from "react";
 import { StudioDashboard } from "@/components/site/StudioDashboard";
 
 export const Route = createFileRoute("/_authenticated/admin")({
