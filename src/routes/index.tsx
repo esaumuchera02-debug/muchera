@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowRight, ArrowUpRight, MessageCircle } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageReveal, Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
@@ -82,6 +82,9 @@ function Home() {
         </div>
         <Reveal delay={0.3} className="mt-6 lg:mt-8">
           <p className="max-w-2xl text-lg text-muted-foreground">Graphic design, professional printing and video editing — one Nairobi studio for every idea.</p>
+          <ul aria-label="Why clients choose us" className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {["Published prices, no surprises", "Quotes & orders on WhatsApp", "M-Pesa, bank, card & PayPal"].map(item => <li key={item} className="flex items-center gap-2"><Check className="h-4 w-4 shrink-0" />{item}</li>)}
+          </ul>
           <div className="mt-6 border-t border-line pt-5">
             <p className="text-sm font-medium">Popular services</p>
             <nav aria-label="Popular services" className="mt-3 flex flex-wrap gap-2">
@@ -103,9 +106,9 @@ function Home() {
               </p>
             </Reveal>
             <Reveal delay={0.2} className="mt-16 grid grid-cols-3 gap-6 border-t border-line-dark pt-10">
-              {[["3", "Studios"], ["1", "Creative vision"], ["∞", "Possibilities"]].map(([n, l]) => (
+              {[["Ngara", "Nairobi studio with delivery zones"], ["Same day", "Banner printing, rush at a fee"], [`${serviceCatalog.length}+`, "Design, print & motion services"]].map(([n, l]) => (
                 <div key={l}>
-                  <div className="font-display text-4xl lg:text-6xl">{n}</div>
+                  <div className="font-display text-2xl sm:text-4xl lg:text-5xl">{n}</div>
                   <div className="mt-2 text-sm text-silver">{l}</div>
                 </div>
               ))}

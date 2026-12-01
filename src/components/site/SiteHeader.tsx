@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button";
 import { navLinks, services } from "@/lib/site";
 import { Logo } from "./Logo";
 import { HeaderCart } from "./PrintCart";
+import { HeaderAccount } from "./HeaderAccount";
+
+const headerLinks = navLinks.filter((l) => l.to !== "/projects");
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -28,7 +31,7 @@ export function SiteHeader() {
       <div className="container-x flex h-18 items-center justify-between gap-3 py-3">
         <Logo />
         <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
-          {navLinks.map((l) =>
+          {headerLinks.map((l) =>
             l.to === "/services" ? (
               <div key={l.to} className="relative" onMouseEnter={() => setDrop(true)} onMouseLeave={() => setDrop(false)}>
                 <Link to="/services" className="flex items-center gap-1 rounded-full px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-ink" activeProps={{ className: "text-ink" }}>
@@ -68,6 +71,7 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <HeaderCart />
+          <HeaderAccount className="hidden md:inline-flex" />
           <Button asChild variant="brand" size="pill" className="hidden sm:inline-flex">
             <Link to="/contact">Start a Project</Link>
           </Button>
@@ -86,7 +90,7 @@ export function SiteHeader() {
             className="surface-dark fixed inset-x-0 bottom-0 top-18 z-40 overflow-y-auto lg:hidden"
           >
             <nav className="container-x flex flex-col py-8" aria-label="Mobile">
-              {navLinks.map((l, i) => (
+              {headerLinks.map((l, i) => (
                 <motion.div key={l.to} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i, duration: 0.5 }}>
                   <Link to={l.to} onClick={() => setOpen(false)} className="flex items-baseline gap-4 border-b border-line-dark py-5 font-display text-4xl tracking-tight">
                     <span className="text-eyebrow text-silver">0{i + 1}</span>
@@ -103,7 +107,8 @@ export function SiteHeader() {
                   )}
                 </motion.div>
               ))}
-              <Button asChild variant="brand-light" size="xl" className="mt-10">
+              <HeaderAccount onNavigate={() => setOpen(false)} className="mt-8 self-start border-line-dark text-paper" />
+              <Button asChild variant="brand-light" size="xl" className="mt-6">
                 <Link to="/contact" onClick={() => setOpen(false)}>Start a Project <ArrowUpRight /></Link>
               </Button>
             </nav>
