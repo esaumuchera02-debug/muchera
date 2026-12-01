@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/site/SectionLabel";
 import { Suspense } from "react";
-import { ProjectsList } from "@/components/site/ProjectsList";
+import { StudioDashboard } from "@/components/site/StudioDashboard";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
@@ -61,11 +61,12 @@ function AdminPage() {
   const rows = (list.data ?? []).filter(r => filter === "all" || r.status === filter);
   return <section className="container-x py-12 sm:py-16">
     <div className="flex flex-wrap items-end justify-between gap-4">
-      <div><SectionLabel>Studio admin</SectionLabel><h1 className="mt-4 font-display text-4xl sm:text-5xl">Enquiries</h1></div>
+      <div><SectionLabel>Studio admin</SectionLabel><h1 className="mt-4 font-display text-4xl sm:text-5xl">Studio dashboard</h1></div>
       <div className="flex items-center gap-3 text-sm text-muted-foreground"><span>{access.data?.email}</span><Button variant="brand-outline" size="pill" onClick={signOut}>Sign out</Button></div>
     </div>
     {access.isLoading ? <p className="mt-10 text-muted-foreground">Loading…</p> : !access.data?.isAdmin ? <p className="mt-10 max-w-lg text-muted-foreground">This account does not have admin access. Sign in with the studio owner's confirmed email.</p> : <>
-      <Suspense fallback={<p className="mt-8 text-muted-foreground">Loading client projects…</p>}><ProjectsList studio /></Suspense>
+      <StudioDashboard />
+      <h2 className="mt-16 font-display text-3xl">Service enquiries</h2>
       <nav className="mt-8 flex flex-wrap gap-2">{["all", ...enquiryStatuses].map(s => <Button key={s} size="pill" variant={filter === s ? "brand" : "brand-outline"} onClick={() => setFilter(s)} className="capitalize">{s} ({s === "all" ? list.data?.length ?? 0 : list.data?.filter(r => r.status === s).length ?? 0})</Button>)}</nav>
       {list.isLoading && <p className="mt-8 text-muted-foreground">Loading enquiries…</p>}
       {list.data && rows.length === 0 && <p className="mt-8 text-muted-foreground">No enquiries here yet.</p>}
