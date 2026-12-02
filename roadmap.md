@@ -1,3 +1,10 @@
+# Hybrid creative ordering
+- [ ] Add an admin studio profile for contact details, hours and Nairobi delivery zones, displayed on homepage and Contact.
+- [ ] Add direct 50/50, Escrow.com, Upwork and Fiverr terms and preferences to creative enquiries and private projects.
+- [ ] Let the studio record payment stages without claiming automatic escrow processing.
+- [ ] Verify terms, saved preferences and studio/client access.
+- [ ] Show admin replies with timestamps in the client timeline, update open pages automatically and notify clients outside the portal.
+
 # Conversion and discovery improvements
 - [x] Build private client project submission, progress tracking and delivery, connected to the brief assistant and studio admin; verified submission, saved history, studio upload and client download with a temporary test account.
 - [x] Add immediate homepage actions and popular service shortcuts.

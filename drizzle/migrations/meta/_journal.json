@@ -29,6 +29,13 @@
       "when": 1795950134489,
       "tag": "0003_private_client_projects",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796188718289,
+      "tag": "0004_creative_payment_preferences_and_studio_profile",
+      "breakpoints": true
     }
   ]
 }

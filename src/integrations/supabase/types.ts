@@ -19,9 +19,11 @@ export type Database = {
           contact_email: string
           contact_name: string
           created_at: string
-          delivery_files: Json
+          delivery_files: NonNullable<Json>
           description: string
           id: string
+          payment_preference: string
+          payment_stage: string
           progress_note: string
           service_slug: string
           status: string
@@ -29,13 +31,16 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           contact_email: string
           contact_name: string
           created_at?: string
-          delivery_files?: Json
+          delivery_files?: NonNullable<Json>
           description: string
           id?: string
+          payment_preference?: string
+          payment_stage?: string
           progress_note?: string
           service_slug: string
           status?: string
@@ -47,9 +52,11 @@ export type Database = {
           contact_email?: string
           contact_name?: string
           created_at?: string
-          delivery_files?: Json
+          delivery_files?: NonNullable<Json>
           description?: string
           id?: string
+          payment_preference?: string
+          payment_stage?: string
           progress_note?: string
           service_slug?: string
           status?: string
@@ -67,6 +74,7 @@ export type Database = {
           project_id: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -93,11 +101,11 @@ export type Database = {
       }
       service_enquiries: {
         Row: {
-          attachments: Json
+          attachments: NonNullable<Json>
           created_at: string
           customer_name: string
           department: string
-          details: Json
+          details: NonNullable<Json>
           email: string
           id: string
           phone: string
@@ -105,12 +113,13 @@ export type Database = {
           service_slug: string
           status: string
         }
+        ComputedFields: never
         Insert: {
-          attachments?: Json
+          attachments?: NonNullable<Json>
           created_at?: string
           customer_name: string
           department: string
-          details: Json
+          details: NonNullable<Json>
           email: string
           id?: string
           phone: string
@@ -119,11 +128,11 @@ export type Database = {
           status?: string
         }
         Update: {
-          attachments?: Json
+          attachments?: NonNullable<Json>
           created_at?: string
           customer_name?: string
           department?: string
-          details?: Json
+          details?: NonNullable<Json>
           email?: string
           id?: string
           phone?: string
@@ -133,12 +142,47 @@ export type Database = {
         }
         Relationships: []
       }
+      studio_profile: {
+        Row: {
+          delivery_zones: string[]
+          email: string
+          hours: string
+          id: number
+          location: string
+          phone: string
+          updated_at: string
+          whatsapp_number: string
+        }
+        ComputedFields: never
+        Insert: {
+          delivery_zones?: string[]
+          email?: string
+          hours?: string
+          id?: number
+          location?: string
+          phone?: string
+          updated_at?: string
+          whatsapp_number?: string
+        }
+        Update: {
+          delivery_zones?: string[]
+          email?: string
+          hours?: string
+          id?: number
+          location?: string
+          phone?: string
+          updated_at?: string
+          whatsapp_number?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
