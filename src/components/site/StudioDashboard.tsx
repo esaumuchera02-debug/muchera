@@ -9,17 +9,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { projectStatuses, projectStatusLabels, projectUpdateInput, deliveryFileSchema } from "@/lib/project-schemas";
 import { updateProject } from "@/lib/projects.functions";
+import { paymentPreferenceLabel, paymentStageLabel, paymentStageLabels, paymentStages, paymentStageSchema, type PaymentStage } from "@/lib/creative-payments";
 
 type Status = typeof projectStatuses[number];
 const studioProjectsQuery = queryOptions({
   queryKey: ["projects", "studio-dashboard"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("client_projects").select("id,title,service_slug,status,progress_note,delivery_files,contact_name,contact_email,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
+    const { data, error } = await supabase.from("client_projects").select("id,title,service_slug,status,progress_note,delivery_files,payment_preference,payment_stage,contact_name,contact_email,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
     if (error) throw error;
     return data;
   },
 });
-type Project = { id: string; title: string; service_slug: string; status: string; progress_note: string; delivery_files: unknown; contact_name: string; contact_email: string; created_at: string; updated_at: string };
+type Project = { id: string; title: string; service_slug: string; status: string; progress_note: string; delivery_files: unknown; payment_preference: string; payment_stage: string; contact_name: string; contact_email: string; created_at: string; updated_at: string };
 const isStatus = (s: string): s is Status => (projectStatuses as readonly string[]).includes(s);
 const label = (s: string) => (isStatus(s) ? projectStatusLabels[s] : s);
 
@@ -28,6 +29,7 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
   const save = useServerFn(updateProject);
   const [status, setStatus] = useState<Status>(isStatus(project.status) ? project.status : "submitted");
   const [note, setNote] = useState("");
+  const [paymentStage, setPaymentStage] = useState<PaymentStage>(() => { const parsed = paymentStageSchema.safeParse(project.payment_stage); return parsed.success ? parsed.data : "not_agreed"; });
   const [error, setError] = useState("");
   const files = deliveryFileSchema.array().safeParse(project.delivery_files).data ?? [];
   const mutation = useMutation({
@@ -39,7 +41,7 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
     <form className="mt-4 space-y-3 border-t border-line pt-4" onSubmit={(e) => {
       e.preventDefault(); setError("");
       if (note.trim().length < 2) { setError("Write a reply for the client."); return; }
-      const parsed = projectUpdateInput.safeParse({ id: project.id, status, progress_note: note, delivery_files: files });
+      const parsed = projectUpdateInput.safeParse({ id: project.id, status, progress_note: note, delivery_files: files, payment_stage: paymentStage });
       if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check the reply."); return; }
       mutation.mutate({ data: parsed.data });
     }}>
@@ -48,6 +50,12 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
           {projectStatuses.map((s) => <option key={s} value={s}>{projectStatusLabels[s]}</option>)}
         </select>
       </label>
+      <label className="block text-sm font-medium">Payment stage
+        <select value={paymentStage} onChange={(e) => { const parsed = paymentStageSchema.safeParse(e.target.value); if (parsed.success) setPaymentStage(parsed.data); }} className="mt-1 block w-full rounded-lg border border-line bg-background px-3 py-2 text-sm sm:w-64">
+          {paymentStages.map((stage) => <option key={stage} value={stage}>{paymentStageLabels[stage]}</option>)}
+        </select>
+      </label>
+      <p className="text-xs text-muted-foreground">Records progress only; no payment is processed or verified by this dashboard.</p>
       <label className="block text-sm font-medium">Reply to {project.contact_name}
         <Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={3000} rows={4} placeholder="e.g. Thanks for your brief! First concepts will be ready on Friday." className="mt-1" />
       </label>
@@ -98,6 +106,7 @@ export function StudioDashboard() {
                 <h3 className="mt-2 break-words font-display text-xl">{p.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">{serviceCatalog.find((s) => s.slug === p.service_slug)?.name ?? "Studio project"} · Updated {new Date(p.updated_at).toLocaleDateString("en-KE")}</p>
                 <p className="mt-2 break-words text-sm"><strong>{p.contact_name}</strong> · <a className="underline" href={`mailto:${p.contact_email}`}>{p.contact_email}</a></p>
+                <p className="mt-2 text-xs text-muted-foreground">{paymentPreferenceLabel(p.payment_preference)} · {paymentStageLabel(p.payment_stage)}</p>
                 {p.progress_note && <p className="mt-2 break-words text-sm text-muted-foreground">Last reply: “{p.progress_note}”</p>}
               </div>
               <Button asChild variant="ghost" size="icon" aria-label={`Open ${p.title}`}><Link to="/projects/$project" params={{ project: p.id }}><ArrowUpRight /></Link></Button>

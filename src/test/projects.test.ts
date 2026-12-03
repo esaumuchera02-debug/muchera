@@ -9,14 +9,14 @@ describe("Private project workflow", () => {
   });
   it("tracks the five stages through delivery", () => {
     expect(projectStatuses).toEqual(["submitted", "reviewing", "in_progress", "client_review", "delivered"]);
-    expect(projectUpdateInput.safeParse({ id, status: "invented", progress_note: "", delivery_files: [] }).success).toBe(false);
+    expect(projectUpdateInput.safeParse({ id, status: "invented", progress_note: "", delivery_files: [], payment_stage: "not_agreed" }).success).toBe(false);
   });
   it("requires files or a confirmation for delivery", () => {
-    expect(projectUpdateInput.safeParse({ id, status: "delivered", progress_note: "", delivery_files: [] }).success).toBe(false);
-    expect(projectUpdateInput.safeParse({ id, status: "delivered", progress_note: "Delivered in person", delivery_files: [] }).success).toBe(true);
+    expect(projectUpdateInput.safeParse({ id, status: "delivered", progress_note: "", delivery_files: [], payment_stage: "not_agreed" }).success).toBe(false);
+    expect(projectUpdateInput.safeParse({ id, status: "delivered", progress_note: "Delivered in person", delivery_files: [], payment_stage: "settled" }).success).toBe(true);
   });
   it("rejects delivery files belonging to another project", () => {
-    expect(projectUpdateInput.safeParse({ id, status: "client_review", progress_note: "Draft ready", delivery_files: [{ path: `00000000-0000-4000-8000-000000000000/${id}.pdf`, name: "draft.pdf" }] }).success).toBe(false);
-    expect(projectUpdateInput.safeParse({ id, status: "client_review", progress_note: "Draft ready", delivery_files: [{ path: `${id}/${id}.pdf`, name: "draft.pdf" }] }).success).toBe(true);
+    expect(projectUpdateInput.safeParse({ id, status: "client_review", progress_note: "Draft ready", payment_stage: "funded", delivery_files: [{ path: `00000000-0000-4000-8000-000000000000/${id}.pdf`, name: "draft.pdf" }] }).success).toBe(false);
+    expect(projectUpdateInput.safeParse({ id, status: "client_review", progress_note: "Draft ready", payment_stage: "funded", delivery_files: [{ path: `${id}/${id}.pdf`, name: "draft.pdf" }] }).success).toBe(true);
   });
 });

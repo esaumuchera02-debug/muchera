@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/site/SectionLabel";
 import { StudioDashboard } from "@/components/site/StudioDashboard";
+import { StudioProfileForm } from "@/components/site/StudioProfileForm";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
@@ -65,6 +66,7 @@ function AdminPage() {
     </div>
     {access.isLoading ? <p className="mt-10 text-muted-foreground">Loading…</p> : !access.data?.isAdmin ? <p className="mt-10 max-w-lg text-muted-foreground">This account does not have admin access. Sign in with the studio owner's confirmed email.</p> : <>
       <StudioDashboard />
+      <StudioProfileForm />
       <h2 className="mt-16 font-display text-3xl">Service enquiries</h2>
       <nav className="mt-8 flex flex-wrap gap-2">{["all", ...enquiryStatuses].map(s => <Button key={s} size="pill" variant={filter === s ? "brand" : "brand-outline"} onClick={() => setFilter(s)} className="capitalize">{s} ({s === "all" ? list.data?.length ?? 0 : list.data?.filter(r => r.status === s).length ?? 0})</Button>)}</nav>
       {list.isLoading && <p className="mt-8 text-muted-foreground">Loading enquiries…</p>}

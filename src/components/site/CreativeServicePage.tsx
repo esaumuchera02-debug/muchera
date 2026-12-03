@@ -7,6 +7,7 @@ import type { StudioService } from "@/lib/service-catalog";
 import { contact } from "@/lib/site";
 import { EnquiryForm } from "./EnquiryForm";
 import { PaymentMethods } from "./PaymentMethods";
+import { ProtectedOrdering } from "./ProtectedOrdering";
 
 export function CreativeServicePage({ service }: { service: StudioService }) {
   const editorial = serviceEditorial[service.slug];
@@ -34,6 +35,7 @@ export function CreativeServicePage({ service }: { service: StudioService }) {
           <EnquiryForm key={service.slug} service={service} compact formId="creative-enquiry" />
         </div>
       </div>
+      <ProtectedOrdering />
       <ServiceDetails service={service} />
     </div>
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper p-4"><div className="catalog-container flex flex-wrap items-center justify-between gap-3"><div className="flex w-full justify-between gap-3 sm:w-auto sm:flex-col sm:gap-1"><span className="text-xs text-muted-foreground">Project price</span><strong className="text-lg">Custom quote</strong></div><div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto"><Button type="submit" form="creative-enquiry" variant="brand" className="h-auto min-h-12 whitespace-normal">Request a Quote<ArrowUpRight className="h-4 w-4" /></Button><Button asChild variant="brand" className="service-action h-auto min-h-12 whitespace-normal"><a href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Enquire via WhatsApp</a></Button></div></div></div>

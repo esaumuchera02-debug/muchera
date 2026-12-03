@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { findService } from "./service-catalog";
 import { contact } from "./site";
+import { paymentPreferenceSchema, paymentPreferenceLabels } from "./creative-payments";
 
 const required = (max = 1000) => z.string().trim().min(1, "This field is required.").max(max, `Use no more than ${max} characters.`);
 const optional = (max = 1000) => z.string().trim().max(max).default("");
@@ -9,8 +10,8 @@ const links = optional(1500).refine(value => !value || value.split(/\s+/).every(
 const base = { serviceSlug: required(100), name: required(100), email: z.string().trim().email("Enter a valid email address.").max(255), phone: required(30).regex(/^\+?[\d\s()\-]{7,30}$/, "Enter a valid phone number.") };
 export const enquirySchema = z.discriminatedUnion("department", [
   z.object({ ...base, department: z.literal("printing"), details: z.object({ product: required(150), quantity: z.coerce.number().int("Use a whole number.").min(1, "Enter at least one item."), size: required(100), finishing: required(200), instructions: optional(3000), fulfilment: z.enum(["collection", "delivery"]), deliveryAddress: optional(500) }).superRefine((v, ctx) => { if (v.fulfilment === "delivery" && !v.deliveryAddress) ctx.addIssue({ code: "custom", path: ["deliveryAddress"], message: "Enter a delivery address or area." }); }) }),
-  z.object({ ...base, department: z.literal("design"), details: z.object({ category: required(150), description: required(3000), style: required(300), deadline, references: links }) }),
-  z.object({ ...base, department: z.literal("motion"), details: z.object({ videoType: required(150), duration: required(100), platform: required(100), requirements: required(3000), references: links, deadline }) }),
+  z.object({ ...base, department: z.literal("design"), details: z.object({ category: required(150), description: required(3000), style: required(300), deadline, references: links, paymentPreference: paymentPreferenceSchema.default("discuss") }) }),
+  z.object({ ...base, department: z.literal("motion"), details: z.object({ videoType: required(150), duration: required(100), platform: required(100), requirements: required(3000), references: links, deadline, paymentPreference: paymentPreferenceSchema.default("discuss") }) }),
 ]).superRefine((value, ctx) => { if (!findService(value.department, value.serviceSlug)) ctx.addIssue({ code: "custom", path: ["serviceSlug"], message: "Choose an available service." }); });
 export type Enquiry = z.infer<typeof enquirySchema>;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -24,11 +25,11 @@ export function validateFiles(files: { size: number; type: string }[]) {
   if (files.reduce((n, f) => n + f.size, 0) > MAX_TOTAL_BYTES) return "Attachments must total no more than 20 MB.";
   return null;
 }
-const labels: Record<string, string> = { product: "Product", quantity: "Quantity", size: "Size", finishing: "Paper / finishing", instructions: "Instructions", fulfilment: "Collection / delivery", deliveryAddress: "Delivery area", category: "Design category", description: "Project description", style: "Preferred style", deadline: "Deadline", references: "Reference links", videoType: "Video type", duration: "Video duration", platform: "Platform", requirements: "Editing requirements" };
+const labels: Record<string, string> = { product: "Product", quantity: "Quantity", size: "Size", finishing: "Paper / finishing", instructions: "Instructions", fulfilment: "Collection / delivery", deliveryAddress: "Delivery area", category: "Design category", description: "Project description", style: "Preferred style", deadline: "Deadline", references: "Reference links", videoType: "Video type", duration: "Video duration", platform: "Platform", requirements: "Editing requirements", paymentPreference: "Payment preference" };
 export function whatsappEnquiry(value: Enquiry, filenames: string[], reference: string) {
   const validated = enquirySchema.parse(value);
   const service = findService(validated.department, validated.serviceSlug);
-  const lines = [`Hello Muchera, I'd like a quote for ${service?.name ?? validated.serviceSlug}.`, `Enquiry: ${reference}`, `Name: ${validated.name}`, `Email: ${validated.email}`, `Phone: ${validated.phone}`, ...Object.entries(validated.details).filter(([, v]) => v !== "").map(([k, v]) => `${labels[k] ?? k}: ${v}`)];
+  const lines = [`Hello Muchera, I'd like a quote for ${service?.name ?? validated.serviceSlug}.`, `Enquiry: ${reference}`, `Name: ${validated.name}`, `Email: ${validated.email}`, `Phone: ${validated.phone}`, ...Object.entries(validated.details).filter(([, v]) => v !== "").map(([k, v]) => `${labels[k] ?? k}: ${k === "paymentPreference" ? paymentPreferenceLabels[v as keyof typeof paymentPreferenceLabels] : v}`)];
   if (filenames.length) lines.push(`Files saved with enquiry: ${filenames.join(", ")}`);
   return `${contact.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
 }

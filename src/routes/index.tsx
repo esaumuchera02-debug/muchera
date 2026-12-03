@@ -13,9 +13,12 @@ import hero from "@/assets/team-workspace.webp.asset.json";
 import designImg from "@/assets/design-studio-color.webp";
 import printImg from "@/assets/print-studio-color.webp";
 import motionImg from "@/assets/motion-studio-color.webp";
+import { StudioContactDetails } from "@/components/site/StudioContactDetails";
+import { studioProfileQuery } from "@/lib/studio-profile";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
+  loader: ({ context }) => context.queryClient.ensureQueryData(studioProfileQuery),
   head: () => {
     const description = "MUCHERA ORIGIN is a Nairobi creative studio for graphic design, business and bulk printing, and video editing for Reels, TikTok and YouTube.";
     const head = pageHead("/", "Creative Studio in Nairobi | MUCHERA ORIGIN", description);
@@ -92,6 +95,7 @@ function Home() {
             </nav>
           </div>
         </Reveal>
+        <StudioContactDetails compact />
       </section>
 
       {/* INTRO — dark */}

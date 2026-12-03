@@ -17,6 +17,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { FloatingWhatsApp } from "@/components/site/FloatingWhatsApp";
+import { ProjectLiveUpdates } from "@/components/site/ProjectLiveUpdates";
 import { PrintCartProvider } from "@/components/site/PrintCart";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -161,6 +162,7 @@ function RootComponent() {
       </main>
       <SiteFooter />
       <FloatingWhatsApp />
+      <ProjectLiveUpdates />
       </PrintCartProvider>
       </CookieConsentProvider>
     </QueryClientProvider>
