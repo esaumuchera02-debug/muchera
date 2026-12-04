@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { CircleAlert, Eye, EyeOff, LoaderCircle, MailCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Mode = "in" | "up";
+type Mode = "in" | "up" | "reset";
 
 // Mirrors the stage names clients see on their project pages (projectStatusLabels in src/lib/project-schemas.ts).
 // Kept local so this page does not pull the whole service catalogue into its bundle.
@@ -60,11 +60,27 @@ function AuthPage() {
   const [msg, setMsg] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [passwordUpdated, setPasswordUpdated] = useState(false);
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange(event => {
+      if (event === "PASSWORD_RECOVERY") { setMode("reset"); setMsg(null); setSent(false); setResetSent(false); }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
+    if (mode === "reset") {
+      const { error } = await supabase.auth.updateUser({ password });
+      setBusy(false);
+      if (error) return setMsg(error.message);
+      setPasswordUpdated(true);
+      setPassword("");
+      return;
+    }
     if (mode === "in") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setBusy(false);
@@ -105,6 +121,7 @@ function AuthPage() {
   }
 
   const signingIn = mode === "in";
+  const resetting = mode === "reset";
 
   return (
     <section className="grid min-h-[calc(100svh-4.5rem)] lg:grid-cols-[5fr_6fr]">
@@ -112,7 +129,9 @@ function AuthPage() {
 
       <div className="flex items-start justify-center px-5 py-8 sm:px-10 sm:py-14 lg:py-24">
         <div className="w-full max-w-md">
-          {resetSent ? (
+          {passwordUpdated ? (
+            <div role="status" className="space-y-5"><div className="grid h-14 w-14 place-items-center rounded-full bg-paper-2"><MailCheck className="h-6 w-6" /></div><h1 className="font-display text-3xl">Password updated</h1><p className="text-muted-foreground">Your password has been changed. You can now sign in with your new password.</p><Button type="button" variant="brand" size="pill" className="w-full" onClick={() => { setPasswordUpdated(false); setMode("in"); setMsg(null); }}>Go to sign in</Button></div>
+          ) : resetSent ? (
             <div role="status" className="space-y-5"><div className="grid h-14 w-14 place-items-center rounded-full bg-paper-2"><MailCheck className="h-6 w-6" /></div><h1 className="font-display text-3xl">Check your email</h1><p className="text-muted-foreground">If an account exists for {email}, a password reset link has been sent. Follow it to choose a new password.</p><Button type="button" variant="brand" size="pill" className="w-full" onClick={() => { setResetSent(false); setMsg(null); }}>Back to sign in</Button></div>
           ) : sent ? (
             <div role="status" className="space-y-6">
@@ -175,12 +194,10 @@ function AuthPage() {
               <form onSubmit={submit} className="space-y-6">
                 <div className="space-y-3">
                   <h1 className="font-display text-4xl">
-                    {signingIn ? "Welcome back" : "Create your account"}
+                    {resetting ? "Choose a new password" : signingIn ? "Welcome back" : "Create your account"}
                   </h1>
                   <p className="text-muted-foreground">
-                    {signingIn
-                      ? "Sign in to follow your projects and collect your finished files."
-                      : "One account to send private briefs, follow progress and receive your files."}
+                    {resetting ? "Enter a new password for your Client Portal account." : signingIn ? "Sign in to follow your projects and collect your finished files." : "One account to send private briefs, follow progress and receive your files."}
                   </p>
                 </div>
 
