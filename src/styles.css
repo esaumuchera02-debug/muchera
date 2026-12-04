@@ -249,3 +249,47 @@
 @media (prefers-reduced-motion: reduce) {
   .mobile-bottom-nav__link, .mobile-bottom-nav__icon { transition: none; }
 }
+
+
+/* Page-level responsive composition */
+.home-hero-title { max-width: 13ch; }
+.home-hero-actions > a, .home-hero-actions > button { min-width: 0; }
+.portfolio-grid { align-items: start; }
+.portfolio-page nav[aria-label="Portfolio categories"] { scrollbar-width: none; }
+
+@media (width < 640px) {
+  .container-x { padding-inline: 1rem; }
+  .section-y { padding-block: 3.75rem; }
+  .home-hero-title {
+    inset-inline: 1.1rem;
+    top: 1.25rem;
+    max-width: 11ch;
+    font-size: clamp(2.35rem, 10.5vw, 3.8rem);
+    line-height: .94;
+    letter-spacing: -.055em;
+  }
+  .home-hero-image { aspect-ratio: 4 / 5; border-radius: 1.25rem; }
+  .home-hero-actions { inset-inline: 1rem; bottom: 1rem; gap: .55rem; }
+  .home-hero-actions > a { width: 100%; justify-content: center; font-size: .82rem; }
+  .home-hero-actions svg { width: 1rem; height: 1rem; }
+  .text-display { font-size: clamp(2.55rem, 12vw, 4rem); }
+  .text-headline { font-size: clamp(2.15rem, 9vw, 3.2rem); }
+  .portfolio-page { padding-top: 2.5rem; }
+  .portfolio-page nav[aria-label="Portfolio categories"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
+    padding-bottom: .35rem;
+    scroll-snap-type: x proximity;
+  }
+  .portfolio-page nav[aria-label="Portfolio categories"] > * { flex: 0 0 auto; scroll-snap-align: start; }
+  .portfolio-grid { gap: 2.5rem; }
+  .catalog-container { padding-inline: 1rem; }
+  .catalog-title { font-size: clamp(2.65rem, 11vw, 3.5rem); line-height: .98; }
+  .catalog-section-title { font-size: clamp(1.8rem, 8vw, 2.4rem); }
+}
+
+@media (width >= 640px) and (width < 768px) {
+  .home-hero-title { font-size: clamp(3.6rem, 8vw, 5.2rem); }
+}
