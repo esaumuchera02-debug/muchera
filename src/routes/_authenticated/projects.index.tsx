@@ -33,7 +33,7 @@ function ClientWorkspace() {
       <ProjectsList />
     </section>
 
-    <section id="submit-brief" className="mt-10 scroll-mt-28 overflow-hidden rounded-[2rem] border border-line bg-card">
+    <section id="new-project" className="mt-10 scroll-mt-28 overflow-hidden rounded-[2rem] border border-line bg-card">
       <div className="border-b border-line bg-paper-2/50 p-5 sm:p-8"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">LET'S MAKE SOMETHING</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Start a new project</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Tell us what you have in mind. Your brief is private, and we'll confirm the scope, price and timeline with you before work begins.</p></div>
       <div className="p-5 sm:p-8"><ProjectSubmission /><div className="mt-6 flex flex-col gap-3 rounded-2xl bg-paper-2/60 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold">Need help shaping your idea?</p><p className="mt-1 text-xs text-muted-foreground">Use the guided brief assistant or talk directly to the studio.</p></div><Button asChild variant="outline" size="pill"><Link to="/contact" hash="project-brief">Draft a brief with AI <ArrowRight className="h-4 w-4" /></Link></Button></div></div>
     </section>
