@@ -3,21 +3,21 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, MessageCircle, Sparkles } from "lucide-react";
 import { contact } from "@/lib/site";
 
 const description = "MUCHERA ORIGIN is a Nairobi creative studio offering graphic design, professional printing and video editing under one roof.";
 
 const studios = [
-  { name: "Design Studio", to: "/services/design", text: "Logos, brand identities, flyers, menus, company profiles and social media graphics shaped around your audience." },
-  { name: "Print Studio", to: "/services/printing", text: "Business cards, flyers, posters, documents, bulk printing and lamination with published rates and clear turnaround times." },
-  { name: "Motion Studio", to: "/services/motion", text: "Reels, TikTok, YouTube and promotional edits that turn raw footage into clear, platform-ready stories." },
+  { n: "01", name: "Design Studio", to: "/services/design", text: "Logos, brand identities, flyers, menus, company profiles and social media graphics shaped around your audience.", tag: "Identity & design" },
+  { n: "02", name: "Print Studio", to: "/services/printing", text: "Business cards, flyers, posters, documents, bulk printing and finishing with clear rates and turnaround options.", tag: "Print & production" },
+  { n: "03", name: "Motion Studio", to: "/services/motion", text: "Reels, TikTok, YouTube and promotional edits that turn raw footage into platform-ready stories.", tag: "Video & motion" },
 ] as const;
 
-const approach = [
+const principles = [
   ["One studio, start to finish", "Design your artwork, print it and promote it on video without coordinating several suppliers."],
-  ["Clear pricing", "Printing rates and turnaround options are published on each service page, and every quote is confirmed before work begins."],
-  ["Easy ordering", "Request a quote online, upload your files, or message us directly on WhatsApp."],
+  ["Clear before we begin", "We confirm the scope, price and turnaround before work starts. No unclear assumptions."],
+  ["Built around your brief", "Every project starts with what you need to achieve, not a one-size-fits-all package."],
 ] as const;
 
 export const Route = createFileRoute("/about")({
@@ -31,34 +31,37 @@ export const Route = createFileRoute("/about")({
 
 function AboutPage() {
   return <>
-    <section className="about-hero container-x section-y">
+    <section className="container-x section-y">
       <Reveal>
         <SectionLabel>About / MUCHERA ORIGIN</SectionLabel>
-        <h1 className="text-display mt-8 max-w-5xl">Creativity Without Limits.</h1>
-        <p className="mt-8 max-w-2xl text-lg text-muted-foreground">We turn ideas into visual experiences. MUCHERA ORIGIN is an independent creative studio in {contact.location} bringing graphic design, professional printing and video editing together, so your brand looks consistent on paper, on screen and everywhere in between.</p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild variant="brand" size="pill"><a href="https://www.fiverr.com/s/61zGX5X" target="_blank" rel="noopener noreferrer">Hire Me on Fiverr <ArrowUpRight /></a></Button>
-          <Button asChild variant="brand-outline" size="pill"><a href="https://www.upwork.com/freelancers/~01693ddf17d4f92d84?mp_source=share" target="_blank" rel="noopener noreferrer">Hire Me on Upwork <ArrowUpRight /></a></Button>
+        <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:items-end">
+          <h1 className="text-display max-w-5xl lg:col-span-8">Creativity, made useful.</h1>
+          <p className="max-w-xl text-lg leading-relaxed text-muted-foreground lg:col-span-4">We turn ideas into visual experiences. MUCHERA ORIGIN is an independent creative studio in {contact.location}, bringing design, print and motion together under one roof.</p>
+        </div>
+        <div className="mt-10 flex flex-wrap gap-3">
+          <Button asChild variant="brand" size="xl"><Link to="/contact">Start a project <ArrowUpRight /></Link></Button>
+          <Button asChild variant="brand-outline" size="xl"><Link to="/work">Explore our work</Link></Button>
         </div>
       </Reveal>
     </section>
-    <section className="about-studios bg-ink text-paper">
-      <div className="container-x section-y">
-        <h2 className="font-display text-3xl md:text-4xl">Three studios, one standard.</h2>
-        <div className="about-studios-grid mt-10 grid gap-6 md:grid-cols-3">
-          {studios.map(s => <Link key={s.name} to={s.to} className="rounded-2xl border border-paper/15 p-6 transition-colors hover:border-paper/40">
-            <h3 className="font-display text-xl">{s.name}</h3>
-            <p className="mt-3 text-paper/70">{s.text}</p>
-          </Link>)}
+
+    <section className="surface-dark section-y">
+      <div className="container-x grid gap-10 lg:grid-cols-12">
+        <Reveal className="lg:col-span-4"><SectionLabel dark>What brings it together</SectionLabel><h2 className="mt-6 font-display text-3xl leading-tight sm:text-4xl">Three disciplines. One creative standard.</h2></Reveal>
+        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8 lg:grid-cols-3">
+          {studios.map((studio, i) => <Reveal key={studio.name} delay={i * 0.08}><Link to={studio.to} className="group flex h-full flex-col rounded-2xl border border-paper/15 bg-paper/[0.03] p-6 transition-all duration-300 hover:-translate-y-1 hover:border-paper/40 hover:bg-paper/[0.07]">
+            <span className="text-eyebrow text-silver">{studio.n} / {studio.tag}</span><h3 className="mt-8 font-display text-2xl">{studio.name}</h3><p className="mt-4 flex-1 text-sm leading-relaxed text-paper/70">{studio.text}</p><span className="mt-8 inline-flex items-center gap-2 text-sm font-medium">Explore studio <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" /></span>
+          </Link></Reveal>)}
         </div>
       </div>
     </section>
+
     <section className="container-x section-y">
-      <h2 className="font-display text-3xl md:text-4xl">How we work</h2>
-      <div className="mt-10 grid gap-8 md:grid-cols-3">
-        {approach.map(([t, d]) => <div key={t}><h3 className="font-display text-xl">{t}</h3><p className="mt-3 text-muted-foreground">{d}</p></div>)}
+      <Reveal><SectionLabel>Our approach</SectionLabel><h2 className="mt-6 max-w-3xl font-display text-3xl sm:text-5xl">Good creative work should feel clear at every step.</h2></Reveal>
+      <div className="mt-12 grid gap-8 md:grid-cols-3">
+        {principles.map(([title, text], i) => <Reveal key={title} delay={i * 0.08} className="border-t border-line pt-6"><span className="text-eyebrow text-muted-foreground">0{i + 1}</span><h3 className="mt-5 font-display text-2xl">{title}</h3><p className="mt-3 leading-relaxed text-muted-foreground">{text}</p></Reveal>)}
       </div>
-      <Button asChild variant="brand" size="xl" className="mt-12"><Link to="/contact">Start a Project</Link></Button>
+      <div className="mt-14 flex flex-col gap-5 rounded-2xl border border-line bg-paper-2 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"><div><div className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4" />Have something in mind?</div><p className="mt-2 text-sm text-muted-foreground">Tell us what you want to create and we'll help shape the next step.</p></div><Button asChild variant="brand" size="xl"><Link to="/contact"><MessageCircle />Talk to the studio</Link></Button></div>
     </section>
   </>;
 }

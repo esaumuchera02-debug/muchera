@@ -1,22 +1,34 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Layers3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { portfolioCategories, filterPortfolio, type PortfolioCategory } from "@/lib/portfolio";
 import { ProjectCard } from "./ProjectCard";
 import { SectionLabel } from "./SectionLabel";
+import { Reveal } from "./Reveal";
 
 export function PortfolioPage() {
   const [category, setCategory] = useState<PortfolioCategory>("All Work");
   const projects = filterPortfolio(category);
   return <>
-    <section className="portfolio-page container-x pb-14 pt-12 sm:pt-20">
-      <SectionLabel>MUCHERA ORIGIN / Portfolio</SectionLabel>
-      <div className="mt-6 flex flex-col justify-between gap-6 lg:flex-row lg:items-end"><h1 className="font-display text-5xl leading-tight sm:text-6xl">Our Work.</h1><p className="max-w-md text-sm leading-relaxed text-muted-foreground">Design, print and motion directions. Selected work will be updated with real client and print-production photographs. The concepts below are illustrative, not completed client commissions.</p></div>
-      <nav aria-label="Portfolio categories" className="mt-10 flex flex-wrap gap-2">{portfolioCategories.map(item => <Button key={item} variant={category === item ? "brand" : "brand-outline"} size="pill" aria-pressed={category === item} onClick={() => setCategory(item)} className={category === item ? "service-action" : ""}>{item}</Button>)}</nav>
-      <p role="status" aria-live="polite" className="mt-5 text-xs text-muted-foreground">{projects.length} {projects.length === 1 ? "project" : "projects"} · {category}</p>
-      <div className="portfolio-grid mt-8 grid gap-x-8 gap-y-12 md:grid-cols-2">{projects.map(project => <ProjectCard key={project.slug} project={project} />)}</div>
+    <section className="container-x pb-16 pt-10 sm:pb-20 sm:pt-16">
+      <Reveal>
+        <SectionLabel>MUCHERA ORIGIN / Portfolio</SectionLabel>
+        <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-8"><h1 className="text-display">Ideas, in visual form.</h1></div>
+          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground lg:col-span-4">Explore design, print and motion directions from the studio. Concept work is clearly labelled; this collection will grow with commissioned projects and real production photography.</p>
+        </div>
+      </Reveal>
+      <div className="sticky top-[4.5rem] z-20 -mx-4 mt-10 border-y border-line bg-paper/90 px-4 py-3 backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav aria-label="Portfolio categories" className="flex min-w-0 gap-2 overflow-x-auto pb-1">
+            {portfolioCategories.map(item => <Button key={item} variant={category === item ? "brand" : "brand-outline"} size="pill" aria-pressed={category === item} onClick={() => setCategory(item)} className="shrink-0">{item}</Button>)}
+          </nav>
+          <p role="status" aria-live="polite" className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><Layers3 className="h-3.5 w-3.5" />{projects.length} {projects.length === 1 ? "project" : "projects"}</p>
+        </div>
+      </div>
+      {projects.length ? <div className="portfolio-grid mt-9 grid gap-x-8 gap-y-12 md:grid-cols-2">{projects.map((project, i) => <Reveal key={project.slug} delay={(i % 2) * 0.07}><ProjectCard project={project} /></Reveal>)}</div> : <div className="mt-10 rounded-2xl border border-dashed border-line p-10 text-center"><h2 className="font-display text-2xl">Nothing in this category yet.</h2><p className="mt-2 text-sm text-muted-foreground">Choose another category to explore more work.</p><Button className="mt-5" variant="brand-outline" onClick={() => setCategory("All Work")}>View all work</Button></div>}
     </section>
-    <section className="surface-dark py-16 sm:py-24"><div className="container-x flex flex-col items-start justify-between gap-8 md:flex-row md:items-center"><div><SectionLabel dark>Start a project</SectionLabel><h2 className="mt-6 font-display text-3xl sm:text-4xl">Your idea. Our next direction.</h2></div><Button asChild variant="brand-light" size="xl"><Link to="/contact">Start a Project<ArrowUpRight /></Link></Button></div></section>
+    <section className="surface-dark section-y"><div className="container-x flex flex-col items-start justify-between gap-8 md:flex-row md:items-center"><div><SectionLabel dark>Start a project</SectionLabel><h2 className="mt-6 max-w-2xl font-display text-3xl sm:text-4xl">Your idea could be our next direction.</h2></div><Button asChild variant="brand-light" size="xl"><Link to="/contact">Start a Project <ArrowUpRight /></Link></Button></div></section>
   </>;
 }
