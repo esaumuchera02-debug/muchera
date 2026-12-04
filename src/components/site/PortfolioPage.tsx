@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Layers3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ export function PortfolioPage() {
           <p role="status" aria-live="polite" className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><Layers3 className="h-3.5 w-3.5" />{projects.length} {projects.length === 1 ? "project" : "projects"}</p>
         </div>
       </div>
-      {projects.length ? <div className="portfolio-grid mt-9 grid gap-x-8 gap-y-12 md:grid-cols-2">{projects.map((project, i) => <Reveal key={project.slug} delay={(i % 2) * 0.07}><ProjectCard project={project} /></Reveal>)}</div> : <div className="mt-10 rounded-2xl border border-dashed border-line p-10 text-center"><h2 className="font-display text-2xl">Nothing in this category yet.</h2><p className="mt-2 text-sm text-muted-foreground">Choose another category to explore more work.</p><Button className="mt-5" variant="brand-outline" onClick={() => setCategory("All Work")}>View all work</Button></div>}
+      <div className="portfolio-grid mt-9 grid gap-x-8 gap-y-12 md:grid-cols-2"><AnimatePresence mode="popLayout" initial={false}>{projects.length ? projects.map((project, i) => <Reveal key={project.slug} layout="position" delay={(i % 2) * 0.05} exit={{ opacity: 0, y: 14, scale: 0.985 }} transition={{ duration: 0.24 }}><ProjectCard project={project} /></Reveal>) : <Reveal key="empty-state" className="col-span-full" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}><div className="rounded-2xl border border-dashed border-line p-10 text-center"><h2 className="font-display text-2xl">Nothing in this category yet.</h2><p className="mt-2 text-sm text-muted-foreground">Choose another category to explore more work.</p><Button className="mt-5" variant="brand-outline" onClick={() => setCategory("All Work")}>View all work</Button></div></Reveal>}</AnimatePresence></div>
     </section>
     <section className="surface-dark section-y"><div className="container-x flex flex-col items-start justify-between gap-8 md:flex-row md:items-center"><div><SectionLabel dark>Start a project</SectionLabel><h2 className="mt-6 max-w-2xl font-display text-3xl sm:text-4xl">Your idea could be our next direction.</h2></div><Button asChild variant="brand-light" size="xl"><Link to="/contact">Start a Project <ArrowUpRight /></Link></Button></div></section>
   </>;
