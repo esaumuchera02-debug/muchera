@@ -47,7 +47,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
     setView("settings");
   }
   return <CookieContext.Provider value={open}>{children}{view &&
-    <aside aria-label="Privacy choices" className="fixed inset-x-3 bottom-3 z-[80] mx-auto max-w-2xl rounded-lg border border-line bg-paper p-5 text-ink shadow-[var(--shadow-soft)] sm:inset-x-6 sm:p-6 max-h-[calc(100dvh-24px)] overflow-y-auto">
+    <aside aria-label="Privacy choices" className="fixed inset-x-0 bottom-0 z-[80] mx-auto w-full rounded-t-xl border border-line bg-paper px-4 py-3 text-ink shadow-[var(--shadow-soft)] sm:inset-x-4 sm:bottom-4 sm:max-w-2xl sm:rounded-xl sm:p-5 max-h-[45dvh] overflow-y-auto">
       <div ref={panel} tabIndex={-1} className="outline-none">
         <div className="flex items-start justify-between gap-4">
           <h2 className="flex items-center gap-2 font-display text-xl"><ShieldCheck className="h-5 w-5 shrink-0" />{view === "settings" ? "Cookie settings" : "Your privacy matters"}</h2>
