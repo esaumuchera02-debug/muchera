@@ -1,7 +1,7 @@
 import { breadcrumbs, pageHead, schemaScript } from "@/lib/seo";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Clock3, MapPin, MessageCircle } from "lucide-react";
+import { ArrowUpRight, MapPin, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SectionLabel } from "@/components/site/SectionLabel";
 import { BriefAssistant } from "@/components/site/BriefAssistant";
