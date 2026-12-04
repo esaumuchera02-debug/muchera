@@ -3,7 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
-import { ArrowUpRight, Check, Layers3, MessageCircle, Sparkles } from "lucide-react";
+import { ArrowUpRight, MessageCircle, Sparkles } from "lucide-react";
 import { contact } from "@/lib/site";
 
 const description = "MUCHERA ORIGIN is a Nairobi creative studio offering graphic design, professional printing and video editing under one roof.";
