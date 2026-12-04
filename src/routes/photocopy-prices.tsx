@@ -39,7 +39,7 @@ function PhotocopyPrices() {
         </div>
       </Reveal>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <div className="rounded-2xl border border-line bg-paper p-5"><Printer className="h-5 w-5" /><h2 className="mt-4 font-semibold">Everyday jobs</h2><p className="mt-2 text-sm text-muted-foreground">Straightforward rates for smaller photocopy orders.</p></Reveal>
+        <Reveal className="rounded-2xl border border-line bg-paper p-5"><Printer className="h-5 w-5" /><h2 className="mt-4 font-semibold">Everyday jobs</h2><p className="mt-2 text-sm text-muted-foreground">Straightforward rates for smaller photocopy orders.</p></Reveal>
         <Reveal delay={0.07} className="rounded-2xl border border-line bg-paper p-5"><Truck className="h-5 w-5" /><h2 className="mt-4 font-semibold">Bulk pricing</h2><p className="mt-2 text-sm text-muted-foreground">Lower per-page rates from {r.minimumPages} printed pages.</p></Reveal>
         <Reveal delay={0.14} className="rounded-2xl border border-line bg-paper p-5"><Clock3 className="h-5 w-5" /><h2 className="mt-4 font-semibold">Clear turnaround</h2><p className="mt-2 text-sm text-muted-foreground">Standard turnaround is 3 days. Rush and Express are available at an extra fee.</p></Reveal>
       </div>
