@@ -9,7 +9,6 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { MotionConfig } from "framer-motion";
 
 import consentDefaults from "@/lib/consent-defaults.js?raw";
 import { CookieConsentProvider } from "@/components/site/CookieConsent";
@@ -154,7 +153,6 @@ function RootComponent() {
   }, [queryClient, router]);
 
   return (
-    <MotionConfig reducedMotion="user" transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
     <QueryClientProvider client={queryClient}>
       <CookieConsentProvider>
       <PrintCartProvider>
@@ -170,6 +168,5 @@ function RootComponent() {
       </PrintCartProvider>
       </CookieConsentProvider>
     </QueryClientProvider>
-    </MotionConfig>
   );
 }
