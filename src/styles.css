@@ -293,3 +293,20 @@
 @media (width >= 640px) and (width < 768px) {
   .home-hero-title { font-size: clamp(3.6rem, 8vw, 5.2rem); }
 }
+
+
+@media (width < 768px) {
+  .about-hero .text-display, .contact-page .text-display { max-width: 10ch; }
+  .about-studios-grid > a {
+    border-radius: 1.1rem;
+    padding: 1.25rem;
+    background: color-mix(in oklab, var(--paper) 4%, transparent);
+  }
+  .about-approach .grid > div {
+    border-top: 1px solid var(--line);
+    padding-top: 1.25rem;
+  }
+  .contact-page { min-height: auto; }
+  .contact-brief { padding-bottom: 4rem; }
+  .contact-page .text-lg { font-size: 1rem; line-height: 1.7; }
+}
