@@ -1,6 +1,6 @@
 import { StudioFaq } from "@/components/site/StudioFaq";
 import { useState, type FormEvent } from "react";
-import { ArrowRight, MessageCircle, Sparkles, Clock } from "lucide-react";
+import { ArrowRight, MessageCircle, Sparkles } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,6 @@ import { ServicePriceList } from "./ServicePriceList";
 import { SectionLabel } from "./SectionLabel";
 import { ServiceSearch } from "./ServiceBrowse";
 import { matchesService } from "@/lib/service-search";
-import { serviceTurnaround } from "@/lib/service-turnaround";
 const wa = (text: string) => `${contact.whatsapp}?text=${encodeURIComponent(text)}`;
 export function ServicesCatalog() {
   const [active, setActive] = useState<"All" | CatalogGroup>("All");
@@ -57,6 +56,5 @@ export function CatalogCard({ service }: { service: typeof serviceCatalog[number
   const currency = service.slug === "roll-up-banner-printing" ? "KSh" : "KES";
   const amount = service.slug === "roll-up-banner-printing" ? price?.amount.toLocaleString("en-KE") : price?.amount;
   const bulk = ["bulk-printing", "bulk-photocopying"].includes(service.slug);
-  const timing = serviceTurnaround(service.department, service.slug);
   return <ServiceLink service={service} className="catalog-card group flex min-w-0 flex-col overflow-hidden text-left transition-shadow hover:shadow-[var(--shadow-soft)]"><div className="relative aspect-[4/3] overflow-hidden"><img src={media?.image ?? service.image} alt={media?.alt ?? service.name} width={1024} height={768} loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />{price && <span className="absolute left-3 top-3 rounded-md bg-catalog-accent px-3 py-1 text-xs font-bold text-primary-foreground">From {currency} {amount}</span>}</div><div className="flex flex-1 flex-col p-6"><h3 className="text-lg font-bold">{service.department==="printing" ? referenceNames[service.slug] ?? service.name : service.name}</h3><p className="mt-2 flex-1 text-sm leading-relaxed text-muted-foreground">{service.description}</p><div className="mt-6 flex items-end justify-between gap-3 rounded-lg border border-catalog-border bg-catalog-tint p-4"><span className="min-w-0"><span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{price ? "Starting at" : "Price"}</span>{price ? <span className="mt-1 block text-xl font-bold text-catalog-accent">{currency} {amount}<span className="ml-1 text-sm font-normal text-muted-foreground">/ {price.unit}</span></span> : <span className="mt-1 block text-sm font-semibold">{bulk ? "Based on your pages & options" : "Quoted on WhatsApp"}</span>}</span><span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-catalog-accent">Order <ArrowRight className="h-4 w-4" /></span></div></div></ServiceLink>;
 }
