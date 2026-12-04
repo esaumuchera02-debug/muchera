@@ -18,7 +18,7 @@ export const Route = createFileRoute("/auth")({
         content:
           "Sign in to submit a private project brief, track progress and receive your Muchera delivery.",
       },
-      { property: "og:title", content: "Client & Studio Sign In — MUCHERA ORIGIN" },
+      { property: "og:title", content: "Client Portal Sign In — MUCHERA ORIGIN" },
       {
         property: "og:description",
         content: "Access your private Muchera projects, progress updates and deliveries.",
