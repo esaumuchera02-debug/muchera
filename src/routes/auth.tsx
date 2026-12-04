@@ -12,7 +12,7 @@ export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
   head: () => ({
     meta: [
-      { title: "Client & Studio Sign In — MUCHERA ORIGIN" },
+      { title: "Client Portal Sign In — MUCHERA ORIGIN" },
       {
         name: "description",
         content:
@@ -59,6 +59,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -86,10 +87,20 @@ function AuthPage() {
     }
   }
 
+  async function resetPassword() {
+    if (!email.trim()) { setMsg("Enter your email address first."); return; }
+    setBusy(true); setMsg(null);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth` });
+    setBusy(false);
+    if (error) { setMsg(error.message); return; }
+    setResetSent(true);
+  }
+
   function switchMode(next: Mode) {
     setMode(next);
     setMsg(null);
     setSent(false);
+    setResetSent(false);
     setShowPassword(false);
   }
 
@@ -101,7 +112,9 @@ function AuthPage() {
 
       <div className="flex items-start justify-center px-5 py-8 sm:px-10 sm:py-14 lg:py-24">
         <div className="w-full max-w-md">
-          {sent ? (
+          {resetSent ? (
+            <div role="status" className="space-y-5"><div className="grid h-14 w-14 place-items-center rounded-full bg-paper-2"><MailCheck className="h-6 w-6" /></div><h1 className="font-display text-3xl">Check your email</h1><p className="text-muted-foreground">If an account exists for {email}, a password reset link has been sent. Follow it to choose a new password.</p><Button type="button" variant="brand" size="pill" className="w-full" onClick={() => { setResetSent(false); setMsg(null); }}>Back to sign in</Button></div>
+          ) : sent ? (
             <div role="status" className="space-y-6">
               <div className="grid h-14 w-14 place-items-center rounded-full bg-paper-2">
                 <MailCheck className="h-6 w-6" aria-hidden="true" />
@@ -234,6 +247,8 @@ function AuthPage() {
                     <span>{msg}</span>
                   </div>
                 )}
+
+                {signingIn && <div className="-mt-3 text-right"><button type="button" onClick={resetPassword} disabled={busy} className="text-sm font-medium underline underline-offset-4 hover:text-ink disabled:opacity-50">Forgot password?</button></div>}
 
                 <Button
                   type="submit"
