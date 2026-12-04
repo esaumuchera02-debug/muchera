@@ -7,6 +7,7 @@ import { SectionLabel } from "@/components/site/SectionLabel";
 import { contact, services } from "@/lib/site";
 import { portfolioProjects } from "@/lib/portfolio";
 import { serviceCatalog } from "@/lib/service-catalog";
+import { priceFor } from "@/lib/service-prices";
 import { ServiceLink } from "@/components/site/ServicePage";
 import { pageHead, schemaScript, siteOrigin, studioSchema, websiteSchema } from "@/lib/seo";
 import hero from "@/assets/team-workspace.webp.asset.json";
@@ -79,8 +80,7 @@ function Home() {
 
           <ImageReveal src={hero.url} alt="Team working together around a shared table with laptops, notebooks and headphones" width={2000} height={1333} eager className="home-hero-image aspect-[4/5] rounded-3xl sm:aspect-[16/9] lg:aspect-[21/9]" />
           <div className="home-hero-actions absolute inset-x-5 bottom-5 z-10 flex flex-col gap-3 sm:inset-x-8 sm:bottom-8 sm:flex-row lg:inset-x-12">
-            <Button asChild variant="brand-light" size="xl" className="h-auto min-h-12 whitespace-normal px-5 py-3 text-center"><Link to="/services">Explore Services &amp; Pricing <ArrowRight /></Link></Button>
-            <Button asChild variant="brand-outline-light" size="xl" className="h-auto min-h-12 whitespace-normal bg-ink/50 px-5 py-3 text-center"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Chat on WhatsApp</a></Button>
+            <Button asChild variant="brand-light" size="xl" className="h-auto min-h-12 whitespace-normal px-5 py-3 text-center"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Get a quote on WhatsApp</a></Button>
           </div>
         </div>
         <Reveal delay={0.3} className="mt-6 lg:mt-8">
@@ -89,9 +89,9 @@ function Home() {
             {["Published prices, no surprises", "Quotes & orders on WhatsApp", "M-Pesa, bank, card & PayPal"].map(item => <li key={item} className="flex items-center gap-2"><Check className="h-4 w-4 shrink-0" />{item}</li>)}
           </ul>
           <div className="mt-6 border-t border-line pt-5">
-            <p className="text-sm font-medium">Popular services</p>
-            <nav aria-label="Popular services" className="mt-3 flex flex-wrap gap-2">
-              {popularServices.map(service => <Button key={service.slug} asChild variant="brand-outline" size="pill" className="h-auto min-h-11 max-w-full whitespace-normal px-4 py-2 text-left"><ServiceLink service={service}>{service.name}<ArrowUpRight /></ServiceLink></Button>)}
+            <p className="text-sm font-medium">Popular services &amp; starting prices</p>
+            <nav aria-label="Popular services" className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {popularServices.map(service => { const price = priceFor(service.department, service.slug)?.options[0]; return <ServiceLink key={service.slug} service={service} className="flex min-w-0 flex-col rounded-xl border border-line bg-paper p-4 transition-colors hover:border-ink"><span className="font-semibold">{service.name}</span><span className="mt-2 text-sm text-muted-foreground">{price ? `From KES ${price.amount.toLocaleString("en-KE")} / ${price.unit}` : "Request a quote"}</span></ServiceLink>; })}
             </nav>
           </div>
         </Reveal>
