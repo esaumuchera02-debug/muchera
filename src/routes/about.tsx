@@ -31,7 +31,7 @@ export const Route = createFileRoute("/about")({
 
 function AboutPage() {
   return <>
-    <section className="container-x section-y">
+    <section className="about-hero container-x section-y">
       <Reveal>
         <SectionLabel>About / MUCHERA ORIGIN</SectionLabel>
         <h1 className="text-display mt-8 max-w-5xl">Creativity Without Limits.</h1>
@@ -42,10 +42,10 @@ function AboutPage() {
         </div>
       </Reveal>
     </section>
-    <section className="bg-ink text-paper">
+    <section className="about-studios bg-ink text-paper">
       <div className="container-x section-y">
         <h2 className="font-display text-3xl md:text-4xl">Three studios, one standard.</h2>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
+        <div className="about-studios-grid mt-10 grid gap-6 md:grid-cols-3">
           {studios.map(s => <Link key={s.name} to={s.to} className="rounded-2xl border border-paper/15 p-6 transition-colors hover:border-paper/40">
             <h3 className="font-display text-xl">{s.name}</h3>
             <p className="mt-3 text-paper/70">{s.text}</p>

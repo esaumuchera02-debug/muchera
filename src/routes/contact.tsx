@@ -20,14 +20,14 @@ export const Route = createFileRoute("/contact")({
 
 function ContactPage() {
   return <>
-    <section className="container-x section-y min-h-[70vh]">
+    <section className="contact-page container-x section-y min-h-[70vh]">
       <SectionLabel>Contact / MUCHERA ORIGIN</SectionLabel>
       <h1 className="text-display mt-8 max-w-5xl">Let's make it happen.</h1>
       <p className="mt-8 max-w-2xl text-lg text-muted-foreground">Tell us about your idea. Visit or contact our Ngara studio, or request delivery anywhere in Nairobi.</p>
       <StudioContactDetails />
       <WhatsAppContact />
     </section>
-    <div className="container-x pb-20"><BriefAssistant /></div>
+    <div className="contact-brief container-x pb-20"><BriefAssistant /></div>
   </>;
 }
 

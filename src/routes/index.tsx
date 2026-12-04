@@ -65,7 +65,7 @@ function Home() {
       {/* HERO — light */}
       <section className="container-x pb-16 pt-6 lg:pb-24 lg:pt-10">
         <div className="relative">
-            <h1 className="text-display absolute inset-x-5 top-6 z-10 text-paper sm:inset-x-8 sm:top-10 lg:inset-x-12 lg:top-14">
+            <h1 className="home-hero-title text-display absolute inset-x-5 top-6 z-10 text-paper sm:inset-x-8 sm:top-10 lg:inset-x-12 lg:top-14">
               {["We turn ideas", "into visual", "experiences."].map((line, i) => (
                 <span key={line} className="block overflow-hidden pb-[0.08em]">
                   <motion.span className="block" initial={{ y: "105%" }} animate={{ y: 0 }} transition={{ duration: 1, delay: 0.1 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}>
@@ -77,8 +77,8 @@ function Home() {
           <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-2/3 rounded-t-3xl bg-gradient-to-b from-ink/70 to-transparent" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-1/2 rounded-b-3xl bg-gradient-to-t from-ink/80 to-transparent" />
 
-          <ImageReveal src={hero.url} alt="Team working together around a shared table with laptops, notebooks and headphones" width={2000} height={1333} eager className="aspect-[4/5] rounded-3xl sm:aspect-[16/9] lg:aspect-[21/9]" />
-          <div className="absolute inset-x-5 bottom-5 z-10 flex flex-col gap-3 sm:inset-x-8 sm:bottom-8 sm:flex-row lg:inset-x-12">
+          <ImageReveal src={hero.url} alt="Team working together around a shared table with laptops, notebooks and headphones" width={2000} height={1333} eager className="home-hero-image aspect-[4/5] rounded-3xl sm:aspect-[16/9] lg:aspect-[21/9]" />
+          <div className="home-hero-actions absolute inset-x-5 bottom-5 z-10 flex flex-col gap-3 sm:inset-x-8 sm:bottom-8 sm:flex-row lg:inset-x-12">
             <Button asChild variant="brand-light" size="xl" className="h-auto min-h-12 whitespace-normal px-5 py-3 text-center"><Link to="/services">Explore Services &amp; Pricing <ArrowRight /></Link></Button>
             <Button asChild variant="brand-outline-light" size="xl" className="h-auto min-h-12 whitespace-normal bg-ink/50 px-5 py-3 text-center"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Chat on WhatsApp</a></Button>
           </div>
