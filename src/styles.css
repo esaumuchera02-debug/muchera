@@ -310,3 +310,7 @@
   .contact-brief { padding-bottom: 4rem; }
   .contact-page .text-lg { font-size: 1rem; line-height: 1.7; }
 }
+
+/* Improve small supporting text on service and portfolio cards. */
+.catalog-card .text-muted-foreground, .portfolio-page .text-xs.text-muted-foreground { font-size: .875rem; line-height: 1.55; }
+@media (width < 768px) { .catalog-card .text-muted-foreground { font-size: .9rem; } }
