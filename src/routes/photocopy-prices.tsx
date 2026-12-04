@@ -37,6 +37,7 @@ function PhotocopyPrices() {
         <Link to="/services/printing/$service" params={{ service: "photocopying" }} className="underline underline-offset-4 text-foreground">Photocopying service</Link>
         <a href={wa} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4 text-foreground">Ask on WhatsApp</a>
       </div></section>
+    </div>
     <div className="mt-12 rounded-2xl border border-line bg-paper p-5 text-foreground sm:p-8"><BulkCalculator service="Bulk photocopying" /></div>
   </div></section>;
 }
