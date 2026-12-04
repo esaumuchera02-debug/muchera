@@ -7,6 +7,7 @@ import { navLinks, services } from "@/lib/site";
 import { Logo } from "./Logo";
 import { HeaderCart } from "./PrintCart";
 import { HeaderAccount } from "./HeaderAccount";
+import { ServiceSearch } from "./ServiceSearch";
 
 const headerLinks = navLinks.filter((l) => l.to !== "/projects");
 
@@ -70,6 +71,7 @@ export function SiteHeader() {
           )}
         </nav>
         <div className="flex items-center gap-2">
+          <ServiceSearch />
           <HeaderCart />
           <HeaderAccount className="hidden md:inline-flex" />
           <Button asChild variant="brand" size="pill" className="hidden sm:inline-flex">
