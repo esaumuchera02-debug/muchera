@@ -80,8 +80,7 @@ function Home() {
 
           <ImageReveal src={hero.url} alt="Team working together around a shared table with laptops, notebooks and headphones" width={2000} height={1333} eager className="home-hero-image aspect-[4/5] rounded-3xl sm:aspect-[16/9] lg:aspect-[21/9]" />
           <div className="home-hero-actions absolute inset-x-5 bottom-5 z-10 flex flex-col gap-3 sm:inset-x-8 sm:bottom-8 sm:flex-row lg:inset-x-12">
-            <Button asChild variant="brand-light" size="xl" className="h-auto min-h-12 whitespace-normal px-5 py-3 text-center"><Link to="/services">Explore Services &amp; Pricing <ArrowRight /></Link></Button>
-            <Button asChild variant="brand-outline-light" size="xl" className="h-auto min-h-12 whitespace-normal bg-ink/50 px-5 py-3 text-center"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Get a quote on WhatsApp</a></Button>
+            <Button asChild variant="brand-light" size="xl" className="h-auto min-h-12 whitespace-normal px-5 py-3 text-center"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Get a quote on WhatsApp</a></Button>
           </div>
         </div>
         <Reveal delay={0.3} className="mt-6 lg:mt-8">
