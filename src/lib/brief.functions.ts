@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { serviceCatalog } from "./service-catalog";
 import { briefInput, resolveBrief, type ProjectBrief } from "./project-brief";
@@ -6,6 +7,7 @@ import { briefInput, resolveBrief, type ProjectBrief } from "./project-brief";
 export type BriefResult = { ok: true; brief: ProjectBrief } | { ok: false; error: string };
 
 export const draftBrief = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => briefInput.parse(d))
   .handler(async ({ data }): Promise<BriefResult> => {
     const services = serviceCatalog.filter(s => s.slug !== "phone-accessories");

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
@@ -12,6 +13,12 @@ import { MessageCircle, Sparkles, LoaderCircle, ArrowUpRight } from "lucide-reac
 export function BriefAssistant() {
   const navigate = useNavigate();
   const [text, setText] = useState("");
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => setSignedIn(!!data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSignedIn(!!s));
+    return () => data.subscription.unsubscribe();
+  }, []);
   const run = useServerFn(draftBrief);
   const m = useMutation({ mutationFn: (description: string) => run({ data: { description } }) });
   const r: BriefResult | undefined = m.data;
@@ -23,7 +30,8 @@ export function BriefAssistant() {
       <label htmlFor="brief-text" className="sr-only">Project description</label>
       <textarea id="brief-text" value={text} onChange={e => { setText(e.target.value); if (!m.isPending) m.reset(); }} disabled={m.isPending} minLength={15} maxLength={2000} required rows={5} placeholder="e.g. I'm opening a juice bar in Ngara next month and need a logo, a menu and some posters…" className="w-full rounded-md border border-border bg-background p-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-describedby="brief-privacy" />
       <p id="brief-privacy" className="mt-2 text-xs text-muted-foreground">Your description is sent to an AI service. Please leave out private or sensitive information. Details and pricing are confirmed with the studio.</p>
-      <div className="mt-3 flex flex-wrap items-center gap-3"><Button type="submit" variant="brand" size="pill" disabled={m.isPending || text.trim().length < 15}>{m.isPending ? <LoaderCircle className="motion-safe:animate-spin" /> : <Sparkles />}{m.isPending ? "Drafting brief…" : "Get recommendation"}</Button></div>
+      {signedIn === false && <p className="mt-3 text-sm">Please <Link to="/auth" className="underline">sign in or create a free account</Link> to use the brief assistant, or message us on WhatsApp.</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-3"><Button type="submit" variant="brand" size="pill" disabled={m.isPending || signedIn !== true || text.trim().length < 15}>{m.isPending ? <LoaderCircle className="motion-safe:animate-spin" /> : <Sparkles />}{m.isPending ? "Drafting brief…" : "Get recommendation"}</Button></div>
     </form>
     {m.isError && <p role="alert" className="mt-4 text-sm text-destructive">Something went wrong. Please try again or message us on WhatsApp.</p>}
     {r && !r.ok && <p role="alert" className="mt-4 text-sm text-destructive">{r.error}</p>}
