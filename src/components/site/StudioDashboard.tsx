@@ -75,7 +75,7 @@ export function StudioDashboard() {
       {stats.map(({ label: title, value, icon: Icon }) => <div key={title} className="rounded-2xl border border-line bg-card p-3 sm:p-5"><div className="flex items-center gap-2 text-muted-foreground"><Icon className="h-4 w-4" /><span className="text-[11px] font-medium sm:text-xs">{title}</span></div><p className="mt-3 font-display text-2xl tabular-nums sm:text-3xl">{query.isLoading ? "—" : value}</p></div>)}
     </div>
     <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-2" role="group" aria-label="Filter projects">
-      {(["all", ...projectStatuses] as const).map((s) => <Button key={s} size="pill" variant={filter === s ? "brand" : "outline"} onClick={() => setFilter(s)} className="shrink-0">{s === "all" ? \`All · \${projects.length}\` : \`\${projectStatusLabels[s]} · \${count(s)}\`}</Button>)}
+      {(["all", ...projectStatuses] as const).map((s) => <Button key={s} size="pill" variant={filter === s ? "brand" : "outline"} onClick={() => setFilter(s)} className="shrink-0">{s === "all" ? `All · ${projects.length}` : `${projectStatusLabels[s]} · ${count(s)}`}</Button>)}
     </div>
     {query.isLoading && <p className="py-10 text-sm text-muted-foreground">Loading client projects…</p>}
     {query.error && <p role="alert" className="rounded-2xl border border-destructive/30 p-5 text-sm text-destructive">Projects could not be loaded. Refresh to try again.</p>}
@@ -85,12 +85,12 @@ export function StudioDashboard() {
         <article key={p.id} className="group rounded-2xl border border-line bg-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/[0.04] sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0"><span className="inline-flex rounded-full bg-paper-2 px-3 py-1 text-xs font-semibold">{label(p.status)}</span><h3 className="mt-3 break-words font-display text-xl">{p.title}</h3><p className="mt-1 text-sm text-muted-foreground">{serviceCatalog.find((s) => s.slug === p.service_slug)?.name ?? "Studio project"}</p></div>
-            <Button asChild variant="ghost" size="icon" aria-label={\`Open \${p.title}\`}><Link to="/projects/$project" params={{ project: p.id }}><ArrowUpRight /></Link></Button>
+            <Button asChild variant="ghost" size="icon" aria-label={`Open ${p.title}`}><Link to="/projects/$project" params={{ project: p.id }}><ArrowUpRight /></Link></Button>
           </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm"><div className="min-w-0"><p className="truncate font-medium">{p.contact_name}</p><a className="block max-w-full truncate text-xs text-muted-foreground underline-offset-4 hover:underline" href={\`mailto:\${p.contact_email}\`}>{p.contact_email}</a></div><p className="text-xs text-muted-foreground">Updated {new Date(p.updated_at).toLocaleDateString("en-KE")}</p></div>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm"><div className="min-w-0"><p className="truncate font-medium">{p.contact_name}</p><a className="block max-w-full truncate text-xs text-muted-foreground underline-offset-4 hover:underline" href={`mailto:${p.contact_email}`}>{p.contact_email}</a></div><p className="text-xs text-muted-foreground">Updated {new Date(p.updated_at).toLocaleDateString("en-KE")}</p></div>
           <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground"><span className="rounded-lg bg-paper-2 px-2.5 py-1">{paymentPreferenceLabel(p.payment_preference)}</span><span className="rounded-lg bg-paper-2 px-2.5 py-1">{paymentStageLabel(p.payment_stage)}</span></div>
           {p.progress_note && <p className="mt-3 line-clamp-2 break-words text-sm text-muted-foreground">Latest update: “{p.progress_note}”</p>}
-          {replying === p.id ? <ReplyForm project={p} onDone={() => setReplying(null)} /> : <div className="mt-4 flex flex-wrap gap-2"><Button variant="brand-outline" size="pill" onClick={() => setReplying(p.id)}><Send className="h-4 w-4" />Reply &amp; update</Button><Button asChild variant="ghost" size="pill"><a href={\`mailto:\${p.contact_email}?subject=\${encodeURIComponent(\`Your project: \${p.title}\`)}\`}><Mail className="h-4 w-4" />Email client</a></Button></div>}
+          {replying === p.id ? <ReplyForm project={p} onDone={() => setReplying(null)} /> : <div className="mt-4 flex flex-wrap gap-2"><Button variant="brand-outline" size="pill" onClick={() => setReplying(p.id)}><Send className="h-4 w-4" />Reply &amp; update</Button><Button asChild variant="ghost" size="pill"><a href={`mailto:${p.contact_email}?subject=${encodeURIComponent(`Your project: ${p.title}`)}`}><Mail className="h-4 w-4" />Email client</a></Button></div>}
         </article>
       ))}
     </div>
