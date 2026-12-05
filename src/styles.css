@@ -1726,6 +1726,7 @@ body:has(.admin-shell) { padding-bottom: 0; }
   animation: admin-live-pulse 2.4s ease-in-out infinite;
 }
 .admin-tabs {
+  position: relative;
   border-color: var(--admin-border);
   background: color-mix(in oklab, var(--admin-raised) 92%, transparent);
   box-shadow: var(--admin-shadow);
