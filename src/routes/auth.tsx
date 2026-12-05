@@ -412,7 +412,7 @@ function SuccessState({
 function ProofPanel() {
   return (
     <aside className="auth-proof relative hidden min-h-full flex-col justify-between overflow-hidden bg-ink p-10 text-paper lg:flex xl:p-14">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-30" style={{ backgroundImage: "linear-gradient(115deg, rgba(5,12,13,.82), rgba(5,12,13,.38)), url(https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1800&q=85)" }} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "linear-gradient(115deg, rgba(5,12,13,.58), rgba(5,12,13,.24)), url(https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1800&q=85)" }} />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-[0.16]"
