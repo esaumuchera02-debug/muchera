@@ -13,7 +13,7 @@ const single = vi.fn();
 const insert = vi.fn(() => ({ select: () => ({ single }) }));
 const from = vi.fn(() => ({ insert }));
 const data = { title: "Brand identity", description: "A new brand for our Nairobi studio.", contact_name: "Alex", contact_email: "client@example.com", service_slug: "logo-design", payment_preference: "discuss" };
-const handler = submitProject as unknown as (input: { data: typeof data; context: { userId: string; supabase: { from: typeof from } } }) => Promise<{ id: string }>;
+const handler = submitProject as unknown as (input: { data: typeof data; context: { userId: string; supabase: { from: typeof from } } }) => Promise<{ id: string; notificationEmail: "sent" | "suppressed" | "failed" }>;
 const run = () => handler({ data, context: { userId: "client-user", supabase: { from } } });
 
 describe("Studio email for new project submissions", () => {
@@ -23,7 +23,7 @@ describe("Studio email for new project submissions", () => {
     vi.mocked(sendTemplateEmail).mockResolvedValue({ sent: true });
   });
   it("notifies only the fixed admin address after saving a client brief", async () => {
-    expect(await run()).toEqual({ id });
+    expect(await run()).toEqual({ id, notificationEmail: "sent" });
     expect(insert).toHaveBeenCalledWith({ ...data, user_id: "client-user" });
     expect(template.to).toBe("mucheramodani@outlook.com");
     expect(sendTemplateEmail).toHaveBeenCalledWith("new-project", "mucheramodani@outlook.com", {
@@ -39,13 +39,13 @@ describe("Studio email for new project submissions", () => {
   it("preserves the submitted project when email fails", async () => {
     vi.mocked(sendTemplateEmail).mockRejectedValue(new Error("email failed"));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(await run()).toEqual({ id });
+    expect(await run()).toEqual({ id, notificationEmail: "failed" });
     expect(sendTemplateEmail).toHaveBeenCalledOnce();
     warn.mockRestore();
   });
   it("does not retry a suppressed admin address", async () => {
     vi.mocked(sendTemplateEmail).mockResolvedValue({ sent: false, reason: "recipient_suppressed" });
-    expect(await run()).toEqual({ id });
+    expect(await run()).toEqual({ id, notificationEmail: "suppressed" });
     expect(sendTemplateEmail).toHaveBeenCalledOnce();
   });
 });
