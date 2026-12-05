@@ -76,7 +76,7 @@ export function StudioProfileForm({ onDirtyChange }: { onDirtyChange?: (dirty: b
 
   return <section aria-labelledby="studio-profile-heading" className="admin-settings">
     <div className="mb-7"><p className="text-xs font-semibold uppercase tracking-[.18em] text-muted-foreground">WORKSPACE CONFIGURATION</p><h2 id="studio-profile-heading" className="mt-2 font-display text-3xl">Studio profile</h2><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Keep the details clients see on the public Contact page accurate and up to date.</p></div>
-    {query.isLoading ? <div className="admin-loading rounded-2xl border p-8 text-sm text-muted-foreground">Loading studio profile…</div> : <form className="grid gap-5" onSubmit={event => {
+    {query.isLoading ? <div className="admin-loading rounded-2xl border p-8 text-sm text-muted-foreground">Loading studio profile…</div> : query.isError ? <p role="alert" className="rounded-2xl border border-destructive/30 p-5 text-sm text-destructive">Studio profile could not be loaded. Refresh to try again.</p> : <form className="grid gap-5" onSubmit={event => {
       event.preventDefault(); setError("");
       const parsed = studioProfileSchema.safeParse(candidate);
       if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check the studio details."); return; }
