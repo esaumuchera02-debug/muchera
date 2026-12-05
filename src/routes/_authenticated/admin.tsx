@@ -39,12 +39,18 @@ function AdminPage() {
   const qc = useQueryClient();
   const { tab } = Route.useSearch();
   const [filter, setFilter] = useState<string>("all");
+  const [projectFilter, setProjectFilter] = useState<"all" | "submitted" | "reviewing" | "in_progress" | "client_review" | "delivered">("all");
   const [darkMode, setDarkMode] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
   const access = useQuery({ queryKey: ["is-admin"], queryFn: async () => {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return { isAdmin: false, email: undefined };
     const { data } = await supabase.rpc("has_role", { _user_id: u.user.id, _role: "admin" });
     return { isAdmin: !!data, email: u.user?.email };
+  } });
+  const projectSummary = useQuery({ queryKey: ["projects", "studio-dashboard"], enabled: !!access.data?.isAdmin, queryFn: async () => {
+    const { data, error } = await supabase.from("client_projects").select("id,title,status,progress_note,payment_stage,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
+    if (error) throw error;
+    return data;
   } });
   const list = useQuery({ queryKey: ["enquiries"], enabled: !!access.data?.isAdmin, queryFn: async () => {
     const { data, error } = await supabase.from("service_enquiries").select("*").order("created_at", { ascending: false });
@@ -100,20 +106,28 @@ function AdminPage() {
         </nav>
         <div key={tab} className="admin-panel" role="tabpanel" aria-label={tabs.find(t => t.id === tab)?.label}>
           {tab === "overview" && <section>
-            <div className="mb-5 flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">OVERVIEW</p><h2 className="mt-1 font-display text-2xl">Your studio pulse</h2></div><span className="admin-live inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs"><span className="admin-live-dot" />Live overview</span></div>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">OVERVIEW</p><h2 className="mt-1 font-display text-2xl">Your studio pulse</h2><p className="mt-1 text-sm text-muted-foreground">{newCount + activeCount + (projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length ?? 0)} items may need your attention today.</p></div><span className="admin-live inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs"><span className="admin-live-dot" />Live overview</span></div>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[
-                { label: "All enquiries", value: enquiries.length, icon: Mail, note: "Customer requests" },
-                { label: "New", value: newCount, icon: Sparkles, note: "Awaiting your reply" },
-                { label: "In progress", value: activeCount, icon: Clock3, note: "Being handled" },
-                { label: "Completed", value: doneCount, icon: CheckCircle2, note: "Marked as done" },
-              ].map(({ label, value, icon: Icon, note }) => <button key={label} type="button" onClick={() => { setFilter(label === "All enquiries" ? "all" : label.toLowerCase()); changeTab("enquiries"); }} className="admin-stat-card rounded-2xl border bg-card p-4 text-left sm:p-5"><span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon className="h-4 w-4" />{label}</span><p className="mt-3 font-display text-3xl tabular-nums">{list.isLoading ? "—" : value}</p><p className="mt-1 text-xs text-muted-foreground">{note}</p></button>)}
+                { label: "All enquiries", value: enquiries.length, icon: Mail, note: "Customer requests", action: () => { setFilter("all"); changeTab("enquiries"); } },
+                { label: "New", value: newCount, icon: Sparkles, note: "Awaiting your reply", action: () => { setFilter("new"); changeTab("enquiries"); } },
+                { label: "In progress", value: activeCount, icon: Clock3, note: "Being handled", action: () => { setFilter("in progress"); changeTab("enquiries"); } },
+                { label: "Completed", value: doneCount, icon: CheckCircle2, note: "Marked as done", action: () => { setFilter("done"); changeTab("enquiries"); } },
+                { label: "Total projects", value: projectSummary.data?.length ?? 0, icon: BriefcaseBusiness, note: "All client briefs", action: () => { setProjectFilter("all"); changeTab("projects"); } },
+                { label: "Active", value: projectSummary.data?.filter(p => !["delivered", "completed", "cancelled"].includes(p.status)).length ?? 0, icon: Clock3, note: "Moving through the studio", action: () => { setProjectFilter("all"); changeTab("projects"); } },
+                { label: "Delivered", value: projectSummary.data?.filter(p => p.status === "delivered").length ?? 0, icon: CheckCircle2, note: "Completed handovers", action: () => { setProjectFilter("delivered"); changeTab("projects"); } },
+              ].map(({ label, value, icon: Icon, note, action }) => <button key={label} type="button" onClick={action} className="admin-stat-card rounded-2xl border bg-card p-4 text-left sm:p-5"><span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon className="h-4 w-4" />{label}</span><p className="mt-3 font-display text-3xl tabular-nums">{list.isLoading || projectSummary.isLoading ? "—" : value}</p><p className="mt-1 text-xs text-muted-foreground">{note}</p></button>)}
             </div>
-            <section className="admin-attention mt-6 rounded-2xl border p-5 sm:p-6"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[var(--admin-accent)]" /><h3 className="font-semibold">Needs your attention</h3></div>{newCount > 0 ? <button type="button" onClick={() => { setFilter("new"); changeTab("enquiries"); }} className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{newCount} new {newCount === 1 ? "enquiry" : "enquiries"} waiting for your reply</span><ArrowUpRight className="h-4 w-4" /></button> : <p className="mt-3 text-sm text-muted-foreground">All caught up. New client requests will appear here.</p>}</section>
+            <section className="admin-attention mt-6 rounded-2xl border p-5 sm:p-6"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[var(--admin-accent)]" /><h3 className="font-semibold">Needs your attention</h3></div><div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {newCount > 0 && <button type="button" onClick={() => { setFilter("new"); changeTab("enquiries"); }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{newCount} new {newCount === 1 ? "enquiry" : "enquiries"} waiting for your reply</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
+              {(projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length ?? 0) > 0 && <button type="button" onClick={() => { setProjectFilter("submitted"); changeTab("projects"); }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length} projects need their first reply</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
+              {(projectSummary.data?.filter(p => p.payment_stage === "not_agreed").length ?? 0) > 0 && <button type="button" onClick={() => { setProjectFilter("all"); changeTab("projects"); }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{projectSummary.data?.filter(p => p.payment_stage === "not_agreed").length} projects have payment terms to agree</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
+              {newCount === 0 && (projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length ?? 0) === 0 && (projectSummary.data?.filter(p => p.payment_stage === "not_agreed").length ?? 0) === 0 && <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">All caught up. Nothing needs your attention right now.</p>}
+            </div></section>
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-xl">Recent enquiries</h3><p className="mt-1 text-sm text-muted-foreground">The latest requests from your clients.</p></div><Button variant="outline" size="pill" onClick={() => changeTab("enquiries")}>View all <ArrowUpRight className="h-4 w-4" /></Button></div>
-            {list.isLoading ? <div className="admin-loading mt-4 rounded-2xl border p-8 text-sm text-muted-foreground">Loading recent activity…</div> : enquiries.length === 0 ? <div className="admin-empty mt-4 rounded-2xl border border-dashed p-8 text-center"><p className="font-medium">Your inbox is clear</p><p className="mt-1 text-sm text-muted-foreground">New service enquiries will show up here.</p></div> : <div className="mt-4 grid gap-3 sm:grid-cols-2">{enquiries.slice(0, 4).map(r => <article key={r.id} className="admin-stat-card rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">{r.department}</p><h4 className="mt-1 font-semibold">{r.service_name}</h4><p className="mt-1 text-sm text-muted-foreground">{r.customer_name}</p><span className="mt-3 inline-flex rounded-full border px-2.5 py-1 text-xs capitalize">{r.status}</span></article>)}</div>}
+            {list.isLoading ? <div className="admin-loading mt-4 rounded-2xl border p-8 text-sm text-muted-foreground">Loading recent activity…</div> : enquiries.length === 0 ? <div className="admin-empty mt-4 rounded-2xl border border-dashed p-8 text-center"><p className="font-medium">Your inbox is clear</p><p className="mt-1 text-sm text-muted-foreground">New service enquiries will show up here.</p></div> : <div className="mt-4 grid gap-3 sm:grid-cols-2">{enquiries.slice(0, 4).map(r => <article key={r.id} className="admin-stat-card rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">{r.department}</p><h4 className="mt-1 font-semibold">{r.service_name}</h4><p className="mt-1 text-sm text-muted-foreground">{r.customer_name}</p><span className={`admin-status-pill status-enquiry-${r.status === "new" ? "new" : r.status === "done" ? "done" : "progress"} mt-3`}><i />{r.status}</span></article>)}</div>
           </section>}
-          {tab === "projects" && <StudioDashboard />}
+          {tab === "projects" && <StudioDashboard initialFilter={projectFilter} />}
           {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} />}
           {tab === "settings" && <StudioProfileForm />}
         </div>
