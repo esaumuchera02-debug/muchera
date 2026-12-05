@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronDown, Copy, Download, FileImage, FileText, Mail, MessageCircle, Phone, Search } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, FileImage, FileText, Mail, MessageCircle, Phone, Search, Printer, Palette, Video, Globe, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -139,10 +139,11 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
       const files = (row.attachments as Attachment[] | null) ?? [];
       const current = statusOptions.find(option => option.value === row.status) ?? statusOptions[0];
       const expandedNow = expanded === row.id;
+      const ServiceIcon = row.department.toLowerCase().includes("print") ? Printer : row.department.toLowerCase().includes("design") ? Palette : row.department.toLowerCase().includes("motion") || row.department.toLowerCase().includes("video") ? Video : row.department.toLowerCase().includes("web") ? Globe : Layers;
       const phoneDigits = row.phone.replace(/\D/g, "").replace(/^0/, "254");
       return <article key={row.id} style={{ animationDelay: `${index * 40}ms` }} className={`admin-enquiry-card admin-enter rounded-2xl border bg-card ${expandedNow ? "is-expanded" : ""} ${highlightedIds.includes(row.id) ? "is-new" : ""}`}>
         <div className="flex flex-wrap items-center gap-3 p-4 sm:p-5">
-          <span className="admin-enquiry-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl"><Mail className="h-4 w-4" /></span>
+          <span className="admin-enquiry-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl"><ServiceIcon className="h-4 w-4" /></span>
           <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={expandedNow} onClick={() => setExpanded(expandedNow ? null : row.id)}>
             <span className="block truncate text-xs text-muted-foreground">{row.department} · {row.customer_name}</span>
             <span className="mt-1 block truncate font-display text-lg">{row.service_name}</span>
