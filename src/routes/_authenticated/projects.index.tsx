@@ -1,42 +1,62 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { projectsQuery } from "@/lib/projects";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { BriefAssistant } from "@/components/site/BriefAssistant";
 import { ProjectSubmission } from "@/components/site/ProjectSubmission";
 import { ProjectsList } from "@/components/site/ProjectsList";
 import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/seo";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowRight, FolderOpen, LogOut, Plus, Sparkles } from "lucide-react";
+import { studioProfileQuery } from "@/lib/studio-profile";
+import { ArrowRight, CheckCircle2, CircleHelp, FolderOpen, Plus, Sparkles } from "lucide-react";
 
+const searchSchema = z.object({ tab: z.enum(["projects", "new", "help"]).catch("projects") }).catch({ tab: "projects" });
 export const Route = createFileRoute("/_authenticated/projects/")({
   staticData: { sitemap: false },
+  validateSearch: searchSchema,
   head: () => ({ ...pageHead("/projects", "My Projects & Briefs | MUCHERA ORIGIN", "Submit a private creative project brief, follow studio updates and receive your delivery."), meta: [...pageHead("/projects", "My Projects & Briefs | MUCHERA ORIGIN", "Submit a private creative project brief, follow studio updates and receive your delivery.").meta, { name: "robots", content: "noindex" }] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(projectsQuery()),
-  component: () => <ClientWorkspace />,
-  errorComponent: () => <section className="container-x py-16"><div className="mx-auto max-w-lg rounded-3xl border border-line bg-card p-8 text-center"><h1 className="font-display text-3xl">Projects could not be loaded.</h1><p className="mt-3 text-sm text-muted-foreground">Please sign in again to reopen your workspace.</p><Button asChild variant="brand" className="mt-6"><Link to="/auth">Sign in again</Link></Button></div></section>,
+  component: ClientWorkspace,
+  errorComponent: () => <section className="container-x py-16"><div className="mx-auto max-w-lg rounded-3xl border border-line bg-card p-8 text-center"><h1 className="font-display text-3xl">Your projects could not load</h1><p className="mt-3 text-sm text-muted-foreground">Please try again. Your account and submitted briefs are safe.</p><Button asChild variant="brand" className="mt-6"><Link to="/auth">Sign in again</Link></Button></div></section>,
 });
 
+const tabs = [{ id: "projects", label: "My projects", icon: FolderOpen }, { id: "new", label: "New project", icon: Plus }, { id: "help", label: "Help", icon: CircleHelp }] as const;
+function greeting() { const hour = Number(new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", hour: "2-digit", hourCycle: "h23" }).format(new Date())); return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"; }
+
 function ClientWorkspace() {
-  return <main className="container-x py-6 sm:py-10">
-    <header className="overflow-hidden rounded-[2rem] border border-line bg-card">
-      <div className="relative p-5 sm:p-8 lg:p-10">
-        <div className="absolute right-0 top-0 h-48 w-48 translate-x-1/3 -translate-y-1/3 rounded-full bg-paper-2 blur-3xl" />
-        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl"><p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">MUCHERA ORIGIN / CLIENT SPACE</p><div className="mt-4 flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-foreground text-background"><Sparkles className="h-5 w-5" /></span><div><p className="text-sm text-muted-foreground">Your creative workspace</p><h1 className="font-display text-3xl sm:text-4xl">Welcome back.</h1></div></div><p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">Keep track of your projects, share a new brief and get your final files — all in one place.</p></div>
-          <div className="flex flex-wrap gap-2"><Button asChild variant="brand" size="pill"><a href="#submit-brief"><Plus className="h-4 w-4" />Start a project</a></Button><Button variant="outline" size="pill" onClick={() => void supabase.auth.signOut()}><LogOut className="h-4 w-4" />Sign out</Button></div>
-        </div>
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const profile = useQuery(studioProfileQuery);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  useEffect(() => {
+    void supabase.auth.getUser().then(({ data }) => {
+      const user = data.user;
+      setName(String(user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? "").trim().split(/\\s+/)[0] ?? "");
+      setEmail(user?.email ?? "");
+    });
+  }, []);
+  const activeTab = search.tab;
+  const changeTab = (tab: typeof tabs[number]["id"]) => { void navigate({ search: prev => ({ ...prev, tab }), replace: false }); };
+  const title = name ? `${greeting()}, ${name}` : greeting();
+  const panel = useMemo(() => activeTab, [activeTab]);
+  return <main className="client-workspace container-x py-6 pb-28 sm:py-10">
+    <section className="client-welcome relative overflow-hidden rounded-[1.75rem] border border-line bg-card p-5 sm:p-8 lg:p-10">
+      <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="max-w-2xl"><p className="client-kicker">MUCHERA ORIGIN · CLIENT SPACE</p><div className="mt-4 flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"><Sparkles className="h-5 w-5" /></span><div><p className="text-sm text-muted-foreground">Your creative workspace</p><h1 className="font-display text-3xl sm:text-4xl">{title}</h1></div></div><p className="mt-4 max-w-xl text-sm leading-relaxed text-muted-foreground">{activeTab === "projects" ? "Here’s where your project updates and finished files come together." : activeTab === "new" ? "A few clear details help us understand what you need." : "A real person at the studio is here if you need a hand."}</p></div>
+        {activeTab === "projects" && <Button variant="brand" size="pill" onClick={() => changeTab("new")}><Plus className="h-4 w-4" />Start a project</Button>}
       </div>
-      <nav aria-label="Client workspace sections" className="flex gap-2 overflow-x-auto border-t border-line px-4 py-3 sm:px-8"><a href="#my-projects" className="flex shrink-0 items-center gap-2 rounded-full bg-paper-2 px-4 py-2 text-xs font-semibold"><FolderOpen className="h-4 w-4" />My projects</a><a href="#submit-brief" className="flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-paper-2 hover:text-foreground"><Plus className="h-4 w-4" />New project</a><Link to="/contact" hash="project-brief" className="flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-paper-2 hover:text-foreground">Need help? <ArrowRight className="h-3.5 w-3.5" /></Link></nav>
-    </header>
-
-    <section id="my-projects" className="scroll-mt-28 pt-9 sm:pt-12">
-      <div className="mb-5"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">YOUR WORK</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Projects &amp; updates</h2><p className="mt-1 text-sm text-muted-foreground">Open any project to see its progress, messages and delivered files.</p></div>
-      <ProjectsList />
+      {activeTab === "projects" && <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground"><span className="h-2 w-2 rounded-full bg-[var(--admin-accent)]" />{email ? "Your workspace is up to date. New studio updates will appear here." : "Your projects and updates will appear here."}</p>}
     </section>
-
-    <section id="new-project" className="mt-10 scroll-mt-28 overflow-hidden rounded-[2rem] border border-line bg-card">
-      <div className="border-b border-line bg-paper-2/50 p-5 sm:p-8"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">LET'S MAKE SOMETHING</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Start a new project</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">Tell us what you have in mind. Your brief is private, and we'll confirm the scope, price and timeline with you before work begins.</p></div>
-      <div className="p-5 sm:p-8"><ProjectSubmission /><div className="mt-6 flex flex-col gap-3 rounded-2xl bg-paper-2/60 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold">Need help shaping your idea?</p><p className="mt-1 text-xs text-muted-foreground">Use the guided brief assistant or talk directly to the studio.</p></div><Button asChild variant="outline" size="pill"><Link to="/contact" hash="project-brief">Draft a brief with AI <ArrowRight className="h-4 w-4" /></Link></Button></div></div>
-    </section>
+    <nav aria-label="Client workspace tabs" className="client-tabs sticky top-[4.5rem] z-30 mt-5 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-background/95 p-1.5 backdrop-blur-xl" role="tablist">
+      {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`client-panel-${id}`} onClick={() => changeTab(id)} className={`client-tab ${activeTab === id ? "is-active" : ""}`}><Icon className="h-4 w-4" />{label}</button>)}
+      <span className="client-tab-indicator" aria-hidden="true" style={{ transform: `translateX(${tabs.findIndex(tab => tab.id === activeTab) * 100}%)` }} />
+    </nav>
+    <div className="client-tab-panel" key={panel} role="tabpanel" id={`client-panel-${activeTab}`} aria-live="polite">
+      {activeTab === "projects" && <section className="pt-8"><div className="mb-5"><p className="client-kicker">YOUR WORK</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Projects &amp; updates</h2><p className="mt-1 text-sm text-muted-foreground">Open a project to see its progress, messages and files.</p></div><ProjectsList /></section>}
+      {activeTab === "new" && <section className="pt-8"><div className="mb-6"><p className="client-kicker">LET’S MAKE SOMETHING</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Start a new project</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">No payment is taken when you submit. We’ll confirm the scope, pricing and timing with you before work starts.</p></div><div className="client-form-layout"><div className="min-w-0 rounded-3xl border border-line bg-card p-5 sm:p-8"><ProjectSubmission /></div><aside className="client-next-panel hidden rounded-3xl border border-line bg-card p-6 lg:block"><p className="client-kicker">WHAT HAPPENS NEXT</p><ol className="mt-5 space-y-5">{["You send your brief","We review what you need","We confirm scope, pricing and timing with you","Work begins"].map((step, i) => <li key={step} className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line text-xs font-semibold">{i + 1}</span><span className="pt-1 text-sm">{step}</span></li>)}</ol><p className="mt-6 border-t border-line pt-4 text-xs text-muted-foreground">Your brief is private to you and the studio.</p></aside></div></section>}
+      {activeTab === "help" && <section className="grid gap-5 pt-8 lg:grid-cols-[1fr_0.85fr]"><div className="rounded-3xl border border-line bg-card p-5 sm:p-7"><p className="client-kicker">WE’RE HERE TO HELP</p><h2 className="mt-2 font-display text-2xl">Talk to the studio</h2><p className="mt-2 text-sm text-muted-foreground">Not sure what to ask for? We can help you shape the brief.</p><div className="mt-5 grid gap-3 sm:grid-cols-2">{[{label:"WhatsApp",value:profile.data?.whatsapp_number || profile.data?.phone,href:profile.data?.whatsapp_number ? `https://wa.me/${profile.data.whatsapp_number.replace(/\\D/g,"")}` : ""},{label:"Call the studio",value:profile.data?.phone,href:profile.data?.phone ? `tel:${profile.data.phone.replace(/\\s/g,"")}` : ""},{label:"Email",value:profile.data?.email,href:profile.data?.email ? `mailto:${profile.data.email}` : ""},{label:"Studio location",value:profile.data?.location,href:""}].map(item => <div key={item.label} className="rounded-2xl border border-line bg-background p-4"><p className="text-xs text-muted-foreground">{item.label}</p>{item.href ? <a href={item.href} target={item.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="mt-2 block break-words text-sm font-semibold text-[var(--admin-accent)] underline-offset-4 hover:underline">{item.value || item.label}</a> : <p className="mt-2 text-sm font-semibold">{item.value || "Contact details coming soon"}</p>}</div>)}</div><p className="mt-5 text-xs text-muted-foreground">{profile.isLoading ? "Loading studio hours…" : "Studio hours: " + (profile.data?.hours || "Please contact us to confirm.")} · East Africa Time</p></div><div className="rounded-3xl border border-line bg-card p-5 sm:p-7"><p className="client-kicker">QUICK ANSWERS</p><h2 className="mt-2 font-display text-2xl">A few things clients ask</h2><div className="mt-5 divide-y divide-line">{[["How do briefs work?","Send us what you need, the audience and any useful references. We’ll review it and confirm the next steps with you."],["When do I pay?","No payment is taken when you submit. Scope, pricing and timing are confirmed with you before work starts."],["How do I get my files?","When your project is delivered, open it from My projects and download the files shared by the studio."],["Can I request changes?","Open your project and reply to the latest studio update. We’ll review your feedback and agree the next step."]].map(([q,a]) => <details key={q} className="client-faq py-4"><summary className="cursor-pointer text-sm font-semibold">{q}</summary><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{a}</p></details>)}</div><Button variant="brand-outline" size="pill" className="mt-5" onClick={() => changeTab("new")}><Sparkles className="h-4 w-4" />Draft a brief with AI</Button></div></section>}
+    </div>
     <p className="py-8 text-center text-xs text-muted-foreground">Your workspace is private to you and the MUCHERA ORIGIN studio.</p>
   </main>;
 }
