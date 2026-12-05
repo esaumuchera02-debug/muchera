@@ -31,14 +31,14 @@ export function SiteFooter() {
             </FooterCol>
             <FooterCol title="Services">
               {services.map((s) => (
-                <Link key={s.slug} to={s.to} className="text-paper/80 transition-colors hover:text-paper">{s.short}</Link>
+                <Link key={s.slug} to={s.to} className="site-footer-link transition-colors">{s.short}</Link>
               ))}
             </FooterCol>
             <FooterCol title="Contact">
               <a href={`mailto:${contact.email}`} className="site-footer-link break-all">{contact.email}</a>
               <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="site-footer-link">{contact.phone}</a>
               <span className="site-footer-link">{contact.location}</span>
-              <a href={contact.whatsapp} target="_blank" rel="noreferrer" className="text-paper/80 hover:text-paper">Message Muchera on WhatsApp <ArrowUpRight className="inline h-3.5 w-3.5" /></a>
+              <a href={contact.whatsapp} target="_blank" rel="noreferrer" className="site-footer-link">Message Muchera on WhatsApp <ArrowUpRight className="inline h-3.5 w-3.5" /></a>
             </FooterCol>
           </div>
         </div>
