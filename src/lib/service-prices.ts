@@ -20,7 +20,7 @@ export const servicePrices: Record<string, ServicePrice> = {
   lamination: { options: [{ label: "ID size", amount: 50, unit: "sheet" }, { label: "A4", amount: 70, unit: "sheet" }, { label: "A3", amount: 100, unit: "sheet" }], note: "Printing charged separately" },
   "business-card-printing": { options: [{ label: "", amount: 10, unit: "card" }] },
   envelopes: { options: [{ label: "", amount: 25, unit: "envelope" }] },
-  certificates: { options: [{ label: "", amount: 60, unit: "certificate" }], addOn: 70 },
+  certificates: { options: [{ label: "", amount: 100, unit: "certificate" }], addOn: 70 },
   letterheads: { options: [{ label: "", amount: 45, unit: "letterhead" }] },
   "flyer-printing": { options: [{ label: "Flyers", amount: 20, unit: "piece" }] },
   brochures: { options: [{ label: "", amount: 70, unit: "brochure" }] },
