@@ -7,13 +7,13 @@ import custom from "@/assets/services/custom-printing.webp.asset.json";
 // Each Design and Motion service has its own photograph; no card reuses another card's image.
 const logo = "https://images.unsplash.com/photo-1523726491678-bf852e717f6a?auto=format&fit=crop&w=1400&q=82";
 const identity = "https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=1400&q=82";
-const flyers = "https://images.unsplash.com/photo-1716471330463-f475b00f0506?auto=format&fit=crop&w=1400&q=82";
-const businessCards = "https://images.unsplash.com/photo-1710855492709-aa06902e181c?auto=format&fit=crop&w=1400&q=82";
-const invitations = "https://images.unsplash.com/photo-1545235617-9465d2a55698?auto=format&fit=crop&w=1400&q=82";
-const menus = "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=82";
-const profiles = "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=1400&q=82";
+const flyers = "https://images.unsplash.com/photo-1504274066651-8d31a536b11a?auto=format&fit=crop&w=1400&q=82";
+const businessCards = "https://images.unsplash.com/photo-1634942536790-253d9c9a4d0a?auto=format&fit=crop&w=1400&q=82";
+const invitations = "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1400&q=82";
+const menus = "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=82";
+const profiles = "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1400&q=82";
 const social = "https://images.unsplash.com/photo-1626785774625-ddcddc3445e9?auto=format&fit=crop&w=1400&q=82";
-const banners = "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1400&q=82";
+const banners = "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1400&q=82";
 
 const reels = "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1400&q=82";
 const tiktok = "https://images.unsplash.com/photo-1795786492097-ba6a362af3b3?auto=format&fit=crop&w=1400&q=82";
@@ -26,14 +26,15 @@ const shortform = "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?
 export const serviceImages: Record<string, { image: string; alt: string }> = {
   "logo-design": { image: logo, alt: "Graphic design tools and sketching workspace for logo development" },
   "brand-identity": { image: identity, alt: "Brand identity artwork and visual design elements" },
-  "flyers-and-posters": { image: flyers, alt: "Graphic design workspace with colour references and creative materials" },
-  "business-cards": { image: businessCards, alt: "Designer workspace for preparing business card layouts" },
-  "wedding-invitations": { image: invitations, alt: "Clean creative workspace for invitation and stationery design" },
-  "menus": { image: menus, alt: "Modern studio workspace for editorial and menu layout design" },
-  "company-profiles": { image: profiles, alt: "Laptop workspace for designing corporate documents and profiles" },
+  "flyers-and-posters": { image: flyers, alt: "Large promotional poster display in a public advertising setting" },
+  "business-cards": { image: businessCards, alt: "Close-up of professionally designed business card stationery" },
+  "wedding-invitations": { image: invitations, alt: "Elegant wedding reception styling for invitation design inspiration" },
+  "menus": { image: menus, alt: "Restaurant dining presentation representing professionally designed menus" },
+  "company-profiles": { image: profiles, alt: "Modern corporate architecture representing professional company profile design" },
   "social-media-graphics": { image: social, alt: "Digital design artwork displayed on a creative workstation" },
   "roll-up-banner-printing": { image: banners, alt: "Digital creative workspace for preparing large-format banner artwork" },
-  "roll-up-banners": { image: "https://images.unsplash.com/photo-1504274066651-8d31a536b11a?auto=format&fit=crop&w=1400&q=82", alt: "Camera and studio workspace for planning large-format promotional displays" },
+  "roll-up-banners": { image: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=1400&q=82", alt: "Professional event and exhibition space for roll-up banner design" },
+  "website-design-development": { image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=82", alt: "Website analytics and responsive design displayed on a desktop screen" },
   "reels-editing": { image: reels, alt: "Video editing workstation with a multitrack editing timeline" },
   "tiktok-video-editing": { image: tiktok, alt: "Creator recording short-form video content on a smartphone" },
   "youtube-editing": { image: youtube, alt: "Video editor working at a professional post-production workstation" },
