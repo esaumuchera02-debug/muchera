@@ -2132,3 +2132,10 @@ body:has([cmdk-root]) [data-radix-dialog-overlay] { background: var(--admin-scri
 }
 .admin-project-card.is-new > * { position: relative; z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .admin-project-card.is-new::after { animation: none; opacity: 0; } }
+
+
+.admin-topbar .admin-icon-button { width: 2.75rem; height: 2.75rem; }
+.admin-topbar .admin-signout { min-height: 2.75rem; }
+.admin-projects button, .admin-enquiries button { min-height: 2.75rem; }
+.admin-enquiry-card .admin-attachment-download { min-width: 2.75rem; min-height: 2.75rem; }
+.admin-enquiry-card > div > button:last-child { min-width: 2.75rem; min-height: 2.75rem; }
