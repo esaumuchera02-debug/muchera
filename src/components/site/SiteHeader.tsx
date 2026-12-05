@@ -97,7 +97,7 @@ export function SiteHeader() {
           <ServiceSearch compact className="hidden xl:inline-flex" />
           <HeaderCart />
           <HeaderAccount compact className="hidden xl:inline-flex" />
-          <Button asChild variant="brand" size="pill" className="hidden sm:inline-flex">
+          <Button asChild variant="brand" size="pill" className="header-start-project hidden sm:inline-flex">
             <Link to="/contact">Start a Project</Link>
           </Button>
           <Button variant="outline" size="icon" type="button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-full border border-line xl:hidden">

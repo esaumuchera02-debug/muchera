@@ -52,9 +52,9 @@ const featuredProducts = featuredProductSlugs.flatMap((slug) => {
 });
 const heroTiles = [
   { label: "Graphic Design", image: "https://images.unsplash.com/photo-1558655146-9f40138edfeb?auto=format&fit=crop&w=1000&q=82" },
-  { label: "Professional Printing", image: "https://images.unsplash.com/photo-1504274066651-8d31a536b11a?auto=format&fit=crop&w=1000&q=82" },
+  { label: "Professional Printing", image: "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?auto=format&fit=crop&w=1000&q=85" },
   { label: "Video Editing", image: "https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=1000&q=82" },
-  { label: "Creative Direction", image: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1000&q=82" },
+  { label: "Creative Direction", image: "https://images.unsplash.com/photo-1561070791-2526d30994b5?auto=format&fit=crop&w=1000&q=85" },
 ];
 const capabilityItems = ["Graphic Design", "Professional Printing", "Bulk Printing", "Video Editing", "Brand Identity", "Motion Graphics"];
 const serviceIcons = [Printer, Clapperboard, BadgeCheck, Palette, Sparkles, Video];
