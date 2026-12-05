@@ -70,7 +70,7 @@ function Home() {
               <Button asChild variant="brand-light" size="xl">
                 <a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Explore our services <ArrowUpRight /></a>
               </Button>
-              <Button asChild variant="outline-light" size="xl">
+              <Button asChild variant="brand-outline-light" size="xl">
                 <Link to="/work">View our work <ArrowRight /></Link>
               </Button>
             </Reveal>
