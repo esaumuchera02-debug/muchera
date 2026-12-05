@@ -92,16 +92,18 @@ function AdminPage() {
     return data;
   }, refetchInterval: 30000 });
 
-  const enquiries = list.data ?? [];
-  const newCount = enquiries.filter(r => r.status === "new").length;
-  const activeCount = enquiries.filter(r => r.status === "in progress").length;
-  const doneCount = enquiries.filter(r => r.status === "done").length;
 
   const list = useQuery({ queryKey: ["enquiries"], enabled: !!access.data?.isAdmin, queryFn: async () => {
     const { data, error } = await supabase.from("service_enquiries").select("*").order("created_at", { ascending: false });
     if (error) throw error;
     return data;
   }, refetchInterval: 30000 });
+
+  const enquiries = list.data ?? [];
+  const newCount = enquiries.filter(r => r.status === "new").length;
+  const activeCount = enquiries.filter(r => r.status === "in progress").length;
+  const doneCount = enquiries.filter(r => r.status === "done").length;
+
 
 
   useEffect(() => {
