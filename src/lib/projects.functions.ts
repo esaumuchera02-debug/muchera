@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { projectInput, projectUpdateInput, projectStatusLabels } from "./project-schemas";
+import { serviceCatalog } from "./service-catalog";
 
 export const submitProject = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => projectInput.parse(input)).handler(async ({ data, context }) => {
   const result = await context.supabase.from("client_projects").insert({ ...data, user_id: context.userId }).select("id").single();
@@ -12,7 +13,9 @@ export const submitProject = createServerFn({ method: "POST" }).middleware([requ
       idempotencyKey: `new-project:${result.data.id}`,
       replyTo: data.contact_email,
       templateData: {
-        title: data.title, name: data.contact_name, reference: result.data.id.slice(0, 8),
+        title: data.title, name: data.contact_name, contactEmail: data.contact_email,
+        serviceName: serviceCatalog.find(service => service.slug === data.service_slug)?.name ?? data.service_slug,
+        reference: result.data.id.slice(0, 8),
         projectUrl: `https://muchera.co.ke/admin`,
       },
     });
