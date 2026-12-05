@@ -98,8 +98,8 @@ function EnquiryAttachment({ file, onPreview }: { file: Attachment; onPreview: (
   </div>;
 }
 
-export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, highlightedIds = [], focusedEnquiryId, onEnquiryFocusHandled }: {
-  enquiries: Enquiry[]; loading: boolean; error: boolean; filter: string; onFilter: (value: string) => void; highlightedIds?: string[]; focusedEnquiryId?: string | null; onEnquiryFocusHandled?: () => void;
+export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, highlightedIds = [], focusedEnquiryId, onEnquiryFocusHandled, onStatusChanged }: {
+  enquiries: Enquiry[]; loading: boolean; error: boolean; filter: string; onFilter: (value: string) => void; highlightedIds?: string[]; focusedEnquiryId?: string | null; onEnquiryFocusHandled?: () => void; onStatusChanged?: (event: { id: string; title: string; customer: string; status: string; date: string }) => void;
 }) {
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -111,7 +111,7 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
     onEnquiryFocusHandled?.();
   }, [focusedEnquiryId, enquiries, onEnquiryFocusHandled]);
   const mutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string; previousStatus?: string }) => {
+    mutationFn: async ({ id, status }: { id: string; status: string; previousStatus?: string; title?: string; customer?: string }) => {
       const { error: updateError } = await supabase.from("service_enquiries").update({ status }).eq("id", id);
       if (updateError) throw updateError;
     },
@@ -126,6 +126,7 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
       toast.error("Status could not be updated. Your previous status has been restored.");
     },
     onSuccess: (_data, variables) => {
+      onStatusChanged?.({ id: variables.id, title: variables.title ?? "Service enquiry", customer: variables.customer ?? "Client", status: variables.status, date: new Date().toISOString() });
       toast.success(`Enquiry marked ${variables.status}.`, { action: { label: "Undo", onClick: () => {
         const previous = variables.previousStatus ?? "new";
         mutation.mutate({ id: variables.id, status: previous });
@@ -167,7 +168,7 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
             <span className="mt-1 block truncate font-display text-lg">{row.service_name}</span>
           </button>
           <time className="hidden shrink-0 text-xs text-muted-foreground sm:block" dateTime={row.created_at} title={new Date(row.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}>{relativeTime(row.created_at)}</time>
-          <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className={`admin-status-pill status-enquiry-${current.tone}`} aria-label={`Change status, currently ${current.label}`}><i />{current.label}<ChevronDown className="ml-1 h-3.5 w-3.5" /></button></DropdownMenuTrigger><DropdownMenuContent align="end">{statusOptions.map(option => <DropdownMenuItem key={option.value} onSelect={() => mutation.mutate({ id: row.id, status: option.value, previousStatus: row.status })}><span className={`admin-status-dot status-dot-${option.tone}`} />{option.label}{row.status === option.value && <Check className="ml-auto h-4 w-4" />}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className={`admin-status-pill status-enquiry-${current.tone}`} aria-label={`Change status, currently ${current.label}`}><i />{current.label}<ChevronDown className="ml-1 h-3.5 w-3.5" /></button></DropdownMenuTrigger><DropdownMenuContent align="end">{statusOptions.map(option => <DropdownMenuItem key={option.value} onSelect={() => mutation.mutate({ id: row.id, status: option.value, previousStatus: row.status, title: row.service_name, customer: row.customer_name })}><span className={`admin-status-dot status-dot-${option.tone}`} />{option.label}{row.status === option.value && <Check className="ml-auto h-4 w-4" />}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
           <button type="button" onClick={() => setExpanded(expandedNow ? null : row.id)} aria-label={expandedNow ? "Collapse enquiry" : "Expand enquiry"} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border"><ChevronDown className={`h-4 w-4 transition-transform ${expandedNow ? "rotate-180" : ""}`} /></button>
         </div>
         {expandedNow && <div className="admin-enquiry-expanded border-t px-4 pb-5 pt-4 sm:px-5">
