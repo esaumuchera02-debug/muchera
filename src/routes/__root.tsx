@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -104,7 +105,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     scripts: [
       { children: consentDefaults },
-      { children: 'try { const saved = localStorage.getItem("muchera-theme"); const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; document.documentElement.classList.toggle("dark", dark); } catch {}' },
+      { children: 'try { const saved = localStorage.getItem("muchera-theme"); const dark = saved === "dark" || ((!saved || saved === "system") && window.matchMedia("(prefers-color-scheme: dark)").matches); document.documentElement.classList.toggle("dark", dark); } catch {}' },
     ],
     links: [
       {
@@ -143,6 +144,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const isAdminRoute = useRouterState({ select: (state) => (state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/")) });
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
@@ -163,14 +165,14 @@ function RootComponent() {
       <CookieConsentProvider>
       <PrintCartProvider>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <SiteHeader />
-      <main>
+      {!isAdminRoute && <SiteHeader />}
+      <main className={isAdminRoute ? "admin-root-main" : undefined}>
         <Outlet />
       </main>
-      <SiteFooter />
-      <FloatingWhatsApp />
-      <MobileBottomNav />
-      <ProjectLiveUpdates />
+      {!isAdminRoute && <SiteFooter />}
+      {!isAdminRoute && <FloatingWhatsApp />}
+      {!isAdminRoute && <MobileBottomNav />}
+      {!isAdminRoute && <ProjectLiveUpdates />}
       <Toaster />
       </PrintCartProvider>
       </CookieConsentProvider>

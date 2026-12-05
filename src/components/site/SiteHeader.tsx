@@ -18,11 +18,24 @@ export function SiteHeader() {
   const [darkMode, setDarkMode] = useState(false);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("muchera-theme");
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const enabled = saved ? saved === "dark" : prefersDark;
-    document.documentElement.classList.toggle("dark", enabled);
-    setDarkMode(enabled);
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const applyTheme = () => {
+      const saved = window.localStorage.getItem("muchera-theme");
+      const enabled = saved === "dark" || ((!saved || saved === "system") && media.matches);
+      document.documentElement.classList.toggle("dark", enabled);
+      setDarkMode(enabled);
+    };
+    applyTheme();
+    const onSystemChange = () => {
+      const saved = window.localStorage.getItem("muchera-theme");
+      if (!saved || saved === "system") applyTheme();
+    };
+    media.addEventListener("change", onSystemChange);
+    window.addEventListener("storage", applyTheme);
+    return () => {
+      media.removeEventListener("change", onSystemChange);
+      window.removeEventListener("storage", applyTheme);
+    };
   }, []);
 
   const toggleTheme = () => {

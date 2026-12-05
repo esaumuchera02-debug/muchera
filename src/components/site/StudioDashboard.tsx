@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
-import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Mail, Send, FolderKanban, Clock3, CheckCircle2, CircleDashed } from "lucide-react";
+import { ArrowUpRight, Mail, Send, FolderKanban, Clock3, CheckCircle2, CircleDashed, LayoutGrid, List, MessageCircle, ChevronRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { projectStatuses, projectStatusLabels, projectUpdateInput, deliveryFileSchema } from "@/lib/project-schemas";
@@ -13,17 +15,50 @@ import { updateProject } from "@/lib/projects.functions";
 import { paymentPreferenceLabel, paymentStageLabel, paymentStageLabels, paymentStages, paymentStageSchema, type PaymentStage } from "@/lib/creative-payments";
 
 type Status = typeof projectStatuses[number];
+const stageOrder: Status[] = ["submitted", "reviewing", "in_progress", "client_review", "delivered"];
 const studioProjectsQuery = queryOptions({
   queryKey: ["projects", "studio-dashboard"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("client_projects").select("id,title,service_slug,status,progress_note,delivery_files,payment_preference,payment_stage,contact_name,contact_email,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
+    const { data, error } = await supabase.from("client_projects").select("id,title,description,service_slug,status,progress_note,delivery_files,payment_preference,payment_stage,contact_name,contact_email,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
     if (error) throw error;
     return data;
   },
+  refetchInterval: 30000,
 });
-type Project = { id: string; title: string; service_slug: string; status: string; progress_note: string; delivery_files: unknown; payment_preference: string; payment_stage: string; contact_name: string; contact_email: string; created_at: string; updated_at: string };
+type Project = { id: string; title: string; description: string; service_slug: string; status: string; progress_note: string; delivery_files: unknown; payment_preference: string; payment_stage: string; contact_name: string; contact_email: string; created_at: string; updated_at: string };
 const isStatus = (s: string): s is Status => (projectStatuses as readonly string[]).includes(s);
 const label = (s: string) => (isStatus(s) ? projectStatusLabels[s] : s);
+function relativeTime(value: string) {
+  const delta = Math.max(0, Date.now() - new Date(value).getTime());
+  const minutes = Math.floor(delta / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Date(value).toLocaleDateString("en-KE", { day: "2-digit", month: "short", year: "numeric" });
+}
+function initials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("") || "CL";
+}
+
+function CountUp({ value }: { value: number }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setCount(value); return; }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / 500);
+      setCount(Math.round(value * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{count}</>;
+}
 
 function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }) {
   const client = useQueryClient();
@@ -41,11 +76,12 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
       else if (result.emailStatus === "suppressed") toast.warning("Reply saved. This client cannot receive app emails, so no email was sent.");
       else if (result.emailStatus === "failed") toast.warning("Reply saved, but the email could not be sent. Do not repost the reply; contact the client directly.");
       else toast.success("Project update saved.");
+      if (status === "delivered") toast.success("Project marked as delivered.");
       setNote(""); onDone();
     },
     onError: (e) => setError(e instanceof Error ? e.message : "The reply could not be sent."),
   });
-  return <form className="mt-5 space-y-4 border-t border-line pt-5" onSubmit={(e) => {
+  return <form className="admin-reply-form mt-5 space-y-4 border-t pt-5" onSubmit={(e) => {
     e.preventDefault(); setError("");
     if (note.trim().length < 2) { setError("Write a reply for the client."); return; }
     const parsed = projectUpdateInput.safeParse({ id: project.id, status, progress_note: note, delivery_files: files, payment_stage: paymentStage });
@@ -53,8 +89,8 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
     mutation.mutate({ data: parsed.data });
   }}>
     <div className="grid gap-4 sm:grid-cols-2">
-      <label className="block text-sm font-medium">Project status<select value={status} onChange={(e) => isStatus(e.target.value) && setStatus(e.target.value)} className="mt-2 block h-11 w-full rounded-xl border border-line bg-background px-3 text-sm">{projectStatuses.map((s) => <option key={s} value={s}>{projectStatusLabels[s]}</option>)}</select></label>
-      <label className="block text-sm font-medium">Payment stage<select value={paymentStage} onChange={(e) => { const parsed = paymentStageSchema.safeParse(e.target.value); if (parsed.success) setPaymentStage(parsed.data); }} className="mt-2 block h-11 w-full rounded-xl border border-line bg-background px-3 text-sm">{paymentStages.map((stage) => <option key={stage} value={stage}>{paymentStageLabels[stage]}</option>)}</select></label>
+      <div className="space-y-2"><span className="block text-sm font-medium">Project status</span><DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="admin-form-menu-trigger">{projectStatusLabels[status]} <ChevronRight className="h-4 w-4 rotate-90" /></button></DropdownMenuTrigger><DropdownMenuContent align="start">{projectStatuses.map(stage => <DropdownMenuItem key={stage} onSelect={() => setStatus(stage)}>{projectStatusLabels[stage]}{status === stage && <CheckCircle2 className="ml-auto h-4 w-4" />}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu></div>
+      <div className="space-y-2"><span className="block text-sm font-medium">Payment stage</span><DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="admin-form-menu-trigger">{paymentStageLabels[paymentStage]} <ChevronRight className="h-4 w-4 rotate-90" /></button></DropdownMenuTrigger><DropdownMenuContent align="start">{paymentStages.map(stage => <DropdownMenuItem key={stage} onSelect={() => setPaymentStage(stage)}>{paymentStageLabels[stage]}{paymentStage === stage && <CheckCircle2 className="ml-auto h-4 w-4" />}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu></div>
     </div>
     <p className="text-xs text-muted-foreground">Payment stage records progress only; no payment is processed or verified here.</p>
     <label className="block text-sm font-medium">Message to {project.contact_name}<Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={3000} rows={4} placeholder="Share a progress update or ask for anything you need." className="mt-2" /></label>
@@ -64,43 +100,75 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
   </form>;
 }
 
-export function StudioDashboard() {
+export function StudioDashboard({ initialFilter = "all", focusedProjectId, onProjectFocusHandled, highlightedProjectIds = [] }: { initialFilter?: "all" | "active" | Status; focusedProjectId?: string | null; onProjectFocusHandled?: () => void; highlightedProjectIds?: string[] }) {
   const query = useQuery(studioProjectsQuery);
-  const [filter, setFilter] = useState<"all" | Status>("all");
-  const [replying, setReplying] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "active" | Status>(initialFilter);
+  const [replying, setReplying] = useState(false);
+  const [selected, setSelected] = useState<Project | null>(null);
+  const [view, setView] = useState<"cards" | "list">("cards");
   const projects = query.data ?? [];
-  const rows = projects.filter((p) => filter === "all" || p.status === filter);
+  const rows = projects.filter((p) => filter === "all" || (filter === "active" ? p.status !== "delivered" : p.status === filter));
   const count = (s: Status) => projects.filter((p) => p.status === s).length;
   const active = projects.filter(p => !["delivered", "completed", "cancelled"].includes(p.status)).length;
   const stats = [
     { label: "Total projects", value: projects.length, icon: FolderKanban },
     { label: "Active work", value: active, icon: Clock3 },
-    { label: "Delivered", value: count("delivered" as Status), icon: CheckCircle2 },
+    { label: "Delivered", value: count("delivered"), icon: CheckCircle2 },
   ];
-  return <section aria-labelledby="studio-projects" className="mt-12 scroll-mt-28">
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">WORK IN PROGRESS</p><h2 id="studio-projects" className="mt-2 font-display text-2xl sm:text-3xl">Client projects</h2><p className="mt-1 text-sm text-muted-foreground">Keep every brief moving and every client in the loop.</p></div><span className="text-sm text-muted-foreground">{projects.length} total records</span></div>
-    <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-      {stats.map(({ label: title, value, icon: Icon }) => <div key={title} className="rounded-2xl border border-line bg-card p-3 sm:p-5"><div className="flex items-center gap-2 text-muted-foreground"><Icon className="h-4 w-4" /><span className="text-[11px] font-medium sm:text-xs">{title}</span></div><p className="mt-3 font-display text-2xl tabular-nums sm:text-3xl">{query.isLoading ? "—" : value}</p></div>)}
+  const serviceName = (slug: string) => serviceCatalog.find((s) => s.slug === slug)?.name ?? "Studio project";
+  const openProject = (project: Project, reply = false) => { setSelected(project); setReplying(reply); };
+  useEffect(() => {
+    if (!focusedProjectId || !query.data) return;
+    const project = query.data.find(item => item.id === focusedProjectId);
+    if (project) { setSelected(project); setReplying(false); onProjectFocusHandled?.(); }
+  }, [focusedProjectId, query.data, onProjectFocusHandled]);
+
+  return <section aria-labelledby="studio-projects" className="admin-projects">
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-muted-foreground">WORK IN PROGRESS</p><h2 id="studio-projects" className="mt-2 font-display text-2xl sm:text-3xl">Client projects</h2><p className="mt-1 text-sm text-muted-foreground">Keep every brief moving and every client in the loop.</p></div><span className="text-sm text-muted-foreground">{projects.length} total records</span></div>
+    <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">{stats.map(({ label: title, value, icon: Icon }) => <div key={title} className="admin-stat-card rounded-2xl border bg-card p-3 sm:p-5"><div className="flex items-center gap-2 text-muted-foreground"><Icon className="h-4 w-4" /><span className="text-[11px] font-medium sm:text-xs">{title}</span></div><p className="mt-3 font-display text-2xl tabular-nums sm:text-3xl">{query.isLoading ? "—" : <CountUp value={value} />}</p></div>)}</div>
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter projects">
+        {(["all", "active", ...projectStatuses] as const).map((s) => <Button key={s} size="pill" variant={filter === s ? "brand" : "outline"} onClick={() => setFilter(s)} className="shrink-0">{s === "all" ? <>All · <CountUp value={projects.length} /></> : s === "active" ? <>Active · <CountUp value={active} /></> : <>{projectStatusLabels[s]} · <CountUp value={count(s)} /></>}</Button>)}
+      </div>
+      <div className="admin-view-toggle flex shrink-0 rounded-xl border p-1" role="group" aria-label="Project view">
+        <button type="button" onClick={() => setView("cards")} aria-pressed={view === "cards"} aria-label="Card view" className={view === "cards" ? "is-active" : ""}><LayoutGrid className="h-4 w-4" /></button>
+        <button type="button" onClick={() => setView("list")} aria-pressed={view === "list"} aria-label="Compact list view" className={view === "list" ? "is-active" : ""}><List className="h-4 w-4" /></button>
+      </div>
     </div>
-    <div className="mt-6 flex items-center gap-2 overflow-x-auto pb-2" role="group" aria-label="Filter projects">
-      {(["all", ...projectStatuses] as const).map((s) => <Button key={s} size="pill" variant={filter === s ? "brand" : "outline"} onClick={() => setFilter(s)} className="shrink-0">{s === "all" ? `All · ${projects.length}` : `${projectStatusLabels[s]} · ${count(s)}`}</Button>)}
-    </div>
-    {query.isLoading && <p className="py-10 text-sm text-muted-foreground">Loading client projects…</p>}
-    {query.error && <p role="alert" className="rounded-2xl border border-destructive/30 p-5 text-sm text-destructive">Projects could not be loaded. Refresh to try again.</p>}
-    {query.data && rows.length === 0 && <div className="rounded-2xl border border-dashed border-line px-5 py-12 text-center"><CircleDashed className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-3 font-medium">No projects in this view</p><p className="mt-1 text-sm text-muted-foreground">Try another status filter or check back when a new brief arrives.</p></div>}
-    <div className="mt-4 grid gap-3 xl:grid-cols-2">
-      {rows.map((p) => (
-        <article key={p.id} className="group rounded-2xl border border-line bg-card p-4 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/[0.04] sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0"><span className="inline-flex rounded-full bg-paper-2 px-3 py-1 text-xs font-semibold">{label(p.status)}</span><h3 className="mt-3 break-words font-display text-xl">{p.title}</h3><p className="mt-1 text-sm text-muted-foreground">{serviceCatalog.find((s) => s.slug === p.service_slug)?.name ?? "Studio project"}</p></div>
-            <Button asChild variant="ghost" size="icon" aria-label={`Open ${p.title}`}><Link to="/projects/$project" params={{ project: p.id }}><ArrowUpRight /></Link></Button>
+    {query.isLoading && <div className="admin-loading mt-4 grid gap-3 sm:grid-cols-2"><div className="h-52 animate-pulse rounded-2xl border bg-card" /><div className="h-52 animate-pulse rounded-2xl border bg-card" /></div>}
+    {query.error && <p role="alert" className="mt-4 rounded-2xl border border-destructive/30 p-5 text-sm text-destructive">Projects could not be loaded. Refresh to try again.</p>}
+    {query.data && rows.length === 0 && <div className="admin-empty mt-4 rounded-2xl border border-dashed px-5 py-12 text-center"><CircleDashed className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-3 font-medium">{projects.length === 0 ? "No projects yet" : "All caught up in this stage"}</p><p className="mt-1 text-sm text-muted-foreground">{projects.length === 0 ? "New client briefs will appear here when submitted." : "Try another stage filter to see more projects."}</p></div>}
+    <div className={view === "cards" ? "mt-4 grid gap-3 xl:grid-cols-2" : "admin-project-list mt-4 grid gap-2"}>
+      <AnimatePresence initial={false} mode="popLayout">
+      {rows.map((p, index) => {
+        const status = isStatus(p.status) ? p.status : "submitted";
+        const stageIndex = stageOrder.indexOf(status);
+        const waiting = ["submitted", "reviewing"].includes(status);
+        const service = serviceName(p.service_slug);
+        const message = encodeURIComponent(`Hi ${p.contact_name}, I'm following up on your project “${p.title}”.`);
+        return <motion.article key={p.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, scale: 0.985 }} transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }} role="group" aria-label={`Project: ${p.title}`} onClick={() => openProject(p)} style={{ animationDelay: `${index * 40}ms` }} className={`admin-project-card admin-enter group rounded-2xl border bg-card p-4 text-left sm:p-5 ${view === "list" ? "is-compact" : ""} ${highlightedProjectIds.includes(p.id) ? "is-new" : ""}`}>
+          <div className="flex items-start gap-3">
+            <span className="admin-avatar grid h-10 w-10 shrink-0 place-items-center rounded-full text-xs font-bold">{initials(p.contact_name)}</span>
+            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-display text-xl">{p.title}</h3><span className={`admin-status-pill status-${status}`}><i />{label(status)}</span></div><p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span>{p.contact_name}</span><span aria-hidden="true">·</span><span className="admin-service-tag">{service}</span></p></div>
+            <button type="button" onClick={event => { event.stopPropagation(); openProject(p); }} aria-label={`Open ${p.title} details`} className="admin-open-affordance grid h-11 w-11 shrink-0 place-items-center rounded-full border"><ArrowUpRight className="h-4 w-4" /></button>
           </div>
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4 text-sm"><div className="min-w-0"><p className="truncate font-medium">{p.contact_name}</p><a className="block max-w-full truncate text-xs text-muted-foreground underline-offset-4 hover:underline" href={`mailto:${p.contact_email}`}>{p.contact_email}</a></div><p className="text-xs text-muted-foreground">Updated {new Date(p.updated_at).toLocaleDateString("en-KE")}</p></div>
-          <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground"><span className="rounded-lg bg-paper-2 px-2.5 py-1">{paymentPreferenceLabel(p.payment_preference)}</span><span className="rounded-lg bg-paper-2 px-2.5 py-1">{paymentStageLabel(p.payment_stage)}</span></div>
-          {p.progress_note && <p className="mt-3 line-clamp-2 break-words text-sm text-muted-foreground">Latest update: “{p.progress_note}”</p>}
-          {replying === p.id ? <ReplyForm project={p} onDone={() => setReplying(null)} /> : <div className="mt-4 flex flex-wrap gap-2"><Button variant="brand-outline" size="pill" onClick={() => setReplying(p.id)}><Send className="h-4 w-4" />Reply &amp; update</Button><Button asChild variant="ghost" size="pill"><a href={`mailto:${p.contact_email}?subject=${encodeURIComponent(`Your project: ${p.title}`)}`}><Mail className="h-4 w-4" />Email client</a></Button></div>}
-        </article>
-      ))}
+          <div className="mt-5"><div className="admin-stepper" aria-label={`Project stage: ${label(status)}`}>{stageOrder.map((stage, index) => <div key={stage} className={`admin-step ${index <= stageIndex ? "is-reached" : ""} ${index === stageIndex ? "is-current" : ""}`}><span className="admin-step-dot">{index < stageIndex ? "✓" : index + 1}</span><span>{projectStatusLabels[stage]}</span></div>)}</div></div>
+          <div className="mt-4 flex flex-wrap items-center gap-2"><span className={`admin-payment-chip ${p.payment_stage === "not_agreed" ? "is-warning" : "is-agreed"}`}>{p.payment_stage === "not_agreed" ? "!" : "✓"} {paymentStageLabel(p.payment_stage)}</span>{waiting && <span className="admin-waiting-chip"><Clock3 className="h-3.5 w-3.5" />Waiting on you</span>}</div>
+          <div className="mt-4 flex items-start justify-between gap-3 border-t pt-4"><div className="min-w-0 flex-1"><p className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">Latest update</p>{p.progress_note ? <p className="admin-update-quote mt-1 line-clamp-2 text-sm italic">“{p.progress_note}”</p> : <p className="mt-1 text-sm text-muted-foreground">No update sent yet.</p>}</div><time className="shrink-0 pt-4 text-xs text-muted-foreground" dateTime={p.updated_at}>{relativeTime(p.updated_at)}</time></div>
+          <div className="mt-4 flex flex-wrap items-center gap-2" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}><Button variant="brand-outline" size="pill" onClick={() => openProject(p, true)}><Send className="h-4 w-4" />Reply &amp; update</Button><Button asChild variant="ghost" size="icon" aria-label={`Email ${p.contact_name}`}><a href={`mailto:${p.contact_email}?subject=${encodeURIComponent(`Your project: ${p.title}`)}`}><Mail className="h-4 w-4" /></a></Button><Button asChild variant="ghost" size="icon" aria-label={`WhatsApp about ${p.title}`}><a href={`https://wa.me/?text=${message}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /></a></Button><span className="ml-auto text-xs text-muted-foreground">Open details <ChevronRight className="inline h-3.5 w-3.5" /></span></div>
+        </motion.article>;
+      })}
+      </AnimatePresence>
     </div>
+    <Dialog open={!!selected} onOpenChange={open => { if (!open) { setSelected(null); setReplying(false); } }}>
+      <DialogContent className="admin-project-drawer max-h-[88vh] max-w-2xl overflow-y-auto rounded-2xl p-5 sm:p-7">
+        {selected && <>
+          <div className="pr-8"><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PROJECT DETAILS</p><DialogTitle className="mt-2 font-display text-2xl">{selected.title}</DialogTitle><DialogDescription className="mt-1">{selected.contact_name} · {serviceName(selected.service_slug)}</DialogDescription></div>
+          <section className="mt-4 rounded-xl bg-muted/50 p-4"><p className="text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">Project brief</p><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{selected.description}</p></section>
+          <div className="mt-4 grid gap-3 rounded-xl bg-muted/50 p-4 text-sm sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Client email</p><a className="mt-1 inline-flex items-center gap-1 underline" href={`mailto:${selected.contact_email}`}>{selected.contact_email} <ExternalLink className="h-3 w-3" /></a></div><div><p className="text-xs text-muted-foreground">Payment preference</p><p className="mt-1 font-medium">{paymentPreferenceLabel(selected.payment_preference)}</p></div><div><p className="text-xs text-muted-foreground">Created</p><p className="mt-1 font-medium">{new Date(selected.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}</p></div><div><p className="text-xs text-muted-foreground">Last updated</p><p className="mt-1 font-medium">{relativeTime(selected.updated_at)}</p></div></div>
+          {replying ? <ReplyForm project={selected} onDone={() => { setReplying(false); setSelected(null); }} /> : <div className="mt-5 flex flex-wrap gap-2"><Button variant="brand" size="pill" onClick={() => setReplying(true)}><Send className="h-4 w-4" />Reply &amp; update</Button><Button asChild variant="outline" size="pill"><a href={`mailto:${selected.contact_email}?subject=${encodeURIComponent(`Your project: ${selected.title}`)}`}><Mail className="h-4 w-4" />Email client</a></Button><Button asChild variant="outline" size="pill"><a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${selected.contact_name}, I'm following up on your project “${selected.title}”.`)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a></Button></div>}
+        </>}
+      </DialogContent>
+    </Dialog>
   </section>;
 }
