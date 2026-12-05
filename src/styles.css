@@ -1674,3 +1674,178 @@ html.dark .header-start-project { background:#65cbd0 !important; color:#071011 !
 html.dark .header-start-project:hover { background:#8bdadd !important; color:#071011 !important; border-color:#8bdadd !important; }
 html.dark .origin-cta .origin-cta-button { background:#65cbd0 !important; color:#071011 !important; border-color:#65cbd0 !important; }
 html.dark .origin-cta .origin-cta-button:hover { background:#8bdadd !important; color:#071011 !important; border-color:#8bdadd !important; }
+
+
+/* MUCHERA ORIGIN admin control-room shell. Theme values are derived from the shared palette. */
+:root {
+  --admin-surface: var(--paper-2);
+  --admin-raised: var(--paper);
+  --admin-border: var(--line);
+  --admin-accent: var(--home-accent-text);
+  --admin-accent-soft: color-mix(in oklab, var(--home-accent-text) 10%, transparent);
+  --admin-ring: color-mix(in oklab, var(--home-accent-text) 22%, transparent);
+  --admin-shadow: 0 12px 32px -22px color-mix(in oklab, var(--ink) 24%, transparent);
+}
+:root.dark {
+  --admin-surface: var(--paper-2);
+  --admin-raised: color-mix(in oklab, var(--paper) 72%, var(--ink));
+  --admin-border: var(--line);
+  --admin-accent: var(--home-photo-accent);
+  --admin-accent-soft: color-mix(in oklab, var(--home-photo-accent) 12%, transparent);
+  --admin-ring: color-mix(in oklab, var(--home-photo-accent) 24%, transparent);
+  --admin-shadow: 0 0 28px color-mix(in oklab, var(--home-photo-accent) 7%, transparent);
+}
+body:has(.admin-shell) { padding-bottom: 0; }
+.admin-root-main { min-height: 100vh; }
+.admin-shell {
+  background: var(--background);
+  color: var(--foreground);
+  isolation: isolate;
+}
+.admin-topbar {
+  border-color: var(--admin-border);
+  background: color-mix(in oklab, var(--background) 92%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.admin-topbar-inner { min-height: 4.25rem; }
+.admin-logo .site-brand-logo { width: auto; height: 2.2rem; }
+.admin-live, .admin-search, .admin-icon-button, .admin-signout {
+  border-color: var(--admin-border);
+  background: var(--admin-raised);
+}
+.admin-live { color: var(--admin-accent); }
+.admin-live-dot {
+  display: inline-block;
+  width: .45rem;
+  height: .45rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--admin-accent);
+  box-shadow: 0 0 0 3px var(--admin-accent-soft);
+  animation: admin-live-pulse 2.4s ease-in-out infinite;
+}
+.admin-tabs {
+  border-color: var(--admin-border);
+  background: color-mix(in oklab, var(--admin-raised) 92%, transparent);
+  box-shadow: var(--admin-shadow);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+.admin-tab { position: relative; z-index: 1; color: var(--muted-foreground); transition: color 200ms cubic-bezier(.2,.8,.2,1), transform 200ms cubic-bezier(.2,.8,.2,1); }
+.admin-tab:hover { color: var(--foreground); }
+.admin-tab.is-active { color: var(--admin-accent); }
+.admin-tab:focus-visible, .admin-mobile-tabs button:focus-visible, .admin-stat-card:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 3px;
+}
+.admin-tab-indicator {
+  position: absolute;
+  z-index: 0;
+  top: .375rem;
+  bottom: .375rem;
+  left: .375rem;
+  width: 6.5rem;
+  border-radius: .75rem;
+  background: var(--admin-accent-soft);
+  pointer-events: none;
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), width 220ms cubic-bezier(.2,.8,.2,1);
+}
+.admin-tab-indicator[data-active="overview"] { transform: translateX(0); width: 6.5rem; }
+.admin-tab-indicator[data-active="projects"] { transform: translateX(6.65rem); width: 6.2rem; }
+.admin-tab-indicator[data-active="enquiries"] { transform: translateX(13rem); width: 7rem; }
+.admin-tab-indicator[data-active="settings"] { transform: translateX(20.15rem); width: 6.4rem; }
+.admin-tab-count {
+  display: inline-grid;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--admin-accent);
+  color: var(--background);
+  font-size: .68rem;
+  font-weight: 800;
+}
+.admin-panel { animation: admin-panel-in 180ms cubic-bezier(.2,.8,.2,1) both; }
+.admin-stat-card {
+  border-color: var(--admin-border);
+  box-shadow: var(--admin-shadow);
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), border-color 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms cubic-bezier(.2,.8,.2,1);
+}
+.admin-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 1px var(--admin-ring), var(--admin-shadow);
+}
+.admin-attention {
+  border-color: color-mix(in oklab, var(--admin-accent) 32%, var(--admin-border));
+  background: color-mix(in oklab, var(--admin-accent-soft) 55%, var(--admin-raised));
+  box-shadow: var(--admin-shadow);
+}
+.admin-loading { border-color: var(--admin-border); background: var(--admin-raised); }
+.admin-empty { border-color: var(--admin-border); background: color-mix(in oklab, var(--admin-raised) 75%, transparent); }
+.admin-mobile-tabs { display: none; }
+.admin-shell :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 3px;
+}
+@keyframes admin-live-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .58; transform: scale(.88); }
+}
+@keyframes admin-panel-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (width < 768px) {
+  .admin-mobile-tabs {
+    position: fixed;
+    z-index: 70;
+    inset-inline: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px;
+    border: 1px solid var(--admin-border);
+    border-radius: 20px;
+    background: color-mix(in oklab, var(--admin-raised) 94%, transparent);
+    box-shadow: var(--admin-shadow);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+  .admin-mobile-tabs button {
+    display: flex;
+    min-width: 0;
+    min-height: 48px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 14px;
+    color: var(--muted-foreground);
+    font-size: .68rem;
+    font-weight: 650;
+  }
+  .admin-mobile-tabs button[aria-current="page"] {
+    color: var(--admin-accent);
+    background: var(--admin-accent-soft);
+  }
+  .admin-tabs { display: none; }
+  .admin-topbar-inner { min-height: 3.9rem; }
+  .admin-logo .site-brand-logo { height: 1.9rem; }
+  .admin-shell > .mx-auto { padding-bottom: 5.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-live-dot { animation: none; }
+  .admin-panel { animation: none; }
+  .admin-tab, .admin-tab-indicator, .admin-stat-card { transition: none; }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.dark) .admin-shell { color-scheme: light; }
+}
+.admin-shell, .admin-shell .admin-topbar, .admin-shell .admin-tabs,
+.admin-shell .admin-stat-card, .admin-shell .admin-attention,
+.admin-shell .admin-mobile-tabs {
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
