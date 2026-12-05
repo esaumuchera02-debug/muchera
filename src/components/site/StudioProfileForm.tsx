@@ -48,7 +48,7 @@ export function StudioProfileForm({ onDirtyChange }: { onDirtyChange?: (dirty: b
     window.addEventListener("muchera-theme-change", sync);
     return () => window.removeEventListener("muchera-theme-change", sync);
   }, []);
-  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => { onDirtyChange?.(dirty); return () => onDirtyChange?.(false); }, [dirty, onDirtyChange]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
