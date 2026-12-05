@@ -121,13 +121,13 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
     {query.error && <p role="alert" className="mt-4 rounded-2xl border border-destructive/30 p-5 text-sm text-destructive">Projects could not be loaded. Refresh to try again.</p>}
     {query.data && rows.length === 0 && <div className="admin-empty mt-4 rounded-2xl border border-dashed px-5 py-12 text-center"><CircleDashed className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-3 font-medium">{projects.length === 0 ? "No projects yet" : "All caught up in this stage"}</p><p className="mt-1 text-sm text-muted-foreground">{projects.length === 0 ? "New client briefs will appear here when submitted." : "Try another stage filter to see more projects."}</p></div>}
     <div className={view === "cards" ? "mt-4 grid gap-3 xl:grid-cols-2" : "admin-project-list mt-4 grid gap-2"}>
-      {rows.map((p) => {
+      {rows.map((p, index) => {
         const status = isStatus(p.status) ? p.status : "submitted";
         const stageIndex = stageOrder.indexOf(status);
         const waiting = ["submitted", "reviewing", "client_review"].includes(status);
         const service = serviceName(p.service_slug);
         const message = encodeURIComponent(`Hi ${p.contact_name}, I'm following up on your project “${p.title}”.`);
-        return <article key={p.id} role="button" tabIndex={0} onClick={() => openProject(p)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(p); } }} className={`admin-project-card group rounded-2xl border bg-card p-4 text-left sm:p-5 ${view === "list" ? "is-compact" : ""}`}>
+        return <article key={p.id} role="button" tabIndex={0} onClick={() => openProject(p)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(p); } }} style={{ animationDelay: `${index * 40}ms` }} className={`admin-project-card admin-enter group rounded-2xl border bg-card p-4 text-left sm:p-5 ${view === "list" ? "is-compact" : ""}`}>
           <div className="flex items-start gap-3">
             <span className="admin-avatar grid h-10 w-10 shrink-0 place-items-center rounded-full text-xs font-bold">{initials(p.contact_name)}</span>
             <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-display text-xl">{p.title}</h3><span className={`admin-status-pill status-${status}`}><i />{label(status)}</span></div><p className="mt-1 text-sm text-muted-foreground">{p.contact_name} <span aria-hidden="true">·</span> {service}</p></div>
