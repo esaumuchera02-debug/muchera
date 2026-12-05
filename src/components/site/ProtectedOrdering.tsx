@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, CreditCard, ExternalLink, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowUpRight, Check, ShieldCheck, Wallet } from "lucide-react";
 import { freelanceProfiles, paymentTerms } from "@/lib/creative-payments";
 
 const stages = [
@@ -68,13 +68,19 @@ export function ProtectedOrdering() {
 
           <article className="flex flex-col rounded-xl border border-line bg-paper-2 p-5">
             <div className="flex items-center justify-between gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-paper text-foreground"><CreditCard className="h-5 w-5" /></span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-paper text-foreground"><ArrowUpRight className="h-5 w-5" /></span>
               <span className="rounded-full border border-line px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Freelance platforms</span>
             </div>
-            <h4 className="mt-5 font-display text-lg">Book through a platform</h4>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Keep the contract, payment and delivery workflow on the platform.</p>
-            <div className="mt-4 space-y-3 border-t border-line pt-4">
-              {platformItems.map(item => <div key={item.label} className="flex items-center justify-between gap-3"><div><p className="text-sm font-semibold">{item.label}</p><p className="mt-0.5 text-xs text-muted-foreground">{item.detail.summary}</p></div><a href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`View Muchera on ${item.label}`} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-paper transition-colors hover:bg-muted"><ExternalLink className="h-4 w-4" /></a></div>)}
+            <h4 className="mt-5 font-display text-lg">Hire me on a platform</h4>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Prefer a familiar freelance marketplace? Find my profile and place your order there.</p>
+            <div className="mt-5 grid gap-2 border-t border-line pt-4">
+              {platformItems.map(item => <a key={item.label} href={item.href} target="_blank" rel="noopener noreferrer" className="group flex min-h-14 items-center justify-between gap-3 rounded-lg border border-line bg-paper px-3.5 py-3 transition-colors hover:border-foreground/40 hover:bg-muted/50">
+                <span className="flex min-w-0 items-center gap-3">
+                  <span aria-hidden="true" className="flex h-8 min-w-8 items-center justify-center rounded-md bg-foreground px-1.5 text-[10px] font-black tracking-tight text-background">{item.label === "Upwork" ? "up" : "fi"}</span>
+                  <span className="min-w-0"><span className="block text-sm font-semibold">Hire me on {item.label}</span><span className="mt-0.5 block text-[11px] text-muted-foreground">{item.detail.summary}</span></span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </a>)}
             </div>
             <p className="mt-auto pt-5 text-[11px] leading-relaxed text-muted-foreground">Each platform's own fees, terms and dispute process apply.</p>
           </article>
