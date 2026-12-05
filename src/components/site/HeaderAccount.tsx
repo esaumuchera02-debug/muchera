@@ -12,7 +12,6 @@ async function readAccess(userId: string | undefined): Promise<Access> {
   return data === true ? "admin" : "client";
 }
 
-/** Role-aware portal link: Client Portal (signed out), My Projects (client), Studio Admin (owner). */
 export function useAccess() {
   const [access, setAccess] = useState<Access>("guest");
   useEffect(() => {
@@ -27,13 +26,13 @@ export function useAccess() {
 
 const labels: Record<Access, string> = { guest: "Client Portal", client: "My Projects", admin: "Studio Admin" };
 
-export function HeaderAccount({ onNavigate, className = "" }: { onNavigate?: () => void; className?: string }) {
+export function HeaderAccount({ onNavigate, className = "", compact = false }: { onNavigate?: () => void; className?: string; compact?: boolean }) {
   const access = useAccess();
   const Icon = access === "admin" ? LayoutDashboard : UserRound;
   return (
-    <Button asChild variant="brand-outline" size="pill" className={`shrink-0 ${className}`}>
+    <Button asChild variant="outline" size={compact ? "icon" : "pill"} title={labels[access]} aria-label={labels[access]} className={`shrink-0 border-line ${compact ? "h-10 w-10 rounded-full" : ""} ${className}`}>
       <Link to={access === "admin" ? "/admin" : "/projects"} onClick={onNavigate}>
-        <Icon />{labels[access]}
+        <Icon className="h-4 w-4" />{!compact && labels[access]}
       </Link>
     </Button>
   );
