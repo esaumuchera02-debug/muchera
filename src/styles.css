@@ -1191,3 +1191,129 @@ html.dark footer { background:var(--home-surface); color:var(--home-text); borde
 .origin-hero .origin-chip small { color:#d0dada; }
 .origin-hero .origin-float { background:#fff; color:#101718; border-color:#dce3e4; }
 .origin-hero .origin-float small { color:#536164; }
+
+
+/* Targeted homepage contrast repair: CTA panel, animated service rail and header text */
+html:not(.dark) .origin-cta {
+  background:linear-gradient(180deg,#f4f7f7 0%,#ffffff 100%) !important;
+  color:#11191a !important;
+  border-top:1px solid #dce4e5;
+}
+html:not(.dark) .origin-cta h2,
+html:not(.dark) .origin-cta .origin-eyebrow,
+html:not(.dark) .origin-cta-inner > div > p:not(.origin-eyebrow) {
+  color:#172223 !important;
+}
+html:not(.dark) .origin-cta h2 span { color:#087f86 !important; }
+html:not(.dark) .origin-cta .studio-contact-details { color:#172223 !important; }
+html:not(.dark) .origin-cta .studio-contact-item {
+  background:#ffffff !important;
+  border:1px solid #d9e2e3 !important;
+  box-shadow:0 10px 28px rgb(15 35 36 / 6%);
+}
+html:not(.dark) .origin-cta .studio-contact-item h2 { color:#172223 !important; }
+html:not(.dark) .origin-cta .studio-contact-item p,
+html:not(.dark) .origin-cta .studio-contact-item li,
+html:not(.dark) .origin-cta .studio-contact-item a { color:#526164 !important; }
+html:not(.dark) .origin-cta .origin-cta-button {
+  background:#11191a !important; color:#ffffff !important; border-color:#11191a !important;
+}
+html:not(.dark) .origin-cta .origin-cta-outline {
+  background:transparent !important; color:#172223 !important; border:1px solid #aebbbc !important;
+}
+html:not(.dark) .origin-cta .origin-cta-outline:hover {
+  background:#e7eeee !important; color:#101718 !important;
+}
+
+/* Dark CTA: keep every element on a dark surface and prevent inherited white-on-white cards. */
+html.dark .origin-cta {
+  background:linear-gradient(145deg,#0b1213 0%,#111d1f 100%) !important;
+  color:#f4f8f8 !important;
+  border-top:1px solid #2a393b;
+}
+html.dark .origin-cta h2,
+html.dark .origin-cta .origin-eyebrow,
+html.dark .origin-cta-inner > div > p:not(.origin-eyebrow),
+html.dark .origin-cta .studio-contact-details { color:#f1f6f6 !important; }
+html.dark .origin-cta h2 span { color:#65cbd0 !important; }
+html.dark .origin-cta .studio-contact-item {
+  background:#172426 !important;
+  border:1px solid #344648 !important;
+  box-shadow:0 12px 30px rgb(0 0 0 / 22%);
+}
+html.dark .origin-cta .studio-contact-item h2 { color:#f4f8f8 !important; }
+html.dark .origin-cta .studio-contact-item p,
+html.dark .origin-cta .studio-contact-item li,
+html.dark .origin-cta .studio-contact-item a { color:#c1d0d1 !important; }
+html.dark .origin-cta .origin-cta-button {
+  background:#f4f8f8 !important; color:#101718 !important; border-color:#f4f8f8 !important;
+}
+html.dark .origin-cta .origin-cta-button:hover {
+  background:#65cbd0 !important; color:#071011 !important; border-color:#65cbd0 !important;
+}
+html.dark .origin-cta .origin-cta-outline {
+  background:transparent !important; color:#f4f8f8 !important; border:1px solid #718587 !important;
+}
+html.dark .origin-cta .origin-cta-outline:hover {
+  background:#243638 !important; color:#ffffff !important; border-color:#9aadaf !important;
+}
+
+/* Animated featured-service cards: set the foreground on every nested text node. */
+html:not(.dark) .origin-product-card {
+  background:#ffffff !important; color:#172223 !important; border-color:#dce4e5 !important;
+}
+html:not(.dark) .origin-product-card .origin-product-info,
+html:not(.dark) .origin-product-card .origin-product-info h3,
+html:not(.dark) .origin-product-card .origin-product-quote { color:#172223 !important; }
+html:not(.dark) .origin-product-card .origin-product-info small { color:#59696b !important; }
+html:not(.dark) .origin-product-card .origin-product-tag { color:#172223 !important; background:#ffffff !important; }
+html.dark .origin-product-card {
+  background:#172223 !important; color:#f4f8f8 !important; border-color:#344648 !important;
+}
+html.dark .origin-product-card .origin-product-info,
+html.dark .origin-product-card .origin-product-info h3,
+html.dark .origin-product-card .origin-product-quote { color:#f4f8f8 !important; }
+html.dark .origin-product-card .origin-product-info small { color:#c1d0d1 !important; }
+html.dark .origin-product-card .origin-product-tag { color:#f4f8f8 !important; background:#263638 !important; }
+html.dark .origin-product-card .origin-product-actions .origin-product-action {
+  background:#f4f8f8 !important; color:#101718 !important; border-color:#f4f8f8 !important;
+}
+html.dark .origin-product-card .origin-product-actions .origin-product-action:hover {
+  background:#65cbd0 !important; color:#071011 !important; border-color:#65cbd0 !important;
+}
+
+/* The six static service cards also need explicit nested text and icon contrast. */
+html:not(.dark) .origin-service-card { background:#ffffff !important; color:#172223 !important; }
+html:not(.dark) .origin-service-card h3,
+html:not(.dark) .origin-service-card .origin-card-link { color:#172223 !important; }
+html:not(.dark) .origin-service-card p,
+html:not(.dark) .origin-service-card .origin-price { color:#59696b !important; }
+html:not(.dark) .origin-service-card .origin-service-icon { background:#e8f1f1 !important; color:#126e74 !important; }
+html.dark .origin-service-card { background:#172223 !important; color:#f4f8f8 !important; }
+html.dark .origin-service-card h3,
+html.dark .origin-service-card .origin-card-link { color:#f4f8f8 !important; }
+html.dark .origin-service-card p,
+html.dark .origin-service-card .origin-price { color:#c1d0d1 !important; }
+html.dark .origin-service-card .origin-service-icon { background:#263b3d !important; color:#75d4d8 !important; }
+
+/* Keep the small top contact strip and main navigation readable in either theme. */
+html:not(.dark) .origin-topbar,
+html:not(.dark) .origin-topbar a { color:#172223 !important; }
+html:not(.dark) .origin-topbar span { color:#526164 !important; }
+html.dark .origin-topbar,
+html.dark .origin-topbar a { color:#f1f6f6 !important; }
+html.dark .origin-topbar span { color:#c1d0d1 !important; }
+html.dark header.sticky nav a,
+html.dark header.sticky nav button,
+html.dark header.sticky > div > button { color:#eaf2f2 !important; }
+html.dark header.sticky nav a:hover,
+html.dark header.sticky nav button:hover { color:#75d4d8 !important; }
+html.dark header.sticky nav .rounded-2xl { background:#172223 !important; border-color:#344648 !important; }
+html.dark header.sticky nav .rounded-2xl a { color:#f1f6f6 !important; }
+html.dark header.sticky nav .rounded-2xl a span:last-child { color:#c1d0d1 !important; }
+html.dark header.sticky [data-slot="button"][data-variant="outline"] {
+  color:#f1f6f6 !important; border-color:#536668 !important; background:#172223 !important;
+}
+html.dark header.sticky [data-slot="button"][data-variant="outline"]:hover {
+  background:#263b3d !important; color:#ffffff !important;
+}
