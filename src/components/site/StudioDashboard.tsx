@@ -82,14 +82,14 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
   </form>;
 }
 
-export function StudioDashboard({ initialFilter = "all", focusedProjectId, onProjectFocusHandled, highlightedProjectIds = [] }: { initialFilter?: "all" | Status; focusedProjectId?: string | null; onProjectFocusHandled?: () => void; highlightedProjectIds?: string[] }) {
+export function StudioDashboard({ initialFilter = "all", focusedProjectId, onProjectFocusHandled, highlightedProjectIds = [] }: { initialFilter?: "all" | "active" | Status; focusedProjectId?: string | null; onProjectFocusHandled?: () => void; highlightedProjectIds?: string[] }) {
   const query = useQuery(studioProjectsQuery);
-  const [filter, setFilter] = useState<"all" | Status>(initialFilter);
+  const [filter, setFilter] = useState<"all" | "active" | Status>(initialFilter);
   const [replying, setReplying] = useState(false);
   const [selected, setSelected] = useState<Project | null>(null);
   const [view, setView] = useState<"cards" | "list">("cards");
   const projects = query.data ?? [];
-  const rows = projects.filter((p) => filter === "all" || p.status === filter);
+  const rows = projects.filter((p) => filter === "all" || (filter === "active" ? p.status !== "delivered" : p.status === filter));
   const count = (s: Status) => projects.filter((p) => p.status === s).length;
   const active = projects.filter(p => !["delivered", "completed", "cancelled"].includes(p.status)).length;
   const stats = [
@@ -110,7 +110,7 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
     <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">{stats.map(({ label: title, value, icon: Icon }) => <div key={title} className="admin-stat-card rounded-2xl border bg-card p-3 sm:p-5"><div className="flex items-center gap-2 text-muted-foreground"><Icon className="h-4 w-4" /><span className="text-[11px] font-medium sm:text-xs">{title}</span></div><p className="mt-3 font-display text-2xl tabular-nums sm:text-3xl">{query.isLoading ? "—" : value}</p></div>)}</div>
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter projects">
-        {(["all", ...projectStatuses] as const).map((s) => <Button key={s} size="pill" variant={filter === s ? "brand" : "outline"} onClick={() => setFilter(s)} className="shrink-0">{s === "all" ? `All · ${projects.length}` : `${projectStatusLabels[s]} · ${count(s)}`}</Button>)}
+        {(["all", "active", ...projectStatuses] as const).map((s) => <Button key={s} size="pill" variant={filter === s ? "brand" : "outline"} onClick={() => setFilter(s)} className="shrink-0">{s === "all" ? `All · ${projects.length}` : s === "active" ? `Active · ${active}` : `${projectStatusLabels[s]} · ${count(s)}`}</Button>)}
       </div>
       <div className="admin-view-toggle flex shrink-0 rounded-xl border p-1" role="group" aria-label="Project view">
         <button type="button" onClick={() => setView("cards")} aria-pressed={view === "cards"} aria-label="Card view" className={view === "cards" ? "is-active" : ""}><LayoutGrid className="h-4 w-4" /></button>
@@ -124,7 +124,7 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
       {rows.map((p, index) => {
         const status = isStatus(p.status) ? p.status : "submitted";
         const stageIndex = stageOrder.indexOf(status);
-        const waiting = ["submitted", "reviewing", "client_review"].includes(status);
+        const waiting = ["submitted", "reviewing"].includes(status);
         const service = serviceName(p.service_slug);
         const message = encodeURIComponent(`Hi ${p.contact_name}, I'm following up on your project “${p.title}”.`);
         return <article key={p.id} role="button" tabIndex={0} onClick={() => openProject(p)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(p); } }} style={{ animationDelay: `${index * 40}ms` }} className={`admin-project-card admin-enter group rounded-2xl border bg-card p-4 text-left sm:p-5 ${view === "list" ? "is-compact" : ""} ${highlightedProjectIds.includes(p.id) ? "is-new" : ""}`}>
