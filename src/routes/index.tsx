@@ -114,7 +114,7 @@ function Home() {
     <>
       <div className="origin-topbar">
         <div className="container-x origin-topbar-inner">
-          <a href={`tel:${contact.phone.replace(/\\s/g, "")}`}>☎ {contact.phone}</a>
+          <a href={`tel:${contact.phone.replace(/\s/g, "")}`}>☎ {contact.phone}</a>
           <a href={`mailto:${contact.email}`}>✉ {contact.email}</a>
           <span>Based in {contact.location}</span>
         </div>
