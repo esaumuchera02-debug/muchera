@@ -59,18 +59,6 @@ export function StudioProfileForm({ onDirtyChange }: { onDirtyChange?: (dirty: b
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
-  useEffect(() => {
-    if (theme !== "system") return;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      document.documentElement.classList.add("admin-theme-transition");
-      window.setTimeout(() => document.documentElement.classList.remove("admin-theme-transition"), 200);
-      document.documentElement.classList.toggle("dark", media.matches);
-      window.dispatchEvent(new CustomEvent("muchera-theme-change", { detail: "system" }));
-    };
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, [theme]);
   function set<K extends keyof Omit<StudioProfile, "delivery_zones">>(key: K, value: StudioProfile[K]) { setProfile(current => ({ ...current, [key]: value })); }
   function changeTheme(value: ThemeChoice) {
     document.documentElement.classList.add("admin-theme-transition");
