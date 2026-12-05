@@ -2199,3 +2199,10 @@ html.admin-theme-transition .admin-shell :is(header, main, section, article, nav
   html.admin-theme-transition .admin-shell,
   html.admin-theme-transition .admin-shell :is(header, main, section, article, nav, button, a, input, textarea, select, .admin-tabs, .admin-topbar, .admin-stat-card, .admin-project-card, .admin-enquiry-card, .admin-attention, .admin-settings-section, .admin-profile-preview, .admin-mobile-tabs) { transition: none; }
 }
+
+
+html.admin-theme-transition :is([data-radix-dialog-overlay], [data-radix-dialog-content], [data-radix-popper-content-wrapper], [data-sonner-toast], [cmdk-root]) {
+  transition-property: background-color, border-color, color;
+  transition-duration: 200ms;
+  transition-timing-function: ease;
+}
