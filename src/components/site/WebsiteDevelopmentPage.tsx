@@ -15,23 +15,24 @@ const showcaseSlides = [
 ];
 
 const offers = [
-  { icon: PanelsTopLeft, number: "01", title: "Custom website design", text: "A visual direction and page layout shaped around your brand, audience and objectives.", detail: "Structure · Visual design · Responsive layouts" },
-  { icon: Globe2, number: "02", title: "Business websites", text: "A considered online home for your business, services, team and essential information.", detail: "Core pages · Service pages · Contact pathways" },
-  { icon: ShoppingBag, number: "03", title: "Online catalogues & stores", text: "Present products or services in an organised format. Any ordering or payment features are scoped and confirmed before work begins.", detail: "Product presentation · Enquiry flow · Feature planning" },
-  { icon: Layout, number: "04", title: "Landing pages", text: "Focused pages for a campaign, product, event or specific offer, with one clear action.", detail: "Campaign layout · Clear messaging · Call to action" },
-  { icon: MonitorSmartphone, number: "05", title: "Mobile-first development", text: "Responsive page layouts and navigation planned for phones, tablets and desktop screens.", detail: "Responsive behaviour · Navigation · Device testing" },
-  { icon: Code2, number: "06", title: "Launch & handover", text: "A final review of the agreed pages and features, followed by launch and a clear handover.", detail: "Final checks · Domain launch · Handover" },
+  { icon: PanelsTopLeft, number: "01", title: "Custom Website Design & Development", text: "A site designed around your brand and built around your audience, pages and business goals.", detail: "Brand-matched layouts · Contact forms · Google Maps", image: "https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=1000&q=85", alt: "Website layout displayed on a desktop screen" },
+  { icon: ShoppingBag, number: "02", title: "E-commerce & Online Stores", text: "Present products and services in an organised online shop. Ordering and payment features are scoped and confirmed before work begins.", detail: "Product pages · Ordering flow · Payment planning", image: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1000&q=85", alt: "Customer completing an online payment at a checkout" },
+  { icon: Layout, number: "03", title: "Landing Pages & Sales Funnels", text: "Focused pages for a campaign, product or offer, designed around one clear next step for your visitor.", detail: "Lead forms · WhatsApp click-to-chat · Clear calls to action", image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1000&q=85", alt: "Analytics dashboard showing website performance charts" },
+  { icon: MonitorSmartphone, number: "04", title: "SEO-Optimised & Mobile-First", text: "Responsive pages with clear content structure and technical foundations that help search engines understand your website. Search rankings are not guaranteed.", detail: "Mobile-first layouts · Metadata · Search-friendly structure", image: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9?auto=format&fit=crop&w=1000&q=85", alt: "Mobile phone displaying a modern app interface" },
+  { icon: Code2, number: "05", title: "CMS Integration (WordPress / Headless)", text: "Content management options that help your team update website text, images and products, with platform training scoped to your project.", detail: "WordPress setup · CMS options · Team handover", image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1000&q=85", alt: "Developer working on a website from a laptop" },
+  { icon: Zap, number: "06", title: "Ongoing Maintenance & Support", text: "Optional post-launch support can be scoped for updates, backups, security checks and fixes, so your website stays current.", detail: "Updates · Backups · Support arrangements", image: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=1000&q=85", alt: "Website monitoring and performance dashboard" },
 ];
 
 const stages = [
-  { number: "01", title: "Brief", text: "We discuss your business, audience, goals, required pages and the features you have in mind." },
-  { number: "02", title: "Plan & design", text: "We map the page structure and agree on the visual direction before development begins." },
-  { number: "03", title: "Build & review", text: "The agreed pages are developed, then reviewed and refined with your feedback." },
-  { number: "04", title: "Launch", text: "We complete the agreed checks, publish the site and hand over the finished project." },
+  { number: "01", title: "Brief", text: "We learn about your business, agree the pages and features you need, and prepare a clear quote." },
+  { number: "02", title: "Design", text: "You review the layout and visual direction in your brand style before development begins." },
+  { number: "03", title: "Build", text: "We develop the agreed pages, add your content and test the experience across phones and browsers." },
+  { number: "04", title: "Launch & support", text: "We complete the agreed checks, publish the site and provide the handover and support included in your scope." },
 ];
 
 export function WebsiteDevelopmentPage({ service }: { service: StudioService }) {
   const [activeSlide, setActiveSlide] = useState(0);
+  const [selectedOffer, setSelectedOffer] = useState<string | null>(null);
   const active = showcaseSlides[activeSlide];
   const ActiveIcon = active.icon;
   const whatsapp = `${contact.whatsapp}?text=${encodeURIComponent("Hi Muchera, I'd like to discuss a website design and development project.")}`;
@@ -85,7 +86,7 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
     <section className="wd-offers" id="wd-offers">
       <div className="container-x">
         <Reveal className="wd-section-heading"><SectionLabel>WHAT WE OFFER</SectionLabel><h2>From first idea to <span>finished website.</span></h2><p>Every project starts with your goals. We shape the pages, design and functionality around the brief, then confirm the scope before work begins.</p></Reveal>
-        <div className="wd-offer-grid">{offers.map((offer, index) => { const Icon = offer.icon; return <Reveal key={offer.number} delay={index * 0.045}><article className="wd-offer-card"><div className="wd-offer-top"><span>{offer.number}</span><Icon /></div><h3>{offer.title}</h3><p>{offer.text}</p><div className="wd-offer-detail">{offer.detail}</div></article></Reveal>; })}</div>
+        <div className="wd-offer-grid">{offers.map((offer, index) => { const Icon = offer.icon; return <Reveal key={offer.number} delay={index * 0.045}><article className="wd-offer-card"><div className="wd-offer-image-wrap"><img className="wd-offer-image" src={offer.image} alt={offer.alt} loading="lazy" decoding="async" /><span className="wd-offer-image-number">{offer.number}</span><span className="wd-offer-image-icon"><Icon /></span></div><div className="wd-offer-card-body"><h3>{offer.title}</h3><p>{offer.text}</p><div className="wd-offer-detail">{offer.detail}</div><Button type="button" size="lg" className="wd-offer-quote" onClick={() => { setSelectedOffer(offer.title); goToEnquiry(); }}>Get a quote <ArrowUpRight /></Button></div></article></Reveal>; })}</div>
       </div>
     </section>
 
@@ -106,7 +107,7 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
     <section id="website-enquiry" className="wd-enquiry scroll-mt-24">
       <div className="container-x wd-enquiry-grid">
         <div><SectionLabel>START A PROJECT</SectionLabel><h2>Tell us about <span>your website.</span></h2><p>Share the purpose of your site, the pages you need and the features you have in mind. We’ll review the brief and confirm the scope and quotation with you.</p><div className="wd-enquiry-note"><Globe2 /><span>MUCHERA ORIGIN · Ngara, Nairobi, Kenya</span></div></div>
-        <div className="wd-enquiry-form"><EnquiryForm key={service.slug} service={service} /></div>
+        <div className="wd-enquiry-form">{selectedOffer && <div className="wd-selected-offer"><span>QUOTE REQUEST FOR</span><strong>{selectedOffer}</strong></div>}<EnquiryForm key={service.slug} service={service} /></div>
       </div>
     </section>
   </main>;
