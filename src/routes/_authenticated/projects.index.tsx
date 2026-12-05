@@ -27,7 +27,7 @@ const tabs = [{ id: "projects", label: "My projects", icon: FolderOpen }, { id: 
 function greeting(timestamp = Date.now()) { const hour = Number(new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", hour: "2-digit", hourCycle: "h23" }).format(new Date(timestamp))); return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"; }
 function studioIsOpen(hours: string | undefined, timestamp: number): boolean | null {
   if (!hours) return null;
-  const match = hours.match(/([A-Za-z]+)\s*[–-]\s*([A-Za-z]+),?\s*(\\d{1,2})(?::(\\d{2}))?\s*(am|pm)\s*[–-]\s*(\\d{1,2})(?::(\\d{2}))?\s*(am|pm)/i);
+  const match = hours.match(/([A-Za-z]+)\s*[–-]\s*([A-Za-z]+),?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*[–-]\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
   if (!match) return null;
   const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
   const startDay = days.findIndex(day => day.toLowerCase().startsWith(match[1].toLowerCase()));
