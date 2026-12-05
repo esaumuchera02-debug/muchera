@@ -3,10 +3,10 @@ import { BriefcaseBusiness, House, Layers3, MessageCircle, UserRound } from "luc
 
 const items = [
   { to: "/", label: "Home", icon: House, exact: true },
-  { to: "/services", label: "Services", icon: Layers3 },
-  { to: "/work", label: "Work", icon: BriefcaseBusiness },
-  { to: "/about", label: "About", icon: UserRound },
-  { to: "/contact", label: "Contact", icon: MessageCircle },
+  { to: "/services", label: "Services", icon: Layers3, exact: false },
+  { to: "/work", label: "Work", icon: BriefcaseBusiness, exact: false },
+  { to: "/about", label: "About", icon: UserRound, exact: false },
+  { to: "/contact", label: "Contact", icon: MessageCircle, exact: false },
 ] as const;
 
 /** Compact mobile navigation designed as a persistent, thumb-friendly tab bar. */
