@@ -2173,3 +2173,29 @@ body:has([cmdk-root]) [data-radix-dialog-overlay] { background: var(--admin-scri
   .admin-stat-card::before, .admin-project-card::before, .admin-enquiry-card::before,
   .admin-theme-option { transition: none; }
 }
+
+
+/* Admin colors only transition during an explicit 200ms theme switch. */
+.admin-shell,
+.admin-shell :is(header, main, section, article, nav, button, a, input, textarea, select, .admin-tabs, .admin-topbar, .admin-stat-card, .admin-project-card, .admin-enquiry-card, .admin-attention, .admin-settings-section, .admin-profile-preview, .admin-mobile-tabs) {
+  transition: none;
+}
+html.admin-theme-transition .admin-shell,
+html.admin-theme-transition .admin-shell :is(header, main, section, article, nav, button, a, input, textarea, select, .admin-tabs, .admin-topbar, .admin-stat-card, .admin-project-card, .admin-enquiry-card, .admin-attention, .admin-settings-section, .admin-profile-preview, .admin-mobile-tabs) {
+  transition-property: background-color, border-color, color;
+  transition-duration: 200ms;
+  transition-timing-function: ease;
+}
+.admin-shell :is(button, a, input, textarea, select) {
+  transition-property: transform, opacity;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(.2,.8,.2,1);
+}
+.admin-stat-card, .admin-project-card, .admin-enquiry-card { transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
+.admin-stat-card::before, .admin-project-card::before, .admin-enquiry-card::before { transition: opacity 180ms cubic-bezier(.2,.8,.2,1); }
+.admin-tab-indicator { transition: transform 220ms cubic-bezier(.2,.8,.2,1); }
+.admin-theme-option { transition: opacity 180ms cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) {
+  html.admin-theme-transition .admin-shell,
+  html.admin-theme-transition .admin-shell :is(header, main, section, article, nav, button, a, input, textarea, select, .admin-tabs, .admin-topbar, .admin-stat-card, .admin-project-card, .admin-enquiry-card, .admin-attention, .admin-settings-section, .admin-profile-preview, .admin-mobile-tabs) { transition: none; }
+}
