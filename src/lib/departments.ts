@@ -7,12 +7,12 @@ export const departments = {
   design: {
     name: "Design Studio", number: "01", image: design, alt: "Brand identity and stationery concept with teal and burgundy artwork",
     statement: "Ideas with an identity.",
-    intro: "From the first sketch to the final artwork, we give your ideas a clear visual language. Thoughtful typography, considered layouts and consistent identities — made for the places your brand lives.",
+    intro: "From the first sketch to the final artwork, we give your ideas a clear visual language. Thoughtful typography, considered layouts and consistent identities — made for the places your brand lives. Based in Ngara, Nairobi, Kenya.",
     serviceHeading: "Designed to be remembered.",
     categories: [
       { name: "Identity", items: ["Logo Design", "Brand Identity", "Business Cards"] },
       { name: "Print & editorial", items: ["Flyers and Posters", "Wedding Invitations", "Menus", "Company Profiles", "Roll-up Banners"] },
-      { name: "Digital", items: ["Social Media Graphics"] },
+      { name: "Digital", items: ["Social Media Graphics", "Website Design & Development"] },
     ],
     examples: [{ title: "Identity & stationery", detail: "Concept study · Brand identity", image: design }, { title: "Brand launch collection", detail: "Concept study · Design & print", image: composition }],
     capabilityHeading: "One identity. Every touchpoint.",
