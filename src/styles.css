@@ -2162,7 +2162,7 @@ body:has([cmdk-root]) [data-radix-dialog-overlay] { background: var(--admin-scri
   transition: opacity 180ms cubic-bezier(.2,.8,.2,1);
 }
 .admin-stat-card:hover::before, .admin-stat-card:focus-visible::before,
-.admin-project-card:hover::before, .admin-project-card:focus-visible::before,
+.admin-project-card:hover::before, .admin-project-card:focus-visible::before, .admin-project-card:focus-within::before,
 .admin-enquiry-card:hover::before, .admin-enquiry-card:focus-within::before { opacity: 1; }
 .admin-stat-card, .admin-project-card, .admin-enquiry-card { transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
 .admin-stat-card:hover, .admin-project-card:hover, .admin-enquiry-card:hover { border-color: var(--admin-border); }
