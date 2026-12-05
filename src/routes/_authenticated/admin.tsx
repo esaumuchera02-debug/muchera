@@ -65,6 +65,19 @@ function lastSevenCounts<T>(items: T[], dateOf: (item: T) => string) {
   });
 }
 
+function sevenDayDelta<T>(items: T[], dateOf: (item: T) => string) {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const currentStart = new Date(today); currentStart.setDate(currentStart.getDate() - 6);
+  const previousStart = new Date(currentStart); previousStart.setDate(previousStart.getDate() - 7);
+  const inRange = (item: T, start: Date, end: Date) => {
+    const date = new Date(dateOf(item));
+    return date >= start && date < end;
+  };
+  const current = items.filter(item => inRange(item, currentStart, new Date(today.getTime() + 86400000))).length;
+  const previous = items.filter(item => inRange(item, previousStart, currentStart)).length;
+  return current === 0 && previous === 0 ? null : current - previous;
+}
+
 function AdminPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -258,15 +271,15 @@ function AdminPage() {
               const enquirySpark = lastSevenCounts(enquiries, item => item.created_at);
               const projectSpark = lastSevenCounts(projectSummary.data ?? [], item => item.created_at);
               const metrics = [
-                { label: "All enquiries", value: enquiries.length, icon: Mail, note: "Customer requests", spark: enquirySpark, action: () => { setFilter("all"); changeTab("enquiries"); } },
-                { label: "New", value: newCount, icon: Sparkles, note: newCount === 0 ? "All caught up" : "Awaiting your reply", spark: lastSevenCounts(enquiries.filter(item => item.status === "new"), item => item.created_at), action: () => { setFilter("new"); changeTab("enquiries"); } },
-                { label: "In progress", value: activeCount, icon: Clock3, note: "Being handled", spark: lastSevenCounts(enquiries.filter(item => item.status === "in progress"), item => item.created_at), action: () => { setFilter("in progress"); changeTab("enquiries"); } },
-                { label: "Completed", value: doneCount, icon: CheckCircle2, note: "Marked as done", spark: lastSevenCounts(enquiries.filter(item => item.status === "done"), item => item.created_at), action: () => { setFilter("done"); changeTab("enquiries"); } },
-                { label: "Total projects", value: projectSummary.data?.length ?? 0, icon: BriefcaseBusiness, note: "All client briefs", spark: projectSpark, action: () => { setProjectFilter("all"); changeTab("projects"); } },
-                { label: "Active", value: projectSummary.data?.filter(p => !["delivered", "completed", "cancelled"].includes(p.status)).length ?? 0, icon: Clock3, note: "Moving through the studio", spark: projectSpark, action: () => { setProjectFilter("active"); changeTab("projects"); } },
-                { label: "Delivered", value: projectSummary.data?.filter(p => p.status === "delivered").length ?? 0, icon: CheckCircle2, note: "Completed handovers", spark: projectSpark, action: () => { setProjectFilter("delivered"); changeTab("projects"); } },
+                { label: "All enquiries", value: enquiries.length, icon: Mail, note: "Customer requests", spark: enquirySpark, delta: sevenDayDelta(enquiries, item => item.created_at), action: () => { setFilter("all"); changeTab("enquiries"); } },
+                { label: "New", value: newCount, icon: Sparkles, note: newCount === 0 ? "All caught up" : "Awaiting your reply", spark: lastSevenCounts(enquiries.filter(item => item.status === "new"), item => item.created_at), delta: sevenDayDelta(enquiries.filter(item => item.status === "new"), item => item.created_at), action: () => { setFilter("new"); changeTab("enquiries"); } },
+                { label: "In progress", value: activeCount, icon: Clock3, note: "Being handled", spark: lastSevenCounts(enquiries.filter(item => item.status === "in progress"), item => item.created_at), delta: sevenDayDelta(enquiries.filter(item => item.status === "in progress"), item => item.created_at), action: () => { setFilter("in progress"); changeTab("enquiries"); } },
+                { label: "Completed", value: doneCount, icon: CheckCircle2, note: "Marked as done", spark: lastSevenCounts(enquiries.filter(item => item.status === "done"), item => item.created_at), delta: sevenDayDelta(enquiries.filter(item => item.status === "done"), item => item.created_at), action: () => { setFilter("done"); changeTab("enquiries"); } },
+                { label: "Total projects", value: projectSummary.data?.length ?? 0, icon: BriefcaseBusiness, note: "All client briefs", spark: projectSpark, delta: sevenDayDelta(projectSummary.data ?? [], item => item.created_at), action: () => { setProjectFilter("all"); changeTab("projects"); } },
+                { label: "Active", value: projectSummary.data?.filter(p => !["delivered", "completed", "cancelled"].includes(p.status)).length ?? 0, icon: Clock3, note: "Moving through the studio", spark: projectSpark, delta: sevenDayDelta((projectSummary.data ?? []).filter(p => !["delivered", "completed", "cancelled"].includes(p.status)), item => item.created_at), action: () => { setProjectFilter("active"); changeTab("projects"); } },
+                { label: "Delivered", value: projectSummary.data?.filter(p => p.status === "delivered").length ?? 0, icon: CheckCircle2, note: "Completed handovers", spark: projectSpark, delta: sevenDayDelta((projectSummary.data ?? []).filter(p => p.status === "delivered"), item => item.created_at), action: () => { setProjectFilter("delivered"); changeTab("projects"); } },
               ];
-              return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{metrics.map(({ label, value, icon: Icon, note, spark, action }) => <button key={label} type="button" onClick={action} className="admin-stat-card rounded-2xl border bg-card p-4 text-left sm:p-5"><span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon className="h-4 w-4" />{label}</span><div className="mt-3 flex items-end justify-between gap-2"><p className="font-display text-3xl tabular-nums">{list.isLoading || projectSummary.isLoading ? "—" : <AnimatedCount value={value} />}</p><MiniSparkline values={spark} /></div><p className={`mt-1 text-xs ${value === 0 && label === "New" ? "admin-zero-state" : "text-muted-foreground"}`}>{note}</p></button>)}</div>;
+              return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{metrics.map(({ label, value, icon: Icon, note, spark, delta, action }) => <button key={label} type="button" onClick={action} className="admin-stat-card rounded-2xl border bg-card p-4 text-left sm:p-5"><span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon className="h-4 w-4" />{label}</span><div className="mt-3 flex items-end justify-between gap-2"><p className="font-display text-3xl tabular-nums">{list.isLoading || projectSummary.isLoading ? "—" : <AnimatedCount value={value} />}</p><MiniSparkline values={spark} /></div><div className="mt-1 flex flex-wrap items-center gap-2"><p className={`text-xs ${value === 0 && label === "New" ? "admin-zero-state" : "text-muted-foreground"}`}>{note}</p>{delta !== null && delta !== undefined && <span className="admin-delta-chip">{delta > 0 ? `+${delta}` : delta} vs prior 7d</span>}</div></button>)}</div>;
             })()}
 
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-xl">Recent enquiries</h3><p className="mt-1 text-sm text-muted-foreground">The latest requests from your clients.</p></div><Button variant="outline" size="pill" onClick={() => changeTab("enquiries")}>View all <ArrowUpRight className="h-4 w-4" /></Button></div>
