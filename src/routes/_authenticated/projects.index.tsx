@@ -76,7 +76,7 @@ function ClientWorkspace() {
       {activeTab === "projects" && <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground"><span className="h-2 w-2 rounded-full bg-[var(--admin-accent)]" />{summary}</p>}
     </section>
     <nav aria-label="Client workspace tabs" className="client-tabs sticky top-[4.5rem] z-30 mt-5 flex gap-1 overflow-x-auto rounded-2xl border border-line bg-background/95 p-1.5 backdrop-blur-xl" role="tablist">
-      {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`client-panel-${id}`} onClick={() => changeTab(id)} className={`client-tab ${activeTab === id ? "is-active" : ""}`}><Icon className="h-4 w-4" />{label}</button>)}
+      {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" role="tab" aria-selected={activeTab === id} aria-controls={`client-panel-${id}`} onClick={() => changeTab(id)} onKeyDown={event => { if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); const current = tabs.findIndex(tab => tab.id === id); const next = (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length; const nextTab = tabs[next]; if (nextTab) { changeTab(nextTab.id); (event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next])?.focus(); } } }} className={`client-tab ${activeTab === id ? "is-active" : ""}`}><Icon className="h-4 w-4" />{label}</button>)}
       <span className="client-tab-indicator" aria-hidden="true" style={{ transform: `translateX(${tabs.findIndex(tab => tab.id === activeTab) * 100}%)` }} />
     </nav>
     <div className="client-tab-panel" key={panel} role="tabpanel" id={`client-panel-${activeTab}`} aria-live="polite">
