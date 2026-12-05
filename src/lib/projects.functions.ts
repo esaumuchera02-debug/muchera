@@ -5,20 +5,25 @@ import { projectInput, projectUpdateInput, projectStatusLabels } from "./project
 export const submitProject = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => projectInput.parse(input)).handler(async ({ data, context }) => {
   const result = await context.supabase.from("client_projects").insert({ ...data, user_id: context.userId }).select("id").single();
   if (result.error || !result.data) throw new Error("Your project could not be submitted. Please try again.");
+  let notificationEmail: "sent" | "suppressed" | "failed" = "failed";
   try {
     const { sendTemplateEmail } = await import("./email-templates/send-email");
-    await sendTemplateEmail("new-project", "mucheramodani@outlook.com", {
+    const notification = await sendTemplateEmail("new-project", "mucheramodani@outlook.com", {
       idempotencyKey: `new-project:${result.data.id}`,
+      replyTo: data.contact_email,
       templateData: {
         title: data.title, name: data.contact_name, reference: result.data.id.slice(0, 8),
-        projectUrl: `https://muchera.co.ke/projects/${result.data.id}`,
+        projectUrl: `https://muchera.co.ke/admin`,
       },
     });
-  } catch {
-    // The brief remains submitted even when the studio notification fails.
-    console.warn("New project saved, but studio email notification failed.");
+    notificationEmail = notification.sent ? "sent" : "suppressed";
+    if (!notification.sent) console.warn("New project notification was suppressed by the email provider.");
+    else console.info("New project notification email sent to mucheramodani@outlook.com.");
+  } catch (error) {
+    // The project is safely saved; log the provider/configuration error for diagnosis.
+    console.error("Project saved, but studio notification email failed:", error);
   }
-  return result.data;
+  return { ...result.data, notificationEmail };
 });
 export const updateProject = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => projectUpdateInput.parse(input)).handler(async ({ data, context }) => {
   const access = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
