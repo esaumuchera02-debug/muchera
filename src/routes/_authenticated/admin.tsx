@@ -9,6 +9,7 @@ import { StudioDashboard } from "@/components/site/StudioDashboard";
 import { StudioProfileForm } from "@/components/site/StudioProfileForm";
 import { AdminEnquiries } from "@/components/site/AdminEnquiries";
 import { Logo } from "@/components/site/Logo";
+import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
@@ -72,6 +73,9 @@ function AdminPage() {
   const [projectFilter, setProjectFilter] = useState<"all" | "submitted" | "reviewing" | "in_progress" | "client_review" | "delivered">("all");
   const [darkMode, setDarkMode] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
   const [recentEnquiryIds, setRecentEnquiryIds] = useState<string[]>([]);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [focusedProjectId, setFocusedProjectId] = useState<string | null>(null);
+  const [focusedEnquiryId, setFocusedEnquiryId] = useState<string | null>(null);
   const knownEnquiryIds = useRef<Set<string> | null>(null);
   const knownProjectUpdates = useRef<Map<string, string> | null>(null);
   const access = useQuery({ queryKey: ["is-admin"], queryFn: async () => {
@@ -116,6 +120,18 @@ function AdminPage() {
     document.title = newCount > 0 ? `(${newCount}) Studio | MUCHERA ORIGIN` : "Studio workspace — MUCHERA ORIGIN";
     return () => { document.title = "MUCHERA ORIGIN — Creativity Without Limits"; };
   }, [newCount]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing = !!target?.closest("input, textarea, select, [contenteditable=true]");
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setPaletteOpen(value => !value); return; }
+      if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+      const index = Number(event.key) - 1;
+      if (index >= 0 && index < tabs.length) { event.preventDefault(); changeTab(tabs[index].id); }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   useEffect(() => {
     const sync = () => setDarkMode(document.documentElement.classList.contains("dark"));
     window.addEventListener("muchera-theme-change", sync);
@@ -165,7 +181,7 @@ function AdminPage() {
         <div className="flex min-w-0 items-center gap-3"><Logo className="admin-logo" /><span className="hidden h-6 w-px bg-[var(--admin-border)] sm:block" /><span className="hidden text-xs font-semibold tracking-[.14em] text-muted-foreground sm:block">STUDIO</span></div>
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
           <span className="admin-live hidden items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold sm:inline-flex" aria-live="polite"><span className="admin-live-dot" />Live · synced {Math.max(0, Math.floor((Date.now() - Math.max(list.dataUpdatedAt, projectSummary.dataUpdatedAt)) / 1000))}s ago</span>
-          <label className="admin-search hidden items-center gap-2 rounded-full border px-3 sm:flex"><Search className="h-4 w-4 text-muted-foreground" /><input aria-label="Search workspace" placeholder="Search workspace" className="h-9 w-36 bg-transparent text-xs outline-none placeholder:text-muted-foreground lg:w-48" /></label>
+          <button type="button" onClick={() => setPaletteOpen(true)} className="admin-search hidden h-10 items-center gap-2 rounded-full border px-3 text-left sm:flex"><Search className="h-4 w-4 text-muted-foreground" /><span className="w-36 text-xs text-muted-foreground lg:w-48">Search workspace</span><kbd className="admin-shortcut">⌘K</kbd></button>
           <Button type="button" variant="outline" size="icon" aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme} className="admin-icon-button h-10 w-10 rounded-full">{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
           <span className="hidden max-w-48 truncate text-xs text-muted-foreground md:block">{access.data?.email}</span>
           <Button variant="outline" size="pill" onClick={signOut} className="admin-signout"><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sign out</span></Button>
@@ -207,12 +223,23 @@ function AdminPage() {
             {list.isLoading ? <div className="admin-loading mt-4 rounded-2xl border p-8 text-sm text-muted-foreground">Loading recent activity…</div> : enquiries.length === 0 ? <div className="admin-empty mt-4 rounded-2xl border border-dashed p-8 text-center"><p className="font-medium">Your inbox is clear</p><p className="mt-1 text-sm text-muted-foreground">New service enquiries will show up here.</p></div> : <div className="mt-4 grid gap-3 sm:grid-cols-2">{enquiries.slice(0, 4).map(r => <article key={r.id} className="admin-stat-card rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">{r.department}</p><h4 className="mt-1 font-semibold">{r.service_name}</h4><p className="mt-1 text-sm text-muted-foreground">{r.customer_name}</p><span className={`admin-status-pill status-enquiry-${r.status === "new" ? "new" : r.status === "done" ? "done" : "progress"} mt-3`}><i />{r.status}</span></article>)}</div>
             <section className="admin-activity mt-8" aria-labelledby="activity-heading"><div className="mb-4"><h3 id="activity-heading" className="font-display text-xl">Recent activity</h3><p className="mt-1 text-sm text-muted-foreground">A running view of new requests and project movement.</p></div>{recentActivity.length === 0 ? <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Activity will appear here as clients get in touch and projects move forward.</p> : <ol className="admin-activity-list">{recentActivity.map(item => <li key={item.key}><span className="admin-activity-dot" /><div className="min-w-0 flex-1"><p className="text-[11px] font-semibold uppercase tracking-[.1em] text-[var(--admin-accent)]">{item.kind}</p><p className="mt-1 truncate text-sm font-semibold">{item.title}</p><p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.detail}</p></div><time className="shrink-0 text-xs text-muted-foreground" dateTime={item.date} title={new Date(item.date).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}>{relativeTime(item.date)}</time></li>)}</ol>}</section>
           </section>}
-          {tab === "projects" && <StudioDashboard initialFilter={projectFilter} />}
-          {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} highlightedIds={recentEnquiryIds} />}
+          {tab === "projects" && <StudioDashboard initialFilter={projectFilter} focusedProjectId={focusedProjectId} onProjectFocusHandled={() => setFocusedProjectId(null)} />}
+          {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} highlightedIds={recentEnquiryIds} focusedEnquiryId={focusedEnquiryId} onEnquiryFocusHandled={() => setFocusedEnquiryId(null)} />}
           {tab === "settings" && <StudioProfileForm />}
         </div>
       </>}
     </div>
+    <CommandDialog open={paletteOpen} onOpenChange={setPaletteOpen}>
+      <CommandInput placeholder="Search projects, enquiries or jump to a section…" />
+      <CommandList className="admin-command-list">
+        <CommandEmpty>No matching projects or enquiries.</CommandEmpty>
+        <CommandGroup heading="Workspace">
+          {tabs.map((item, index) => <CommandItem key={item.id} value={item.label} onSelect={() => { setPaletteOpen(false); changeTab(item.id); }}><item.icon className="h-4 w-4" />{item.label}<CommandShortcut>{index + 1}</CommandShortcut></CommandItem>)}
+        </CommandGroup>
+        {!!projectSummary.data?.length && <CommandGroup heading="Projects">{projectSummary.data.map(project => <CommandItem key={project.id} value={`project ${project.title}`} onSelect={() => { setPaletteOpen(false); setFocusedProjectId(project.id); setProjectFilter("all"); changeTab("projects"); }}><BriefcaseBusiness className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{project.title}</span><CommandShortcut>Project</CommandShortcut></CommandItem>)}</CommandGroup>}
+        {!!enquiries.length && <CommandGroup heading="Enquiries">{enquiries.map(enquiry => <CommandItem key={enquiry.id} value={`enquiry ${enquiry.service_name} ${enquiry.customer_name}`} onSelect={() => { setPaletteOpen(false); setFocusedEnquiryId(enquiry.id); setFilter("all"); changeTab("enquiries"); }}><Mail className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{enquiry.service_name} · {enquiry.customer_name}</span><CommandShortcut>Enquiry</CommandShortcut></CommandItem>)}</CommandGroup>}
+      </CommandList>
+    </CommandDialog>
     <nav aria-label="Workspace mobile tabs" className="admin-mobile-tabs">{tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => changeTab(id)} aria-current={tab === id ? "page" : undefined}><Icon className="h-5 w-5" /><span>{label}</span></button>)}</nav>
   </div>;
 }
