@@ -176,11 +176,14 @@ function Home() {
               const price = priceFor(service.department, service.slug)?.options[0];
               const Icon = serviceIcons[i % serviceIcons.length];
               return <Reveal key={service.slug} delay={i * 0.055}><ServiceLink service={service} className="origin-service-card group">
-                <span className="origin-service-icon"><Icon /></span>
-                <h3>{service.name}</h3>
-                <p>{service.description}</p>
-                <span className="origin-card-link">Learn more <ArrowUpRight /></span>
-                <small className="origin-price">{price ? `From KES ${price.amount.toLocaleString("en-KE")} / ${price.unit}` : "Request a quote"}</small>
+                <div className="origin-service-image"><img src={service.image} alt={service.name} loading="lazy" /><span className="origin-service-image-overlay" /></div>
+                <div className="origin-service-content">
+                  <span className="origin-service-icon"><Icon /></span>
+                  <h3>{service.name}</h3>
+                  <p>{service.description}</p>
+                  <span className="origin-card-link">Learn more <ArrowUpRight /></span>
+                  <small className="origin-price">{price ? `From KES ${price.amount.toLocaleString("en-KE")} / ${price.unit}` : "Request a quote"}</small>
+                </div>
               </ServiceLink></Reveal>;
             })}
           </div>
