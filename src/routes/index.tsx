@@ -1,5 +1,4 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight, Check, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageReveal, Reveal } from "@/components/site/Reveal";
@@ -63,36 +62,91 @@ const process = [
 function Home() {
   return (
     <>
-      {/* HERO — light */}
-      <section className="container-x pb-16 pt-6 lg:pb-24 lg:pt-10">
-        <div className="relative">
-            <h1 className="home-hero-title text-display absolute inset-x-5 top-6 z-10 text-paper sm:inset-x-8 sm:top-10 lg:inset-x-12 lg:top-14">
-              {["We turn ideas", "into visual", "experiences."].map((line, i) => (
-                <span key={line} className="block overflow-hidden pb-[0.08em]">
-                  <motion.span className="block" initial={{ y: "105%" }} animate={{ y: 0 }} transition={{ duration: 1, delay: 0.1 + i * 0.1, ease: [0.22, 1, 0.36, 1] }}>
-                    {i === 2 ? <span className="text-paper/70">{line}</span> : line}
-                  </motion.span>
-                </span>
+      {/* HERO — editorial studio introduction */}
+      <section className="container-x pb-16 pt-8 lg:pb-24 lg:pt-14">
+        <div className="grid items-center gap-12 lg:grid-cols-[1.02fr_.98fr] lg:gap-10">
+          <div className="min-w-0">
+            <Reveal>
+              <div className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">
+                <span className="h-2 w-2 rounded-full bg-ink" />
+                Independent creative studio · Nairobi, Kenya
+              </div>
+              <h1 className="home-hero-title mt-8 max-w-[12ch] font-display text-[clamp(3.3rem,7vw,6.8rem)] leading-[.94] tracking-[-.065em]">
+                Ideas, shaped into <span className="text-silver">work that moves.</span>
+              </h1>
+              <p className="mt-7 max-w-xl text-lg leading-relaxed text-muted-foreground lg:text-xl">
+                Thoughtful graphic design, professional printing and video editing — bringing your brand, message and ideas to life from one Nairobi studio.
+              </p>
+            </Reveal>
+            <Reveal delay={0.12} className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Button asChild variant="brand" size="xl" className="h-auto min-h-12 whitespace-normal px-6 py-3">
+                <a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Start a project <ArrowUpRight /></a>
+              </Button>
+              <Button asChild variant="brand-outline" size="xl" className="h-auto min-h-12 px-6 py-3">
+                <Link to="/services">Explore services <ArrowRight /></Link>
+              </Button>
+            </Reveal>
+            <Reveal delay={0.2} className="mt-12 grid max-w-xl grid-cols-3 gap-3 border-t border-line pt-6">
+              {[["01", "Design"], ["02", "Print"], ["03", "Motion"]].map(([n, label]) => (
+                <div key={n}>
+                  <span className="text-xs tracking-widest text-muted-foreground">{n}</span>
+                  <p className="mt-2 text-base font-semibold sm:text-lg">{label}</p>
+                </div>
               ))}
-            </h1>
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-2/3 rounded-t-3xl bg-gradient-to-b from-ink/70 to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-1/2 rounded-b-3xl bg-gradient-to-t from-ink/80 to-transparent" />
+            </Reveal>
+          </div>
 
-          <ImageReveal src={hero.url} alt="Team working together around a shared table with laptops, notebooks and headphones" width={2000} height={1333} eager className="home-hero-image aspect-[4/5] rounded-3xl sm:aspect-[16/9] lg:aspect-[21/9]" />
-          <div className="home-hero-actions absolute inset-x-5 bottom-5 z-10 flex flex-col gap-3 sm:inset-x-8 sm:bottom-8 sm:flex-row lg:inset-x-12">
-            <Button asChild variant="brand-light" size="xl" className="h-auto min-h-12 whitespace-normal px-5 py-3 text-center"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Get a quote on WhatsApp</a></Button>
+          <div className="relative mx-auto w-full max-w-2xl lg:ml-auto">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+              <Reveal className="pt-8 sm:pt-12">
+                <Link to="/services/design" className="group block">
+                  <ImageReveal src={designImg} alt="Graphic design and brand identity work" width={1200} height={1504} className="aspect-[4/5] rounded-2xl sm:rounded-3xl" />
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold sm:text-base">Graphic design</span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />
+                  </div>
+                </Link>
+              </Reveal>
+              <Reveal delay={0.1} className="pb-8 sm:pb-12">
+                <Link to="/services/printing" className="group block">
+                  <ImageReveal src={printImg} alt="Professional print production" width={1200} height={1504} className="aspect-[4/5] rounded-2xl sm:rounded-3xl" />
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold sm:text-base">Print studio</span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />
+                  </div>
+                </Link>
+              </Reveal>
+              <Reveal delay={0.16} className="-mt-8 sm:-mt-12">
+                <Link to="/services/motion" className="group block">
+                  <ImageReveal src={motionImg} alt="Video editing and motion creative" width={1200} height={1504} className="aspect-[4/5] rounded-2xl sm:rounded-3xl" />
+                  <div className="mt-3 flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold sm:text-base">Video &amp; motion</span>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" />
+                  </div>
+                </Link>
+              </Reveal>
+              <Reveal delay={0.22} className="flex flex-col justify-end rounded-2xl bg-ink p-5 text-paper sm:rounded-3xl sm:p-7">
+                <span className="text-xs font-semibold uppercase tracking-[.18em] text-silver">The approach</span>
+                <p className="mt-4 font-display text-2xl leading-tight sm:text-3xl">Clear thinking. Considered craft. Work that lasts.</p>
+                <Link to="/about" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-paper/80 hover:text-paper">Meet the studio <ArrowUpRight className="h-4 w-4" /></Link>
+              </Reveal>
+            </div>
+            <div className="pointer-events-none absolute -right-2 top-4 -z-10 h-28 w-28 rounded-full border border-line sm:-right-5 sm:top-8 sm:h-40 sm:w-40" />
           </div>
         </div>
-        <Reveal delay={0.3} className="mt-6 lg:mt-8">
-          <p className="max-w-2xl text-lg text-muted-foreground">Graphic design, professional printing and video editing — one Nairobi studio for every idea.</p>
-          <ul aria-label="Why clients choose us" className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {["Published prices, no surprises", "Quotes & orders on WhatsApp", "M-Pesa, bank, card & PayPal"].map(item => <li key={item} className="flex items-center gap-2"><Check className="h-4 w-4 shrink-0" />{item}</li>)}
-          </ul>
-          <div className="mt-6 border-t border-line pt-5">
-            <p className="text-sm font-medium">Popular services &amp; starting prices</p>
-            <nav aria-label="Popular services" className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {popularServices.map(service => { const price = priceFor(service.department, service.slug)?.options[0]; return <ServiceLink key={service.slug} service={service} className="flex min-w-0 flex-col rounded-xl border border-line bg-paper p-4 transition-colors hover:border-ink"><span className="font-semibold">{service.name}</span><span className="mt-2 text-sm text-muted-foreground">{price ? `From KES ${price.amount.toLocaleString("en-KE")} / ${price.unit}` : "Request a quote"}</span></ServiceLink>; })}
-            </nav>
+
+        <Reveal delay={0.25} className="mt-12 border-t border-line pt-6 lg:mt-16">
+          <div className="grid gap-6 md:grid-cols-[.8fr_2fr] md:items-start">
+            <p className="text-xs font-semibold uppercase tracking-[.18em] text-muted-foreground">Popular services</p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {popularServices.map(service => {
+                const price = priceFor(service.department, service.slug)?.options[0];
+                return <ServiceLink key={service.slug} service={service} className="flex min-w-0 flex-col rounded-xl border border-line bg-paper p-4 transition-colors hover:border-ink">
+                  <span className="font-semibold">{service.name}</span>
+                  <span className="mt-2 text-sm text-muted-foreground">{price ? `From KES ${price.amount.toLocaleString("en-KE")} / ${price.unit}` : "Request a quote"}</span>
+                </ServiceLink>;
+              })}
+            </div>
           </div>
         </Reveal>
         <StudioContactDetails compact />
