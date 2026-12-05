@@ -169,6 +169,8 @@ function AdminPage() {
     return true;
   }
   function toggleTheme() {
+    document.documentElement.classList.add("admin-theme-transition");
+    window.setTimeout(() => document.documentElement.classList.remove("admin-theme-transition"), 200);
     const next = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", next);
     window.localStorage.setItem("muchera-theme", next ? "dark" : "light");
