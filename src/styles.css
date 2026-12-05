@@ -871,3 +871,47 @@ main a.group:hover img {
 @media (prefers-reduced-motion:reduce) {
  .origin-service-image img { transition:none!important; }
 }
+
+
+/* Hero image backdrop and carefully balanced headline on desktop and mobile */
+.origin-hero { background:#080b0b; }
+.origin-hero-bg { position:absolute; z-index:-2; inset:0; overflow:hidden; }
+.origin-hero-bg img { display:block; width:100%; height:100%; object-fit:cover; object-position:center 52%; opacity:.62; }
+.origin-hero::before { background:linear-gradient(115deg,rgb(0 0 0 / 14%) 0%,transparent 52%,rgb(0 0 0 / 10%) 100%); }
+.origin-hero::after {
+ position:absolute; z-index:-1; inset:0; pointer-events:none; content:"";
+ background:linear-gradient(90deg,rgb(4 8 9 / 91%) 0%,rgb(4 8 9 / 78%) 43%,rgb(4 8 9 / 49%) 100%),linear-gradient(0deg,rgb(4 8 9 / 38%),transparent 48%,rgb(4 8 9 / 25%));
+}
+.origin-hero-grid { position:relative; }
+.origin-title {
+ display:flex;
+ max-width:14ch;
+ flex-direction:column;
+ gap:.08em;
+ margin:clamp(1.2rem,2.6vw,1.8rem) 0 1.2rem;
+ font-size:clamp(2.8rem,5.25vw,5.35rem);
+ line-height:1.04;
+ letter-spacing:-.065em;
+ text-wrap:balance;
+}
+.origin-title-line { display:block; white-space:nowrap; }
+.origin-title-line > span,.origin-title-line > em { display:inline; }
+.origin-title em { color:var(--service-accent); font-style:normal; }
+.origin-lead { max-width:34rem; }
+@media (max-width:1000px) {
+ .origin-hero-bg img { object-position:center; }
+ .origin-hero::after { background:linear-gradient(90deg,rgb(4 8 9 / 87%),rgb(4 8 9 / 67%)),linear-gradient(0deg,rgb(4 8 9 / 48%),transparent 60%); }
+ .origin-title { max-width:none; font-size:clamp(3.1rem,7.4vw,5.2rem); }
+}
+@media (max-width:620px) {
+ .origin-hero-grid { padding-block:2.7rem 3.7rem; }
+ .origin-title { max-width:100%; gap:.16em; margin:1.1rem 0 1rem; font-size:clamp(2.45rem,10.4vw,3.55rem); line-height:1.08; letter-spacing:-.058em; }
+ .origin-title-line { white-space:normal; }
+ .origin-title-line > span,.origin-title-line > em { display:inline; }
+ .origin-lead { max-width:34rem; font-size:.98rem; line-height:1.65; }
+ .origin-hero-bg img { object-position:58% center; }
+ .origin-hero::after { background:linear-gradient(180deg,rgb(4 8 9 / 82%),rgb(4 8 9 / 76%)),linear-gradient(90deg,rgb(4 8 9 / 25%),transparent); }
+}
+@media (prefers-reduced-motion:reduce) {
+ .origin-hero-bg img { transition:none!important; }
+}
