@@ -70,7 +70,7 @@ function AdminPage() {
   const qc = useQueryClient();
   const { tab } = Route.useSearch();
   const [filter, setFilter] = useState<string>("all");
-  const [projectFilter, setProjectFilter] = useState<"all" | "submitted" | "reviewing" | "in_progress" | "client_review" | "delivered">("all");
+  const [projectFilter, setProjectFilter] = useState<"all" | "active" | "submitted" | "reviewing" | "in_progress" | "client_review" | "delivered">("all");
   const [darkMode, setDarkMode] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
   const [liveConnected, setLiveConnected] = useState(false);
   const [recentEnquiryIds, setRecentEnquiryIds] = useState<string[]>([]);
@@ -231,7 +231,7 @@ function AdminPage() {
                 { label: "In progress", value: activeCount, icon: Clock3, note: "Being handled", spark: lastSevenCounts(enquiries.filter(item => item.status === "in progress"), item => item.created_at), action: () => { setFilter("in progress"); changeTab("enquiries"); } },
                 { label: "Completed", value: doneCount, icon: CheckCircle2, note: "Marked as done", spark: lastSevenCounts(enquiries.filter(item => item.status === "done"), item => item.created_at), action: () => { setFilter("done"); changeTab("enquiries"); } },
                 { label: "Total projects", value: projectSummary.data?.length ?? 0, icon: BriefcaseBusiness, note: "All client briefs", spark: projectSpark, action: () => { setProjectFilter("all"); changeTab("projects"); } },
-                { label: "Active", value: projectSummary.data?.filter(p => !["delivered", "completed", "cancelled"].includes(p.status)).length ?? 0, icon: Clock3, note: "Moving through the studio", spark: projectSpark, action: () => { setProjectFilter("all"); changeTab("projects"); } },
+                { label: "Active", value: projectSummary.data?.filter(p => !["delivered", "completed", "cancelled"].includes(p.status)).length ?? 0, icon: Clock3, note: "Moving through the studio", spark: projectSpark, action: () => { setProjectFilter("active"); changeTab("projects"); } },
                 { label: "Delivered", value: projectSummary.data?.filter(p => p.status === "delivered").length ?? 0, icon: CheckCircle2, note: "Completed handovers", spark: projectSpark, action: () => { setProjectFilter("delivered"); changeTab("projects"); } },
               ];
               return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{metrics.map(({ label, value, icon: Icon, note, spark, action }) => <button key={label} type="button" onClick={action} className="admin-stat-card rounded-2xl border bg-card p-4 text-left sm:p-5"><span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon className="h-4 w-4" />{label}</span><div className="mt-3 flex items-end justify-between gap-2"><p className="font-display text-3xl tabular-nums">{list.isLoading || projectSummary.isLoading ? "—" : <AnimatedCount value={value} />}</p><MiniSparkline values={spark} /></div><p className={`mt-1 text-xs ${value === 0 && label === "New" ? "admin-zero-state" : "text-muted-foreground"}`}>{note}</p></button>)}</div>;
