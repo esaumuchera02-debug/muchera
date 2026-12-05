@@ -86,7 +86,7 @@ function AdminPage() {
     return { isAdmin: !!data, email: u.user?.email };
   } });
   const projectSummary = useQuery({ queryKey: ["projects", "studio-dashboard"], enabled: !!access.data?.isAdmin, queryFn: async () => {
-    const { data, error } = await supabase.from("client_projects").select("id,title,status,progress_note,payment_stage,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
+    const { data, error } = await supabase.from("client_projects").select("id,title,service_slug,status,progress_note,delivery_files,payment_preference,payment_stage,contact_name,contact_email,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
     if (error) throw error;
     return data;
   }, refetchInterval: 30000 });
