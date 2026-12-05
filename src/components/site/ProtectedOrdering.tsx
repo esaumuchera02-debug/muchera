@@ -83,7 +83,7 @@ export function ProtectedOrdering() {
         <div className="mt-8 border-t border-line pt-7">
           <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">02 / What happens next</p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {stages.map((stage, index) => (
+            {stages.map(stage => (
               <div key={stage.number} className="relative border-l border-line pl-4">
                 <span className="text-[11px] font-semibold tabular-nums text-service-accent">{stage.number}</span>
                 <h4 className="mt-2 text-sm font-semibold">{stage.title}</h4>
