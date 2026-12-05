@@ -2082,3 +2082,23 @@ body:has([cmdk-root]) [data-radix-dialog-overlay] { background: var(--admin-scri
   .admin-loading::after { animation: none; opacity: 0; }
   .admin-enter, .status-delivered i { animation: none; }
 }
+
+
+.admin-service-tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--admin-border);
+  border-radius: 999px;
+  padding: .2rem .55rem;
+  color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+  font-size: .68rem;
+  font-weight: 700;
+}
+.admin-update-quote {
+  border-left: 2px solid var(--admin-accent);
+  border-radius: 0 .55rem .55rem 0;
+  padding: .5rem .7rem;
+  background: var(--admin-accent-soft);
+  color: var(--muted-foreground);
+}
