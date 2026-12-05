@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Check, ChevronDown, Copy, Download, FileImage, FileText, Mail, MessageCircle, Phone, Search, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, FileImage, FileText, Mail, MessageCircle, Phone, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -79,7 +79,7 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter }: 
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
   const client = useQueryClient();
   const mutation = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+    mutationFn: async ({ id, status }: { id: string; status: string; previousStatus?: string }) => {
       const { error: updateError } = await supabase.from("service_enquiries").update({ status }).eq("id", id);
       if (updateError) throw updateError;
     },
@@ -95,7 +95,7 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter }: 
     },
     onSuccess: (_data, variables) => {
       toast.success(`Enquiry marked ${variables.status}.`, { action: { label: "Undo", onClick: () => {
-        const previous = enquiries.find(row => row.id === variables.id)?.status ?? "new";
+        const previous = variables.previousStatus ?? "new";
         mutation.mutate({ id: variables.id, status: previous });
       } } });
     },
@@ -134,7 +134,7 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter }: 
             <span className="mt-1 block truncate font-display text-lg">{row.service_name}</span>
           </button>
           <time className="hidden shrink-0 text-xs text-muted-foreground sm:block" dateTime={row.created_at} title={new Date(row.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}>{relativeTime(row.created_at)}</time>
-          <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className={`admin-status-pill status-enquiry-${current.tone}`} aria-label={`Change status, currently ${current.label}`}><i />{current.label}<ChevronDown className="ml-1 h-3.5 w-3.5" /></button></DropdownMenuTrigger><DropdownMenuContent align="end">{statusOptions.map(option => <DropdownMenuItem key={option.value} onSelect={() => mutation.mutate({ id: row.id, status: option.value })}><span className={`admin-status-dot status-dot-${option.tone}`} />{option.label}{row.status === option.value && <Check className="ml-auto h-4 w-4" />}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
+          <DropdownMenu><DropdownMenuTrigger asChild><button type="button" className={`admin-status-pill status-enquiry-${current.tone}`} aria-label={`Change status, currently ${current.label}`}><i />{current.label}<ChevronDown className="ml-1 h-3.5 w-3.5" /></button></DropdownMenuTrigger><DropdownMenuContent align="end">{statusOptions.map(option => <DropdownMenuItem key={option.value} onSelect={() => mutation.mutate({ id: row.id, status: option.value, previousStatus: row.status })}><span className={`admin-status-dot status-dot-${option.tone}`} />{option.label}{row.status === option.value && <Check className="ml-auto h-4 w-4" />}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu>
           <button type="button" onClick={() => setExpanded(expandedNow ? null : row.id)} aria-label={expandedNow ? "Collapse enquiry" : "Expand enquiry"} className="grid h-10 w-10 shrink-0 place-items-center rounded-full border"><ChevronDown className={`h-4 w-4 transition-transform ${expandedNow ? "rotate-180" : ""}`} /></button>
         </div>
         {expandedNow && <div className="admin-enquiry-expanded border-t px-4 pb-5 pt-4 sm:px-5">
