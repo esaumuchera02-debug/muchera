@@ -19,13 +19,13 @@ const stageOrder: Status[] = ["submitted", "reviewing", "in_progress", "client_r
 const studioProjectsQuery = queryOptions({
   queryKey: ["projects", "studio-dashboard"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("client_projects").select("id,title,service_slug,status,progress_note,delivery_files,payment_preference,payment_stage,contact_name,contact_email,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
+    const { data, error } = await supabase.from("client_projects").select("id,title,description,service_slug,status,progress_note,delivery_files,payment_preference,payment_stage,contact_name,contact_email,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
     if (error) throw error;
     return data;
   },
   refetchInterval: 30000,
 });
-type Project = { id: string; title: string; service_slug: string; status: string; progress_note: string; delivery_files: unknown; payment_preference: string; payment_stage: string; contact_name: string; contact_email: string; created_at: string; updated_at: string };
+type Project = { id: string; title: string; description: string; service_slug: string; status: string; progress_note: string; delivery_files: unknown; payment_preference: string; payment_stage: string; contact_name: string; contact_email: string; created_at: string; updated_at: string };
 const isStatus = (s: string): s is Status => (projectStatuses as readonly string[]).includes(s);
 const label = (s: string) => (isStatus(s) ? projectStatusLabels[s] : s);
 function relativeTime(value: string) {
@@ -164,6 +164,7 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
       <DialogContent className="admin-project-drawer max-h-[88vh] max-w-2xl overflow-y-auto rounded-2xl p-5 sm:p-7">
         {selected && <>
           <div className="pr-8"><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PROJECT DETAILS</p><DialogTitle className="mt-2 font-display text-2xl">{selected.title}</DialogTitle><DialogDescription className="mt-1">{selected.contact_name} · {serviceName(selected.service_slug)}</DialogDescription></div>
+          <section className="mt-4 rounded-xl bg-muted/50 p-4"><p className="text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">Project brief</p><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{selected.description}</p></section>
           <div className="mt-4 grid gap-3 rounded-xl bg-muted/50 p-4 text-sm sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Client email</p><a className="mt-1 inline-flex items-center gap-1 underline" href={`mailto:${selected.contact_email}`}>{selected.contact_email} <ExternalLink className="h-3 w-3" /></a></div><div><p className="text-xs text-muted-foreground">Payment preference</p><p className="mt-1 font-medium">{paymentPreferenceLabel(selected.payment_preference)}</p></div><div><p className="text-xs text-muted-foreground">Created</p><p className="mt-1 font-medium">{new Date(selected.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}</p></div><div><p className="text-xs text-muted-foreground">Last updated</p><p className="mt-1 font-medium">{relativeTime(selected.updated_at)}</p></div></div>
           {replying ? <ReplyForm project={selected} onDone={() => { setReplying(false); setSelected(null); }} /> : <div className="mt-5 flex flex-wrap gap-2"><Button variant="brand" size="pill" onClick={() => setReplying(true)}><Send className="h-4 w-4" />Reply &amp; update</Button><Button asChild variant="outline" size="pill"><a href={`mailto:${selected.contact_email}?subject=${encodeURIComponent(`Your project: ${selected.title}`)}`}><Mail className="h-4 w-4" />Email client</a></Button><Button asChild variant="outline" size="pill"><a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${selected.contact_name}, I'm following up on your project “${selected.title}”.`)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a></Button></div>}
         </>}
