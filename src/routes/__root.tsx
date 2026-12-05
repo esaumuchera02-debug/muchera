@@ -145,6 +145,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
   const isAdminRoute = useRouterState({ select: (state) => (state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/")) });
+  const isClientPortalRoute = useRouterState({ select: (state) => state.location.pathname === "/projects" || state.location.pathname.startsWith("/projects/") });
+  const isStandaloneWorkspace = isAdminRoute || isClientPortalRoute;
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
@@ -165,14 +167,14 @@ function RootComponent() {
       <CookieConsentProvider>
       <PrintCartProvider>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      {!isAdminRoute && <SiteHeader />}
-      <main className={isAdminRoute ? "admin-root-main" : undefined}>
+      {!isStandaloneWorkspace && <SiteHeader />}
+      <main className={isAdminRoute ? "admin-root-main" : isClientPortalRoute ? "client-portal-root-main" : undefined}>
         <Outlet />
       </main>
-      {!isAdminRoute && <SiteFooter />}
-      {!isAdminRoute && <FloatingWhatsApp />}
-      {!isAdminRoute && <MobileBottomNav />}
-      {!isAdminRoute && <ProjectLiveUpdates />}
+      {!isStandaloneWorkspace && <SiteFooter />}
+      {!isStandaloneWorkspace && <FloatingWhatsApp />}
+      {!isStandaloneWorkspace && <MobileBottomNav />}
+      {!isStandaloneWorkspace && <ProjectLiveUpdates />}
       <Toaster />
       </PrintCartProvider>
       </CookieConsentProvider>
