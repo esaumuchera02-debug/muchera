@@ -33,7 +33,7 @@ export const serviceImages: Record<string, { image: string; alt: string }> = {
   "company-profiles": { image: profiles, alt: "Laptop workspace for designing corporate documents and profiles" },
   "social-media-graphics": { image: social, alt: "Digital design artwork displayed on a creative workstation" },
   "roll-up-banner-printing": { image: banners, alt: "Digital creative workspace for preparing large-format banner artwork" },
-  "roll-up-banners": { image: banners, alt: "Digital creative workspace for preparing large-format banner artwork" },
+  "roll-up-banners": { image: "https://images.unsplash.com/photo-1504274066651-8d31a536b11a?auto=format&fit=crop&w=1400&q=82", alt: "Camera and studio workspace for planning large-format promotional displays" },
   "reels-editing": { image: reels, alt: "Video editing workstation with a multitrack editing timeline" },
   "tiktok-video-editing": { image: tiktok, alt: "Creator recording short-form video content on a smartphone" },
   "youtube-editing": { image: youtube, alt: "Video editor working at a professional post-production workstation" },
