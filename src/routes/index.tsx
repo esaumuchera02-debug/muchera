@@ -1,3 +1,5 @@
+import { ProductMarquee } from "@/components/site/ProductMarquee";
+import { StatsBand } from "@/components/site/StatsBand";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, Check, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -234,7 +236,7 @@ function Home() {
             ))}
           </div>
         </div>
-      </section>
+      </section> <ProductMarquee />
 
       {/* PROCESS — dark */}
       <section className="surface-dark-2 section-y">
@@ -254,7 +256,7 @@ function Home() {
           </div>
         </div>
       </section>
-
+<StatsBand />
       {/* ALL SERVICES — light, searchable list */}
       <section className="section-y border-t border-line">
         <div className="container-x">
