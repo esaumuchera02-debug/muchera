@@ -80,8 +80,8 @@ function EnquiryAttachment({ file, onPreview }: { file: Attachment; onPreview: (
   </div>;
 }
 
-export function AdminEnquiries({ enquiries, loading, error, filter, onFilter }: {
-  enquiries: Enquiry[]; loading: boolean; error: boolean; filter: string; onFilter: (value: string) => void;
+export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, highlightedIds = [] }: {
+  enquiries: Enquiry[]; loading: boolean; error: boolean; filter: string; onFilter: (value: string) => void; highlightedIds?: string[];
 }) {
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -135,7 +135,7 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter }: 
       const current = statusOptions.find(option => option.value === row.status) ?? statusOptions[0];
       const expandedNow = expanded === row.id;
       const phoneDigits = row.phone.replace(/\D/g, "").replace(/^0/, "254");
-      return <article key={row.id} className={`admin-enquiry-card rounded-2xl border bg-card ${expandedNow ? "is-expanded" : ""}`}>
+      return <article key={row.id} className={`admin-enquiry-card rounded-2xl border bg-card ${expandedNow ? "is-expanded" : ""} ${highlightedIds.includes(row.id) ? "is-new" : ""}`}>
         <div className="flex flex-wrap items-center gap-3 p-4 sm:p-5">
           <span className="admin-enquiry-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl"><Mail className="h-4 w-4" /></span>
           <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={expandedNow} onClick={() => setExpanded(expandedNow ? null : row.id)}>
