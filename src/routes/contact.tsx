@@ -35,7 +35,7 @@ function ContactPage() {
         <Reveal className="min-w-0 rounded-2xl border border-line bg-paper p-5 sm:p-8 lg:col-span-5">
           <div className="flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" />Visit or contact the studio</div>
           <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Our studio is in Ngara, Nairobi. Delivery can be arranged for other areas after your quote is confirmed.</p>
-          <StudioContactDetails />
+          <div className="contact-details-wrap"><StudioContactDetails /></div>
           <WhatsAppContact />
         </Reveal>
         <Reveal delay={0.1} id="project-brief" className="min-w-0 scroll-mt-24 rounded-2xl bg-paper-2 p-5 sm:p-8 lg:col-span-7">
