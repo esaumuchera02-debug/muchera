@@ -134,13 +134,13 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
     {loading && <div className="admin-loading grid gap-3 rounded-2xl border p-5"><div className="h-4 w-1/3 animate-pulse rounded bg-muted" /><div className="h-3 w-2/3 animate-pulse rounded bg-muted" /><div className="h-3 w-1/2 animate-pulse rounded bg-muted" /></div>}
     {error && <p role="alert" className="rounded-2xl border border-destructive/30 p-5 text-sm text-destructive">Enquiries could not be loaded. Refresh the page to try again.</p>}
     {!loading && !error && rows.length === 0 && <div className="admin-empty rounded-2xl border border-dashed px-5 py-12 text-center"><Check className="mx-auto h-7 w-7 text-[var(--admin-accent)]" /><p className="mt-3 font-medium">{search ? "No matching enquiries" : filter === "all" ? "Your inbox is clear" : `No ${filter} enquiries`}</p><p className="mt-1 text-sm text-muted-foreground">{search ? "Try a different name, email or service." : "New customer requests will appear here as they arrive."}</p></div>}
-    <div className="mt-3 grid gap-3">{rows.map(row => {
+    <div className="mt-3 grid gap-3">{rows.map((row, index) => {
       const details = Object.entries((row.details ?? {}) as Record<string, unknown>).filter(([, value]) => value !== "" && value != null);
       const files = (row.attachments as Attachment[] | null) ?? [];
       const current = statusOptions.find(option => option.value === row.status) ?? statusOptions[0];
       const expandedNow = expanded === row.id;
       const phoneDigits = row.phone.replace(/\D/g, "").replace(/^0/, "254");
-      return <article key={row.id} className={`admin-enquiry-card rounded-2xl border bg-card ${expandedNow ? "is-expanded" : ""} ${highlightedIds.includes(row.id) ? "is-new" : ""}`}>
+      return <article key={row.id} style={{ animationDelay: `${index * 40}ms` }} className={`admin-enquiry-card admin-enter rounded-2xl border bg-card ${expandedNow ? "is-expanded" : ""} ${highlightedIds.includes(row.id) ? "is-new" : ""}`}>
         <div className="flex flex-wrap items-center gap-3 p-4 sm:p-5">
           <span className="admin-enquiry-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl"><Mail className="h-4 w-4" /></span>
           <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={expandedNow} onClick={() => setExpanded(expandedNow ? null : row.id)}>
