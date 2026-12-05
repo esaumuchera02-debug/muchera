@@ -22,6 +22,8 @@ export const projectsQuery = (studio = false) => queryOptions({
     if (error) throw error;
     return data;
   },
+  refetchInterval: 45000,
+  refetchIntervalInBackground: false,
 });
 export const projectQuery = (id: string) => queryOptions({
   queryKey: ["project", id],
