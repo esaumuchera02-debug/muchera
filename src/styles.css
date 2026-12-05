@@ -2211,3 +2211,17 @@ html.admin-theme-transition :is([data-radix-dialog-overlay], [data-radix-dialog-
 html.admin-theme-transition .admin-shell :is(span, p, h1, h2, h3, h4, dt, dd, svg) {
   transition: color 200ms ease, fill 200ms ease, stroke 200ms ease;
 }
+
+
+.admin-delta-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--admin-border);
+  border-radius: 999px;
+  padding: .15rem .45rem;
+  color: var(--muted-foreground);
+  background: var(--admin-raised);
+  font-size: .62rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
