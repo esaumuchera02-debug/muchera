@@ -1961,3 +1961,60 @@ body:has(.admin-shell) { padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .admin-project-card, .admin-enquiry-card, .admin-enquiry-expanded { transition: none; animation: none; }
 }
+
+
+.admin-form-menu-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  border: 1px solid var(--admin-border);
+  border-radius: .75rem;
+  padding: 0 .85rem;
+  background: var(--admin-raised);
+  color: var(--foreground);
+  text-align: left;
+  font-size: .875rem;
+}
+.admin-settings-section, .admin-profile-preview {
+  border-color: var(--admin-border);
+  background: var(--admin-raised);
+  box-shadow: var(--admin-shadow);
+}
+.admin-settings-section input, .admin-settings-section textarea {
+  border-color: var(--admin-border);
+  background: var(--background);
+}
+.admin-theme-option {
+  display: flex;
+  min-height: 5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .55rem;
+  border: 1px solid var(--admin-border);
+  border-radius: .85rem;
+  color: var(--muted-foreground);
+  font-size: .8rem;
+  font-weight: 650;
+  transition: border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+.admin-theme-option.is-selected {
+  border-color: var(--admin-accent);
+  color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+  box-shadow: 0 0 0 1px var(--admin-ring);
+}
+.admin-unsaved-bar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 5;
+  border-color: color-mix(in oklab, var(--admin-status-warning) 38%, var(--admin-border));
+  background: var(--admin-raised);
+  box-shadow: var(--admin-shadow);
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-theme-option { transition: none; }
+}
