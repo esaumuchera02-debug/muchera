@@ -13,13 +13,13 @@ import { updateStudioProfile } from "@/lib/studio-profile.functions";
 type ThemeChoice = "light" | "dark" | "system";
 function formatPhone(value: string) {
   const digits = value.replace(/\D/g, "");
-  const international = digits.startsWith("254") ? digits : digits.startsWith("0") ? `254${digits.slice(1)}` : digits;
+  const international = digits.startsWith("254") ? digits : digits.startsWith("0") ? `254${digits.slice(1)}` : digits.length === 9 ? `254${digits}` : digits;
   if (international.startsWith("254") && international.length === 12) return `+254 ${international.slice(3, 6)} ${international.slice(6, 9)} ${international.slice(9)}`;
   return value.trim();
 }
 function whatsappDigits(value: string) {
   const digits = value.replace(/\D/g, "");
-  return digits.startsWith("0") ? `254${digits.slice(1)}` : digits;
+  return digits.startsWith("254") ? digits : digits.startsWith("0") ? `254${digits.slice(1)}` : digits.length === 9 ? `254${digits}` : digits;
 }
 
 export function StudioProfileForm({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) {
