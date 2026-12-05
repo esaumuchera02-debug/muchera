@@ -43,6 +43,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
   const currentStep = projectStatuses.findIndex(s => s === project.status);
   const relativeTime = (value: string) => { const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000)); if (minutes < 1) return "Just now"; if (minutes < 60) return `${minutes} min ago`; const hours = Math.floor(minutes / 60); if (hours < 24) return `${hours} hr ago`; const days = Math.floor(hours / 24); return days < 7 ? `${days} days ago` : new Date(value).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Nairobi" }); };
   const fullDate = (value: string) => new Date(value).toLocaleString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" });
+  useEffect(() => { if (!preview) return; const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setPreview(null); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [preview]);
   async function upload(file: File) {
     setError("");
     const ext = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/zip": "zip", "video/mp4": "mp4" }[file.type];
@@ -56,7 +57,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
     } catch { setError("The delivery file could not be uploaded. Please try again."); }
     finally { setUploading(false); }
   }
-  return <main className="container-x py-6 sm:py-10">
+  return <main className="container-x py-6 pb-28 sm:py-10">
     <Button asChild variant="ghost" className="mb-5 -ml-2"><Link to={studio ? "/admin" : "/projects"}><ArrowLeft className="h-4 w-4" />{studio ? "Studio workspace" : "My projects"}</Link></Button>
     <header className="rounded-[2rem] border border-line bg-card p-5 sm:p-8">
       <div className="flex items-start justify-between gap-4"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">PROJECT WORKSPACE</p><span className={`admin-status-pill status-${project.status} mt-3`}><i aria-hidden="true" />{statusLabel(project.status)}</span><h1 className="mt-3 break-words font-display text-3xl sm:text-4xl">{project.title}</h1><p className="mt-2 text-sm text-muted-foreground">{serviceCatalog.find(s => s.slug === project.service_slug)?.name ?? "Studio project"}</p><p className="mt-3 text-xs text-muted-foreground">Submitted {new Date(project.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Nairobi" })} <span className="px-1">·</span> Ref. {project.id.slice(0, 8)}</p></div><Button variant="outline" size="icon" className="shrink-0 rounded-xl" title="Refresh progress" aria-label="Refresh progress" onClick={() => qc.invalidateQueries({ queryKey: ["project", id] })}><RefreshCw className={isFetching ? "motion-safe:animate-spin" : ""} /></Button></div>
