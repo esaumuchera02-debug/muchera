@@ -63,6 +63,35 @@ export const serviceCatalog: { department: DepartmentKey; slug: string; name: st
   entries[department].map(([slug, name, description, ...features]) => ({ department, slug, name, description, features, image: departments[department].image })),
 ), ...additionalPrintServices.map(([slug, name, description, image]) => ({ department: "printing" as const, slug, name, description, image, features: slug === "phone-accessories" ? ["Accessory type and phone model", "Quantity and availability", "Collection or delivery quote"] : ["Product, quantity and dimensions", "Material and finishing preferences", "Artwork and fulfilment requirements"] }))].map(service => ({ ...service, image: referenceImages[service.slug]?.image ?? service.image }));
 export type StudioService = typeof serviceCatalog[number];
+
+/** Structured data for the services directory and each department landing page. */
+export function serviceCollectionSchema(department?: DepartmentKey) {
+  const services = serviceCatalog.filter(service => !department || service.department === department);
+  const path = department ? `/services/${department}` : "/services";
+  const name = department ? departments[department].name : "Design, Printing & Video Services";
+  const description = department
+    ? departments[department].intro
+    : "Browse graphic design, professional printing, photocopying and video editing services from MUCHERA ORIGIN in Nairobi, Kenya.";
+  return {
+    "@type": "CollectionPage",
+    "@id": `${siteOrigin}${path}#webpage`,
+    name,
+    description,
+    url: `${siteOrigin}${path}`,
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: services.map((service, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item: {
+          "@type": "Thing",
+          name: service.name,
+          url: `${siteOrigin}/services/${service.department}/${service.slug}`,
+        },
+      })),
+    },
+  };
+}
 export function findService(department: DepartmentKey, slug: string) {
   return serviceCatalog.find(service => service.department === department && service.slug === slug);
 }
@@ -85,6 +114,6 @@ export function serviceHead(service: StudioService | undefined): ReturnType<type
   };
   return {
     ...pageHead(path, `${topic} in ${market} | MUCHERA ORIGIN`, description, "website", shareImages[service.slug]),
-    scripts: service.slug === "phone-accessories" ? schemaScript(trail) : service.department === "printing" ? schemaScript(studioSchema, trail, schema) : schemaScript(trail, schema),
+    scripts: service.slug === "phone-accessories" ? schemaScript(studioSchema, trail) : schemaScript(studioSchema, trail, schema),
   };
 }
