@@ -163,8 +163,9 @@ function AdminPage() {
     return () => window.removeEventListener("muchera-theme-change", sync);
   }, []);
   function changeTab(next: AdminTab) {
-    if (hasUnsavedChanges && !window.confirm("You have unsaved studio profile changes. Leave without saving?")) return;
+    if (hasUnsavedChanges && !window.confirm("You have unsaved studio profile changes. Leave without saving?")) return false;
     void navigate({ to: "/admin", search: (previous) => ({ ...previous, tab: next }), replace: false });
+    return true;
   }
   function toggleTheme() {
     const next = !document.documentElement.classList.contains("dark");
@@ -259,8 +260,8 @@ function AdminPage() {
         <CommandGroup heading="Workspace">
           {tabs.map((item, index) => <CommandItem key={item.id} value={item.label} onSelect={() => { setPaletteOpen(false); changeTab(item.id); }}><item.icon className="h-4 w-4" />{item.label}<CommandShortcut>{index + 1}</CommandShortcut></CommandItem>)}
         </CommandGroup>
-        {!!projectSummary.data?.length && <CommandGroup heading="Projects">{projectSummary.data.map(project => <CommandItem key={project.id} value={`project ${project.title}`} onSelect={() => { setPaletteOpen(false); setFocusedProjectId(project.id); setProjectFilter("all"); changeTab("projects"); }}><BriefcaseBusiness className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{project.title}</span><CommandShortcut>Project</CommandShortcut></CommandItem>)}</CommandGroup>}
-        {!!enquiries.length && <CommandGroup heading="Enquiries">{enquiries.map(enquiry => <CommandItem key={enquiry.id} value={`enquiry ${enquiry.service_name} ${enquiry.customer_name}`} onSelect={() => { setPaletteOpen(false); setFocusedEnquiryId(enquiry.id); setFilter("all"); changeTab("enquiries"); }}><Mail className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{enquiry.service_name} · {enquiry.customer_name}</span><CommandShortcut>Enquiry</CommandShortcut></CommandItem>)}</CommandGroup>}
+        {!!projectSummary.data?.length && <CommandGroup heading="Projects">{projectSummary.data.map(project => <CommandItem key={project.id} value={`project ${project.title}`} onSelect={() => { if (changeTab("projects")) { setPaletteOpen(false); setFocusedProjectId(project.id); setProjectFilter("all"); } }}><BriefcaseBusiness className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{project.title}</span><CommandShortcut>Project</CommandShortcut></CommandItem>)}</CommandGroup>}
+        {!!enquiries.length && <CommandGroup heading="Enquiries">{enquiries.map(enquiry => <CommandItem key={enquiry.id} value={`enquiry ${enquiry.service_name} ${enquiry.customer_name}`} onSelect={() => { if (changeTab("enquiries")) { setPaletteOpen(false); setFocusedEnquiryId(enquiry.id); setFilter("all"); } }}><Mail className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{enquiry.service_name} · {enquiry.customer_name}</span><CommandShortcut>Enquiry</CommandShortcut></CommandItem>)}</CommandGroup>}
       </CommandList>
     </CommandDialog>
     <nav aria-label="Workspace mobile tabs" className="admin-mobile-tabs">{tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => changeTab(id)} aria-current={tab === id ? "page" : undefined}><Icon className="h-5 w-5" /><span>{label}</span></button>)}</nav>
