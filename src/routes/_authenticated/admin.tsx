@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { StudioDashboard } from "@/components/site/StudioDashboard";
 import { StudioProfileForm } from "@/components/site/StudioProfileForm";
+import { AdminEnquiries } from "@/components/site/AdminEnquiries";
 import { Logo } from "@/components/site/Logo";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -32,8 +33,6 @@ const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "enquiries", label: "Enquiries", icon: Mail },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
-const enquiryStatuses = ["new", "in progress", "done"] as const;
-type Attachment = { path: string; name: string };
 
 function AdminPage() {
   const navigate = useNavigate();
@@ -67,18 +66,7 @@ function AdminPage() {
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
-  async function setStatus(id: string, status: string) {
-    const { error } = await supabase.from("service_enquiries").update({ status }).eq("id", id);
-    if (!error) await qc.invalidateQueries({ queryKey: ["enquiries"] });
-  }
-  async function openFile(a: Attachment) {
-    const { data } = await supabase.storage.from("enquiry-files").download(a.path);
-    if (!data) return;
-    const url = URL.createObjectURL(data);
-    const link = document.createElement("a");
-    link.href = url; link.download = a.name; link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
+
 
   const enquiries = list.data ?? [];
   const rows = enquiries.filter(r => filter === "all" || r.status === filter);
@@ -126,24 +114,7 @@ function AdminPage() {
             {list.isLoading ? <div className="admin-loading mt-4 rounded-2xl border p-8 text-sm text-muted-foreground">Loading recent activity…</div> : enquiries.length === 0 ? <div className="admin-empty mt-4 rounded-2xl border border-dashed p-8 text-center"><p className="font-medium">Your inbox is clear</p><p className="mt-1 text-sm text-muted-foreground">New service enquiries will show up here.</p></div> : <div className="mt-4 grid gap-3 sm:grid-cols-2">{enquiries.slice(0, 4).map(r => <article key={r.id} className="admin-stat-card rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">{r.department}</p><h4 className="mt-1 font-semibold">{r.service_name}</h4><p className="mt-1 text-sm text-muted-foreground">{r.customer_name}</p><span className="mt-3 inline-flex rounded-full border px-2.5 py-1 text-xs capitalize">{r.status}</span></article>)}</div>}
           </section>}
           {tab === "projects" && <StudioDashboard />}
-          {tab === "enquiries" && <section aria-labelledby="enquiries-heading">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-muted-foreground">INCOMING WORK</p><h2 id="enquiries-heading" className="mt-2 font-display text-2xl sm:text-3xl">Service enquiries</h2><p className="mt-1 text-sm text-muted-foreground">Review requests and keep each customer updated.</p></div><span className="text-sm text-muted-foreground">{rows.length} shown</span></div>
-            <nav aria-label="Filter enquiries" className="mt-5 flex gap-2 overflow-x-auto pb-2">{["all", ...enquiryStatuses].map(s => <Button key={s} size="pill" variant={filter === s ? "brand" : "outline"} onClick={() => setFilter(s)} className="shrink-0 capitalize">{s} ({s === "all" ? enquiries.length : enquiries.filter(r => r.status === s).length})</Button>)}</nav>
-            {list.isLoading && <p className="py-10 text-sm text-muted-foreground">Loading enquiries…</p>}
-            {list.error && <p role="alert" className="py-8 text-sm text-destructive">Enquiries could not be loaded. Refresh the page to try again.</p>}
-            {list.data && rows.length === 0 && <div className="admin-empty mt-4 rounded-2xl border border-dashed px-5 py-10 text-center"><p className="font-medium">Nothing in this view</p><p className="mt-1 text-sm text-muted-foreground">New customer enquiries will appear here.</p></div>}
-            <div className="mt-4 grid gap-3">{rows.map(r => {
-              const files = (r.attachments as Attachment[]) ?? [];
-              const details = Object.entries((r.details ?? {}) as Record<string, unknown>).filter(([, v]) => v !== "" && v != null);
-              return <article key={r.id} className="admin-stat-card rounded-2xl border bg-card p-4 sm:p-6">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><p className="text-[11px] font-semibold uppercase tracking-[.16em] text-muted-foreground">{r.department} · {new Date(r.created_at).toLocaleString("en-KE")}</p><h3 className="mt-2 break-words font-display text-xl">{r.service_name}</h3><p className="mt-2 text-sm"><strong>{r.customer_name}</strong><span className="text-muted-foreground"> · </span><a className="underline underline-offset-4" href={`mailto:${r.email}`}>{r.email}</a></p><p className="mt-1 text-sm"><a className="underline underline-offset-4" href={`https://wa.me/${r.phone.replace(/\D/g, "").replace(/^0/, "254")}`} target="_blank" rel="noreferrer">{r.phone}</a></p></div>
-                  <select aria-label={`Status for ${r.service_name}`} value={r.status} onChange={e => setStatus(r.id, e.target.value)} className="h-10 w-full rounded-xl border border-line bg-background px-3 text-sm capitalize sm:w-44">{enquiryStatuses.map(s => <option key={s} value={s}>{s}</option>)}</select>
-                </div>
-                {details.length > 0 && <dl className="mt-4 grid gap-3 rounded-xl bg-muted/60 p-4 text-sm sm:grid-cols-2">{details.map(([k, v]) => <div key={k}><dt className="text-xs capitalize text-muted-foreground">{k.replace(/([A-Z])/g, " $1")}</dt><dd className="mt-1 break-words">{Array.isArray(v) ? v.join(", ") : String(v)}</dd></div>)}</dl>}
-                {files.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{files.map(f => <Button key={f.path} size="sm" variant="outline" onClick={() => openFile(f)}>{f.name}</Button>)}</div>}
-              </article>;
-            })}</div>
-          </section>}
+          {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} />}
           {tab === "settings" && <StudioProfileForm />}
         </div>
       </>}
