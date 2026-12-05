@@ -41,7 +41,7 @@ function ClientPortalLayout() {
     window.dispatchEvent(new CustomEvent("muchera-theme-change", { detail: next ? "dark" : "light" }));
     setDark(next);
   }
-  const initials = user.name.split(/\\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || user.email.slice(0, 1).toUpperCase() || "U";
+  const initials = user.name.split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || user.email.slice(0, 1).toUpperCase() || "U";
   return <div className="client-portal min-h-screen bg-background text-foreground">
     <header className="client-portal-topbar sticky top-0 z-40 border-b border-line bg-background/90 backdrop-blur-xl">
       <div className="container-x flex min-h-16 items-center justify-between gap-3">
