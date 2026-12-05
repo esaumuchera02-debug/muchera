@@ -35,6 +35,35 @@ const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
 
+
+function AnimatedCount({ value }: { value: number }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setCount(value); return; }
+    let frame = 0;
+    const start = performance.now();
+    const animate = (now: number) => {
+      const progress = Math.min(1, (now - start) / 650);
+      setCount(Math.round(value * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame = window.requestAnimationFrame(animate);
+    };
+    frame = window.requestAnimationFrame(animate);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{count}</>;
+}
+function MiniSparkline({ values }: { values: number[] }) {
+  const max = Math.max(1, ...values);
+  const points = values.map((value, index) => `${index * 16.5},${24 - (value / max) * 20}`).join(" ");
+  return <svg aria-hidden="true" viewBox="0 0 100 28" className="admin-sparkline"><polyline points={points} /><polyline className="spark-fill" points={`0,28 ${points} 99,28`} /></svg>;
+}
+function lastSevenCounts<T>(items: T[], dateOf: (item: T) => string) {
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() - (6 - index));
+    return items.filter(item => { const date = new Date(dateOf(item)); date.setHours(0, 0, 0, 0); return date.getTime() === day.getTime(); }).length;
+  });
+}
+
 function AdminPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -101,7 +130,6 @@ function AdminPage() {
 
 
   const enquiries = list.data ?? [];
-  const rows = enquiries.filter(r => filter === "all" || r.status === filter);
   const newCount = enquiries.filter(r => r.status === "new").length;
   const activeCount = enquiries.filter(r => r.status === "in progress").length;
   const doneCount = enquiries.filter(r => r.status === "done").length;
@@ -133,17 +161,20 @@ function AdminPage() {
         <div key={tab} className="admin-panel" role="tabpanel" aria-label={tabs.find(t => t.id === tab)?.label}>
           {tab === "overview" && <section>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">OVERVIEW</p><h2 className="mt-1 font-display text-2xl">Your studio pulse</h2><p className="mt-1 text-sm text-muted-foreground">{newCount + activeCount + (projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length ?? 0)} items may need your attention today.</p></div><span className="admin-live inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs"><span className="admin-live-dot" />Live overview</span></div>
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-              {[
-                { label: "All enquiries", value: enquiries.length, icon: Mail, note: "Customer requests", action: () => { setFilter("all"); changeTab("enquiries"); } },
-                { label: "New", value: newCount, icon: Sparkles, note: "Awaiting your reply", action: () => { setFilter("new"); changeTab("enquiries"); } },
-                { label: "In progress", value: activeCount, icon: Clock3, note: "Being handled", action: () => { setFilter("in progress"); changeTab("enquiries"); } },
-                { label: "Completed", value: doneCount, icon: CheckCircle2, note: "Marked as done", action: () => { setFilter("done"); changeTab("enquiries"); } },
-                { label: "Total projects", value: projectSummary.data?.length ?? 0, icon: BriefcaseBusiness, note: "All client briefs", action: () => { setProjectFilter("all"); changeTab("projects"); } },
-                { label: "Active", value: projectSummary.data?.filter(p => !["delivered", "completed", "cancelled"].includes(p.status)).length ?? 0, icon: Clock3, note: "Moving through the studio", action: () => { setProjectFilter("all"); changeTab("projects"); } },
-                { label: "Delivered", value: projectSummary.data?.filter(p => p.status === "delivered").length ?? 0, icon: CheckCircle2, note: "Completed handovers", action: () => { setProjectFilter("delivered"); changeTab("projects"); } },
-              ].map(({ label, value, icon: Icon, note, action }) => <button key={label} type="button" onClick={action} className="admin-stat-card rounded-2xl border bg-card p-4 text-left sm:p-5"><span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon className="h-4 w-4" />{label}</span><p className="mt-3 font-display text-3xl tabular-nums">{list.isLoading || projectSummary.isLoading ? "—" : value}</p><p className="mt-1 text-xs text-muted-foreground">{note}</p></button>)}
-            </div>
+            {(() => {
+              const enquirySpark = lastSevenCounts(enquiries, item => item.created_at);
+              const projectSpark = lastSevenCounts(projectSummary.data ?? [], item => item.created_at);
+              const metrics = [
+                { label: "All enquiries", value: enquiries.length, icon: Mail, note: "Customer requests", spark: enquirySpark, action: () => { setFilter("all"); changeTab("enquiries"); } },
+                { label: "New", value: newCount, icon: Sparkles, note: newCount === 0 ? "All caught up" : "Awaiting your reply", spark: lastSevenCounts(enquiries.filter(item => item.status === "new"), item => item.created_at), action: () => { setFilter("new"); changeTab("enquiries"); } },
+                { label: "In progress", value: activeCount, icon: Clock3, note: "Being handled", spark: lastSevenCounts(enquiries.filter(item => item.status === "in progress"), item => item.created_at), action: () => { setFilter("in progress"); changeTab("enquiries"); } },
+                { label: "Completed", value: doneCount, icon: CheckCircle2, note: "Marked as done", spark: lastSevenCounts(enquiries.filter(item => item.status === "done"), item => item.created_at), action: () => { setFilter("done"); changeTab("enquiries"); } },
+                { label: "Total projects", value: projectSummary.data?.length ?? 0, icon: BriefcaseBusiness, note: "All client briefs", spark: projectSpark, action: () => { setProjectFilter("all"); changeTab("projects"); } },
+                { label: "Active", value: projectSummary.data?.filter(p => !["delivered", "completed", "cancelled"].includes(p.status)).length ?? 0, icon: Clock3, note: "Moving through the studio", spark: projectSpark, action: () => { setProjectFilter("all"); changeTab("projects"); } },
+                { label: "Delivered", value: projectSummary.data?.filter(p => p.status === "delivered").length ?? 0, icon: CheckCircle2, note: "Completed handovers", spark: projectSpark, action: () => { setProjectFilter("delivered"); changeTab("projects"); } },
+              ];
+              return <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{metrics.map(({ label, value, icon: Icon, note, spark, action }) => <button key={label} type="button" onClick={action} className="admin-stat-card rounded-2xl border bg-card p-4 text-left sm:p-5"><span className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon className="h-4 w-4" />{label}</span><div className="mt-3 flex items-end justify-between gap-2"><p className="font-display text-3xl tabular-nums">{list.isLoading || projectSummary.isLoading ? "—" : <AnimatedCount value={value} />}</p><MiniSparkline values={spark} /></div><p className={`mt-1 text-xs ${value === 0 && label === "New" ? "text-[var(--admin-accent)]" : "text-muted-foreground"}`}>{note}</p></button>)}</div>;
+            })()}
             <section className="admin-attention mt-6 rounded-2xl border p-5 sm:p-6"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[var(--admin-accent)]" /><h3 className="font-semibold">Needs your attention</h3></div><div className="mt-3 grid gap-2 sm:grid-cols-2">
               {newCount > 0 && <button type="button" onClick={() => { setFilter("new"); changeTab("enquiries"); }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{newCount} new {newCount === 1 ? "enquiry" : "enquiries"} waiting for your reply</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
               {(projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length ?? 0) > 0 && <button type="button" onClick={() => { setProjectFilter("submitted"); changeTab("projects"); }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length} projects need their first reply</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
