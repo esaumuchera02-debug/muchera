@@ -244,7 +244,7 @@ function AdminPage() {
           <button type="button" onClick={() => setPaletteOpen(true)} className="admin-search hidden h-10 items-center gap-2 rounded-full border px-3 text-left sm:flex"><Search className="h-4 w-4 text-muted-foreground" /><span className="w-36 text-xs text-muted-foreground lg:w-48">Search workspace</span><kbd className="admin-shortcut">Ctrl / ⌘ K</kbd></button>
           <Button type="button" variant="ghost" size="icon" aria-label="Search workspace" onClick={() => setPaletteOpen(true)} className="admin-search-mobile h-11 w-11 rounded-full sm:hidden"><Search className="h-4 w-4" /></Button>
           <Button type="button" variant="outline" size="icon" aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme} className="admin-icon-button h-10 w-10 rounded-full">{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
-          <span className="hidden max-w-48 truncate text-xs text-muted-foreground md:block">{access.data?.email}</span>
+          <span title={access.data?.email} className="max-w-20 truncate text-[9px] text-muted-foreground sm:max-w-48 sm:text-xs">{access.data?.email}</span>
           <Button variant="outline" size="pill" onClick={signOut} className="admin-signout"><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sign out</span></Button>
         </div>
       </div>
