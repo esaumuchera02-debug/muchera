@@ -74,6 +74,7 @@ function AdminPage() {
   const [darkMode, setDarkMode] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
   const [recentEnquiryIds, setRecentEnquiryIds] = useState<string[]>([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [focusedProjectId, setFocusedProjectId] = useState<string | null>(null);
   const [focusedEnquiryId, setFocusedEnquiryId] = useState<string | null>(null);
   const knownEnquiryIds = useRef<Set<string> | null>(null);
@@ -127,17 +128,18 @@ function AdminPage() {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setPaletteOpen(value => !value); return; }
       if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
       const index = Number(event.key) - 1;
-      if (index >= 0 && index < tabs.length) { event.preventDefault(); changeTab(tabs[index].id); }
+      if (index >= 0 && index < tabs.length) { const selectedTab = tabs[index]; if (selectedTab) { event.preventDefault(); changeTab(selectedTab.id); } }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [navigate, hasUnsavedChanges]);
   useEffect(() => {
     const sync = () => setDarkMode(document.documentElement.classList.contains("dark"));
     window.addEventListener("muchera-theme-change", sync);
     return () => window.removeEventListener("muchera-theme-change", sync);
   }, []);
   function changeTab(next: AdminTab) {
+    if (hasUnsavedChanges && !window.confirm("You have unsaved studio profile changes. Leave without saving?")) return;
     void navigate({ to: "/admin", search: (previous) => ({ ...previous, tab: next }), replace: false });
   }
   function toggleTheme() {
@@ -148,6 +150,7 @@ function AdminPage() {
     setDarkMode(next);
   }
   async function signOut() {
+    if (hasUnsavedChanges && !window.confirm("You have unsaved studio profile changes. Sign out without saving?")) return;
     await qc.cancelQueries(); qc.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
@@ -225,7 +228,7 @@ function AdminPage() {
           </section>}
           {tab === "projects" && <StudioDashboard initialFilter={projectFilter} focusedProjectId={focusedProjectId} onProjectFocusHandled={() => setFocusedProjectId(null)} />}
           {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} highlightedIds={recentEnquiryIds} focusedEnquiryId={focusedEnquiryId} onEnquiryFocusHandled={() => setFocusedEnquiryId(null)} />}
-          {tab === "settings" && <StudioProfileForm />}
+          {tab === "settings" && <StudioProfileForm onDirtyChange={setHasUnsavedChanges} />}
         </div>
       </>}
     </div>
