@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { toast } from "sonner";
-import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Mail, Send, FolderKanban, Clock3, CheckCircle2, CircleDashed, LayoutGrid, List, MessageCircle, X, CalendarClock, ChevronRight, ExternalLink } from "lucide-react";
+import { ArrowUpRight, Mail, Send, FolderKanban, Clock3, CheckCircle2, CircleDashed, LayoutGrid, List, MessageCircle, ChevronRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { projectStatuses, projectStatusLabels, projectUpdateInput, deliveryFileSchema } from "@/lib/project-schemas";
@@ -70,8 +70,8 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
     mutation.mutate({ data: parsed.data });
   }}>
     <div className="grid gap-4 sm:grid-cols-2">
-      <label className="block text-sm font-medium">Project status<select value={status} onChange={(e) => isStatus(e.target.value) && setStatus(e.target.value)} className="mt-2 block h-11 w-full rounded-xl border border-line bg-background px-3 text-sm">{projectStatuses.map((s) => <option key={s} value={s}>{projectStatusLabels[s]}</option>)}</select></label>
-      <label className="block text-sm font-medium">Payment stage<select value={paymentStage} onChange={(e) => { const parsed = paymentStageSchema.safeParse(e.target.value); if (parsed.success) setPaymentStage(parsed.data); }} className="mt-2 block h-11 w-full rounded-xl border border-line bg-background px-3 text-sm">{paymentStages.map((stage) => <option key={stage} value={stage}>{paymentStageLabels[stage]}</option>)}</select></label>
+      <div className="space-y-2"><span className="block text-sm font-medium">Project status</span><DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="admin-form-menu-trigger">{projectStatusLabels[status]} <ChevronRight className="h-4 w-4 rotate-90" /></button></DropdownMenuTrigger><DropdownMenuContent align="start">{projectStatuses.map(stage => <DropdownMenuItem key={stage} onSelect={() => setStatus(stage)}>{projectStatusLabels[stage]}{status === stage && <CheckCircle2 className="ml-auto h-4 w-4" />}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu></div>
+      <div className="space-y-2"><span className="block text-sm font-medium">Payment stage</span><DropdownMenu><DropdownMenuTrigger asChild><button type="button" className="admin-form-menu-trigger">{paymentStageLabels[paymentStage]} <ChevronRight className="h-4 w-4 rotate-90" /></button></DropdownMenuTrigger><DropdownMenuContent align="start">{paymentStages.map(stage => <DropdownMenuItem key={stage} onSelect={() => setPaymentStage(stage)}>{paymentStageLabels[stage]}{paymentStage === stage && <CheckCircle2 className="ml-auto h-4 w-4" />}</DropdownMenuItem>)}</DropdownMenuContent></DropdownMenu></div>
     </div>
     <p className="text-xs text-muted-foreground">Payment stage records progress only; no payment is processed or verified here.</p>
     <label className="block text-sm font-medium">Message to {project.contact_name}<Textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={3000} rows={4} placeholder="Share a progress update or ask for anything you need." className="mt-2" /></label>
