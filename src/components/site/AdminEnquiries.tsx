@@ -80,13 +80,18 @@ function EnquiryAttachment({ file, onPreview }: { file: Attachment; onPreview: (
   </div>;
 }
 
-export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, highlightedIds = [] }: {
-  enquiries: Enquiry[]; loading: boolean; error: boolean; filter: string; onFilter: (value: string) => void; highlightedIds?: string[];
+export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, highlightedIds = [], focusedEnquiryId, onEnquiryFocusHandled }: {
+  enquiries: Enquiry[]; loading: boolean; error: boolean; filter: string; onFilter: (value: string) => void; highlightedIds?: string[]; focusedEnquiryId?: string | null; onEnquiryFocusHandled?: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
   const client = useQueryClient();
+  useEffect(() => {
+    if (!focusedEnquiryId || !enquiries.some(row => row.id === focusedEnquiryId)) return;
+    setExpanded(focusedEnquiryId);
+    onEnquiryFocusHandled?.();
+  }, [focusedEnquiryId, enquiries, onEnquiryFocusHandled]);
   const mutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string; previousStatus?: string }) => {
       const { error: updateError } = await supabase.from("service_enquiries").update({ status }).eq("id", id);
