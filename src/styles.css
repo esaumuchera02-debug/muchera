@@ -1642,37 +1642,31 @@ html.dark .website-dev-page .wd-selected-offer strong { color:#f2f8f8; }
 }
 
 
-/* Contact page: keep the studio information grouped and proportionate beside the enquiry form. */
+/* Contact page: present studio details as one calm, aligned information list. */
 .contact-page .contact-details-wrap { margin-top:1.5rem; }
-.contact-page .studio-contact-details {
-  max-width:none;
-  margin:0;
-  border:0;
-  padding:0;
-}
-.contact-page .studio-contact-details-grid {
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:.75rem;
-}
+.contact-page .studio-contact-details { max-width:none; margin:0; border:0; padding:0; }
+.contact-page .studio-contact-details-grid.contact-info-list { display:grid; grid-template-columns:1fr; gap:0; }
 .contact-page .studio-contact-item {
-  min-height:0;
-  padding:1rem;
-  border:1px solid var(--line);
-  border-radius:14px;
-  background:var(--paper-2);
+  display:grid; grid-template-columns:2rem minmax(0,1fr); align-items:start; gap:.85rem;
+  min-height:0; padding:1rem .25rem; border:0; border-bottom:1px solid var(--line);
+  border-radius:0; background:transparent; text-align:left;
 }
-.contact-page .studio-contact-item h2 { margin:.55rem 0 .35rem; }
+.contact-page .studio-contact-item:first-child { padding-top:.25rem; }
+.contact-page .studio-contact-item:last-child { border-bottom:0; padding-bottom:.25rem; }
+.contact-page .studio-contact-item > svg { width:1.25rem; height:1.25rem; margin-top:.15rem; color:var(--service-accent); }
+.contact-page .studio-contact-item h2 { margin:0 0 .35rem; font-size:.8rem; font-weight:800; letter-spacing:.01em; }
 .contact-page .studio-contact-item p,
 .contact-page .studio-contact-item li,
-.contact-page .studio-contact-item a { font-size:.8rem; }
-.contact-page .studio-contact-item ul { margin:0; }
-.contact-page .studio-contact-item a { overflow-wrap:anywhere; }
-.contact-page .studio-contact-item a svg { margin-top:3px; }
+.contact-page .studio-contact-item a { color:var(--muted-foreground); font-size:.82rem; line-height:1.55; overflow-wrap:anywhere; }
+.contact-page .studio-contact-item ul { display:grid; gap:.15rem; margin:0; padding:0; list-style:none; }
+.contact-page .studio-contact-item .contact-methods { display:grid; gap:.4rem; }
+.contact-page .studio-contact-item a { display:flex; align-items:center; gap:.5rem; width:fit-content; text-decoration:none; transition:color .2s; }
+.contact-page .studio-contact-item a:hover { color:var(--service-accent); }
+.contact-page .studio-contact-item a svg { width:1rem; height:1rem; flex:none; margin:0; color:var(--service-accent); }
 @media (max-width:420px) {
-  .contact-page .studio-contact-details-grid { grid-template-columns:1fr; }
+  .contact-page .studio-contact-item { grid-template-columns:1.6rem minmax(0,1fr); gap:.65rem; padding:.9rem 0; }
 }
-
-
+ 
 /* Consistent contrast for the Start a Project actions in both themes. */
 .header-start-project { background:#11191a !important; color:#ffffff !important; border:1px solid #11191a !important; }
 .header-start-project:hover { background:#65cbd0 !important; color:#071011 !important; border-color:#65cbd0 !important; }

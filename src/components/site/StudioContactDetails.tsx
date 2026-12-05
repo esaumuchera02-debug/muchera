@@ -10,30 +10,27 @@ export function StudioContactDetails({ compact = false }: { compact?: boolean })
       aria-label="Studio contact and delivery details"
       className={`studio-contact-details ${compact ? "mt-8 border-y border-line py-6" : "mt-10 border-y border-line py-8"}`}
     >
-      <div className="studio-contact-details-grid">
+      <div className="studio-contact-details-grid contact-info-list">
         <div className="studio-contact-item">
           <MapPin aria-hidden="true" />
-          <h2>Studio</h2>
-          <p>{profile.location}</p>
+          <div><h2>Studio</h2><p>{profile.location}</p></div>
         </div>
         <div className="studio-contact-item">
           <Clock aria-hidden="true" />
-          <h2>Opening hours</h2>
-          <p className="whitespace-pre-line">{profile.hours}</p>
+          <div><h2>Opening hours</h2><p className="whitespace-pre-line">{profile.hours}</p></div>
         </div>
         <div className="studio-contact-item">
           <Truck aria-hidden="true" />
-          <h2>Delivery zones</h2>
-          <ul>{profile.delivery_zones.map((zone) => <li key={zone}>{zone}</li>)}</ul>
+          <div><h2>Delivery zones</h2><ul>{profile.delivery_zones.map((zone) => <li key={zone}>{zone}</li>)}</ul></div>
         </div>
         <div className="studio-contact-item">
           <Mail aria-hidden="true" />
-          <h2>Contact</h2>
-          <div className="grid gap-2">
+          <div><h2>Contact</h2>
+          <div className="contact-methods">
             <a href={`mailto:${profile.email}`}><Mail aria-hidden="true" />{profile.email}</a>
             <a href={`tel:${profile.phone.replace(/\\s/g, "")}`}><Phone aria-hidden="true" />{profile.phone}</a>
             <a href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle aria-hidden="true" />WhatsApp</a>
-          </div>
+          </div></div>
         </div>
       </div>
     </section>
