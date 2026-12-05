@@ -1361,3 +1361,56 @@ html .origin-product-card .origin-product-actions .origin-product-action:hover {
   background:var(--home-soft-hover)!important;
   color:var(--home-text)!important;
 }
+
+
+/* Footer typography must follow the active theme; do not inherit fixed paper/silver text tokens. */
+html:not(.dark) .site-footer {
+  --footer-bg:#f2f6f6;
+  --footer-panel:#ffffff;
+  --footer-text:#152123;
+  --footer-muted:#526265;
+  --footer-border:#d6e0e1;
+  background:var(--footer-bg)!important;
+  color:var(--footer-text)!important;
+  border-top:1px solid var(--footer-border);
+}
+html.dark .site-footer {
+  --footer-bg:#0b1213;
+  --footer-panel:#121d1f;
+  --footer-text:#f1f6f6;
+  --footer-muted:#b9c7c8;
+  --footer-border:#2d3d3f;
+  background:var(--footer-bg)!important;
+  color:var(--footer-text)!important;
+  border-top:1px solid var(--footer-border);
+}
+.site-footer,
+.site-footer p,
+.site-footer span,
+.site-footer li,
+.site-footer svg { color:var(--footer-text); }
+.site-footer .site-footer-tagline { color:var(--footer-text)!important; }
+.site-footer .site-footer-description,
+.site-footer .site-footer-heading,
+.site-footer .site-footer-copyright,
+.site-footer .site-footer-payments,
+.site-footer .site-footer-payments p,
+.site-footer .site-footer-payments li { color:var(--footer-muted)!important; }
+.site-footer .site-footer-link,
+.site-footer .site-footer-meta-link,
+.site-footer .site-footer-meta-link a,
+.site-footer .site-footer-meta-link button {
+  color:var(--footer-muted)!important;
+  text-decoration-color:transparent;
+}
+.site-footer .site-footer-link:hover,
+.site-footer .site-footer-meta-link:hover,
+.site-footer .site-footer-meta-link a:hover,
+.site-footer .site-footer-meta-link button:hover {
+  color:var(--service-accent)!important;
+}
+.site-footer .site-footer-bottom { border-color:var(--footer-border)!important; }
+.site-footer .site-footer-meta-link button { font:inherit; }
+.site-footer .site-footer-payments svg { color:var(--footer-muted)!important; }
+.site-footer a:focus-visible,
+.site-footer button:focus-visible { outline:2px solid var(--service-accent); outline-offset:4px; }
