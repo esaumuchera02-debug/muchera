@@ -24,10 +24,10 @@ const offers = [
 ];
 
 const stages = [
-  { number: "01", title: "Brief", text: "We discuss your business, audience, goals, required pages and the features you have in mind." },
-  { number: "02", title: "Plan & design", text: "We map the page structure and agree on the visual direction before development begins." },
-  { number: "03", title: "Build & review", text: "The agreed pages are developed, then reviewed and refined with your feedback." },
-  { number: "04", title: "Launch", text: "We complete the agreed checks, publish the site and hand over the finished project." },
+  { number: "01", title: "Brief", text: "We learn about your business, agree the pages and features you need, and prepare a clear quote." },
+  { number: "02", title: "Design", text: "You review the layout and visual direction in your brand style before development begins." },
+  { number: "03", title: "Build", text: "We develop the agreed pages, add your content and test the experience across phones and browsers." },
+  { number: "04", title: "Launch & support", text: "We complete the agreed checks, publish the site and provide the handover and support included in your scope." },
 ];
 
 export function WebsiteDevelopmentPage({ service }: { service: StudioService }) {
