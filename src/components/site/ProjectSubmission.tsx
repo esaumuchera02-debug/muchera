@@ -1,31 +1,57 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { projectBaseInput, projectDraftKey, projectInput } from "@/lib/projects";
 import { submitProject } from "@/lib/projects.functions";
 import { serviceCatalog } from "@/lib/service-catalog";
-import { paymentPreferenceLabels, paymentPreferenceSchema, paymentPreferences, paymentTerms, type PaymentPreference } from "@/lib/creative-payments";
+import { paymentPreferenceLabels, paymentPreferenceSchema, paymentPreferences, type PaymentPreference } from "@/lib/creative-payments";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Send } from "lucide-react";
+import { BriefAssistant } from "@/components/site/BriefAssistant";
+import { Check, ChevronLeft, ChevronRight, Clapperboard, LockKeyhole, Palette, Printer, Send, Sparkles } from "lucide-react";
+
+type Draft = { title: string; description: string; service_slug: string; contact_name: string; contact_email: string; payment_preference: PaymentPreference };
+const blankDraft: Draft = { title: "", description: "", service_slug: "", contact_name: "", contact_email: "", payment_preference: "discuss" };
+const prompts = ["Goal", "Audience", "Style", "Deadline", "References"] as const;
+const promptText: Record<typeof prompts[number], string> = {
+  Goal: "Goal: I want this project to help me…\n",
+  Audience: "Audience: This is for…\n",
+  Style: "Style: I like a look or feel that is…\n",
+  Deadline: "Deadline: I would ideally need this by…\n",
+  References: "References: Examples or files I can share…\n",
+};
+function serviceIcon(department: string) { return department === "printing" ? Printer : department === "motion" ? Clapperboard : Palette; }
 
 export function ProjectSubmission() {
-  const [draft, setDraft] = useState({ title: "", description: "", service_slug: "", contact_name: "", contact_email: "", payment_preference: "discuss" as PaymentPreference });
+  const [draft, setDraft] = useState<Draft>(blankDraft);
+  const [deadline, setDeadline] = useState("");
+  const [step, setStep] = useState(1);
   const [error, setError] = useState("");
-  const navigate = useNavigate();
+  const [saved, setSaved] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  const [showAi, setShowAi] = useState(false);
+  const [submittedId, setSubmittedId] = useState("");
+  const [userNameKnown, setUserNameKnown] = useState(false);
+  const [emailLocked, setEmailLocked] = useState(false);
+  const [serviceSearch, setServiceSearch] = useState("");
   const qc = useQueryClient();
   const submit = useServerFn(submitProject);
   const mutation = useMutation({ mutationFn: submit, onSuccess: async result => {
     sessionStorage.removeItem(projectDraftKey);
     await Promise.all([qc.invalidateQueries({ queryKey: ["projects"] }), qc.invalidateQueries({ queryKey: ["project-live-topics"] })]);
-    navigate({ to: "/projects/$project", params: { project: result.id } });
+    sessionStorage.setItem("client-new-project-highlight", result.id);
+    setSubmittedId(result.id);
   } });
+  const services = useMemo(() => serviceCatalog.filter(s => s.slug !== "phone-accessories" && (!serviceSearch || `${s.name} ${s.description}`.toLowerCase().includes(serviceSearch.toLowerCase()))), [serviceSearch]);
+  const selectedService = serviceCatalog.find(service => service.slug === draft.service_slug);
+  const creative = selectedService && selectedService.department !== "printing";
+  const fieldClass = "h-12 w-full rounded-xl border border-line bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
   useEffect(() => {
-    let cached: Partial<typeof draft> = {};
+    let cached: Partial<Draft> = {};
     try {
       const raw = sessionStorage.getItem(projectDraftKey);
       if (raw) {
@@ -34,30 +60,60 @@ export function ProjectSubmission() {
         if (parsed.success) cached = parsed.data;
       }
     } catch { sessionStorage.removeItem(projectDraftKey); }
-    supabase.auth.getUser().then(({ data }) => setDraft(prev => ({ ...prev, ...cached, contact_email: data.user?.email ?? "" })));
+    void supabase.auth.getUser().then(({ data }) => {
+      const user = data.user;
+      const knownName = String(user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? "").trim();
+      setUserNameKnown(knownName.length > 1);
+      setEmailLocked(!!user?.email);
+      setDraft(prev => ({ ...prev, ...cached, contact_name: prev.contact_name || knownName, contact_email: user?.email ?? "" }));
+      setHydrated(true);
+    });
   }, []);
-  const selectedService = serviceCatalog.find(service => service.slug === draft.service_slug);
-  const creative = selectedService && selectedService.department !== "printing";
-  const fieldClass = "h-11 w-full rounded-xl border border-line bg-background px-3 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
-  return <section id="submit-brief" className="scroll-mt-28" aria-labelledby="submit-project-heading">
-    <div className="mb-5"><h3 id="submit-project-heading" className="font-display text-xl">Tell us about your project</h3><p className="mt-1 text-sm text-muted-foreground">A few details will help us understand what you need.</p></div>
-    <form className="grid gap-5 md:grid-cols-2" onSubmit={e => {
-      e.preventDefault(); setError("");
-      const parsed = projectInput.safeParse(draft);
-      if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check your project details."); return; }
-      mutation.mutate({ data: parsed.data });
-    }}>
-      <div className="space-y-2"><Label htmlFor="project-title">Project title</Label><Input className={fieldClass} id="project-title" required minLength={3} maxLength={120} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} placeholder="e.g. Juice bar brand identity" /></div>
-      <div className="space-y-2"><Label htmlFor="project-service">What do you need?</Label><select id="project-service" required value={draft.service_slug} onChange={e => {
-        const service = serviceCatalog.find(item => item.slug === e.target.value);
-        setDraft({ ...draft, service_slug: e.target.value, payment_preference: service?.department === "printing" ? "discuss" : draft.payment_preference });
-      }} className={fieldClass}><option value="">Select a service</option>{serviceCatalog.filter(s => s.slug !== "phone-accessories").map(s => <option key={s.slug} value={s.slug}>{s.name}</option>)}</select></div>
-      <div className="space-y-2"><Label htmlFor="project-name">Your name</Label><Input className={fieldClass} id="project-name" autoComplete="name" required minLength={2} maxLength={120} value={draft.contact_name} onChange={e => setDraft({ ...draft, contact_name: e.target.value })} placeholder="Full name" /></div>
-      <div className="space-y-2"><Label htmlFor="project-email">Contact email</Label><Input className={fieldClass} id="project-email" autoComplete="email" type="email" required maxLength={254} value={draft.contact_email} onChange={e => setDraft({ ...draft, contact_email: e.target.value })} placeholder="you@example.com" /></div>
-      {creative && <div className="space-y-2 md:col-span-2"><Label htmlFor="project-payment">Payment protection preference</Label><select id="project-payment" value={draft.payment_preference} onChange={e => setDraft({ ...draft, payment_preference: paymentPreferenceSchema.parse(e.target.value) })} className={fieldClass}>{paymentPreferences.map(preference => <option key={preference} value={preference}>{paymentPreferenceLabels[preference]}</option>)}</select>{draft.payment_preference !== "discuss" && <p className="rounded-xl bg-paper-2 p-3 text-xs leading-relaxed text-muted-foreground">{paymentTerms[draft.payment_preference].summary} Full terms are confirmed in your quote; no payment is taken when you submit this brief.</p>}</div>}
-      <div className="space-y-2 md:col-span-2"><Label htmlFor="project-description">Project brief</Label><Textarea id="project-description" rows={6} required minLength={15} maxLength={6000} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder="Share your goals, deliverables, audience, preferred style and any deadline…" /><p className="text-xs text-muted-foreground">Your brief is private to you and the studio. Scope, pricing and timing are confirmed before work starts.</p></div>
-      {(error || mutation.isError) && <p role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive md:col-span-2">{error || "Your brief could not be submitted. Please try again."}</p>}
-      <div className="flex flex-wrap items-center gap-3 md:col-span-2"><Button type="submit" variant="brand" size="pill" disabled={mutation.isPending}><Send className="h-4 w-4" />{mutation.isPending ? "Submitting…" : "Submit project brief"}</Button><p className="text-xs text-muted-foreground">No payment is taken when you submit.</p></div>
-    </form>
+  useEffect(() => {
+    const onBrief = (event: Event) => { const detail = (event as CustomEvent<Partial<Draft>>).detail; if (!detail) return; setDraft(current => ({ ...current, ...detail })); setStep(2); setShowAi(false); };
+    window.addEventListener("client-brief-drafted", onBrief);
+    return () => window.removeEventListener("client-brief-drafted", onBrief);
+  }, []);
+  useEffect(() => {
+    if (!hydrated || submittedId) return;
+    try { sessionStorage.setItem(projectDraftKey, JSON.stringify({ title:draft.title, description:draft.description, service_slug:draft.service_slug, payment_preference:draft.payment_preference })); setSaved(true); }
+    catch { setSaved(false); }
+  }, [draft, submittedId, hydrated]);
+  useEffect(() => {
+    if (!hydrated || submittedId || (!draft.title && !draft.description && !draft.service_slug)) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [draft, submittedId, hydrated]);
+  function update<K extends keyof Draft>(key: K, value: Draft[K]) { setDraft(current => ({ ...current, [key]: value })); }
+  function addPrompt(label: typeof prompts[number]) { update("description", draft.description + (draft.description && !draft.description.endsWith("\n") ? "\n\n" : "") + promptText[label]); }
+  function validateStep() {
+    setError("");
+    if (step === 1 && !draft.service_slug) { setError("Choose the service you need to continue."); return false; }
+    if (step === 2) {
+      if (draft.title.trim().length < 3) { setError("Add a short title for your project."); return false; }
+      if (draft.description.trim().length < 15) { setError("Tell us a little more about what you need (at least 15 characters)."); return false; }
+      if (draft.contact_name.trim().length < 2) { setError("Add the name we should use to contact you."); return false; }
+      if (!draft.contact_email.trim()) { setError("We need an email address to reply to you."); return false; }
+    }
+    return true;
+  }
+  function send() {
+    setError("");
+    const description = deadline ? `${draft.description.trim()}\n\nPreferred deadline: ${deadline}` : draft.description.trim();
+    const parsed = projectInput.safeParse({ ...draft, description });
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Please check your project details."); setStep(2); return; }
+    mutation.mutate({ data: parsed.data });
+  }
+  if (submittedId) return <section className="client-submit-success rounded-3xl border border-line bg-card p-6 text-center sm:p-10" aria-live="polite"><span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"><Check className="h-8 w-8" /></span><h2 className="mt-5 font-display text-3xl">Brief sent.</h2><p className="mt-2 text-sm text-muted-foreground">We’ll be in touch by email. You can follow your project right here.</p><div className="mt-7 flex flex-wrap justify-center gap-3"><Button asChild variant="brand" size="pill"><Link to="/projects/$project" params={{project:submittedId}}>View my project <ChevronRight className="h-4 w-4"/></Link></Button><Button variant="outline" size="pill" onClick={() => { setDraft(blankDraft); setDeadline(""); setStep(1); setSubmittedId(""); setError(""); mutation.reset(); }}>Start another</Button></div></section>;
+  return <section id="submit-brief" aria-labelledby="submit-project-heading">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><div><p className="client-kicker" aria-live="polite">NEW PROJECT · STEP {step} OF 3</p><h2 id="submit-project-heading" className="mt-2 font-display text-2xl sm:text-3xl">{["","What do you need?","Tell us about it","Review & send"][step]}</h2></div><p className="text-xs text-muted-foreground">{saved ? "Draft saved" : "Saving draft…"}</p></div>
+    <div className="client-form-progress mb-7" aria-label={`Step ${step} of 3`}><span style={{width:`${step/3*100}%`}} /></div>
+    {step === 1 && <div><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">Choose the closest match. We can confirm the details together.</p><Input value={serviceSearch} onChange={e => setServiceSearch(e.target.value)} placeholder="Search services…" aria-label="Search services" className="h-11 w-full sm:max-w-60"/></div><div className="grid gap-3 sm:grid-cols-2">{services.map(service => { const Icon = serviceIcon(service.department); return <button key={service.slug} type="button" aria-pressed={draft.service_slug === service.slug} onClick={() => update("service_slug", service.slug)} className={`client-service-choice text-left ${draft.service_slug === service.slug ? "is-selected" : ""}`}><span className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"><Icon className="h-5 w-5"/></span><span className="mt-3 block font-semibold">{service.name}</span><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{service.description}</span></button>; })}</div></div>}
+    {step === 2 && <div className="space-y-5"><div className="space-y-2"><Label htmlFor="project-title">Project title</Label><Input className={fieldClass} id="project-title" aria-describedby={error || mutation.isError ? "project-form-error" : undefined} autoComplete="off" required minLength={3} maxLength={120} value={draft.title} onChange={e => update("title",e.target.value)} placeholder="e.g. New menu for my café"/></div><div className="space-y-2"><div className="flex flex-wrap items-center justify-between gap-2"><Label htmlFor="project-description">Tell us what you have in mind</Label><button type="button" onClick={() => setShowAi(v => !v)} className="inline-flex min-h-10 items-center gap-2 text-xs font-semibold text-[var(--admin-accent)]"><Sparkles className="h-4 w-4"/>Not sure what to write? Draft with AI</button></div><Textarea id="project-description" aria-describedby={error ? "project-form-error" : undefined} rows={7} required minLength={15} maxLength={6000} value={draft.description} onChange={e => update("description",e.target.value)} placeholder="What are you trying to achieve? What should we create, and who is it for? Any style you like?"/><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-muted-foreground">A few details help us give you a clearer quote.</p><p className="text-xs text-muted-foreground">{draft.description.trim().length < 15 ? "Add a little more detail" : draft.description.trim().length < 100 ? "Good start — a little more detail can help" : "That gives us a useful starting point"} · {draft.description.trim().length} chars</p></div><div className="flex flex-wrap gap-2">{prompts.map(prompt => <button key={prompt} type="button" onClick={() => addPrompt(prompt)} className="client-prompt-chip">+ {prompt}</button>)}</div>{showAi && <div className="client-ai-assistant mt-4 rounded-2xl border border-line p-4"><BriefAssistant /></div>}</div><div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="project-name">Your name</Label><Input className={fieldClass} id="project-name" aria-describedby={error ? "project-form-error" : undefined} autoComplete="name" inputMode="text" required minLength={2} maxLength={120} value={draft.contact_name} onChange={e => update("contact_name",e.target.value)} placeholder="Full name"/></div><div className="space-y-2"><Label htmlFor="project-email">Contact email</Label><div className="relative"><Input className={`${fieldClass} ${emailLocked ? "pr-10" : ""}`} id="project-email" aria-describedby={error ? "project-form-error" : undefined} autoComplete="email" inputMode="email" type="email" readOnly={emailLocked} required maxLength={254} value={draft.contact_email} onChange={e => update("contact_email",e.target.value)} placeholder="you@example.com"/>{emailLocked && <LockKeyhole className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/>}</div>{emailLocked && <p className="text-xs text-muted-foreground">From your account</p>}</div><div className="space-y-2 sm:col-span-2"><Label htmlFor="project-deadline">Preferred deadline (optional)</Label><Input className={fieldClass} id="project-deadline" type="date" autoComplete="off" value={deadline} onChange={e => setDeadline(e.target.value)}/></div></div>{creative && <div className="space-y-2"><p className="text-sm font-medium">Payment preference</p><div className="grid gap-2 sm:grid-cols-3">{paymentPreferences.map(preference => <button key={preference} type="button" aria-pressed={draft.payment_preference===preference} onClick={() => update("payment_preference",paymentPreferenceSchema.parse(preference))} className={`client-service-choice text-left ${draft.payment_preference===preference?"is-selected":""}`}><span className="text-sm font-semibold">{paymentPreferenceLabels[preference]}</span></button>)}</div></div>}</div>}
+    {step === 3 && <div className="rounded-2xl border border-line bg-background p-5"><p className="client-kicker">YOUR BRIEF SUMMARY</p><div className="mt-4 divide-y divide-line"><div className="py-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Service</h3><button type="button" onClick={() => setStep(1)} className="text-xs font-semibold text-[var(--admin-accent)]">Edit</button></div><p className="mt-1 text-sm text-muted-foreground">{selectedService?.name}</p></div><div className="py-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Project details</h3><button type="button" onClick={() => setStep(2)} className="text-xs font-semibold text-[var(--admin-accent)]">Edit</button></div><p className="mt-1 text-sm font-medium">{draft.title}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{draft.description}</p>{deadline && <p className="mt-2 text-xs text-muted-foreground">Preferred deadline: {new Date(deadline + "T12:00:00").toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Nairobi" })}</p>}</div><div className="py-4"><div className="flex items-center justify-between gap-3"><h3 className="font-semibold">Contact</h3><button type="button" onClick={() => setStep(2)} className="text-xs font-semibold text-[var(--admin-accent)]">Edit</button></div><p className="mt-1 text-sm text-muted-foreground">{draft.contact_name} · {draft.contact_email}</p></div></div></div>}
+    {(error || mutation.isError) && <p id="project-form-error" role="alert" className="mt-5 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error || "Your brief could not be sent. Your details are still here — please try again."}</p>}
+    {step === 3 && <div className="client-trust-note mt-5 rounded-2xl border border-[var(--admin-accent)] p-4"><p className="font-semibold">No payment is taken when you submit.</p><p className="mt-1 text-sm text-muted-foreground">Scope, pricing and timing are confirmed with you before work starts.</p><p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground"><LockKeyhole className="h-3.5 w-3.5"/>Your brief is private to you and the studio.</p></div>}
+    <div className="client-form-actions mt-7 flex flex-wrap items-center justify-between gap-3"><Button type="button" variant="outline" size="pill" disabled={step===1 || mutation.isPending} onClick={() => {setError("");setStep(v=>v-1);}}><ChevronLeft className="h-4 w-4"/>Back</Button>{step<3 ? <Button type="button" variant="brand" size="pill" onClick={() => {if(validateStep()) setStep(v=>v+1);}}>Next <ChevronRight className="h-4 w-4"/></Button> : <Button type="button" variant="brand" size="pill" disabled={mutation.isPending} onClick={send}><Send className="h-4 w-4"/>{mutation.isPending ? "Sending brief…" : "Send my brief"}</Button>}</div>
   </section>;
 }

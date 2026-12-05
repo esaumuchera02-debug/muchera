@@ -44,9 +44,9 @@ export function BriefAssistant() {
       {([["Goals", b.goals], ["Deliverables", b.deliverables], ["Questions we'll ask", b.questions]] as const).map(([h, items]) => items.length > 0 && <div key={h} className="mt-4"><p className="text-sm font-medium">{h}</p><ul className="mt-1 list-disc pl-5 text-sm text-muted-foreground">{items.map(i => <li key={i}>{i}</li>)}</ul></div>)}
       <div className="mt-6 flex flex-wrap gap-3">
         <Button variant="brand" size="pill" className="h-auto min-h-12 whitespace-normal" onClick={() => {
-          try { sessionStorage.setItem(projectDraftKey, JSON.stringify({ title: b.title.slice(0, 120), description: message.slice(0, 6000), service_slug: b.slug })); }
+          try { const generated = { title: b.title.slice(0, 120), description: message.slice(0, 6000), service_slug: b.slug }; sessionStorage.setItem(projectDraftKey, JSON.stringify(generated)); window.dispatchEvent(new CustomEvent("client-brief-drafted", { detail: generated })); }
           catch { /* Submission remains available if browser storage is disabled. */ }
-          void navigate({ to: "/projects", hash: "submit-brief" });
+          void navigate({ to: "/projects", search: { tab: "new" }, hash: "submit-brief" });
         }}><ArrowUpRight />Submit & track project</Button>
         <Button asChild variant="brand" size="pill" className="h-auto min-h-12 whitespace-normal"><a href={`${contact.whatsapp}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Send brief on WhatsApp</a></Button>
         <Button asChild variant="brand-outline" size="pill" className="h-auto min-h-12 whitespace-normal"><Link to={b.department === "design" ? "/services/design/$service" : b.department === "motion" ? "/services/motion/$service" : "/services/printing/$service"} params={{ service: b.slug }}><ArrowUpRight />View {b.serviceName}</Link></Button>

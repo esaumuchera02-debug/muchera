@@ -16,12 +16,14 @@ export const projectsQuery = (studio = false) => queryOptions({
   queryFn: async () => {
     const { data: auth, error: authError } = await supabase.auth.getUser();
     if (authError || !auth.user) throw new Error("Please sign in again.");
-    let query = supabase.from("client_projects").select("id,title,service_slug,status,created_at,updated_at,contact_name").order("created_at", { ascending: false }).limit(100);
+    let query = supabase.from("client_projects").select("id,title,service_slug,status,created_at,updated_at,contact_name,progress_note,payment_stage,delivery_files").order("updated_at", { ascending: false }).limit(100);
     if (!studio) query = query.eq("user_id", auth.user.id);
     const { data, error } = await query;
     if (error) throw error;
     return data;
   },
+  refetchInterval: 45000,
+  refetchIntervalInBackground: false,
 });
 export const projectQuery = (id: string) => queryOptions({
   queryKey: ["project", id],
@@ -34,6 +36,8 @@ export const projectQuery = (id: string) => queryOptions({
     if (updateError) throw updateError;
     return { ...data, updates: updates ?? [] };
   },
+  refetchInterval: 45000,
+  refetchIntervalInBackground: false,
 });
 export const studioAccessQuery = queryOptions({ queryKey: ["studio-access"], queryFn: async () => {
   const { data } = await supabase.auth.getUser();
