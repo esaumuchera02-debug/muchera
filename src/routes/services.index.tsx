@@ -1,4 +1,5 @@
-import { breadcrumbs, pageHead, schemaScript, studioSchema } from "@/lib/seo";\nimport { serviceCollectionSchema } from "@/lib/service-catalog";
+import { breadcrumbs, pageHead, schemaScript, studioSchema } from "@/lib/seo";
+import { serviceCollectionSchema } from "@/lib/service-catalog";
 import { createFileRoute } from "@tanstack/react-router";
 import { ServicesCatalog } from "@/components/site/ServicesCatalog";
 import { shareImages } from "@/lib/share-images";
