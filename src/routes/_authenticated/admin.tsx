@@ -61,6 +61,7 @@ function AdminPage() {
     return data;
   }, refetchInterval: 30000 });
 
+
   useEffect(() => {
     if (!list.data) return;
     const current = new Set(list.data.map(row => row.id));
