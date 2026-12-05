@@ -46,7 +46,7 @@ export function BriefAssistant() {
         <Button variant="brand" size="pill" className="h-auto min-h-12 whitespace-normal" onClick={() => {
           try { sessionStorage.setItem(projectDraftKey, JSON.stringify({ title: b.title.slice(0, 120), description: message.slice(0, 6000), service_slug: b.slug })); }
           catch { /* Submission remains available if browser storage is disabled. */ }
-          void navigate({ to: "/projects", hash: "submit-brief" });
+          void navigate({ to: "/projects", search: { tab: "new" }, hash: "submit-brief" });
         }}><ArrowUpRight />Submit & track project</Button>
         <Button asChild variant="brand" size="pill" className="h-auto min-h-12 whitespace-normal"><a href={`${contact.whatsapp}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Send brief on WhatsApp</a></Button>
         <Button asChild variant="brand-outline" size="pill" className="h-auto min-h-12 whitespace-normal"><Link to={b.department === "design" ? "/services/design/$service" : b.department === "motion" ? "/services/motion/$service" : "/services/printing/$service"} params={{ service: b.slug }}><ArrowUpRight />View {b.serviceName}</Link></Button>
