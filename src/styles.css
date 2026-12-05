@@ -465,7 +465,7 @@ main a.group:hover img {
 .muchera-service-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.15rem; margin-top:3rem; }
 .muchera-service-card { height:100%; border:1px solid var(--line); border-radius:22px; padding:1.6rem; background:var(--paper); transition:transform .3s,box-shadow .3s,border-color .3s; }
 .muchera-service-card:hover { transform:translateY(-5px); border-color:#8b5cf6; box-shadow:0 18px 38px rgb(124 58 237 / 12%); }
-.muchera-service-icon { display:grid; width:54px; height:54px; place-items:center; margin-bottom:1.15rem; border-radius:15px; background:var(--tint); color:var(--brand); }
+.muchera-service-icon { display:grid; width:54px; height:54px; place-items:center; margin-bottom:1.15rem; border-radius:15px; background:var(--service-tint); color:var(--service-accent); }
 .muchera-service-card h3 { margin:0 0 .55rem; font-size:1.18rem; font-weight:750; }
 .muchera-service-card p { margin:0 0 1rem; color:var(--muted-foreground); font-size:.9rem; line-height:1.65; }
 .muchera-service-card .service-price { display:block; margin-top:.7rem; color:var(--muted-foreground); font-size:.78rem; }
