@@ -82,7 +82,7 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
   </form>;
 }
 
-export function StudioDashboard({ initialFilter = "all", focusedProjectId, onProjectFocusHandled }: { initialFilter?: "all" | Status; focusedProjectId?: string | null; onProjectFocusHandled?: () => void }) {
+export function StudioDashboard({ initialFilter = "all", focusedProjectId, onProjectFocusHandled, highlightedProjectIds = [] }: { initialFilter?: "all" | Status; focusedProjectId?: string | null; onProjectFocusHandled?: () => void; highlightedProjectIds?: string[] }) {
   const query = useQuery(studioProjectsQuery);
   const [filter, setFilter] = useState<"all" | Status>(initialFilter);
   const [replying, setReplying] = useState(false);
@@ -127,7 +127,7 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
         const waiting = ["submitted", "reviewing", "client_review"].includes(status);
         const service = serviceName(p.service_slug);
         const message = encodeURIComponent(`Hi ${p.contact_name}, I'm following up on your project “${p.title}”.`);
-        return <article key={p.id} role="button" tabIndex={0} onClick={() => openProject(p)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(p); } }} style={{ animationDelay: `${index * 40}ms` }} className={`admin-project-card admin-enter group rounded-2xl border bg-card p-4 text-left sm:p-5 ${view === "list" ? "is-compact" : ""}`}>
+        return <article key={p.id} role="button" tabIndex={0} onClick={() => openProject(p)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(p); } }} style={{ animationDelay: `${index * 40}ms` }} className={`admin-project-card admin-enter group rounded-2xl border bg-card p-4 text-left sm:p-5 ${view === "list" ? "is-compact" : ""} ${highlightedProjectIds.includes(p.id) ? "is-new" : ""}`}>
           <div className="flex items-start gap-3">
             <span className="admin-avatar grid h-10 w-10 shrink-0 place-items-center rounded-full text-xs font-bold">{initials(p.contact_name)}</span>
             <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-display text-xl">{p.title}</h3><span className={`admin-status-pill status-${status}`}><i />{label(status)}</span></div><p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span>{p.contact_name}</span><span aria-hidden="true">·</span><span className="admin-service-tag">{service}</span></p></div>
