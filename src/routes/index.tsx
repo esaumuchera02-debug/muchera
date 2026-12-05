@@ -73,8 +73,8 @@ function Home() {
               <p className="muchera-hero-lead">From thoughtful graphic design and professional printing to video editing and motion graphics, we turn your ideas into work people notice.</p>
             </Reveal>
             <Reveal delay={0.1} className="muchera-hero-actions">
-              <Button asChild size="xl" className="btn-primary-light"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle /> Get a quote <ArrowUpRight /></a></Button>
-              <Button asChild size="xl" variant="outline" className="btn-secondary-light"><Link to="/work">View our work <ArrowRight /></Link></Button>
+              <Button asChild size="xl" variant="brand-light"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle /> Get a quote <ArrowUpRight /></a></Button>
+              <Button asChild size="xl" variant="brand-outline-light"><Link to="/work">View our work <ArrowRight /></Link></Button>
             </Reveal>
             <Reveal delay={0.18} className="muchera-hero-chips">
               <div className="muchera-hero-chip"><span className="muchera-hero-chip-icon"><Palette className="h-5 w-5" /></span><div><b>Design with purpose</b><small>Identity, layout & creative</small></div></div>
@@ -100,7 +100,7 @@ function Home() {
 
       <section className="section-y surface-soft" id="services">
         <div className="container-x">
-          <Reveal className="muchera-section-heading"><SectionLabel index="01">What we do</SectionLabel><h2 className="text-headline mt-5">Our core <span className="text-brand">services.</span></h2><p className="sub mx-auto mt-4 max-w-2xl">Creative solutions for businesses, organisations, students and individuals — from the first concept to the finished piece.</p></Reveal>
+          <Reveal className="muchera-section-heading"><SectionLabel index="01">What we do</SectionLabel><h2 className="text-headline mt-5">Our core <span className="text-violet-700">services.</span></h2><p className="sub mx-auto mt-4 max-w-2xl">Creative solutions for businesses, organisations, students and individuals — from the first concept to the finished piece.</p></Reveal>
           <div className="muchera-service-grid">
             {featuredServices.map((service, i) => {
               const price = priceFor(service.department, service.slug)?.options[0];
@@ -115,7 +115,7 @@ function Home() {
       <section className="muchera-featured-work section-y" id="work">
         <div className="container-x mb-12 flex flex-wrap items-end justify-between gap-5">
           <Reveal><SectionLabel index="02" dark>Featured work</SectionLabel><h2 className="text-headline mt-5">Creative directions.<br /><span className="text-violet-300">Made to stand out.</span></h2><p className="mt-4 max-w-xl text-sm text-slate-300">A look across design, print and motion concepts. Concept pieces are labelled clearly.</p></Reveal>
-          <Button asChild variant="outline" className="border-white/40 text-white hover:bg-white hover:text-slate-950"><Link to="/work">View portfolio <ArrowUpRight /></Link></Button>
+          <Button asChild variant="brand-outline-light"><Link to="/work">View portfolio <ArrowUpRight /></Link></Button>
         </div>
         <div className="muchera-work-marquee">
           <div className="muchera-work-track">
