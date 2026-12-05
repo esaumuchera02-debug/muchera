@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, Code2, Globe2, Layout, MessageCircle, MonitorSmartphone, MousePointer2, PanelsTopLeft, Search, ShoppingBag, Smartphone, Sparkles, Zap } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, Code2, Globe2, Layout, MessageCircle, MonitorSmartphone, MousePointer2, PanelsTopLeft, ShoppingBag, Smartphone, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EnquiryForm } from "./EnquiryForm";
 import { Reveal } from "./Reveal";
