@@ -1,3 +1,9 @@
+import bulk from "@/assets/services/bulk-photocopy-and-printing.webp.asset.json";
+import posters from "@/assets/services/poster-printing.webp.asset.json";
+import colour from "@/assets/services/colour-printing.webp.asset.json";
+import wedding from "@/assets/services/wedding-card-printing.webp.asset.json";
+import custom from "@/assets/services/custom-printing.webp.asset.json";
+
 // Real Unsplash photography for the Design and Motion service cards.
 // Photos illustrate the creative process and equipment; they are not presented as client deliverables.
 const designDesk = "https://images.unsplash.com/photo-1716471330463-f475b00f0506?auto=format&fit=crop&w=1400&q=82";
@@ -27,9 +33,9 @@ export const serviceImages: Record<string, { image: string; alt: string }> = {
   "b-roll-editing": { image: motionStudio, alt: "Professional camera and production equipment in a video studio" },
   "video-advertisements": { image: motionCamera, alt: "Professional camera setup for commercial video production" },
   "short-form-content-editing": { image: shortVideo, alt: "Smartphone video recording setup for social content" },
-  "bulk-photocopy-and-printing": { image: "", alt: "" },
-  "poster-printing": { image: "", alt: "" },
-  "colour-printing": { image: "", alt: "" },
-  "wedding-card-printing": { image: "", alt: "" },
-  "custom-printing": { image: "", alt: "" },
+  "bulk-photocopy-and-printing": { image: bulk.url, alt: "Stacks of printed reports and copies beside a production printer" },
+  "poster-printing": { image: posters.url, alt: "Colourful event posters emerging from a large-format printer" },
+  "colour-printing": { image: colour.url, alt: "Vivid colour prints, photographs and colour swatches" },
+  "wedding-card-printing": { image: wedding.url, alt: "Stack of wedding cards printed on textured paper" },
+  "custom-printing": { image: custom.url, alt: "Custom printed T-shirt, mug, tote bag and product packaging" },
 };
