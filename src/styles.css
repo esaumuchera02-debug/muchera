@@ -2307,3 +2307,11 @@ body:has(.client-portal) { padding-bottom:0; }
 .client-review-banner { border-color:color-mix(in oklab,var(--admin-accent) 42%,var(--admin-border)); background:color-mix(in oklab,var(--admin-accent-soft) 62%,var(--admin-raised)); }
 .client-file-lightbox { background:var(--admin-scrim); }
 .client-project-detail :is(button,a):focus-visible { outline:2px solid var(--admin-accent); outline-offset:3px; }
+
+
+.client-project-card { position:relative; overflow:hidden; }
+.client-project-card.is-new { border-color:var(--admin-accent); }
+.client-project-card.is-new::after { content:""; position:absolute; inset:0; z-index:0; pointer-events:none; background:var(--admin-accent-soft); opacity:0; animation:client-project-highlight 3.2s ease-out both; }
+.client-project-card > * { position:relative; z-index:1; }
+@keyframes client-project-highlight { 0% { opacity:.9; } 100% { opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .client-project-card.is-new::after { animation:none; opacity:.12; } }
