@@ -20,7 +20,7 @@ const tiktok = "https://images.unsplash.com/photo-1795786492097-ba6a362af3b3?aut
 const youtube = "https://images.unsplash.com/photo-1744686912094-5a25e7c329b6?auto=format&fit=crop&w=1400&q=82";
 const promo = "https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=1400&q=82";
 const broll = "https://images.unsplash.com/photo-1758553173287-513ad13280b6?auto=format&fit=crop&w=1400&q=82";
-const ads = "https://images.unsplash.com/photo-1504274066651-8d31a536b11a?auto=format&fit=crop&w=1400&q=82";
+const ads = "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1400&q=82";
 const shortform = "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1400&q=82";
 
 export const serviceImages: Record<string, { image: string; alt: string }> = {
