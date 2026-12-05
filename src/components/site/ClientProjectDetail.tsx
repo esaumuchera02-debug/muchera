@@ -34,7 +34,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
   const visibleFiles = deliveryFiles(project.delivery_files);
   useEffect(() => {
     let active = true;
-    void Promise.all(visibleFiles.filter(file => /\\.(png|jpe?g|webp)$/i.test(file.name)).map(async file => {
+    void Promise.all(visibleFiles.filter(file => /\.(png|jpe?g|webp)$/i.test(file.name)).map(async file => {
       const { data } = await supabase.storage.from("project-deliveries").createSignedUrl(file.path, 3600);
       return data?.signedUrl ? [file.path, data.signedUrl] as const : null;
     })).then(rows => { if (active) setImageUrls(Object.fromEntries(rows.filter((row): row is readonly [string, string] => !!row))); });
