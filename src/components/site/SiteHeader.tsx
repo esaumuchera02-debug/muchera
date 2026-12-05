@@ -87,6 +87,10 @@ export function SiteHeader() {
           )}
         </nav>
         <div className="flex items-center gap-2">
+          <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="hidden h-10 items-center gap-2 rounded-full border-line px-3 text-sm font-semibold sm:inline-flex">
+            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            <span>{darkMode ? "Light mode" : "Dark mode"}</span>
+          </Button>
           <ServiceSearch />
           <HeaderCart />
           <HeaderAccount className="hidden md:inline-flex" />
@@ -108,6 +112,10 @@ export function SiteHeader() {
             className="surface-dark fixed inset-x-0 bottom-0 top-18 z-40 overflow-y-auto lg:hidden"
           >
             <nav className="container-x flex flex-col py-8" aria-label="Mobile">
+              <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="mb-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-line-dark text-paper hover:bg-paper/10 hover:text-paper">
+                {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+                <span>{darkMode ? "Switch to light mode" : "Switch to dark mode"}</span>
+              </Button>
               {headerLinks.map((l, i) => (
                 <motion.div key={l.to} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 * i, duration: 0.5 }}>
                   <Link to={l.to} onClick={() => setOpen(false)} className="flex items-baseline gap-4 border-b border-line-dark py-5 font-display text-4xl tracking-tight">
