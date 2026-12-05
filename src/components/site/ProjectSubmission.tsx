@@ -32,6 +32,7 @@ export function ProjectSubmission() {
   const [step, setStep] = useState(1);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [showAi, setShowAi] = useState(false);
   const [submittedId, setSubmittedId] = useState("");
   const [userNameKnown, setUserNameKnown] = useState(false);
@@ -65,6 +66,7 @@ export function ProjectSubmission() {
       setUserNameKnown(knownName.length > 1);
       setEmailLocked(!!user?.email);
       setDraft(prev => ({ ...prev, ...cached, contact_name: prev.contact_name || knownName, contact_email: user?.email ?? "" }));
+      setHydrated(true);
     });
   }, []);
   useEffect(() => {
@@ -73,16 +75,16 @@ export function ProjectSubmission() {
     return () => window.removeEventListener("client-brief-drafted", onBrief);
   }, []);
   useEffect(() => {
-    if (submittedId) return;
+    if (!hydrated || submittedId) return;
     try { sessionStorage.setItem(projectDraftKey, JSON.stringify({ title:draft.title, description:draft.description, service_slug:draft.service_slug, payment_preference:draft.payment_preference })); setSaved(true); }
     catch { setSaved(false); }
-  }, [draft, submittedId]);
+  }, [draft, submittedId, hydrated]);
   useEffect(() => {
-    if (submittedId || (!draft.title && !draft.description && !draft.service_slug)) return;
+    if (!hydrated || submittedId || (!draft.title && !draft.description && !draft.service_slug)) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [draft, submittedId]);
+  }, [draft, submittedId, hydrated]);
   function update<K extends keyof Draft>(key: K, value: Draft[K]) { setDraft(current => ({ ...current, [key]: value })); }
   function addPrompt(label: typeof prompts[number]) { update("description", draft.description + (draft.description && !draft.description.endsWith("\n") ? "\n\n" : "") + promptText[label]); }
   function validateStep() {
