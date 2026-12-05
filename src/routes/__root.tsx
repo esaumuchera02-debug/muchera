@@ -101,7 +101,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:description", content: "Independent creative studio in Nairobi for graphic design, printing and video editing." },
       { name: "twitter:card", content: "summary_large_image" },
     ],
-    scripts: [{ children: consentDefaults }],
+    scripts: [
+      { children: consentDefaults },
+      { children: 'try { const saved = localStorage.getItem("muchera-theme"); const dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; document.documentElement.classList.toggle("dark", dark); } catch {}' },
+    ],
     links: [
       {
         rel: "stylesheet",
