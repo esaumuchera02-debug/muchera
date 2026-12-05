@@ -1850,3 +1850,114 @@ body:has(.admin-shell) { padding-bottom: 0; }
 .admin-shell .admin-mobile-tabs {
   transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
 }
+
+
+/* Admin data cards, status semantics and enquiry detail interactions. */
+:root {
+  --admin-status-new: oklch(0.43 0.16 250);
+  --admin-status-progress: oklch(0.47 0.14 225);
+  --admin-status-done: oklch(0.43 0.14 150);
+  --admin-status-warning: oklch(0.48 0.13 75);
+  --admin-status-danger: oklch(0.48 0.18 28);
+  --admin-status-success: oklch(0.43 0.14 150);
+}
+:root.dark {
+  --admin-status-new: oklch(0.78 0.12 250);
+  --admin-status-progress: oklch(0.78 0.11 215);
+  --admin-status-done: oklch(0.78 0.12 150);
+  --admin-status-warning: oklch(0.82 0.13 80);
+  --admin-status-danger: oklch(0.76 0.15 28);
+  --admin-status-success: oklch(0.78 0.12 150);
+}
+.admin-project-card {
+  position: relative;
+  cursor: pointer;
+  border-color: var(--admin-border);
+  box-shadow: var(--admin-shadow);
+  transition: transform 180ms cubic-bezier(.2,.8,.2,1), border-color 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms cubic-bezier(.2,.8,.2,1);
+}
+.admin-project-card:hover, .admin-project-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: var(--admin-accent);
+  box-shadow: 0 0 0 1px var(--admin-ring), var(--admin-shadow);
+}
+.admin-project-card:active { transform: scale(.985); }
+.admin-avatar, .admin-enquiry-icon {
+  color: var(--admin-accent);
+  background: var(--admin-accent-soft);
+}
+.admin-open-affordance { border-color: var(--admin-border); color: var(--admin-accent); }
+.admin-status-pill {
+  display: inline-flex;
+  min-height: 1.8rem;
+  align-items: center;
+  gap: .4rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: .25rem .65rem;
+  font-size: .7rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.admin-status-pill i, .admin-status-dot {
+  display: inline-block;
+  width: .42rem;
+  height: .42rem;
+  flex: none;
+  border-radius: 999px;
+  background: currentColor;
+}
+.status-submitted, .status-enquiry-new { color: var(--admin-status-new); background: color-mix(in oklab, var(--admin-status-new) 9%, var(--admin-raised)); }
+.status-reviewing, .status-in_progress, .status-client_review, .status-enquiry-progress { color: var(--admin-status-progress); background: color-mix(in oklab, var(--admin-status-progress) 9%, var(--admin-raised)); }
+.status-delivered, .status-enquiry-done { color: var(--admin-status-done); background: color-mix(in oklab, var(--admin-status-done) 9%, var(--admin-raised)); }
+.status-dot-new { color: var(--admin-status-new); }
+.status-dot-progress { color: var(--admin-status-progress); }
+.status-dot-done { color: var(--admin-status-done); }
+.admin-payment-chip, .admin-waiting-chip {
+  display: inline-flex;
+  min-height: 1.8rem;
+  align-items: center;
+  gap: .35rem;
+  border: 1px solid var(--admin-border);
+  border-radius: 999px;
+  padding: .25rem .65rem;
+  font-size: .69rem;
+  font-weight: 650;
+}
+.admin-payment-chip.is-warning { color: var(--admin-status-warning); border-color: color-mix(in oklab, var(--admin-status-warning) 35%, var(--admin-border)); background: color-mix(in oklab, var(--admin-status-warning) 10%, var(--admin-raised)); }
+.admin-payment-chip.is-agreed { color: var(--admin-status-success); border-color: color-mix(in oklab, var(--admin-status-success) 32%, var(--admin-border)); background: color-mix(in oklab, var(--admin-status-success) 9%, var(--admin-raised)); }
+.admin-waiting-chip { color: var(--admin-status-warning); border-color: color-mix(in oklab, var(--admin-status-warning) 32%, var(--admin-border)); }
+.admin-stepper { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: .35rem; }
+.admin-step { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: .4rem; color: var(--muted-foreground); font-size: .62rem; line-height: 1.25; }
+.admin-step-dot { display: grid; width: 1.45rem; height: 1.45rem; place-items: center; border: 1px solid var(--admin-border); border-radius: 50%; font-size: .65rem; font-weight: 700; }
+.admin-step.is-reached { color: var(--admin-accent); }
+.admin-step.is-reached .admin-step-dot { border-color: var(--admin-accent); background: var(--admin-accent-soft); }
+.admin-step.is-current { font-weight: 800; }
+.admin-step.is-current .admin-step-dot { background: var(--admin-accent); color: var(--background); box-shadow: 0 0 0 3px var(--admin-ring); }
+.admin-project-list .admin-project-card.is-compact { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .75rem 1rem; padding: 1rem 1.1rem; }
+.admin-project-list .admin-project-card.is-compact .admin-stepper { display: none; }
+.admin-project-list .admin-project-card.is-compact .mt-4.flex.flex-wrap.items-center.gap-2 { margin-top: 0; }
+.admin-view-toggle { border-color: var(--admin-border); background: var(--admin-raised); }
+.admin-view-toggle button { display: grid; width: 2.25rem; height: 2.25rem; place-items: center; border-radius: .6rem; color: var(--muted-foreground); }
+.admin-view-toggle button.is-active { color: var(--admin-accent); background: var(--admin-accent-soft); }
+.admin-enquiry-card { border-color: var(--admin-border); box-shadow: var(--admin-shadow); transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease; }
+.admin-enquiry-card:hover { border-color: color-mix(in oklab, var(--admin-accent) 45%, var(--admin-border)); }
+.admin-enquiry-card.is-expanded { border-color: var(--admin-accent); }
+.admin-enquiry-expanded { border-color: var(--admin-border); animation: admin-panel-in 180ms cubic-bezier(.2,.8,.2,1) both; }
+.admin-enquiry-search { border-color: var(--admin-border); background: var(--admin-raised); }
+.admin-attachment { display: flex; min-width: 0; align-items: center; gap: .65rem; border: 1px solid var(--admin-border); border-radius: .85rem; padding: .5rem; background: var(--admin-raised); }
+.admin-attachment-preview { display: grid; width: 3.25rem; height: 3.25rem; flex: none; place-items: center; overflow: hidden; border-radius: .55rem; color: var(--admin-accent); background: var(--admin-accent-soft); }
+.admin-attachment-preview img { width: 100%; height: 100%; object-fit: cover; }
+.admin-attachment-download { display: grid; width: 2.5rem; height: 2.5rem; flex: none; place-items: center; border-radius: .65rem; color: var(--admin-accent); }
+.admin-attachment-download:hover { background: var(--admin-accent-soft); }
+.admin-lightbox { width: min(94vw, 60rem); background: transparent; }
+.admin-project-drawer { border-color: var(--admin-border); background: var(--admin-raised); box-shadow: var(--admin-shadow); }
+@media (width < 640px) {
+  .admin-step { font-size: .55rem; }
+  .admin-step-dot { width: 1.25rem; height: 1.25rem; }
+  .admin-project-list .admin-project-card.is-compact { grid-template-columns: minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-project-card, .admin-enquiry-card, .admin-enquiry-expanded { transition: none; animation: none; }
+}
