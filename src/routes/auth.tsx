@@ -1,11 +1,25 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { CircleAlert, Eye, EyeOff, LoaderCircle, MailCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  CircleAlert,
+  Eye,
+  EyeOff,
+  Fingerprint,
+  LoaderCircle,
+  LockKeyhole,
+  Mail,
+  MailCheck,
+  MoveUpRight,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Logo } from "@/components/site/Logo";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/auth")({
@@ -33,21 +47,16 @@ export const Route = createFileRoute("/auth")({
 
 type Mode = "in" | "up" | "reset";
 
-// Mirrors the stage names clients see on their project pages (projectStatusLabels in src/lib/project-schemas.ts).
-// Kept local so this page does not pull the whole service catalogue into its bundle.
 const PROJECT_STAGES = [
-  "Submitted",
-  "Brief review",
-  "In progress",
-  "Client review",
-  "Delivered",
+  "Brief received",
+  "Studio review",
+  "In production",
+  "Your approval",
+  "Ready to collect",
 ] as const;
 
-// Ten steps from ink to paper, like the grey calibration strip printers run along a proof sheet.
-const WEDGE_STEPS = Array.from({ length: 10 }, (_, i) => 0.1 + (0.9 * i) / 9);
-
 const fieldClass =
-  "h-12 rounded-xl border-line bg-paper px-4 text-base shadow-none md:text-base focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-ink/10";
+  "h-12 rounded-xl border-line bg-paper px-4 text-base shadow-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15 md:text-sm";
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -64,7 +73,13 @@ function AuthPage() {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(event => {
-      if (event === "PASSWORD_RECOVERY") { setMode("reset"); setMsg(null); setSent(false); setResetSent(false); }
+      if (event === "PASSWORD_RECOVERY") {
+        setMode("reset");
+        setMsg(null);
+        setSent(false);
+        setResetSent(false);
+        setPasswordUpdated(false);
+      }
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -73,6 +88,7 @@ function AuthPage() {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
+
     if (mode === "reset") {
       const { error } = await supabase.auth.updateUser({ password });
       setBusy(false);
@@ -81,6 +97,7 @@ function AuthPage() {
       setPassword("");
       return;
     }
+
     if (mode === "in") {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setBusy(false);
@@ -104,11 +121,20 @@ function AuthPage() {
   }
 
   async function resetPassword() {
-    if (!email.trim()) { setMsg("Enter your email address first."); return; }
-    setBusy(true); setMsg(null);
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth` });
+    if (!email.trim()) {
+      setMsg("Enter your email address first.");
+      return;
+    }
+    setBusy(true);
+    setMsg(null);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth`,
+    });
     setBusy(false);
-    if (error) { setMsg(error.message); return; }
+    if (error) {
+      setMsg(error.message);
+      return;
+    }
     setResetSent(true);
   }
 
@@ -117,6 +143,7 @@ function AuthPage() {
     setMsg(null);
     setSent(false);
     setResetSent(false);
+    setPasswordUpdated(false);
     setShowPassword(false);
   }
 
@@ -124,132 +151,170 @@ function AuthPage() {
   const resetting = mode === "reset";
 
   return (
-    <section className="grid min-h-[calc(100svh-4.5rem)] lg:grid-cols-[5fr_6fr]">
-      <ProofPanel />
+    <section className="auth-page grid min-h-[calc(100svh-4.5rem)] bg-paper lg:grid-cols-[minmax(0,1fr)_minmax(420px,0.92fr)]">
+      <div className="flex min-w-0 flex-col px-5 py-7 sm:px-10 sm:py-10 lg:px-14 xl:px-24">
+        <div className="flex items-center justify-between">
+          <Logo className="[&_.site-brand-logo]:h-9 sm:[&_.site-brand-logo]:h-10" />
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-paper-2 hover:text-ink"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to website
+          </Link>
+        </div>
 
-      <div className="flex items-start justify-center px-5 py-8 sm:px-10 sm:py-14 lg:py-24">
-        <div className="w-full max-w-md">
-          {passwordUpdated ? (
-            <div role="status" className="space-y-5"><div className="grid h-14 w-14 place-items-center rounded-full bg-paper-2"><MailCheck className="h-6 w-6" /></div><h1 className="font-display text-3xl">Password updated</h1><p className="text-muted-foreground">Your password has been changed. You can now sign in with your new password.</p><Button type="button" variant="brand" size="pill" className="w-full" onClick={() => { setPasswordUpdated(false); setMode("in"); setMsg(null); }}>Go to sign in</Button></div>
-          ) : resetSent ? (
-            <div role="status" className="space-y-5"><div className="grid h-14 w-14 place-items-center rounded-full bg-paper-2"><MailCheck className="h-6 w-6" /></div><h1 className="font-display text-3xl">Check your email</h1><p className="text-muted-foreground">If an account exists for {email}, a password reset link has been sent. Follow it to choose a new password.</p><Button type="button" variant="brand" size="pill" className="w-full" onClick={() => { setResetSent(false); setMsg(null); }}>Back to sign in</Button></div>
-          ) : sent ? (
-            <div role="status" className="space-y-6">
-              <div className="grid h-14 w-14 place-items-center rounded-full bg-paper-2">
-                <MailCheck className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <div className="space-y-3">
-                <h1 className="font-display text-4xl">Check your email</h1>
-                <p className="text-muted-foreground">
-                  We sent a confirmation link to{" "}
-                  <span className="break-all font-medium text-ink">{email}</span>. Open it, then
-                  come back here to sign in.
-                </p>
-              </div>
-              <div className="space-y-3">
-                <Button
-                  type="button"
-                  variant="brand"
-                  size="pill"
-                  className="w-full"
-                  onClick={() => switchMode("in")}
-                >
-                  Go to sign in
-                </Button>
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto w-full px-0 text-muted-foreground"
-                  onClick={() => setSent(false)}
-                >
-                  Wrong address? Use a different email
-                </Button>
-              </div>
+        <div className="mx-auto flex w-full max-w-[430px] flex-1 flex-col justify-center py-12 lg:py-16">
+          <div className="mb-8">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-paper-2/70 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-service-accent shadow-[0_0_0_3px_var(--service-tint)]" />
+              Secure client access
             </div>
-          ) : (
-            <>
-              <div
-                role="group"
-                aria-label="Sign in or create an account"
-                className="mb-10 grid grid-cols-2 rounded-full bg-paper-2 p-1"
-              >
-                {(["in", "up"] as const).map((m) => (
+
+            {passwordUpdated ? (
+              <SuccessState
+                icon={<MailCheck className="h-6 w-6" />}
+                title="Password updated"
+                description="Your new password is ready. Sign in to pick up where you left off."
+                action="Back to sign in"
+                onAction={() => switchMode("in")}
+              />
+            ) : resetSent ? (
+              <SuccessState
+                icon={<MailCheck className="h-6 w-6" />}
+                title="Check your inbox"
+                description={`If an account exists for ${email}, we’ve sent a password reset link. Follow it to choose a new password.`}
+                action="Back to sign in"
+                onAction={() => switchMode("in")}
+              />
+            ) : sent ? (
+              <SuccessState
+                icon={<MailCheck className="h-6 w-6" />}
+                title="One last step"
+                description={`We sent a confirmation link to ${email}. Open it to activate your account, then come back here to sign in.`}
+                action="Go to sign in"
+                onAction={() => switchMode("in")}
+                secondary={
                   <button
-                    key={m}
                     type="button"
-                    aria-pressed={mode === m}
-                    onClick={() => switchMode(m)}
-                    className={cn(
-                      "h-10 cursor-pointer rounded-full text-sm font-medium transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2 focus-visible:ring-offset-paper-2",
-                      mode === m
-                        ? "bg-paper text-ink shadow-sm"
-                        : "text-muted-foreground hover:text-ink",
-                    )}
+                    onClick={() => setSent(false)}
+                    className="text-sm font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-ink"
                   >
-                    {m === "in" ? "Sign in" : "Create account"}
+                    Wrong address? Change email
                   </button>
-                ))}
-              </div>
+                }
+              />
+            ) : (
+              <>
+                <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+                  {resetting ? "Account recovery" : signingIn ? "Your workspace awaits" : "Join the studio"}
+                </p>
+                <h1 className="max-w-[12ch] font-display text-[2.65rem] font-medium leading-[0.98] tracking-[-0.055em] sm:text-5xl">
+                  {resetting ? "Set a new password." : signingIn ? "Good to have you back." : "Let’s get started."}
+                </h1>
+                <p className="mt-4 max-w-[36ch] text-sm leading-6 text-muted-foreground sm:text-[15px]">
+                  {resetting
+                    ? "Choose a new password for your MUCHERA ORIGIN Client Portal."
+                    : signingIn
+                      ? "Sign in to follow your projects, review progress and collect your finished files."
+                      : "Create your account to send private briefs, follow progress and receive your files."}
+                </p>
+              </>
+            )}
+          </div>
 
-              <form onSubmit={submit} className="space-y-6">
-                <div className="space-y-3">
-                  <h1 className="font-display text-4xl">
-                    {resetting ? "Choose a new password" : signingIn ? "Welcome back" : "Create your account"}
-                  </h1>
-                  <p className="text-muted-foreground">
-                    {resetting ? "Enter a new password for your Client Portal account." : signingIn ? "Sign in to follow your projects and collect your finished files." : "One account to send private briefs, follow progress and receive your files."}
-                  </p>
+          {!passwordUpdated && !resetSent && !sent && (
+            <>
+              {!resetting && (
+                <div
+                  role="group"
+                  aria-label="Sign in or create an account"
+                  className="mb-7 grid grid-cols-2 rounded-full border border-line bg-paper-2/80 p-1"
+                >
+                  {(["in", "up"] as const).map(m => (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-pressed={mode === m}
+                      onClick={() => switchMode(m)}
+                      className={cn(
+                        "h-10 cursor-pointer rounded-full text-sm font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-service-accent focus-visible:ring-offset-2",
+                        mode === m
+                          ? "bg-ink text-paper shadow-[0_5px_16px_-8px_rgba(0,0,0,0.5)]"
+                          : "text-muted-foreground hover:text-ink",
+                      )}
+                    >
+                      {m === "in" ? "Sign in" : "Create account"}
+                    </button>
+                  ))}
                 </div>
+              )}
+
+              <form onSubmit={submit} className="space-y-5">
+                {!resetting && (
+                  <div className="space-y-2">
+                    <Label htmlFor="email" className="text-xs font-semibold tracking-wide text-ink">
+                      Email address
+                    </Label>
+                    <div className="relative">
+                      <Mail className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                      <Input
+                        id="email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        inputMode="email"
+                        placeholder="you@example.com"
+                        className={cn(fieldClass, "pl-11")}
+                        value={email}
+                        onChange={e => setEmail(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm font-medium">
-                    Email
-                  </Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    inputMode="email"
-                    placeholder="you@example.com"
-                    className={fieldClass}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-sm font-medium">
-                    Password
-                  </Label>
+                  <div className="flex items-center justify-between gap-3">
+                    <Label htmlFor="password" className="text-xs font-semibold tracking-wide text-ink">
+                      {resetting ? "New password" : "Password"}
+                    </Label>
+                    {signingIn && (
+                      <button
+                        type="button"
+                        onClick={resetPassword}
+                        disabled={busy}
+                        className="text-xs font-semibold text-muted-foreground underline decoration-line underline-offset-4 transition-colors hover:text-ink disabled:opacity-50"
+                      >
+                        Forgot password?
+                      </button>
+                    )}
+                  </div>
                   <div className="relative">
+                    <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
                       id="password"
                       type={showPassword ? "text" : "password"}
                       required
                       minLength={8}
                       autoComplete={signingIn ? "current-password" : "new-password"}
-                      aria-describedby={signingIn ? undefined : "password-hint"}
-                      className={cn(fieldClass, "pr-12")}
+                      aria-describedby={!signingIn ? "password-hint" : undefined}
+                      placeholder={resetting ? "Enter your new password" : "Enter your password"}
+                      className={cn(fieldClass, "pl-11 pr-12")}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
+                      onChange={e => setPassword(e.target.value)}
                     />
                     <button
                       type="button"
-                      onClick={() => setShowPassword((s) => !s)}
+                      onClick={() => setShowPassword(s => !s)}
                       aria-label={showPassword ? "Hide password" : "Show password"}
                       aria-pressed={showPassword}
-                      className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-paper-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink"
+                      className="absolute right-2 top-1/2 grid h-9 w-9 -translate-y-1/2 cursor-pointer place-items-center rounded-full text-muted-foreground transition-colors hover:bg-paper-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-service-accent"
                     >
-                      {showPassword ? (
-                        <EyeOff className="h-4 w-4" aria-hidden="true" />
-                      ) : (
-                        <Eye className="h-4 w-4" aria-hidden="true" />
-                      )}
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
                   {!signingIn && (
-                    <p id="password-hint" className="text-sm text-muted-foreground">
+                    <p id="password-hint" className="text-xs leading-5 text-muted-foreground">
                       Use at least 8 characters.
                     </p>
                   )}
@@ -258,104 +323,185 @@ function AuthPage() {
                 {msg && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+                    className="flex items-start gap-2.5 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive"
                   >
                     <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{msg}</span>
                   </div>
                 )}
 
-                {signingIn && <div className="-mt-3 text-right"><button type="button" onClick={resetPassword} disabled={busy} className="text-sm font-medium underline underline-offset-4 hover:text-ink disabled:opacity-50">Forgot password?</button></div>}
-
                 <Button
                   type="submit"
                   variant="brand"
                   size="pill"
-                  className="h-12 w-full"
+                  className="group h-12 w-full justify-center gap-2 rounded-full text-sm font-semibold shadow-[0_12px_25px_-16px_rgba(0,0,0,0.65)] transition-all hover:-translate-y-0.5 hover:shadow-[0_16px_30px_-16px_rgba(0,0,0,0.55)]"
                   disabled={busy}
                 >
-                  {busy && (
-                    <LoaderCircle
-                      className="animate-spin motion-reduce:animate-none"
-                      aria-hidden="true"
-                    />
+                  {busy ? (
+                    <>
+                      <LoaderCircle className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+                      {resetting ? "Updating password…" : signingIn ? "Signing in…" : "Creating account…"}
+                    </>
+                  ) : (
+                    <>
+                      {resetting ? "Update password" : signingIn ? "Sign in to your portal" : "Create your account"}
+                      <MoveUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </>
                   )}
-                  {busy
-                    ? signingIn
-                      ? "Signing in…"
-                      : "Creating account…"
-                    : signingIn
-                      ? "Sign in"
-                      : "Create account"}
                 </Button>
 
-                <p className="text-center text-sm text-muted-foreground">
-                  Your briefs stay private to you and the studio.{" "}
-                  <Link to="/privacy" className="underline underline-offset-4 hover:text-ink">
-                    Privacy policy
-                  </Link>
-                </p>
+                {resetting && (
+                  <button
+                    type="button"
+                    onClick={() => switchMode("in")}
+                    className="flex w-full items-center justify-center gap-2 py-1 text-sm font-medium text-muted-foreground transition-colors hover:text-ink"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Back to sign in
+                  </button>
+                )}
+
+                <div className="flex items-start justify-center gap-2 border-t border-line pt-5 text-center text-xs leading-5 text-muted-foreground">
+                  <Fingerprint className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p>
+                    Your briefs and project files are private to you and the studio.{" "}
+                    <Link to="/privacy" className="font-medium text-ink underline underline-offset-4 hover:text-service-accent">
+                      Privacy policy
+                    </Link>
+                  </p>
+                </div>
               </form>
             </>
           )}
         </div>
+
+        <p className="text-center text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground/70">
+          MUCHERA ORIGIN <span className="mx-1.5">/</span> Independent creative studio
+        </p>
       </div>
+
+      <ProofPanel />
     </section>
+  );
+}
+
+function SuccessState({
+  icon,
+  title,
+  description,
+  action,
+  onAction,
+  secondary,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+  action: string;
+  onAction: () => void;
+  secondary?: React.ReactNode;
+}) {
+  return (
+    <div role="status" className="space-y-5">
+      <div className="grid h-14 w-14 place-items-center rounded-2xl border border-service-accent/20 bg-service-tint text-service-accent">
+        {icon}
+      </div>
+      <div className="space-y-2">
+        <h1 className="font-display text-4xl font-medium tracking-[-0.05em]">{title}</h1>
+        <p className="text-sm leading-6 text-muted-foreground">{description}</p>
+      </div>
+      <Button type="button" variant="brand" size="pill" className="h-12 w-full rounded-full" onClick={onAction}>
+        {action}
+        <ArrowUpRight className="ml-1 h-4 w-4" />
+      </Button>
+      {secondary}
+    </div>
   );
 }
 
 function ProofPanel() {
   return (
-    <aside className="surface-dark relative hidden flex-col justify-between overflow-hidden p-14 lg:flex xl:p-20">
-      <div aria-hidden="true">
-        <span className="absolute left-8 top-8 h-5 w-5 border-l border-t border-paper/30" />
-        <span className="absolute right-8 top-8 h-5 w-5 border-r border-t border-paper/30" />
-        <span className="absolute bottom-8 left-8 h-5 w-5 border-b border-l border-paper/30" />
-        <span className="absolute bottom-8 right-8 h-5 w-5 border-b border-r border-paper/30" />
+    <aside className="auth-proof relative hidden min-h-full flex-col justify-between overflow-hidden bg-ink p-10 text-paper lg:flex xl:p-14">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.16]"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(255,255,255,.12) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.12) 1px, transparent 1px)",
+          backgroundSize: "58px 58px",
+          maskImage: "linear-gradient(to bottom, black, transparent 88%)",
+        }}
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute -right-32 top-16 h-[26rem] w-[26rem] rounded-full border border-white/10">
+        <div className="absolute inset-8 rounded-full border border-white/10" />
+        <div className="absolute inset-16 rounded-full border border-white/10" />
+        <div className="absolute inset-24 rounded-full bg-service-accent/15 blur-3xl" />
       </div>
 
-      <div className="max-w-md space-y-5 pt-6">
-        <p className="font-display text-5xl leading-[1.02] tracking-[-0.04em] xl:text-6xl">
-          Every project, from brief to delivery.
-        </p>
-        <p className="text-lg text-silver">
-          Send your brief once. Watch it move through the studio, then collect the finished files
-          from the same place.
-        </p>
+      <div className="relative flex items-center justify-between">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-white/55">
+          The client workspace
+        </span>
+        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[10px] font-medium text-white/75">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          Private & secure
+        </span>
       </div>
 
-      <div className="space-y-10">
-        <ol className="max-w-md">
-          {PROJECT_STAGES.map((stage, i) => (
-            <li key={stage} className="relative pb-5 pl-7 last:pb-0">
-              <span
-                className={cn(
-                  "absolute left-0 top-[5px] h-2.5 w-2.5 rounded-full border",
-                  i === 0 ? "border-paper bg-paper" : "border-paper/40",
+      <div className="relative my-16 max-w-xl">
+        <p className="mb-6 text-[10px] font-semibold uppercase tracking-[0.25em] text-service-accent">
+          Good work. Clear progress.
+        </p>
+        <h2 className="max-w-[10ch] font-display text-5xl font-medium leading-[0.98] tracking-[-0.06em] xl:text-6xl">
+          From first brief to final file.
+        </h2>
+        <p className="mt-6 max-w-md text-sm leading-7 text-white/60">
+          One considered space to share your ideas, follow the work and receive everything your project needs.
+        </p>
+
+        <div className="mt-12 rounded-2xl border border-white/12 bg-white/[0.055] p-5 shadow-2xl shadow-black/20 backdrop-blur-sm">
+          <div className="mb-5 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-white">Your project journey</p>
+              <p className="mt-1 text-[10px] text-white/45">A clear view at every stage</p>
+            </div>
+            <span className="rounded-full border border-service-accent/30 bg-service-accent/10 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-[#9ad8d2]">
+              In the studio
+            </span>
+          </div>
+          <ol className="space-y-0">
+            {PROJECT_STAGES.map((stage, i) => (
+              <li key={stage} className="relative flex items-center gap-3 pb-4 last:pb-0">
+                {i < PROJECT_STAGES.length - 1 && (
+                  <span className="absolute bottom-0 left-[10px] top-5 w-px bg-white/15" />
                 )}
-              />
-              {i < PROJECT_STAGES.length - 1 && (
-                <span className="absolute -bottom-[5px] left-[4.5px] top-[15px] w-px bg-paper/20" />
-              )}
-              <span className={cn("text-sm leading-5", i === 0 ? "text-paper" : "text-silver")}>
-                {stage}
-              </span>
-            </li>
-          ))}
-        </ol>
-
-        <div
-          aria-hidden="true"
-          className="flex h-3 overflow-hidden rounded-sm border border-paper/15"
-        >
-          {WEDGE_STEPS.map((l) => (
-            <span
-              key={l}
-              className="flex-1"
-              style={{ backgroundColor: `oklch(${l.toFixed(3)} 0 0)` }}
-            />
-          ))}
+                <span
+                  className={cn(
+                    "relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border",
+                    i === 0
+                      ? "border-service-accent bg-service-accent text-ink"
+                      : "border-white/20 bg-ink text-white/40",
+                  )}
+                >
+                  {i === 0 ? <Check className="h-3 w-3" /> : <span className="h-1 w-1 rounded-full bg-current" />}
+                </span>
+                <span className={cn("text-xs", i === 0 ? "font-semibold text-white" : "text-white/45")}>
+                  {stage}
+                </span>
+                {i === 0 && <span className="ml-auto text-[9px] uppercase tracking-wider text-service-accent">Start here</span>}
+              </li>
+            ))}
+          </ol>
         </div>
+      </div>
+
+      <div className="relative flex items-end justify-between border-t border-white/10 pt-5">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">MUCHERA ORIGIN</p>
+          <p className="mt-1 text-[10px] text-white/40">Design · Print · Motion</p>
+        </div>
+        <span className="inline-flex items-center gap-2 text-[10px] text-white/45">
+          Made with intention <ArrowUpRight className="h-3 w-3" />
+        </span>
       </div>
     </aside>
   );
