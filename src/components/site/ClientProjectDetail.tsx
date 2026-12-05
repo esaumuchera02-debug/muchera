@@ -18,7 +18,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
   const { data: project, isFetching } = useSuspenseQuery(projectQuery(id));
   const { data: studio } = useSuspenseQuery(studioAccessQuery);
   const profile = useQuery(studioProfileQuery);
-  const studioWhatsApp = profile.data?.whatsapp_number ? `https://wa.me/${profile.data.whatsapp_number.replace(/\\D/g, "")}` : contact.whatsapp;
+  const studioWhatsApp = profile.data?.whatsapp_number ? `https://wa.me/${profile.data.whatsapp_number.replace(/\D/g, "")}` : contact.whatsapp;
   const studioEmail = profile.data?.email ?? contact.email;
   const qc = useQueryClient();
   const [error, setError] = useState("");
