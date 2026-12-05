@@ -2037,3 +2037,24 @@ body:has(.admin-lightbox) [data-radix-dialog-overlay] { background: var(--admin-
 @media (prefers-reduced-motion: reduce) {
   .admin-enquiry-card.is-new::after { animation: none; opacity: 0; }
 }
+
+
+body:has([cmdk-root]) [data-radix-dialog-overlay] { background: var(--admin-scrim) !important; }
+.admin-command-list { max-height: min(65vh, 28rem); padding: .5rem; }
+.admin-command-list [cmdk-item] { min-height: 2.75rem; border-radius: .65rem; }
+.admin-shortcut { margin-left: auto; border: 1px solid var(--admin-border); border-radius: .35rem; padding: .1rem .35rem; color: var(--muted-foreground); font-size: .65rem; }
+.admin-project-drawer { border-color: var(--admin-border); background: var(--admin-raised); box-shadow: var(--admin-shadow); }
+@media (width < 640px) {
+  .admin-project-drawer {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: 88dvh !important;
+    transform: none !important;
+    border-radius: 1.35rem 1.35rem 0 0 !important;
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom)) !important;
+  }
+}
