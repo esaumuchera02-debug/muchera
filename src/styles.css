@@ -2018,3 +2018,22 @@ body:has(.admin-shell) { padding-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
   .admin-theme-option { transition: none; }
 }
+
+
+:root { --admin-scrim: color-mix(in oklab, var(--ink) 58%, transparent); }
+:root.dark { --admin-scrim: color-mix(in oklab, var(--paper) 76%, transparent); }
+body:has(.admin-project-drawer) [data-radix-dialog-overlay],
+body:has(.admin-lightbox) [data-radix-dialog-overlay] { background: var(--admin-scrim) !important; }
+.admin-sparkline { width: 4.4rem; height: 1.35rem; flex: none; overflow: visible; color: var(--admin-accent); }
+.admin-sparkline polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.admin-sparkline .spark-fill { fill: var(--admin-accent-soft); stroke: none; opacity: .85; }
+.admin-activity-list { display: grid; gap: 0; border-left: 1px solid var(--admin-border); margin-left: .4rem; }
+.admin-activity-list li { position: relative; display: flex; align-items: flex-start; gap: .85rem; padding: 0 0 1.2rem 1.25rem; }
+.admin-activity-list li:last-child { padding-bottom: 0; }
+.admin-activity-dot { position: absolute; top: .2rem; left: -.38rem; width: .7rem; height: .7rem; border: 2px solid var(--admin-raised); border-radius: 50%; background: var(--admin-accent); box-shadow: 0 0 0 1px var(--admin-accent); }
+.admin-enquiry-card { position: relative; overflow: hidden; }
+.admin-enquiry-card.is-new::after { content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; background: var(--admin-accent-soft); pointer-events: none; animation: admin-new-highlight 3s ease-out forwards; }
+@keyframes admin-new-highlight { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .admin-enquiry-card.is-new::after { animation: none; opacity: 0; }
+}
