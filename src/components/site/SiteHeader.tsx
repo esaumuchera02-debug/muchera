@@ -91,6 +91,9 @@ export function SiteHeader() {
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             <span>{darkMode ? "Light mode" : "Dark mode"}</span>
           </Button>
+          <Button variant="outline" size="icon" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="grid h-10 w-10 place-items-center rounded-full border-line sm:hidden">
+            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </Button>
           <ServiceSearch />
           <HeaderCart />
           <HeaderAccount className="hidden md:inline-flex" />
