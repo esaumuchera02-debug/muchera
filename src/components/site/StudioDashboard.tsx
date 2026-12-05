@@ -81,9 +81,9 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
   </form>;
 }
 
-export function StudioDashboard() {
+export function StudioDashboard({ initialFilter = "all" }: { initialFilter?: "all" | Status }) {
   const query = useQuery(studioProjectsQuery);
-  const [filter, setFilter] = useState<"all" | Status>("all");
+  const [filter, setFilter] = useState<"all" | Status>(initialFilter);
   const [replying, setReplying] = useState(false);
   const [selected, setSelected] = useState<Project | null>(null);
   const [view, setView] = useState<"cards" | "list">("cards");
