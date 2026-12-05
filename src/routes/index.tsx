@@ -128,7 +128,7 @@ function Home() {
               <p className="origin-lead">From thoughtful graphic design and professional printing to video editing and motion graphics, we turn your ideas into work people notice.</p>
             </Reveal>
             <Reveal delay={0.1} className="origin-actions">
-              <Button asChild size="xl" className="origin-primary-btn"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle /> Get a quote <ArrowUpRight /></a></Button>
+              <Button asChild size="xl" className="origin-primary-btn"><Link to="/services">Explore our services <ArrowRight /></Link></Button>
               <Button asChild size="xl" variant="outline" className="origin-ghost-btn"><Link to="/work">View our work <ArrowRight /></Link></Button>
             </Reveal>
             <Reveal delay={0.18} className="origin-chips">
@@ -139,7 +139,7 @@ function Home() {
           </div>
 
           <Reveal delay={0.15} className="origin-hero-visual">
-            <div className="origin-float origin-float-top"><b><CountUp value={3} /></b><small>Creative disciplines</small></div>
+            <div className="origin-float origin-float-top"><b><CountUp value={39} suffix="+" /></b><small>Design, print & motion services</small></div>
             <div className="origin-tiles">
               {heroTiles.map((tile) => <div className="origin-tile" key={tile.label}><img src={tile.image} alt={tile.label} /><span>{tile.label}</span></div>)}
             </div>
