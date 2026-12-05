@@ -42,6 +42,23 @@ function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("") || "CL";
 }
 
+function CountUp({ value }: { value: number }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setCount(value); return; }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / 500);
+      setCount(Math.round(value * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{count}</>;
+}
+
 function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }) {
   const client = useQueryClient();
   const save = useServerFn(updateProject);
@@ -107,10 +124,10 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
 
   return <section aria-labelledby="studio-projects" className="admin-projects">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-muted-foreground">WORK IN PROGRESS</p><h2 id="studio-projects" className="mt-2 font-display text-2xl sm:text-3xl">Client projects</h2><p className="mt-1 text-sm text-muted-foreground">Keep every brief moving and every client in the loop.</p></div><span className="text-sm text-muted-foreground">{projects.length} total records</span></div>
-    <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">{stats.map(({ label: title, value, icon: Icon }) => <div key={title} className="admin-stat-card rounded-2xl border bg-card p-3 sm:p-5"><div className="flex items-center gap-2 text-muted-foreground"><Icon className="h-4 w-4" /><span className="text-[11px] font-medium sm:text-xs">{title}</span></div><p className="mt-3 font-display text-2xl tabular-nums sm:text-3xl">{query.isLoading ? "—" : value}</p></div>)}</div>
+    <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">{stats.map(({ label: title, value, icon: Icon }) => <div key={title} className="admin-stat-card rounded-2xl border bg-card p-3 sm:p-5"><div className="flex items-center gap-2 text-muted-foreground"><Icon className="h-4 w-4" /><span className="text-[11px] font-medium sm:text-xs">{title}</span></div><p className="mt-3 font-display text-2xl tabular-nums sm:text-3xl">{query.isLoading ? "—" : <CountUp value={value} />}</p></div>)}</div>
     <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter projects">
-        {(["all", "active", ...projectStatuses] as const).map((s) => <Button key={s} size="pill" variant={filter === s ? "brand" : "outline"} onClick={() => setFilter(s)} className="shrink-0">{s === "all" ? `All · ${projects.length}` : s === "active" ? `Active · ${active}` : `${projectStatusLabels[s]} · ${count(s)}`}</Button>)}
+        {(["all", "active", ...projectStatuses] as const).map((s) => <Button key={s} size="pill" variant={filter === s ? "brand" : "outline"} onClick={() => setFilter(s)} className="shrink-0">{s === "all" ? <>All · <CountUp value={projects.length} /></> : s === "active" ? <>Active · <CountUp value={active} /></> : <>{projectStatusLabels[s]} · <CountUp value={count(s)} /></>}</Button>)}
       </div>
       <div className="admin-view-toggle flex shrink-0 rounded-xl border p-1" role="group" aria-label="Project view">
         <button type="button" onClick={() => setView("cards")} aria-pressed={view === "cards"} aria-label="Card view" className={view === "cards" ? "is-active" : ""}><LayoutGrid className="h-4 w-4" /></button>
