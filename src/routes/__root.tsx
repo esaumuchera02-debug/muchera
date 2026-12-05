@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -49,6 +50,7 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
   const router = useRouter();
+  const isAdminRoute = useRouterState({ select: (state) => state.location.pathname === "/admin" });
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
@@ -163,14 +165,14 @@ function RootComponent() {
       <CookieConsentProvider>
       <PrintCartProvider>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <SiteHeader />
-      <main>
+      {!isAdminRoute && <SiteHeader />}
+      <main className={isAdminRoute ? "admin-root-main" : undefined}>
         <Outlet />
       </main>
-      <SiteFooter />
-      <FloatingWhatsApp />
-      <MobileBottomNav />
-      <ProjectLiveUpdates />
+      {!isAdminRoute && <SiteFooter />}
+      {!isAdminRoute && <FloatingWhatsApp />}
+      {!isAdminRoute && <MobileBottomNav />}
+      {!isAdminRoute && <ProjectLiveUpdates />}
       <Toaster />
       </PrintCartProvider>
       </CookieConsentProvider>
