@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, ChevronDown, Menu, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Menu, Moon, Sun, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { navLinks, services } from "@/lib/site";
@@ -15,6 +15,22 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem("muchera-theme");
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const enabled = saved ? saved === "dark" : prefersDark;
+    document.documentElement.classList.toggle("dark", enabled);
+    setDarkMode(enabled);
+  }, []);
+
+  const toggleTheme = () => {
+    const next = !darkMode;
+    document.documentElement.classList.toggle("dark", next);
+    window.localStorage.setItem("muchera-theme", next ? "dark" : "light");
+    setDarkMode(next);
+  };
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 12);
