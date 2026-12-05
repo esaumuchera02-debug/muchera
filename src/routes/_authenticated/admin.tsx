@@ -91,6 +91,12 @@ function AdminPage() {
     if (error) throw error;
     return data;
   }, refetchInterval: 30000 });
+
+  const enquiries = list.data ?? [];
+  const newCount = enquiries.filter(r => r.status === "new").length;
+  const activeCount = enquiries.filter(r => r.status === "in progress").length;
+  const doneCount = enquiries.filter(r => r.status === "done").length;
+
   const list = useQuery({ queryKey: ["enquiries"], enabled: !!access.data?.isAdmin, queryFn: async () => {
     const { data, error } = await supabase.from("service_enquiries").select("*").order("created_at", { ascending: false });
     if (error) throw error;
@@ -166,10 +172,6 @@ function AdminPage() {
   }
 
 
-  const enquiries = list.data ?? [];
-  const newCount = enquiries.filter(r => r.status === "new").length;
-  const activeCount = enquiries.filter(r => r.status === "in progress").length;
-  const doneCount = enquiries.filter(r => r.status === "done").length;
   const firstName = access.data?.email?.split("@")[0]?.split(/[._-]/)[0] ?? "there";
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
