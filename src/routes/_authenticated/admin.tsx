@@ -75,6 +75,7 @@ function AdminPage() {
   const [liveConnected, setLiveConnected] = useState(false);
   const [recentEnquiryIds, setRecentEnquiryIds] = useState<string[]>([]);
   const [recentProjectIds, setRecentProjectIds] = useState<string[]>([]);
+  const [enquiryStatusEvents, setEnquiryStatusEvents] = useState<{ id: string; title: string; customer: string; status: string; date: string }[]>([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [focusedProjectId, setFocusedProjectId] = useState<string | null>(null);
@@ -193,6 +194,7 @@ function AdminPage() {
   const attentionCount = newCount + waitingProjectCount + paymentAttentionCount;
   const recentActivity = [
     ...enquiries.map(item => ({ key: `enquiry-${item.id}`, kind: "New enquiry", title: item.service_name, detail: item.customer_name, date: item.created_at })),
+    ...enquiryStatusEvents.map(item => ({ key: `status-${item.id}-${item.date}`, kind: "Enquiry status changed", title: item.title, detail: `${item.customer} · ${item.status}`, date: item.date })),
     ...(projectSummary.data ?? []).map(item => ({ key: `project-${item.id}`, kind: "Project updated", title: item.title, detail: item.progress_note || item.status.replace(/_/g, " "), date: item.updated_at })),
   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 6);
   const relativeTime = (value: string) => {
@@ -255,7 +257,7 @@ function AdminPage() {
             <section className="admin-activity mt-8" aria-labelledby="activity-heading"><div className="mb-4"><h3 id="activity-heading" className="font-display text-xl">Recent activity</h3><p className="mt-1 text-sm text-muted-foreground">A running view of new requests and project movement.</p></div>{recentActivity.length === 0 ? <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Activity will appear here as clients get in touch and projects move forward.</p> : <ol className="admin-activity-list">{recentActivity.map(item => <li key={item.key}><span className="admin-activity-dot" /><div className="min-w-0 flex-1"><p className="text-[11px] font-semibold uppercase tracking-[.1em] text-[var(--admin-accent)]">{item.kind}</p><p className="mt-1 truncate text-sm font-semibold">{item.title}</p><p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.detail}</p></div><time className="shrink-0 text-xs text-muted-foreground" dateTime={item.date} title={new Date(item.date).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}>{relativeTime(item.date)}</time></li>)}</ol>}</section>
           </section>}
           {tab === "projects" && <StudioDashboard initialFilter={projectFilter} focusedProjectId={focusedProjectId} onProjectFocusHandled={() => setFocusedProjectId(null)} highlightedProjectIds={recentProjectIds} />}
-          {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} highlightedIds={recentEnquiryIds} focusedEnquiryId={focusedEnquiryId} onEnquiryFocusHandled={() => setFocusedEnquiryId(null)} />}
+          {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} highlightedIds={recentEnquiryIds} focusedEnquiryId={focusedEnquiryId} onEnquiryFocusHandled={() => setFocusedEnquiryId(null)} onStatusChanged={event => setEnquiryStatusEvents(current => [event, ...current].slice(0, 12))} />}
           {tab === "settings" && <StudioProfileForm onDirtyChange={setHasUnsavedChanges} />}
         </div>
       </>}
