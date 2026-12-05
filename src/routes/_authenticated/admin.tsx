@@ -159,6 +159,19 @@ function AdminPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [navigate, hasUnsavedChanges]);
   useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const applySystemPreference = () => {
+      const saved = window.localStorage.getItem("muchera-theme");
+      if (saved && saved !== "system") return;
+      document.documentElement.classList.add("admin-theme-transition");
+      window.setTimeout(() => document.documentElement.classList.remove("admin-theme-transition"), 200);
+      document.documentElement.classList.toggle("dark", media.matches);
+      setDarkMode(media.matches);
+    };
+    media.addEventListener("change", applySystemPreference);
+    return () => media.removeEventListener("change", applySystemPreference);
+  }, []);
+  useEffect(() => {
     const sync = () => setDarkMode(document.documentElement.classList.contains("dark"));
     window.addEventListener("muchera-theme-change", sync);
     return () => window.removeEventListener("muchera-theme-change", sync);
