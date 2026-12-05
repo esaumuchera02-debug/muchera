@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, ChevronDown, Copy, Download, FileImage, FileText, Mail, MessageCircle, Phone, Search, Printer, Palette, Video, Globe, Layers } from "lucide-react";
@@ -151,14 +152,14 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
     {loading && <div className="admin-loading grid gap-3 rounded-2xl border p-5"><div className="h-4 w-1/3 animate-pulse rounded bg-muted" /><div className="h-3 w-2/3 animate-pulse rounded bg-muted" /><div className="h-3 w-1/2 animate-pulse rounded bg-muted" /></div>}
     {error && <p role="alert" className="rounded-2xl border border-destructive/30 p-5 text-sm text-destructive">Enquiries could not be loaded. Refresh the page to try again.</p>}
     {!loading && !error && rows.length === 0 && <div className="admin-empty rounded-2xl border border-dashed px-5 py-12 text-center"><Check className="mx-auto h-7 w-7 text-[var(--admin-accent)]" /><p className="mt-3 font-medium">{search ? "No matching enquiries" : filter === "all" ? "Your inbox is clear" : `No ${filter} enquiries`}</p><p className="mt-1 text-sm text-muted-foreground">{search ? "Try a different name, email or service." : "New customer requests will appear here as they arrive."}</p></div>}
-    <div className="mt-3 grid gap-3">{rows.map((row, index) => {
+    <div className="mt-3 grid gap-3"><AnimatePresence initial={false} mode="popLayout">{rows.map((row, index) => {
       const details = Object.entries((row.details ?? {}) as Record<string, unknown>).filter(([, value]) => value !== "" && value != null);
       const files = (row.attachments as Attachment[] | null) ?? [];
       const current = statusOptions.find(option => option.value === row.status) ?? statusOptions[0];
       const expandedNow = expanded === row.id;
       const ServiceIcon = row.department.toLowerCase().includes("print") ? Printer : row.department.toLowerCase().includes("design") ? Palette : row.department.toLowerCase().includes("motion") || row.department.toLowerCase().includes("video") ? Video : row.department.toLowerCase().includes("web") ? Globe : Layers;
       const phoneDigits = row.phone.replace(/\D/g, "").replace(/^0/, "254");
-      return <article key={row.id} style={{ animationDelay: `${index * 40}ms` }} className={`admin-enquiry-card admin-enter rounded-2xl border bg-card ${expandedNow ? "is-expanded" : ""} ${highlightedIds.includes(row.id) ? "is-new" : ""}`}>
+      return <motion.article key={row.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, scale: 0.985 }} transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }} style={{ animationDelay: `${index * 40}ms` }} className={`admin-enquiry-card admin-enter rounded-2xl border bg-card ${expandedNow ? "is-expanded" : ""} ${highlightedIds.includes(row.id) ? "is-new" : ""}`}>
         <div className="flex flex-wrap items-center gap-3 p-4 sm:p-5">
           <span className="admin-enquiry-icon grid h-10 w-10 shrink-0 place-items-center rounded-xl"><ServiceIcon className="h-4 w-4" /></span>
           <button type="button" className="min-w-0 flex-1 text-left" aria-expanded={expandedNow} onClick={() => setExpanded(expandedNow ? null : row.id)}>
@@ -181,8 +182,8 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
           </div>
           <p className="mt-3 text-xs text-muted-foreground">Received {new Date(row.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
         </div>}
-      </article>;
-    })}</div>
+      </motion.article>;
+    })}</AnimatePresence></div>
     <Dialog open={!!lightbox} onOpenChange={open => !open && setLightbox(null)}><DialogContent className="admin-lightbox max-w-4xl border-0 bg-transparent p-2 shadow-none"><DialogTitle className="sr-only">{lightbox?.name ?? "Attachment preview"}</DialogTitle><DialogDescription className="sr-only">Full-size attachment preview.</DialogDescription>{lightbox && <><img src={lightbox.url} alt={lightbox.name} className="max-h-[78vh] w-full rounded-xl object-contain" /><div className="flex items-center justify-between gap-3 rounded-xl bg-background p-3"><span className="truncate text-sm">{lightbox.name}</span><Button size="pill" variant="outline" onClick={() => download(lightbox.url)}><Download className="h-4 w-4" />Download</Button></div></>}</DialogContent></Dialog>
   </section>;
 }
