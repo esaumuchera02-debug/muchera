@@ -124,7 +124,7 @@ function Home() {
           <div className="origin-hero-copy">
             <Reveal>
               <span className="origin-badge"><Sparkles className="h-4 w-4" /> Independent design, print & motion studio</span>
-              <h1 className="origin-title"><span>Ideas you</span> <em>can see.</em><br /><span>Brands you</span> <em>remember.</em></h1>
+              <h1 className="origin-title"><span className="origin-title-line"><span>Ideas you</span> <em>can see.</em></span><span className="origin-title-line"><span>Brands you</span> <em>remember.</em></span></h1>
               <p className="origin-lead">From thoughtful graphic design and professional printing to video editing and motion graphics, we turn your ideas into work people notice.</p>
             </Reveal>
             <Reveal delay={0.1} className="origin-actions">
