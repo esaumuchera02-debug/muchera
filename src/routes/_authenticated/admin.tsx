@@ -74,6 +74,7 @@ function AdminPage() {
   const [darkMode, setDarkMode] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
   const [liveConnected, setLiveConnected] = useState(false);
   const [recentEnquiryIds, setRecentEnquiryIds] = useState<string[]>([]);
+  const [recentProjectIds, setRecentProjectIds] = useState<string[]>([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [focusedProjectId, setFocusedProjectId] = useState<string | null>(null);
@@ -100,6 +101,8 @@ function AdminPage() {
   }, refetchInterval: 30000 });
 
   const enquiries = list.data ?? [];
+  const lastSyncedAt = Math.max(list.dataUpdatedAt, projectSummary.dataUpdatedAt);
+  const syncAge = lastSyncedAt ? `${Math.max(0, Math.floor((Date.now() - lastSyncedAt) / 1000))}s ago` : "syncing…";
   const newCount = enquiries.filter(r => r.status === "new").length;
   const activeCount = enquiries.filter(r => r.status === "in progress").length;
   const doneCount = enquiries.filter(r => r.status === "done").length;
@@ -130,9 +133,13 @@ function AdminPage() {
     if (!projectSummary.data) return;
     const current = new Map(projectSummary.data.map(project => [project.id, project.updated_at]));
     if (knownProjectUpdates.current === null) { knownProjectUpdates.current = current; return; }
-    const changed = [...current].some(([id, updatedAt]) => knownProjectUpdates.current?.has(id) && knownProjectUpdates.current.get(id) !== updatedAt);
+    const changedIds = [...current].filter(([id, updatedAt]) => !knownProjectUpdates.current?.has(id) || knownProjectUpdates.current.get(id) !== updatedAt).map(([id]) => id);
     knownProjectUpdates.current = current;
-    if (changed) toast.info("A project update has arrived.");
+    if (changedIds.length) {
+      setRecentProjectIds(changedIds);
+      toast.info(changedIds.length === 1 ? "A project has a new update." : "Projects have new updates.");
+      window.setTimeout(() => setRecentProjectIds([]), 3000);
+    }
   }, [projectSummary.data]);
   useEffect(() => {
     document.title = newCount > 0 ? `(${newCount}) Studio | MUCHERA ORIGIN` : "Studio workspace — MUCHERA ORIGIN";
@@ -196,7 +203,7 @@ function AdminPage() {
       <div className="admin-topbar-inner mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3"><Logo className="admin-logo" onClick={event => { if (hasUnsavedChanges && !window.confirm("You have unsaved studio profile changes. Leave without saving?")) event.preventDefault(); }} /><span className="hidden h-6 w-px bg-[var(--admin-border)] sm:block" /><span className="hidden text-xs font-semibold tracking-[.14em] text-muted-foreground sm:block">STUDIO</span></div>
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="admin-live inline-flex items-center gap-2 rounded-full border px-2.5 py-2 text-xs font-semibold sm:px-3" aria-live="polite"><span className="admin-live-dot" /><span className="hidden sm:inline">{liveConnected ? "Live" : "Polling"} · synced {Math.max(0, Math.floor((Date.now() - Math.max(list.dataUpdatedAt, projectSummary.dataUpdatedAt)) / 1000))}s ago</span><span className="sm:hidden">{liveConnected ? "Live" : "Sync"}</span></span>
+          <span className="admin-live inline-flex items-center gap-2 rounded-full border px-2.5 py-2 text-xs font-semibold sm:px-3" aria-live="polite"><span className="admin-live-dot" /><span className="hidden sm:inline">{liveConnected ? "Live" : "Polling"} · synced {syncAge}</span><span className="sm:hidden">{liveConnected ? "Live" : "Sync"}</span></span>
           <button type="button" onClick={() => setPaletteOpen(true)} className="admin-search hidden h-10 items-center gap-2 rounded-full border px-3 text-left sm:flex"><Search className="h-4 w-4 text-muted-foreground" /><span className="w-36 text-xs text-muted-foreground lg:w-48">Search workspace</span><kbd className="admin-shortcut">Ctrl / ⌘ K</kbd></button>
           <Button type="button" variant="outline" size="icon" aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme} className="admin-icon-button h-10 w-10 rounded-full">{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
           <span className="hidden max-w-48 truncate text-xs text-muted-foreground md:block">{access.data?.email}</span>
@@ -239,7 +246,7 @@ function AdminPage() {
             {list.isLoading ? <div className="admin-loading mt-4 rounded-2xl border p-8 text-sm text-muted-foreground">Loading recent activity…</div> : enquiries.length === 0 ? <div className="admin-empty mt-4 rounded-2xl border border-dashed p-8 text-center"><p className="font-medium">Your inbox is clear</p><p className="mt-1 text-sm text-muted-foreground">New service enquiries will show up here.</p></div> : <div className="mt-4 grid gap-3 sm:grid-cols-2">{enquiries.slice(0, 4).map(r => <article key={r.id} className="admin-stat-card rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">{r.department}</p><h4 className="mt-1 font-semibold">{r.service_name}</h4><p className="mt-1 text-sm text-muted-foreground">{r.customer_name}</p><span className={`admin-status-pill status-enquiry-${r.status === "new" ? "new" : r.status === "done" ? "done" : "progress"} mt-3`}><i />{r.status}</span></article>)}</div>
             <section className="admin-activity mt-8" aria-labelledby="activity-heading"><div className="mb-4"><h3 id="activity-heading" className="font-display text-xl">Recent activity</h3><p className="mt-1 text-sm text-muted-foreground">A running view of new requests and project movement.</p></div>{recentActivity.length === 0 ? <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Activity will appear here as clients get in touch and projects move forward.</p> : <ol className="admin-activity-list">{recentActivity.map(item => <li key={item.key}><span className="admin-activity-dot" /><div className="min-w-0 flex-1"><p className="text-[11px] font-semibold uppercase tracking-[.1em] text-[var(--admin-accent)]">{item.kind}</p><p className="mt-1 truncate text-sm font-semibold">{item.title}</p><p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.detail}</p></div><time className="shrink-0 text-xs text-muted-foreground" dateTime={item.date} title={new Date(item.date).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}>{relativeTime(item.date)}</time></li>)}</ol>}</section>
           </section>}
-          {tab === "projects" && <StudioDashboard initialFilter={projectFilter} focusedProjectId={focusedProjectId} onProjectFocusHandled={() => setFocusedProjectId(null)} />}
+          {tab === "projects" && <StudioDashboard initialFilter={projectFilter} focusedProjectId={focusedProjectId} onProjectFocusHandled={() => setFocusedProjectId(null)} highlightedProjectIds={recentProjectIds} />}
           {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} highlightedIds={recentEnquiryIds} focusedEnquiryId={focusedEnquiryId} onEnquiryFocusHandled={() => setFocusedEnquiryId(null)} />}
           {tab === "settings" && <StudioProfileForm onDirtyChange={setHasUnsavedChanges} />}
         </div>
