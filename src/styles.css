@@ -2117,3 +2117,18 @@ body:has([cmdk-root]) [data-radix-dialog-overlay] { background: var(--admin-scri
 }
 @keyframes admin-zero-breathe { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .admin-zero-state::before { animation: none; } }
+
+
+.admin-project-card.is-new { overflow: hidden; }
+.admin-project-card.is-new::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--admin-accent-soft);
+  pointer-events: none;
+  animation: admin-new-highlight 3s ease-out forwards;
+}
+.admin-project-card.is-new > * { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .admin-project-card.is-new::after { animation: none; opacity: 0; } }
