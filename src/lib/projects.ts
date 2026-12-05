@@ -36,6 +36,8 @@ export const projectQuery = (id: string) => queryOptions({
     if (updateError) throw updateError;
     return { ...data, updates: updates ?? [] };
   },
+  refetchInterval: 45000,
+  refetchIntervalInBackground: false,
 });
 export const studioAccessQuery = queryOptions({ queryKey: ["studio-access"], queryFn: async () => {
   const { data } = await supabase.auth.getUser();
