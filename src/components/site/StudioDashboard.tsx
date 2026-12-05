@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -82,7 +82,7 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
   </form>;
 }
 
-export function StudioDashboard({ initialFilter = "all" }: { initialFilter?: "all" | Status }) {
+export function StudioDashboard({ initialFilter = "all", focusedProjectId, onProjectFocusHandled }: { initialFilter?: "all" | Status; focusedProjectId?: string | null; onProjectFocusHandled?: () => void }) {
   const query = useQuery(studioProjectsQuery);
   const [filter, setFilter] = useState<"all" | Status>(initialFilter);
   const [replying, setReplying] = useState(false);
@@ -99,6 +99,11 @@ export function StudioDashboard({ initialFilter = "all" }: { initialFilter?: "al
   ];
   const serviceName = (slug: string) => serviceCatalog.find((s) => s.slug === slug)?.name ?? "Studio project";
   const openProject = (project: Project, reply = false) => { setSelected(project); setReplying(reply); };
+  useEffect(() => {
+    if (!focusedProjectId || !query.data) return;
+    const project = query.data.find(item => item.id === focusedProjectId);
+    if (project) { setSelected(project); setReplying(false); onProjectFocusHandled?.(); }
+  }, [focusedProjectId, query.data, onProjectFocusHandled]);
 
   return <section aria-labelledby="studio-projects" className="admin-projects">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-muted-foreground">WORK IN PROGRESS</p><h2 id="studio-projects" className="mt-2 font-display text-2xl sm:text-3xl">Client projects</h2><p className="mt-1 text-sm text-muted-foreground">Keep every brief moving and every client in the loop.</p></div><span className="text-sm text-muted-foreground">{projects.length} total records</span></div>
