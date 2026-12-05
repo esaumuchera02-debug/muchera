@@ -1,0 +1,51 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@tanstack/react-start", () => ({ createServerFn: () => ({ middleware() { return this; }, inputValidator() { return this; }, handler: (fn: unknown) => fn }) }));
+vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
+vi.mock("@/lib/email-templates/send-email", () => ({ sendTemplateEmail: vi.fn() }));
+
+import { submitProject } from "@/lib/projects.functions";
+import { sendTemplateEmail } from "@/lib/email-templates/send-email";
+import { template } from "@/lib/email-templates/new-project";
+
+const id = "141d14ee-aa83-4ed5-826e-2e767be8d6e0";
+const single = vi.fn();
+const insert = vi.fn(() => ({ select: () => ({ single }) }));
+const from = vi.fn(() => ({ insert }));
+const data = { title: "Brand identity", description: "A new brand for our Nairobi studio.", contact_name: "Alex", contact_email: "client@example.com", service_slug: "logo-design", payment_preference: "discuss" };
+const handler = submitProject as unknown as (input: { data: typeof data; context: { userId: string; supabase: { from: typeof from } } }) => Promise<{ id: string }>;
+const run = () => handler({ data, context: { userId: "client-user", supabase: { from } } });
+
+describe("Studio email for new project submissions", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    single.mockResolvedValue({ data: { id }, error: null });
+    vi.mocked(sendTemplateEmail).mockResolvedValue({ sent: true });
+  });
+  it("notifies only the fixed admin address after saving a client brief", async () => {
+    expect(await run()).toEqual({ id });
+    expect(insert).toHaveBeenCalledWith({ ...data, user_id: "client-user" });
+    expect(template.to).toBe("mucheramodani@outlook.com");
+    expect(sendTemplateEmail).toHaveBeenCalledWith("new-project", "mucheramodani@outlook.com", {
+      idempotencyKey: `new-project:${id}`,
+      templateData: { title: "Brand identity", name: "Alex", reference: "141d14ee", projectUrl: `https://muchera.co.ke/projects/${id}` },
+    });
+  });
+  it("never notifies the studio for a failed submission", async () => {
+    single.mockResolvedValue({ data: null, error: new Error("save failed") });
+    await expect(run()).rejects.toThrow("could not be submitted");
+    expect(sendTemplateEmail).not.toHaveBeenCalled();
+  });
+  it("preserves the submitted project when email fails", async () => {
+    vi.mocked(sendTemplateEmail).mockRejectedValue(new Error("email failed"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await run()).toEqual({ id });
+    expect(sendTemplateEmail).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+  it("does not retry a suppressed admin address", async () => {
+    vi.mocked(sendTemplateEmail).mockResolvedValue({ sent: false, reason: "recipient_suppressed" });
+    expect(await run()).toEqual({ id });
+    expect(sendTemplateEmail).toHaveBeenCalledOnce();
+  });
+});

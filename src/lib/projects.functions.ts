@@ -1,17 +1,50 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { projectInput, projectUpdateInput } from "./project-schemas";
+import { projectInput, projectUpdateInput, projectStatusLabels } from "./project-schemas";
 
 export const submitProject = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => projectInput.parse(input)).handler(async ({ data, context }) => {
   const result = await context.supabase.from("client_projects").insert({ ...data, user_id: context.userId }).select("id").single();
   if (result.error || !result.data) throw new Error("Your project could not be submitted. Please try again.");
+  try {
+    const { sendTemplateEmail } = await import("./email-templates/send-email");
+    await sendTemplateEmail("new-project", "mucheramodani@outlook.com", {
+      idempotencyKey: `new-project:${result.data.id}`,
+      templateData: {
+        title: data.title, name: data.contact_name, reference: result.data.id.slice(0, 8),
+        projectUrl: `https://muchera.co.ke/projects/${result.data.id}`,
+      },
+    });
+  } catch {
+    // The brief remains submitted even when the studio notification fails.
+    console.warn("New project saved, but studio email notification failed.");
+  }
   return result.data;
 });
 export const updateProject = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => projectUpdateInput.parse(input)).handler(async ({ data, context }) => {
   const access = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   if (access.error || !access.data) throw new Error("Only the studio can update project progress.");
   const { id, ...patch } = data;
-  const result = await context.supabase.from("client_projects").update(patch).eq("id", id).select("id").single();
+  const result = await context.supabase.from("client_projects").update(patch).eq("id", id).select("id,title,contact_name,contact_email,status,progress_note,updated_at").single();
   if (result.error || !result.data) throw new Error("The project update could not be saved.");
-  return result.data;
+  const project = result.data;
+  if (!project.progress_note.trim()) return { id: project.id, emailStatus: "not_needed" as const };
+  try {
+    const { sendTemplateEmail } = await import("./email-templates/send-email");
+    const sent = await sendTemplateEmail("project-update", project.contact_email, {
+      idempotencyKey: `project-update:${project.id}:${project.updated_at}`,
+      templateData: {
+        name: project.contact_name,
+        title: project.title,
+        reference: project.id.slice(0, 8),
+        status: projectStatusLabels[patch.status],
+        note: project.progress_note,
+        updatedAt: new Date(project.updated_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
+        projectUrl: `https://muchera.co.ke/projects/${project.id}`,
+      },
+    });
+    return { id: project.id, emailStatus: sent.sent ? "sent" as const : "suppressed" as const };
+  } catch {
+    // The reply is already saved. Never encourage reposting it because email failed.
+    return { id: project.id, emailStatus: "failed" as const };
+  }
 });

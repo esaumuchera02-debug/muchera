@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +35,14 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
   const files = deliveryFileSchema.array().safeParse(project.delivery_files).data ?? [];
   const mutation = useMutation({
     mutationFn: save,
-    onSuccess: async () => { await client.invalidateQueries({ queryKey: ["projects"] }); setNote(""); onDone(); },
+    onSuccess: async (result) => {
+      await client.invalidateQueries({ queryKey: ["projects"] });
+      if (result.emailStatus === "sent") toast.success("Reply saved and email sent to the client.");
+      else if (result.emailStatus === "suppressed") toast.warning("Reply saved. This client cannot receive app emails, so no email was sent.");
+      else if (result.emailStatus === "failed") toast.warning("Reply saved, but the email could not be sent. Do not repost the reply; contact the client directly.");
+      else toast.success("Project update saved.");
+      setNote(""); onDone();
+    },
     onError: (e) => setError(e instanceof Error ? e.message : "The reply could not be sent."),
   });
   return <form className="mt-5 space-y-4 border-t border-line pt-5" onSubmit={(e) => {

@@ -93,7 +93,7 @@ function CountUp({ value, suffix = "", minDigits = 1 }: { value: number; suffix?
       frame = requestAnimationFrame(tick);
     };
     observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) {
+      if (entry?.isIntersecting) {
         animate();
         observer?.disconnect();
       }
@@ -174,7 +174,7 @@ function Home() {
           <div className="origin-service-grid">
             {featuredServices.map((service, i) => {
               const price = priceFor(service.department, service.slug)?.options[0];
-              const Icon = serviceIcons[i % serviceIcons.length];
+              const Icon = serviceIcons[i % serviceIcons.length] ?? Printer;
               return <Reveal key={service.slug} delay={i * 0.055}><ServiceLink service={service} className="origin-service-card group">
                 <div className="origin-service-image"><img src={service.image} alt={service.name} loading="lazy" /><span className="origin-service-image-overlay" /></div>
                 <div className="origin-service-content">
@@ -204,7 +204,7 @@ function Home() {
                   <img src={product.image} alt={product.name} loading="lazy" />
                   <span className="origin-product-tag">{product.department === "printing" ? "Print service" : "Creative service"}</span>
                   <div className="origin-product-actions">
-                    <ServiceLink service={product} className="origin-product-action" title={`View ${product.name}`}><Eye /></ServiceLink>
+                    <ServiceLink service={product} className="origin-product-action"><Eye aria-label={`View ${product.name}`} /></ServiceLink>
                     <a className="origin-product-action" href={`${contact.whatsapp}?text=${encodeURIComponent(`Hello Muchera, I'd like a quote for ${product.name}.`)}`} target="_blank" rel="noopener noreferrer" aria-label={`Request a quote for ${product.name}`}><MessageCircle /></a>
                   </div>
                 </div>

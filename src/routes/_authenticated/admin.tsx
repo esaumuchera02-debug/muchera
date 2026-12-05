@@ -12,6 +12,10 @@ export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({ meta: [
     { title: "Studio workspace — MUCHERA ORIGIN" },
     { name: "description", content: "Private studio workspace for MUCHERA ORIGIN." },
+    { property: "og:title", content: "Studio workspace — MUCHERA ORIGIN" },
+    { property: "og:description", content: "Private studio workspace for MUCHERA ORIGIN." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
     { name: "robots", content: "noindex" },
   ] }),
   component: AdminPage,

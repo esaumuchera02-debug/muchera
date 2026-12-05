@@ -1317,3 +1317,47 @@ html.dark header.sticky [data-slot="button"][data-variant="outline"] {
 html.dark header.sticky [data-slot="button"][data-variant="outline"]:hover {
   background:#263b3d !important; color:#ffffff !important;
 }
+
+/* Homepage text pairs must follow their actual surface, not inverted paper/ink. */
+:root {
+  --home-photo-text: #ffffff;
+  --home-photo-muted: #d0dada;
+  --home-photo-accent: #75d4d8;
+  --home-accent-text: #126e74;
+  --home-accent-on-fill: #050505;
+}
+:root.dark { --home-accent-text: #75d4d8; }
+.origin-hero .origin-title-line > span { color:var(--home-photo-text); }
+.origin-hero .origin-title-line > em { color:var(--home-photo-accent); }
+.origin-hero .origin-chip > span { color:var(--home-accent-on-fill); }
+.origin-hero .origin-chip b { color:var(--home-photo-text); }
+.origin-hero .origin-chip small { color:var(--home-photo-muted); }
+html .origin-section-heading h2 span,
+html .origin-products-head h2 span { color:var(--home-accent-text); }
+html .origin-products .origin-eyebrow,
+html .origin-services .origin-eyebrow { color:var(--home-accent-text); }
+html .origin-products .origin-products-all {
+  color:var(--home-text)!important;
+  border-color:var(--home-muted)!important;
+  background:transparent!important;
+}
+html .origin-products .origin-products-all:hover {
+  color:var(--home-text)!important;
+  background:var(--home-soft-hover)!important;
+}
+html .origin-product-card .origin-product-info .origin-product-quote {
+  background:var(--home-strong)!important;
+  color:var(--home-strong-text)!important;
+}
+html .origin-product-card .origin-product-info .origin-product-quote:hover {
+  background:var(--home-soft-hover)!important;
+  color:var(--home-text)!important;
+}
+html .origin-product-card .origin-product-actions .origin-product-action {
+  background:var(--home-strong)!important;
+  color:var(--home-strong-text)!important;
+}
+html .origin-product-card .origin-product-actions .origin-product-action:hover {
+  background:var(--home-soft-hover)!important;
+  color:var(--home-text)!important;
+}

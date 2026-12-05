@@ -1,3 +1,9 @@
+# Project reply emails
+- [ ] Fix homepage text contrast in light and dark mode and verify both appearances.
+- [ ] Notify the studio admin by email when a client submits a project.
+- [ ] Send a branded project-update email after saved studio replies, using the project's saved client address and a private portal link.
+- [ ] Verify authorized replies, email failure handling and the real admin-to-client flow.
+
 # Hybrid creative ordering
 - [ ] Add an admin studio profile for contact details, hours and Nairobi delivery zones, displayed on homepage and Contact.
 - [ ] Add direct 50/50, Escrow.com, Upwork and Fiverr terms and preferences to creative enquiries and private projects.
