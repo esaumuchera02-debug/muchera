@@ -10,7 +10,7 @@ import type { StudioService } from "@/lib/service-catalog";
 
 const showcaseSlides = [
   { eyebrow: "MADE TO FEEL INSTANT", title: "Speed.", description: "A clear, considered experience that gets visitors to the information they came for.", metric: "01", label: "A smoother first impression", icon: Zap, image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=90", alt: "Modern website analytics dashboard displayed on a desktop screen" },
-  { eyebrow: "DESIGNED FOR EVERY SCREEN", title: "Mobile.", description: "Layouts that adapt naturally from a phone in your hand to a wide desktop display.", metric: "02", label: "One experience, every screen", icon: Smartphone, image: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9?auto=format&fit=crop&w=1400&q=90", alt: "Smartphone showing a clean mobile interface" },
+  { eyebrow: "DESIGNED FOR EVERY SCREEN", title: "Mobile.", description: "Layouts that adapt naturally from a phone in your hand to a wide desktop display.", metric: "02", label: "One experience, every screen", icon: Smartphone, image: "https://images.unsplash.com/photo-1700667282848-994df515c0d7?auto=format&fit=crop&fm=jpg&ixlib=rb-4.1.0&q=85&w=1400", alt: "Smartphone showing a clean mobile interface" },
   { eyebrow: "BUILT AROUND YOUR GOALS", title: "Clarity.", description: "Thoughtful page structure and clear next steps help visitors understand what you offer.", metric: "03", label: "A clearer path to enquire", icon: MousePointer2, image: "https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=1400&q=90", alt: "Web designer planning a modern website layout" },
 ];
 
