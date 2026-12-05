@@ -73,6 +73,7 @@ function AdminPage() {
   const [darkMode, setDarkMode] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
   const [recentEnquiryIds, setRecentEnquiryIds] = useState<string[]>([]);
   const knownEnquiryIds = useRef<Set<string> | null>(null);
+  const knownProjectUpdates = useRef<Map<string, string> | null>(null);
   const access = useQuery({ queryKey: ["is-admin"], queryFn: async () => {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return { isAdmin: false, email: undefined };
@@ -103,6 +104,14 @@ function AdminPage() {
       window.setTimeout(() => setRecentEnquiryIds([]), 3000);
     }
   }, [list.data]);
+  useEffect(() => {
+    if (!projectSummary.data) return;
+    const current = new Map(projectSummary.data.map(project => [project.id, project.updated_at]));
+    if (knownProjectUpdates.current === null) { knownProjectUpdates.current = current; return; }
+    const changed = [...current].some(([id, updatedAt]) => knownProjectUpdates.current?.has(id) && knownProjectUpdates.current.get(id) !== updatedAt);
+    knownProjectUpdates.current = current;
+    if (changed) toast.info("A project update has arrived.");
+  }, [projectSummary.data]);
   useEffect(() => {
     document.title = newCount > 0 ? `(${newCount}) Studio | MUCHERA ORIGIN` : "Studio workspace — MUCHERA ORIGIN";
     return () => { document.title = "MUCHERA ORIGIN — Creativity Without Limits"; };
@@ -136,6 +145,19 @@ function AdminPage() {
   const firstName = access.data?.email?.split("@")[0]?.split(/[._-]/)[0] ?? "there";
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const recentActivity = [
+    ...enquiries.map(item => ({ key: `enquiry-${item.id}`, kind: "New enquiry", title: item.service_name, detail: item.customer_name, date: item.created_at })),
+    ...(projectSummary.data ?? []).map(item => ({ key: `project-${item.id}`, kind: "Project updated", title: item.title, detail: item.progress_note || item.status.replace(/_/g, " "), date: item.updated_at })),
+  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()).slice(0, 6);
+  const relativeTime = (value: string) => {
+    const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
+    if (minutes < 1) return "Just now";
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+  };
 
   return <div className="admin-shell min-h-screen">
     <header className="admin-topbar sticky top-0 z-40 border-b">
@@ -183,6 +205,7 @@ function AdminPage() {
             </div></section>
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-xl">Recent enquiries</h3><p className="mt-1 text-sm text-muted-foreground">The latest requests from your clients.</p></div><Button variant="outline" size="pill" onClick={() => changeTab("enquiries")}>View all <ArrowUpRight className="h-4 w-4" /></Button></div>
             {list.isLoading ? <div className="admin-loading mt-4 rounded-2xl border p-8 text-sm text-muted-foreground">Loading recent activity…</div> : enquiries.length === 0 ? <div className="admin-empty mt-4 rounded-2xl border border-dashed p-8 text-center"><p className="font-medium">Your inbox is clear</p><p className="mt-1 text-sm text-muted-foreground">New service enquiries will show up here.</p></div> : <div className="mt-4 grid gap-3 sm:grid-cols-2">{enquiries.slice(0, 4).map(r => <article key={r.id} className="admin-stat-card rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">{r.department}</p><h4 className="mt-1 font-semibold">{r.service_name}</h4><p className="mt-1 text-sm text-muted-foreground">{r.customer_name}</p><span className={`admin-status-pill status-enquiry-${r.status === "new" ? "new" : r.status === "done" ? "done" : "progress"} mt-3`}><i />{r.status}</span></article>)}</div>
+            <section className="admin-activity mt-8" aria-labelledby="activity-heading"><div className="mb-4"><h3 id="activity-heading" className="font-display text-xl">Recent activity</h3><p className="mt-1 text-sm text-muted-foreground">A running view of new requests and project movement.</p></div>{recentActivity.length === 0 ? <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Activity will appear here as clients get in touch and projects move forward.</p> : <ol className="admin-activity-list">{recentActivity.map(item => <li key={item.key}><span className="admin-activity-dot" /><div className="min-w-0 flex-1"><p className="text-[11px] font-semibold uppercase tracking-[.1em] text-[var(--admin-accent)]">{item.kind}</p><p className="mt-1 truncate text-sm font-semibold">{item.title}</p><p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.detail}</p></div><time className="shrink-0 text-xs text-muted-foreground" dateTime={item.date} title={new Date(item.date).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}>{relativeTime(item.date)}</time></li>)}</ol>}</section>
           </section>}
           {tab === "projects" && <StudioDashboard initialFilter={projectFilter} />}
           {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} highlightedIds={recentEnquiryIds} />}
