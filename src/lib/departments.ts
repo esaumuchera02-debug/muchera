@@ -1,13 +1,15 @@
-const designHero = "https://images.unsplash.com/photo-1716471330463-f475b00f0506?auto=format&fit=crop&w=1800&q=85";
-const designDetail = "https://images.unsplash.com/photo-1710855492709-aa06902e181c?auto=format&fit=crop&w=1400&q=82";
-const designScreen = "https://images.unsplash.com/photo-1626785774625-ddcddc3445e9?auto=format&fit=crop&w=1400&q=82";
-const motionHero = "https://images.unsplash.com/photo-1758553173287-513ad13280b6?auto=format&fit=crop&w=1800&q=85";
-const motionDetail = "https://images.unsplash.com/photo-1744686912094-5a25e7c329b6?auto=format&fit=crop&w=1400&q=82";
-const motionCamera = "https://images.unsplash.com/photo-1781127445081-365608556671?auto=format&fit=crop&w=1400&q=82";
+import print from "@/assets/print-studio-color.webp";
+
+const designHero = "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1800&q=85";
+const designDetail = "https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?auto=format&fit=crop&w=1400&q=82";
+const designScreen = "https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=1400&q=82";
+const motionHero = "https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1800&q=85";
+const motionDetail = "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=82";
+const motionCamera = "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1400&q=82";
 
 export const departments = {
   design: {
-    name: "Design Studio", number: "01", image: designHero, alt: "Graphic design workspace with colour swatches and creative tools",
+    name: "Design Studio", number: "01", image: designHero, alt: "Creative graphic design studio with visual identity artwork",
     statement: "Ideas with an identity.",
     intro: "From the first sketch to the final artwork, we give your ideas a clear visual language. Thoughtful typography, considered layouts and consistent identities — made for the places your brand lives. Based in Ngara, Nairobi, Kenya.",
     serviceHeading: "Designed to be remembered.",
@@ -22,7 +24,7 @@ export const departments = {
     cta: "Give your idea a visual identity.", action: "Enquire about design",
   },
   printing: {
-    name: "Print Studio", number: "02", image: "https://images.unsplash.com/photo-1716471330463-f475b00f0506?auto=format&fit=crop&w=1800&q=85", alt: "Colour swatches and design tools arranged on a desk",
+    name: "Print Studio", number: "02", image: print, alt: "Professional press producing full-colour printed artwork",
     statement: "Made to hold. Made to last.",
     intro: "Printing and photocopying in Ngara, Nairobi for assignments, CVs, office reports, study notes and business stationery. Print from digital files or copy paper originals, with black-and-white, colour, single- and double-sided options. Compare prices below and contact Muchera on WhatsApp to confirm your order, turnaround and collection or delivery arrangements.",
     serviceHeading: "Printing & photocopying in Ngara.",
@@ -31,13 +33,13 @@ export const departments = {
       { name: "Business & occasions", items: ["Roll-Up Banner Printing", "Business Card Printing", "Flyer Printing", "Poster Printing", "Wedding Card Printing", "Envelopes", "Certificates", "Letterheads", "Brochures", "Election & Campaign Printing", "Corporate Printing & Branding"] },
       { name: "Finishing & custom", items: ["A3 and A4 Lamination", "Custom Printing", "Stickers & Product Labels", "Phone Accessories"] },
     ],
-    examples: [{ title: "Editorial & paper", detail: "Print studio photography", image: designScreen }, { title: "Business stationery", detail: "Design studio photography", image: designDetail }],
+    examples: [{ title: "Editorial & paper", detail: "Concept study · Printed collection", image: print }, { title: "Business stationery", detail: "Concept study · Cards & collateral", image: print }],
     capabilityHeading: "The difference is in the detail.",
     capabilities: [{ title: "Artwork preparation", text: "We discuss size, layout and print readiness before production." }, { title: "Paper & finish", text: "Choose stock, colour or monochrome, and finishing options to suit your piece. Availability is confirmed with your quote." }, { title: "Lamination & quantities", text: "A3 and A4 lamination, single jobs and bulk orders. Share your quantity and deadline for an accurate quotation." }],
     cta: "Let's put your ideas on paper.", action: "Request a print quote",
   },
   motion: {
-    name: "Motion Studio", number: "03", image: motionHero, alt: "Professional video production workspace with cameras, lenses and editing monitors",
+    name: "Motion Studio", number: "03", image: motionHero, alt: "Video production and post-production workspace",
     statement: "Stories that move people.",
     intro: "Turn your footage into a story worth watching. We shape the rhythm, polish the details and prepare edits for the screen — from a quick social reel to a longer YouTube story.",
     serviceHeading: "Every screen. Every story.",
