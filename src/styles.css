@@ -1671,3 +1671,12 @@ html.dark .website-dev-page .wd-selected-offer strong { color:#f2f8f8; }
 @media (max-width:420px) {
   .contact-page .studio-contact-details-grid { grid-template-columns:1fr; }
 }
+
+
+/* Consistent contrast for the Start a Project actions in both themes. */
+.header-start-project { background:#11191a !important; color:#ffffff !important; border:1px solid #11191a !important; }
+.header-start-project:hover { background:#65cbd0 !important; color:#071011 !important; border-color:#65cbd0 !important; }
+html.dark .header-start-project { background:#65cbd0 !important; color:#071011 !important; border-color:#65cbd0 !important; }
+html.dark .header-start-project:hover { background:#8bdadd !important; color:#071011 !important; border-color:#8bdadd !important; }
+html.dark .origin-cta .origin-cta-button { background:#65cbd0 !important; color:#071011 !important; border-color:#65cbd0 !important; }
+html.dark .origin-cta .origin-cta-button:hover { background:#8bdadd !important; color:#071011 !important; border-color:#8bdadd !important; }
