@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock3, LayoutDashboard, LogOut, Mail, Moon, Search, Settings2, Sparkles, Sun } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -58,6 +58,11 @@ function AdminPage() {
     return data;
   } });
 
+  useEffect(() => {
+    const sync = () => setDarkMode(document.documentElement.classList.contains("dark"));
+    window.addEventListener("muchera-theme-change", sync);
+    return () => window.removeEventListener("muchera-theme-change", sync);
+  }, []);
   function changeTab(next: AdminTab) {
     void navigate({ to: "/admin", search: (previous) => ({ ...previous, tab: next }), replace: false });
   }
@@ -65,6 +70,7 @@ function AdminPage() {
     const next = !document.documentElement.classList.contains("dark");
     document.documentElement.classList.toggle("dark", next);
     window.localStorage.setItem("muchera-theme", next ? "dark" : "light");
+    window.dispatchEvent(new CustomEvent("muchera-theme-change", { detail: next ? "dark" : "light" }));
     setDarkMode(next);
   }
   async function signOut() {
