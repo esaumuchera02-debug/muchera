@@ -1414,3 +1414,20 @@ html.dark .site-footer {
 .site-footer .site-footer-payments svg { color:var(--footer-muted)!important; }
 .site-footer a:focus-visible,
 .site-footer button:focus-visible { outline:2px solid var(--service-accent); outline-offset:4px; }
+
+
+/* Refined brand and navigation: preserve logo contrast and reduce competing header labels. */
+html:not(.dark) .site-brand-logo { filter: brightness(0) saturate(100%); }
+html.dark .site-brand-logo { filter: brightness(0) invert(1); }
+.site-brand { min-width:0; }
+header.sticky > div { min-height:4rem; }
+header.sticky nav { white-space:nowrap; }
+header.sticky [data-slot="button"] { transition:background-color .2s ease,border-color .2s ease,color .2s ease,transform .2s ease; }
+header.sticky [data-slot="button"]:hover { transform:translateY(-1px); }
+@media (max-width:1279px) {
+  header.sticky .site-brand-logo { max-height:2.5rem; }
+}
+@media (max-width:640px) {
+  header.sticky > div { gap:.5rem; }
+  header.sticky .site-brand-logo { max-height:2.25rem; max-width:10.5rem; }
+}

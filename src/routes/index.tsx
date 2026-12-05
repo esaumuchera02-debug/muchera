@@ -111,14 +111,6 @@ function CountUp({ value, suffix = "", minDigits = 1 }: { value: number; suffix?
 function Home() {
   return (
     <>
-      <div className="origin-topbar">
-        <div className="container-x origin-topbar-inner">
-          <a href={`tel:${contact.phone.replace(/\s/g, "")}`}>☎ {contact.phone}</a>
-          <a href={`mailto:${contact.email}`}>✉ {contact.email}</a>
-          <span>Based in {contact.location}</span>
-        </div>
-      </div>
-
       <section className="origin-hero">
         <div className="origin-hero-bg" aria-hidden="true"><img src={hero.url} alt="" /></div>
         <div className="container-x origin-hero-grid">

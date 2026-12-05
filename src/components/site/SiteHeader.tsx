@@ -45,13 +45,13 @@ export function SiteHeader() {
 
   return (
     <header className={`sticky top-0 z-50 transition-all duration-500 ${scrolled ? "border-b border-line bg-paper/80 backdrop-blur-xl" : "bg-paper/0"}`}>
-      <div className="container-x flex h-18 items-center justify-between gap-3 py-3">
+      <div className="container-x flex h-16 items-center justify-between gap-3 py-2 sm:h-[4.5rem]">
         <Logo />
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
+        <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main">
           {headerLinks.map((l) =>
             l.to === "/services" ? (
               <div key={l.to} className="relative" onMouseEnter={() => setDrop(true)} onMouseLeave={() => setDrop(false)}>
-                <Link to="/services" className="flex items-center gap-1 rounded-full px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-ink" activeProps={{ className: "text-ink" }}>
+                <Link to="/services" className="flex items-center gap-1 rounded-full px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-ink" activeProps={{ className: "text-ink" }}>
                   {l.label} <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${drop ? "rotate-180" : ""}`} />
                 </Link>
                 <AnimatePresence>
@@ -80,27 +80,27 @@ export function SiteHeader() {
                 </AnimatePresence>
               </div>
             ) : (
-              <Link key={l.to} to={l.to} activeOptions={{ exact: true }} className="rounded-full px-4 py-2 text-sm text-muted-foreground transition-colors hover:text-ink" activeProps={{ className: "text-ink" }}>
+              <Link key={l.to} to={l.to} activeOptions={{ exact: true }} className="rounded-full px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-ink" activeProps={{ className: "text-ink" }}>
                 {l.label}
               </Link>
             ),
           )}
         </nav>
         <div className="flex items-center gap-2">
-          <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="hidden h-10 items-center gap-2 rounded-full border-line px-3 text-sm font-semibold sm:inline-flex">
+          <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="hidden h-10 w-10 items-center justify-center rounded-full border-line p-0 xl:inline-flex">
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            <span>{darkMode ? "Light mode" : "Dark mode"}</span>
+            
           </Button>
-          <Button variant="outline" size="icon" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="grid h-10 w-10 place-items-center rounded-full border-line sm:hidden">
+          <Button variant="outline" size="icon" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="grid h-10 w-10 place-items-center rounded-full border-line xl:hidden">
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
-          <ServiceSearch />
+          <ServiceSearch compact className="hidden xl:inline-flex" />
           <HeaderCart />
-          <HeaderAccount className="hidden md:inline-flex" />
+          <HeaderAccount compact className="hidden xl:inline-flex" />
           <Button asChild variant="brand" size="pill" className="hidden sm:inline-flex">
             <Link to="/contact">Start a Project</Link>
           </Button>
-          <Button variant="outline" size="icon" type="button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)} className="grid h-11 w-11 place-items-center rounded-full border border-line lg:hidden">
+          <Button variant="outline" size="icon" type="button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-full border border-line xl:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
         </div>
@@ -112,9 +112,9 @@ export function SiteHeader() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="surface-dark fixed inset-x-0 bottom-0 top-18 z-40 overflow-y-auto lg:hidden"
+            className="surface-dark fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto xl:hidden"
           >
-            <nav className="container-x flex flex-col py-8" aria-label="Mobile">
+            <nav className="container-x flex flex-col py-6" aria-label="Mobile">\n              <ServiceSearch onNavigate={() => setOpen(false)} className="mb-5 w-full justify-center" />
               <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="mb-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-line-dark text-paper hover:bg-paper/10 hover:text-paper">
                 {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 <span>{darkMode ? "Switch to light mode" : "Switch to dark mode"}</span>

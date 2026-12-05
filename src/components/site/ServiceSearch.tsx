@@ -10,7 +10,7 @@ import { matchesService } from "@/lib/service-search";
 
 const order: DepartmentKey[] = ["design", "printing", "motion"];
 
-export function ServiceSearch({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
+export function ServiceSearch({ className, onNavigate, compact = false }: { className?: string; onNavigate?: () => void; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
@@ -34,8 +34,8 @@ export function ServiceSearch({ className, onNavigate }: { className?: string; o
   };
 
   return <>
-    <Button type="button" variant="outline" aria-label="Search services" onClick={() => setOpen(true)} className={`h-11 gap-2 rounded-full border-line px-3 text-muted-foreground ${className ?? ""}`}>
-      <Search className="h-4 w-4" /><span className="hidden xl:inline">Search</span><kbd className="hidden rounded border border-line px-1.5 text-[10px] xl:inline">Ctrl K</kbd>
+    <Button type="button" variant="outline" size={compact ? "icon" : "default"} aria-label="Search services" title="Search services (Ctrl K)" onClick={() => setOpen(true)} className={`${compact ? "h-10 w-10 rounded-full p-0" : "h-11 gap-2 rounded-full px-4"} border-line text-muted-foreground ${className ?? ""}`}>
+      <Search className="h-4 w-4" />{!compact && <span>Search services</span>}
     </Button>
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent className="overflow-hidden p-0 sm:max-w-xl">
