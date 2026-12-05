@@ -81,7 +81,7 @@ export function ServicesCatalog() {
 
 export function CatalogCard({ service }: { service: typeof serviceCatalog[number] }) {
   const price = priceFor(service.department, service.slug)?.options[0];
-  const media = service.department === "printing" ? referenceImages[service.slug] : undefined;
+  const media = referenceImages[service.slug];
   const currency = service.slug === "roll-up-banner-printing" ? "KSh" : "KES";
   const amount = service.slug === "roll-up-banner-printing" ? price?.amount.toLocaleString("en-KE") : price?.amount;
   const bulk = ["bulk-printing", "bulk-photocopying"].includes(service.slug);
