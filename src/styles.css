@@ -2058,3 +2058,27 @@ body:has([cmdk-root]) [data-radix-dialog-overlay] { background: var(--admin-scri
     padding-bottom: max(1.25rem, env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+.admin-loading { position: relative; overflow: hidden; }
+.admin-loading::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 25%, var(--admin-accent-soft) 48%, transparent 72%);
+  transform: translateX(-100%);
+  animation: admin-shimmer 1.5s ease-in-out infinite;
+}
+@keyframes admin-shimmer { to { transform: translateX(100%); } }
+@keyframes admin-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+.admin-enter { animation: admin-enter 220ms cubic-bezier(.2,.8,.2,1) both; }
+.status-delivered i { animation: admin-check-pop 260ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes admin-check-pop { from { transform: scale(.5); opacity: .35; } to { transform: scale(1); opacity: 1; } }
+.admin-enquiry-card .admin-status-pill { min-height: 2.75rem; }
+.admin-project-card button[aria-label^="Email"],
+.admin-project-card button[aria-label^="WhatsApp"] { min-width: 2.75rem; min-height: 2.75rem; }
+@media (prefers-reduced-motion: reduce) {
+  .admin-loading::after { animation: none; opacity: 0; }
+  .admin-enter, .status-delivered i { animation: none; }
+}
