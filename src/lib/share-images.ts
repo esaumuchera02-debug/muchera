@@ -67,6 +67,7 @@ export const shareImages: Record<string, string> = {
   "stickers-labels": photo15.url,
   "phone-accessories": photo16.url,
   "logo-design": photo17.url,
+  "website-design-development": photo43.url,
   "brand-identity": photo18.url,
   "flyers-and-posters": photo19.url,
   "business-cards": photo20.url,
