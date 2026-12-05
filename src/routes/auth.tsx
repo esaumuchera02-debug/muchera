@@ -4,7 +4,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
-  Check,
   CircleAlert,
   Eye,
   EyeOff,
@@ -46,14 +45,6 @@ export const Route = createFileRoute("/auth")({
 });
 
 type Mode = "in" | "up" | "reset";
-
-const PROJECT_STAGES = [
-  "Brief received",
-  "Studio review",
-  "In production",
-  "Your approval",
-  "Ready to collect",
-] as const;
 
 const fieldClass =
   "h-12 rounded-xl border-line bg-paper px-4 text-base shadow-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15 md:text-sm";
@@ -438,13 +429,9 @@ function ProofPanel() {
         <div className="absolute inset-24 rounded-full bg-service-accent/15 blur-3xl" />
       </div>
 
-      <div className="relative flex items-center justify-between">
+      <div className="relative">
         <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-white/55">
           The client workspace
-        </span>
-        <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1.5 text-[10px] font-medium text-white/75">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          Private & secure
         </span>
       </div>
 
@@ -459,40 +446,6 @@ function ProofPanel() {
           One considered space to share your ideas, follow the work and receive everything your project needs.
         </p>
 
-        <div className="mt-12 rounded-2xl border border-white/12 bg-white/[0.055] p-5 shadow-2xl shadow-black/20 backdrop-blur-sm">
-          <div className="mb-5 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-semibold text-white">Your project journey</p>
-              <p className="mt-1 text-[10px] text-white/45">A clear view at every stage</p>
-            </div>
-            <span className="rounded-full border border-service-accent/30 bg-service-accent/10 px-2.5 py-1 text-[9px] font-semibold uppercase tracking-wider text-[#9ad8d2]">
-              In the studio
-            </span>
-          </div>
-          <ol className="space-y-0">
-            {PROJECT_STAGES.map((stage, i) => (
-              <li key={stage} className="relative flex items-center gap-3 pb-4 last:pb-0">
-                {i < PROJECT_STAGES.length - 1 && (
-                  <span className="absolute bottom-0 left-[10px] top-5 w-px bg-white/15" />
-                )}
-                <span
-                  className={cn(
-                    "relative z-10 grid h-5 w-5 shrink-0 place-items-center rounded-full border",
-                    i === 0
-                      ? "border-service-accent bg-service-accent text-ink"
-                      : "border-white/20 bg-ink text-white/40",
-                  )}
-                >
-                  {i === 0 ? <Check className="h-3 w-3" /> : <span className="h-1 w-1 rounded-full bg-current" />}
-                </span>
-                <span className={cn("text-xs", i === 0 ? "font-semibold text-white" : "text-white/45")}>
-                  {stage}
-                </span>
-                {i === 0 && <span className="ml-auto text-[9px] uppercase tracking-wider text-service-accent">Start here</span>}
-              </li>
-            ))}
-          </ol>
-        </div>
       </div>
 
       <div className="relative flex items-end justify-between border-t border-white/10 pt-5">
