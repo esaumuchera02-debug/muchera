@@ -61,13 +61,13 @@ const heroTiles = [
 const capabilityItems = ["Graphic Design", "Professional Printing", "Bulk Printing", "Video Editing", "Brand Identity", "Motion Graphics"];
 const serviceIcons = [Printer, Clapperboard, BadgeCheck, Palette, Sparkles, Video];
 const studioStats = [
-  { value: 3, suffix: "", label: "Creative disciplines", icon: Palette },
-  { value: featuredServices.length, suffix: "", label: "Featured services", icon: Printer },
-  { value: featuredProducts.length, suffix: "", label: "Featured print & creative formats", icon: BadgeCheck },
-  { value: 1, suffix: "", label: "Nairobi-based creative studio", icon: Sparkles },
+  { value: 3, label: "Creative disciplines", icon: Palette, minDigits: 2 },
+  { value: 4, label: "Steps in our process", icon: Printer, minDigits: 2 },
+  { value: serviceCatalog.filter((item) => item.slug !== "phone-accessories").length, label: "Listed creative services", icon: BadgeCheck, minDigits: 2 },
+  { value: 1, label: "Studio. One point of contact.", icon: Sparkles, minDigits: 2 },
 ];
 
-function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
+function CountUp({ value, suffix = "", minDigits = 1 }: { value: number; suffix?: string; minDigits?: number }) {
   const element = useRef<HTMLSpanElement>(null);
   const [count, setCount] = useState(0);
 
@@ -105,7 +105,7 @@ function CountUp({ value, suffix = "" }: { value: number; suffix?: string }) {
     };
   }, [value]);
 
-  return <span ref={element}>{count.toLocaleString("en-KE")}{suffix}</span>;
+  return <span ref={element}>{String(count).padStart(minDigits, "0")}{suffix}</span>;
 }
 
 function Home() {
@@ -128,7 +128,7 @@ function Home() {
               <p className="origin-lead">From thoughtful graphic design and professional printing to video editing and motion graphics, we turn your ideas into work people notice.</p>
             </Reveal>
             <Reveal delay={0.1} className="origin-actions">
-              <Button asChild size="xl" className="origin-primary-btn"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle /> Get a quote <ArrowUpRight /></a></Button>
+              <Button asChild size="xl" className="origin-primary-btn"><Link to="/services">Explore our services <ArrowRight /></Link></Button>
               <Button asChild size="xl" variant="outline" className="origin-ghost-btn"><Link to="/work">View our work <ArrowRight /></Link></Button>
             </Reveal>
             <Reveal delay={0.18} className="origin-chips">
@@ -139,7 +139,7 @@ function Home() {
           </div>
 
           <Reveal delay={0.15} className="origin-hero-visual">
-            <div className="origin-float origin-float-top"><b><CountUp value={3} /></b><small>Creative disciplines</small></div>
+            <div className="origin-float origin-float-top"><b><CountUp value={39} suffix="+" /></b><small>Design, print & motion services</small></div>
             <div className="origin-tiles">
               {heroTiles.map((tile) => <div className="origin-tile" key={tile.label}><img src={tile.image} alt={tile.label} /><span>{tile.label}</span></div>)}
             </div>
@@ -160,11 +160,17 @@ function Home() {
 
       <section className="origin-section origin-services" id="services">
         <div className="container-x">
-          <Reveal className="origin-section-heading">
-            <p className="origin-eyebrow">WHAT WE OFFER</p>
-            <h2>Our core <span>services.</span></h2>
-            <p>Creative solutions for businesses, organisations, students and individuals — from the first concept to the finished piece.</p>
-          </Reveal>
+          <div className="origin-services-intro">
+            <Reveal className="origin-section-heading">
+              <p className="origin-eyebrow">WHAT WE OFFER</p>
+              <h2>Our core <span>services.</span></h2>
+              <p>Creative solutions for businesses, organisations, students and individuals — from the first concept to the finished piece.</p>
+            </Reveal>
+            <Reveal delay={0.12} className="origin-services-photo-wrap">
+              <img className="origin-services-photo" src={printImg} alt="Professional printing and creative production at Muchera Origin" loading="lazy" />
+              <span className="origin-services-photo-caption">From concept to finished work</span>
+            </Reveal>
+          </div>
           <div className="origin-service-grid">
             {featuredServices.map((service, i) => {
               const price = priceFor(service.department, service.slug)?.options[0];
@@ -214,7 +220,7 @@ function Home() {
         <div className="container-x origin-stats-grid">
           {studioStats.map((stat) => {
             const Icon = stat.icon;
-            return <Reveal className="origin-stat" key={stat.label}><span className="origin-stat-icon"><Icon /></span><b><CountUp value={stat.value} /></b><span>{stat.label}</span></Reveal>;
+            return <Reveal className="origin-stat" key={stat.label}><span className="origin-stat-icon"><Icon /></span><b><CountUp value={stat.value} minDigits={stat.minDigits} /></b><span>{stat.label}</span></Reveal>;
           })}
         </div>
       </section>
