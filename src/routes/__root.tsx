@@ -144,7 +144,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
-  const isAdminRoute = useRouterState({ select: (state) => state.location.pathname === "/admin" });
+  const isAdminRoute = useRouterState({ select: (state) => (state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/")) });
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
