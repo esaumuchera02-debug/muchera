@@ -9,9 +9,9 @@ import { contact } from "@/lib/site";
 import type { StudioService } from "@/lib/service-catalog";
 
 const showcaseSlides = [
-  { eyebrow: "MADE TO FEEL INSTANT", title: "Speed.", description: "A clear, considered experience that gets visitors to the information they came for.", metric: "01", label: "A smoother first impression", icon: Zap },
-  { eyebrow: "DESIGNED FOR EVERY SCREEN", title: "Mobile.", description: "Layouts that adapt naturally from a phone in your hand to a wide desktop display.", metric: "02", label: "One experience, every screen", icon: Smartphone },
-  { eyebrow: "BUILT AROUND YOUR GOALS", title: "Clarity.", description: "Thoughtful page structure and clear next steps help visitors understand what you offer.", metric: "03", label: "A clearer path to enquire", icon: MousePointer2 },
+  { eyebrow: "MADE TO FEEL INSTANT", title: "Speed.", description: "A clear, considered experience that gets visitors to the information they came for.", metric: "01", label: "A smoother first impression", icon: Zap, image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=90", alt: "Modern website analytics dashboard displayed on a desktop screen" },
+  { eyebrow: "DESIGNED FOR EVERY SCREEN", title: "Mobile.", description: "Layouts that adapt naturally from a phone in your hand to a wide desktop display.", metric: "02", label: "One experience, every screen", icon: Smartphone, image: "https://images.unsplash.com/photo-1512941937669-90a1b58e7e9?auto=format&fit=crop&w=1400&q=90", alt: "Smartphone showing a clean mobile interface" },
+  { eyebrow: "BUILT AROUND YOUR GOALS", title: "Clarity.", description: "Thoughtful page structure and clear next steps help visitors understand what you offer.", metric: "03", label: "A clearer path to enquire", icon: MousePointer2, image: "https://images.unsplash.com/photo-1547658719-da2b51169166?auto=format&fit=crop&w=1400&q=90", alt: "Web designer planning a modern website layout" },
 ];
 
 const offers = [
@@ -65,13 +65,9 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
               <div className="wd-showcase-top"><span className="wd-window-dots"><i/><i/><i/></span><span className="wd-address"><span/> muchera.co.ke / your-next-site</span><span className="wd-live">DIGITAL</span></div>
               <div className="wd-showcase-content" aria-live="polite">
                 <div className="wd-showcase-copy"><span>{active.eyebrow}</span><h2>{active.title}</h2><p>{active.description}</p></div>
-                <div className="wd-browser-art" aria-hidden="true">
-                  <div className="wd-browser-head"><i/><i/><i/><span/></div>
-                  <div className="wd-browser-body">
-                    <div className="wd-art-nav"><b>YOUR BRAND</b><span/><span/><span/></div>
-                    <div className="wd-art-layout"><div className="wd-art-copy"><i/><b/><b/><span/><span/><em/></div><div className="wd-art-visual"><div/><i/><b/></div></div>
-                    <div className="wd-art-foot"><span/><span/><span/></div>
-                  </div>
+                <div className="wd-browser-art">
+                  <img className="wd-showcase-photo" src={active.image} alt={active.alt} loading="lazy" decoding="async" />
+                  <div className="wd-showcase-photo-shade" />
                   <div className="wd-art-float"><ActiveIcon /><span>{active.label}</span></div>
                 </div>
                 <div className="wd-showcase-bottom"><span>{active.metric} / 03</span><div className="wd-slide-controls"><button type="button" onClick={() => setActiveSlide((activeSlide + showcaseSlides.length - 1) % showcaseSlides.length)} aria-label="Previous showcase"><ArrowLeft /></button>{showcaseSlides.map((slide, index) => <button key={slide.metric} type="button" className={index === activeSlide ? "is-active" : ""} onClick={() => setActiveSlide(index)} aria-label={`Show ${slide.title} slide`} aria-pressed={index === activeSlide} />)}<button type="button" onClick={() => setActiveSlide((activeSlide + 1) % showcaseSlides.length)} aria-label="Next showcase"><ArrowRight /></button></div></div>
