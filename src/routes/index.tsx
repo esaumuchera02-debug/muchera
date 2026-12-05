@@ -12,6 +12,8 @@ import { pageHead, schemaScript, siteOrigin, studioSchema, websiteSchema } from 
 import hero from "@/assets/team-workspace.webp.asset.json";
 import printImg from "@/assets/print-studio-color.webp";
 import { StudioContactDetails } from "@/components/site/StudioContactDetails";
+import { ProductMarquee } from "@/components/site/ProductMarquee";
+import { StatsBand } from "@/components/site/StatsBand";
 import { studioProfileQuery } from "@/lib/studio-profile";
 
 export const Route = createFileRoute("/")({
@@ -139,14 +141,7 @@ function Home() {
         <a className="origin-scroll-cue" href="#trusted" aria-label="Scroll to explore"><span /></a>
       </section>
 
-      <section className="origin-trust" id="trusted" aria-label="Muchera creative disciplines">
-        <div className="container-x"><p className="origin-trust-heading">CREATIVE SERVICES & CAPABILITIES</p></div>
-        <div className="origin-marquee">
-          <div className="origin-marquee-track">
-            {[...capabilityItems, ...capabilityItems].map((item, i) => <div className="origin-capability" key={`${item}-${i}`}><i>{item.slice(0, 1)}</i>{item}</div>)}
-          </div>
-        </div>
-      </section>
+      <ProductMarquee />
 
       <section className="origin-section origin-services" id="services">
         <div className="container-x">
@@ -209,14 +204,7 @@ function Home() {
         </div>
       </section>
 
-      <section className="origin-stats">
-        <div className="container-x origin-stats-grid">
-          {studioStats.map((stat) => {
-            const Icon = stat.icon;
-            return <Reveal className="origin-stat" key={stat.label}><span className="origin-stat-icon"><Icon /></span><b><CountUp value={stat.value} minDigits={stat.minDigits} /></b><span>{stat.label}</span></Reveal>;
-          })}
-        </div>
-      </section>
+      <StatsBand />
 
       <section className="origin-cta" id="contact">
         <div className="container-x origin-cta-inner">
