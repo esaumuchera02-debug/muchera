@@ -111,7 +111,7 @@ function AdminPage() {
           <span aria-hidden="true" className="admin-tab-indicator" data-active={tab} />
         </nav>
         <div key={tab} className="admin-panel" role="tabpanel" aria-label={tabs.find(t => t.id === tab)?.label}>
-          {tab === "overview" && <main>
+          {tab === "overview" && <section>
             <div className="mb-5 flex items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">OVERVIEW</p><h2 className="mt-1 font-display text-2xl">Your studio pulse</h2></div><span className="admin-live inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs"><span className="admin-live-dot" />Live overview</span></div>
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[
@@ -124,7 +124,7 @@ function AdminPage() {
             <section className="admin-attention mt-6 rounded-2xl border p-5 sm:p-6"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[var(--admin-accent)]" /><h3 className="font-semibold">Needs your attention</h3></div>{newCount > 0 ? <button type="button" onClick={() => { setFilter("new"); changeTab("enquiries"); }} className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{newCount} new {newCount === 1 ? "enquiry" : "enquiries"} waiting for your reply</span><ArrowUpRight className="h-4 w-4" /></button> : <p className="mt-3 text-sm text-muted-foreground">All caught up. New client requests will appear here.</p>}</section>
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3"><div><h3 className="font-display text-xl">Recent enquiries</h3><p className="mt-1 text-sm text-muted-foreground">The latest requests from your clients.</p></div><Button variant="outline" size="pill" onClick={() => changeTab("enquiries")}>View all <ArrowUpRight className="h-4 w-4" /></Button></div>
             {list.isLoading ? <div className="admin-loading mt-4 rounded-2xl border p-8 text-sm text-muted-foreground">Loading recent activity…</div> : enquiries.length === 0 ? <div className="admin-empty mt-4 rounded-2xl border border-dashed p-8 text-center"><p className="font-medium">Your inbox is clear</p><p className="mt-1 text-sm text-muted-foreground">New service enquiries will show up here.</p></div> : <div className="mt-4 grid gap-3 sm:grid-cols-2">{enquiries.slice(0, 4).map(r => <article key={r.id} className="admin-stat-card rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">{r.department}</p><h4 className="mt-1 font-semibold">{r.service_name}</h4><p className="mt-1 text-sm text-muted-foreground">{r.customer_name}</p><span className="mt-3 inline-flex rounded-full border px-2.5 py-1 text-xs capitalize">{r.status}</span></article>)}</div>}
-          </main>}
+          </section>}
           {tab === "projects" && <StudioDashboard />}
           {tab === "enquiries" && <section aria-labelledby="enquiries-heading">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-muted-foreground">INCOMING WORK</p><h2 id="enquiries-heading" className="mt-2 font-display text-2xl sm:text-3xl">Service enquiries</h2><p className="mt-1 text-sm text-muted-foreground">Review requests and keep each customer updated.</p></div><span className="text-sm text-muted-foreground">{rows.length} shown</span></div>
