@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,12 +10,14 @@ import { contact } from "@/lib/site";
 import { studioProfileQuery } from "@/lib/studio-profile";
 import { paymentPreferenceLabel, paymentStageLabel, paymentStageLabels, paymentStages, paymentStageSchema, type PaymentStage } from "@/lib/creative-payments";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Check, Download, MessageCircle, RefreshCw, Save, Upload, FileText, Clock3 } from "lucide-react";
 
 export function ClientProjectDetail({ id }: { id: string }) {
   const { data: project, isFetching } = useSuspenseQuery(projectQuery(id));
+  const navigate = useNavigate();
   const { data: studio } = useSuspenseQuery(studioAccessQuery);
   const profile = useQuery(studioProfileQuery);
   const studioWhatsApp = profile.data?.whatsapp_number ? `https://wa.me/${profile.data.whatsapp_number.replace(/\D/g, "")}` : contact.whatsapp;
@@ -57,7 +59,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
     } catch { setError("The delivery file could not be uploaded. Please try again."); }
     finally { setUploading(false); }
   }
-  return <main className="container-x py-6 pb-28 sm:py-10">
+  return <Dialog open onOpenChange={open => { if (!open) void navigate({ to: "/projects", search: { tab: "projects" } }); }}><DialogContent className="client-project-dialog max-h-[92vh] max-w-5xl overflow-y-auto p-0"><DialogTitle className="sr-only">Project: {project.title}</DialogTitle><DialogDescription className="sr-only">Project progress, brief, updates and delivered files.</DialogDescription><main className="container-x py-6 pb-28 sm:py-10">
     <Button asChild variant="ghost" className="mb-5 -ml-2"><Link to={studio ? "/admin" : "/projects"}><ArrowLeft className="h-4 w-4" />{studio ? "Studio workspace" : "My projects"}</Link></Button>
     <header className="rounded-[2rem] border border-line bg-card p-5 sm:p-8">
       <div className="flex items-start justify-between gap-4"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">PROJECT WORKSPACE</p><span className={`admin-status-pill status-${project.status} mt-3`}><i aria-hidden="true" />{statusLabel(project.status)}</span><h1 className="mt-3 break-words font-display text-3xl sm:text-4xl">{project.title}</h1><p className="mt-2 text-sm text-muted-foreground">{serviceCatalog.find(s => s.slug === project.service_slug)?.name ?? "Studio project"}</p><p className="mt-3 text-xs text-muted-foreground">Submitted {new Date(project.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Nairobi" })} <span className="px-1">·</span> Ref. {project.id.slice(0, 8)}</p></div><Button variant="outline" size="icon" className="shrink-0 rounded-xl" title="Refresh progress" aria-label="Refresh progress" onClick={() => qc.invalidateQueries({ queryKey: ["project", id] })}><RefreshCw className={isFetching ? "motion-safe:animate-spin" : ""} /></Button></div>
@@ -86,5 +88,5 @@ export function ClientProjectDetail({ id }: { id: string }) {
     </form></section>}
     {(error || mutation.isError) && <p role="alert" className="mt-5 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error || "The project update could not be saved. Please try again."}</p>}
     {preview && <div role="dialog" aria-modal="true" aria-label="Delivered file preview" className="client-file-lightbox fixed inset-0 z-[100] grid place-items-center bg-[var(--admin-scrim)] p-4" onClick={() => setPreview(null)}><div className="relative max-h-[90vh] max-w-5xl" onClick={event => event.stopPropagation()}><button type="button" onClick={() => setPreview(null)} className="absolute -right-2 -top-12 min-h-10 rounded-full border client-lightbox-close px-4 text-sm font-semibold">Close preview</button><img src={preview.url} alt={preview.label} className="max-h-[82vh] max-w-full rounded-xl object-contain"/><p className="mt-2 client-lightbox-caption text-center text-xs">{preview.label}</p></div></div>}
-  </main>;
+  </main></DialogContent></Dialog>;
 }
