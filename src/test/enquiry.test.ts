@@ -5,8 +5,8 @@ const base = { name: "Client", email: "client@example.com", phone: "+25476993809
 const printing = { ...base, department: "printing", serviceSlug: "flyer-printing", details: { product: "Flyers", quantity: 200, size: "A5", finishing: "Matte", fulfilment: "collection" } };
 describe("Service enquiries", () => {
   it("keeps the original services and full reference catalogue uniquely accessible", () => {
-    expect(serviceCatalog).toHaveLength(39);
-    expect(new Set(serviceCatalog.map(s => `${s.department}/${s.slug}`)).size).toBe(39);
+    expect(serviceCatalog).toHaveLength(40);
+    expect(new Set(serviceCatalog.map(s => `${s.department}/${s.slug}`)).size).toBe(40);
     for (const slug of ["roll-up-banner-printing", "bulk-printing", "bulk-photocopying", "photocopying", "a3-printing", "photo-printing", "envelopes", "certificates", "letterheads", "brochures", "campaign-printing", "corporate-branding", "stickers-labels", "phone-accessories"]) {
       expect(serviceCatalog.some(s => s.department === "printing" && s.slug === slug)).toBe(true);
     }
