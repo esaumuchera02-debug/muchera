@@ -7,8 +7,8 @@ import custom from "@/assets/services/custom-printing.webp.asset.json";
 // Each Design and Motion service has its own photograph; no card reuses another card's image.
 const logo = "https://images.unsplash.com/photo-1523726491678-bf852e717f6a?auto=format&fit=crop&w=1400&q=82";
 const identity = "https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=1400&q=82";
-const flyers = "https://images.unsplash.com/photo-1504274066651-8d31a536b11a?auto=format&fit=crop&w=1400&q=82";
-const businessCards = "https://images.unsplash.com/photo-1634942536790-253d9c9a4d0a?auto=format&fit=crop&w=1400&q=82";
+const flyers = "https://dv12lc9eedkje.cloudfront.net/fastprint/images/product/Flyer_Semi_Gloss_S_03084821202603.jpg";
+const businessCards = "https://designercandies.net/wp-content/uploads/2022/10/premium-business-card-clean-mockup-photoshop.jpg";
 const invitations = "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1400&q=82";
 const menus = "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?auto=format&fit=crop&w=1400&q=82";
 const profiles = "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1400&q=82";
@@ -26,8 +26,8 @@ const shortform = "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?
 export const serviceImages: Record<string, { image: string; alt: string }> = {
   "logo-design": { image: logo, alt: "Graphic design tools and sketching workspace for logo development" },
   "brand-identity": { image: identity, alt: "Brand identity artwork and visual design elements" },
-  "flyers-and-posters": { image: flyers, alt: "Large promotional poster display in a public advertising setting" },
-  "business-cards": { image: businessCards, alt: "Close-up of professionally designed business card stationery" },
+  "flyers-and-posters": { image: flyers, alt: "A neatly stacked set of professionally designed promotional flyers with bold print layouts" },
+  "business-cards": { image: businessCards, alt: "A collection of professionally designed business cards arranged as a stationery mockup" },
   "wedding-invitations": { image: invitations, alt: "Elegant wedding reception styling for invitation design inspiration" },
   "menus": { image: menus, alt: "Restaurant dining presentation representing professionally designed menus" },
   "company-profiles": { image: profiles, alt: "Modern corporate architecture representing professional company profile design" },
