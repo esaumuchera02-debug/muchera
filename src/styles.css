@@ -2315,3 +2315,6 @@ body:has(.client-portal) { padding-bottom:0; }
 .client-project-card > * { position:relative; z-index:1; }
 @keyframes client-project-highlight { 0% { opacity:.9; } 100% { opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .client-project-card.is-new::after { animation:none; opacity:.12; } }
+
+.client-lightbox-close { border:1px solid color-mix(in oklab,var(--paper) 30%,transparent); color:var(--paper); background:color-mix(in oklab,var(--ink) 55%,transparent); }
+.client-lightbox-caption { color:var(--paper); }
