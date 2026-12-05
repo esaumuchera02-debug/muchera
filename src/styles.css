@@ -2206,3 +2206,8 @@ html.admin-theme-transition :is([data-radix-dialog-overlay], [data-radix-dialog-
   transition-duration: 200ms;
   transition-timing-function: ease;
 }
+
+
+html.admin-theme-transition .admin-shell :is(span, p, h1, h2, h3, h4, dt, dd, svg) {
+  transition: color 200ms ease, fill 200ms ease, stroke 200ms ease;
+}
