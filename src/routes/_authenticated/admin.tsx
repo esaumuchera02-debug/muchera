@@ -188,6 +188,9 @@ function AdminPage() {
   const firstNewEnquiry = enquiries.find(item => item.status === "new");
   const firstReplyProject = projectSummary.data?.find(item => ["submitted", "reviewing"].includes(item.status) && !item.progress_note?.trim());
   const firstPaymentProject = projectSummary.data?.find(item => item.payment_stage === "not_agreed");
+  const waitingProjectCount = projectSummary.data?.filter(item => ["submitted", "reviewing"].includes(item.status) && !item.progress_note?.trim()).length ?? 0;
+  const paymentAttentionCount = projectSummary.data?.filter(item => item.payment_stage === "not_agreed").length ?? 0;
+  const attentionCount = newCount + waitingProjectCount + paymentAttentionCount;
   const recentActivity = [
     ...enquiries.map(item => ({ key: `enquiry-${item.id}`, kind: "New enquiry", title: item.service_name, detail: item.customer_name, date: item.created_at })),
     ...(projectSummary.data ?? []).map(item => ({ key: `project-${item.id}`, kind: "Project updated", title: item.title, detail: item.progress_note || item.status.replace(/_/g, " "), date: item.updated_at })),
