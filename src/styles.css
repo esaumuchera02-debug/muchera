@@ -2139,3 +2139,37 @@ body:has([cmdk-root]) [data-radix-dialog-overlay] { background: var(--admin-scri
 .admin-projects button, .admin-enquiries button { min-height: 2.75rem; }
 .admin-enquiry-card .admin-attachment-download { min-width: 2.75rem; min-height: 2.75rem; }
 .admin-enquiry-card > div > button:last-child { min-width: 2.75rem; min-height: 2.75rem; }
+
+
+/* Motion discipline: interaction states animate transform/opacity; theme surfaces cross-fade separately. */
+.admin-tab { transition: none; }
+.admin-tab-indicator { width: 7rem; transition: transform 220ms cubic-bezier(.2,.8,.2,1); }
+.admin-tab-indicator[data-active="overview"] { transform: translateX(0); width: 7rem; }
+.admin-tab-indicator[data-active="projects"] { transform: translateX(6.85rem); width: 7rem; }
+.admin-tab-indicator[data-active="enquiries"] { transform: translateX(13.65rem); width: 7rem; }
+.admin-tab-indicator[data-active="settings"] { transform: translateX(20.55rem); width: 7rem; }
+.admin-stat-card, .admin-project-card, .admin-enquiry-card { position: relative; }
+.admin-stat-card::before, .admin-project-card::before, .admin-enquiry-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1px solid var(--admin-accent);
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--admin-ring), var(--admin-shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms cubic-bezier(.2,.8,.2,1);
+}
+.admin-stat-card:hover::before, .admin-stat-card:focus-visible::before,
+.admin-project-card:hover::before, .admin-project-card:focus-visible::before,
+.admin-enquiry-card:hover::before, .admin-enquiry-card:focus-within::before { opacity: 1; }
+.admin-stat-card, .admin-project-card, .admin-enquiry-card { transition: transform 180ms cubic-bezier(.2,.8,.2,1); }
+.admin-stat-card:hover, .admin-project-card:hover, .admin-enquiry-card:hover { border-color: var(--admin-border); }
+.admin-theme-option { transition: opacity 180ms cubic-bezier(.2,.8,.2,1); }
+.admin-stat-card:active, .admin-project-card:active, .admin-enquiry-card button:active { transform: scale(.98); }
+@media (prefers-reduced-motion: reduce) {
+  .admin-tab-indicator, .admin-stat-card, .admin-project-card, .admin-enquiry-card,
+  .admin-stat-card::before, .admin-project-card::before, .admin-enquiry-card::before,
+  .admin-theme-option { transition: none; }
+}
