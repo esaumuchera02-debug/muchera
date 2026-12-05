@@ -1,14 +1,17 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Bell, ChevronDown, LogOut, Moon, Sun, UserRound } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { pageHead } from "@/lib/seo";
+import { ProjectsList } from "@/components/site/ProjectsList";
+import { projectsQuery } from "@/lib/projects";
 
 type PortalUser = { name: string; email: string };
 export const Route = createFileRoute("/_authenticated/projects")({
   staticData: { sitemap: false },
   head: () => pageHead("/projects", "Client Projects | MUCHERA ORIGIN", "Private project briefs, studio progress updates and delivery for MUCHERA ORIGIN clients."),
+  loader: ({ context }) => context.queryClient.ensureQueryData(projectsQuery()),
   component: ClientPortalLayout,
 });
 
@@ -16,6 +19,7 @@ function ClientPortalLayout() {
   const [user, setUser] = useState<PortalUser>({ name: "", email: "" });
   const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(false);
+  const isProjectDetail = useRouterState({ select: state => state.location.pathname.startsWith("/projects/") && state.location.pathname !== "/projects/" });
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -57,6 +61,7 @@ function ClientPortalLayout() {
       </div>
       <div className="container-x pb-2 sm:hidden"><Link to="/" className="inline-flex min-h-9 items-center gap-2 text-xs font-medium text-muted-foreground"><ArrowLeft className="h-3.5 w-3.5" />Back to site</Link></div>
     </header>
+    {isProjectDetail && <div aria-hidden="true" className="client-projects-underlay pointer-events-none opacity-45"><main className="container-x py-6"><ProjectsList /></main></div>}
     <div className="client-portal-content"><Outlet /></div>
     <nav aria-label="Client space navigation" className="client-portal-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-background/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl sm:hidden">
       <Link to="/projects" search={{ tab: "projects" }} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"><UserRound className="h-4 w-4" />My projects</Link>
