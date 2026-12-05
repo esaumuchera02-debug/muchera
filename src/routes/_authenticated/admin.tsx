@@ -99,12 +99,13 @@ function AdminPage() {
 
 
   useEffect(() => {
+    if (!access.data?.isAdmin) return;
     const channel = supabase.channel("studio-admin-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "service_enquiries" }, () => { void qc.invalidateQueries({ queryKey: ["enquiries"] }); })
       .on("postgres_changes", { event: "*", schema: "public", table: "client_projects" }, () => { void qc.invalidateQueries({ queryKey: ["projects", "studio-dashboard"] }); })
       .subscribe(status => setLiveConnected(status === "SUBSCRIBED"));
     return () => { void supabase.removeChannel(channel); };
-  }, [qc]);
+  }, [qc, access.data?.isAdmin]);
   useEffect(() => {
     if (!list.data) return;
     const current = new Set(list.data.map(row => row.id));
