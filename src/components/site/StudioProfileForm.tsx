@@ -22,7 +22,7 @@ function whatsappDigits(value: string) {
   return digits.startsWith("0") ? `254${digits.slice(1)}` : digits;
 }
 
-export function StudioProfileForm() {
+export function StudioProfileForm({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) {
   const query = useQuery(studioProfileQuery);
   const [profile, setProfile] = useState<StudioProfile>(studioProfileDefaults);
   const [zones, setZones] = useState(studioProfileDefaults.delivery_zones.join("\n"));
@@ -48,12 +48,23 @@ export function StudioProfileForm() {
     window.addEventListener("muchera-theme-change", sync);
     return () => window.removeEventListener("muchera-theme-change", sync);
   }, []);
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => {
     if (!dirty) return;
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
+  useEffect(() => {
+    if (theme !== "system") return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.classList.toggle("dark", media.matches);
+      window.dispatchEvent(new CustomEvent("muchera-theme-change", { detail: "system" }));
+    };
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [theme]);
   function set<K extends keyof Omit<StudioProfile, "delivery_zones">>(key: K, value: StudioProfile[K]) { setProfile(current => ({ ...current, [key]: value })); }
   function changeTheme(value: ThemeChoice) {
     setTheme(value);
