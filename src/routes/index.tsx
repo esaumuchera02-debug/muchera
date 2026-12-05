@@ -63,7 +63,7 @@ const serviceIcons = [Printer, Clapperboard, BadgeCheck, Palette, Sparkles, Vide
 const studioStats = [
   { value: 3, suffix: "", label: "Creative disciplines", icon: Palette },
   { value: featuredServices.length, suffix: "", label: "Featured services", icon: Printer },
-  { value: 4, suffix: "", label: "Steps from brief to delivery", icon: BadgeCheck },
+  { value: featuredProducts.length, suffix: "", label: "Featured print & creative formats", icon: BadgeCheck },
   { value: 1, suffix: "", label: "Nairobi-based creative studio", icon: Sparkles },
 ];
 
