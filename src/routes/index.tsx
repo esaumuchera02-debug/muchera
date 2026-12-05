@@ -1,9 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, MessageCircle } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Clapperboard, Palette, Printer, Sparkles, Video, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ImageReveal, Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
-import { contact, services } from "@/lib/site";
+import { contact } from "@/lib/site";
 import { portfolioProjects } from "@/lib/portfolio";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { priceFor } from "@/lib/service-prices";
@@ -20,8 +20,8 @@ export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
   loader: ({ context }) => context.queryClient.ensureQueryData(studioProfileQuery),
   head: () => {
-    const description = "MUCHERA ORIGIN is a Nairobi creative studio for graphic design, business and bulk printing, and video editing for Reels, TikTok and YouTube.";
-    const head = pageHead("/", "Creative Studio in Nairobi | MUCHERA ORIGIN", description);
+    const description = "MUCHERA ORIGIN is a Nairobi creative studio for graphic design, professional printing and video editing. Explore design, print and motion services.";
+    const head = pageHead("/", "MUCHERA ORIGIN | Design, Print & Motion Studio in Nairobi", description);
     return {
       ...head,
       meta: [...head.meta, { property: "og:image", content: new URL(hero.url, siteOrigin).href }, { name: "twitter:image", content: new URL(hero.url, siteOrigin).href }],
@@ -42,132 +42,113 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-const serviceImages = { design: designImg, print: printImg, motion: motionImg } as const;
-const popularServices = ["roll-up-banner-printing", "bulk-photocopying", "business-card-printing", "logo-design", "reels-editing"]
+const featuredServices = ["bulk-printing", "bulk-photocopying", "roll-up-banner-printing", "business-card-printing", "logo-design", "reels-editing"]
   .flatMap((slug) => {
     const service = serviceCatalog.find((item) => item.slug === slug);
     return service ? [service] : [];
   });
-const process = [
-  { n: "01", t: "Discover", d: "We learn your goals, audience and constraints before anything is drawn." },
-  { n: "02", t: "Create", d: "Concepts take shape across design, print and motion." },
-  { n: "03", t: "Refine", d: "We sharpen every detail with your feedback until it is right." },
-  { n: "04", t: "Deliver", d: "Final files and finished prints, on time and ready to use." },
+const heroTiles = [
+  { label: "Graphic Design", image: designImg },
+  { label: "Professional Printing", image: printImg },
+  { label: "Video Editing", image: motionImg },
+  { label: "Creative Direction", image: hero.url },
+];
+const proofItems = ["Graphic Design", "Professional Printing", "Bulk Printing", "Video Editing", "Nairobi, Kenya", "Creative Studio"];
+const stats = [
+  { value: "03", label: "Creative disciplines" },
+  { value: "04", label: "Steps in our process" },
+  { value: String(serviceCatalog.filter((item) => item.slug !== "phone-accessories").length), label: "Listed creative services" },
+  { value: "01", label: "Studio. One point of contact." },
 ];
 
 function Home() {
   return (
     <>
-      <section className="origin-hero">
-        <div className="container-x origin-hero-grid">
+      <section className="muchera-hero">
+        <div className="container-x muchera-hero-grid">
           <div className="min-w-0">
             <Reveal>
-              <p className="origin-kicker"><span /> Independent creative studio · Nairobi, Kenya</p>
-              <h1 className="origin-title">We turn ideas into <span>visual experiences.</span></h1>
-              <p className="origin-lead">From graphic design to professional printing and video production, we help ideas take shape.</p>
+              <span className="muchera-hero-badge"><Sparkles className="h-4 w-4" /> Design, print & motion · Nairobi, Kenya</span>
+              <h1 className="muchera-hero-title"><span className="violet">Ideas you</span> <span className="amber">can see.</span><br /><span className="violet">Brands you</span> <span className="amber">remember.</span></h1>
+              <p className="muchera-hero-lead">From thoughtful graphic design and professional printing to video editing and motion graphics, we turn your ideas into work people notice.</p>
             </Reveal>
-            <Reveal delay={0.12} className="flex flex-wrap gap-3">
-              <Button asChild variant="brand-light" size="xl">
-                <a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Explore our services <ArrowUpRight /></a>
-              </Button>
-              <Button asChild variant="brand-outline-light" size="xl">
-                <Link to="/work">View our work <ArrowRight /></Link>
-              </Button>
+            <Reveal delay={0.1} className="muchera-hero-actions">
+              <Button asChild size="xl" variant="brand-light"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like a quote for my project.")}`} target="_blank" rel="noopener noreferrer"><MessageCircle /> Get a quote <ArrowUpRight /></a></Button>
+              <Button asChild size="xl" variant="brand-outline-light"><Link to="/work">View our work <ArrowRight /></Link></Button>
+            </Reveal>
+            <Reveal delay={0.18} className="muchera-hero-chips">
+              <div className="muchera-hero-chip"><span className="muchera-hero-chip-icon"><Palette className="h-5 w-5" /></span><div><b>Design with purpose</b><small>Identity, layout & creative</small></div></div>
+              <div className="muchera-hero-chip"><span className="muchera-hero-chip-icon"><Printer className="h-5 w-5" /></span><div><b>Print that delivers</b><small>Business, bulk & large format</small></div></div>
+              <div className="muchera-hero-chip"><span className="muchera-hero-chip-icon"><Video className="h-5 w-5" /></span><div><b>Motion that moves</b><small>Reels, promos & video edits</small></div></div>
             </Reveal>
           </div>
-          <Reveal delay={0.16} className="origin-visual" aria-hidden="true">
-            <div className="origin-tile origin-tile-design"><span>DESIGN</span><i /></div>
-            <div className="origin-tile origin-tile-print"><span>PRINT</span><i /></div>
-            <div className="origin-tile origin-tile-motion"><span>MOTION</span><i /></div>
+          <Reveal delay={0.15} className="muchera-hero-panel">
+            <div className="muchera-hero-float top"><b>Ideas → Impact</b><small>One creative partner</small></div>
+            <div className="muchera-hero-tiles">
+              {heroTiles.map((tile) => <div className="muchera-hero-tile" key={tile.label}><ImageReveal src={tile.image} alt={tile.label} width={900} height={900} /><span>{tile.label}</span></div>)}
+            </div>
+            <div className="muchera-hero-float bottom"><b>Design · Print · Motion</b><small>MUCHERA ORIGIN</small></div>
           </Reveal>
         </div>
       </section>
 
-      <section className="section-y">
-        <div className="container-x origin-intro">
-          <Reveal><SectionLabel index="01">About the studio</SectionLabel><h2 className="text-headline mt-6">Creativity meets purpose.</h2></Reveal>
-          <Reveal delay={0.1}>
-            <p className="origin-intro-copy">MUCHERA ORIGIN is an independent creative studio. We design, print and animate for brands that want to be remembered, with one team and one standard of craft from first sketch to final delivery.</p>
-            <Link to="/about" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold">More about the studio <ArrowUpRight className="h-4 w-4" /></Link>
-          </Reveal>
+      <div className="muchera-proof-strip" aria-label="Our creative services">
+        <div className="muchera-proof-track">
+          {[...proofItems, ...proofItems].map((item, i) => <span className="muchera-proof-item" key={`${item}-${i}`}><i className="muchera-proof-dot" />{item}</span>)}
         </div>
-      </section>
+      </div>
 
-      <section className="surface-soft section-y" id="services">
+      <section className="section-y surface-soft" id="services">
         <div className="container-x">
-          <Reveal><SectionLabel index="02">What we do</SectionLabel><h2 className="text-headline mt-6 max-w-3xl">Three studios.<br />One creative standard.</h2></Reveal>
-          <div className="mt-14 grid gap-5 md:grid-cols-3">
-            {services.map((service, i) => (
-              <Reveal key={service.slug} delay={i * 0.08}>
-                <Link to={service.to} className="origin-service-card group block">
-                  <div className="origin-service-image">
-                    <ImageReveal src={serviceImages[service.slug]} alt={service.name} width={1200} height={1504} className="h-full w-full" />
-                    <span>{["Dz", "Pr", "Mo"][i]}</span>
-                  </div>
-                  <div className="p-6 sm:p-7">
-                    <div className="flex items-center justify-between gap-3"><h3 className="font-display text-2xl">{service.name}</h3><ArrowUpRight className="h-5 w-5 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" /></div>
-                    <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{service.desc}</p>
-                  </div>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
-          <Reveal delay={0.15} className="mt-12 flex justify-end"><Button asChild variant="brand" size="pill"><Link to="/services">Explore all services <ArrowRight /></Link></Button></Reveal>
-        </div>
-      </section>
-
-      <section className="origin-work section-y" id="work">
-        <div className="container-x"><Reveal><SectionLabel index="03" dark>Portfolio</SectionLabel><h2 className="text-headline mt-6 text-paper">Selected work.</h2><p className="mt-4 text-sm text-silver">Explore creative directions across design, print and motion.</p></Reveal></div>
-        <div className="origin-marquee mt-14">
-          <div className="origin-marquee-track">
-            {[...portfolioProjects, ...portfolioProjects].map((project, i) => (
-              <Link key={`${project.slug}-${i}`} to="/work/$project" params={{ project: project.slug }} className="origin-work-card group">
-                <div className="origin-work-image"><ImageReveal src={project.image} alt={project.alt} width={900} height={1100} className="h-full w-full" /></div>
-                <span>{project.category}</span><h3>{project.title}</h3>
-              </Link>
-            ))}
-          </div>
-        </div>
-        <div className="container-x mt-10"><Button asChild variant="brand-light" size="pill"><Link to="/work">View all projects <ArrowUpRight /></Link></Button></div>
-      </section>
-
-      <section className="section-y">
-        <div className="container-x">
-          <Reveal><SectionLabel index="04">How we work</SectionLabel><h2 className="text-headline mt-6">Our process.</h2></Reveal>
-          <div className="origin-steps mt-14">
-            {process.map((step, i) => <Reveal key={step.n} delay={i * 0.07} className="origin-step"><b>{step.n}</b><h3>{step.t}</h3><p>{step.d}</p></Reveal>)}
-          </div>
-        </div>
-      </section>
-
-      <section className="surface-soft section-y">
-        <div className="container-x">
-          <div className="origin-stats">
-            <Reveal><b>03</b><span>Creative studios</span></Reveal>
-            <Reveal delay={0.07}><b>04</b><span>Steps to delivery</span></Reveal>
-            <Reveal delay={0.14}><b>{serviceCatalog.length}+</b><span>Services available</span></Reveal>
-            <Reveal delay={0.21}><b>01</b><span>Nairobi creative studio</span></Reveal>
-          </div>
-        </div>
-      </section>
-
-      <section className="origin-contact section-y" id="contact">
-        <div className="container-x text-center">
-          <Reveal><SectionLabel dark>Start a project</SectionLabel><h2 className="text-display mx-auto mt-8 max-w-5xl text-paper">Have an idea? <span className="text-silver">Let’s make it happen.</span></h2><p className="mx-auto mt-6 max-w-xl text-silver">Tell us what you have in mind. We’ll help you bring it to life.</p></Reveal>
-          <Reveal delay={0.12} className="mt-10"><Button asChild variant="brand-light" size="xl"><Link to="/contact">Start a project <ArrowUpRight /></Link></Button></Reveal>
-          <StudioContactDetails compact />
-        </div>
-      </section>
-
-      <section className="section-y">
-        <div className="container-x">
-          <Reveal><SectionLabel>Popular services</SectionLabel><h2 className="text-headline mt-6">A few ways we can help.</h2></Reveal>
-          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {popularServices.map((service) => {
+          <Reveal className="muchera-section-heading"><SectionLabel index="01">What we do</SectionLabel><h2 className="text-headline mt-5">Our core <span className="text-violet-700">services.</span></h2><p className="sub mx-auto mt-4 max-w-2xl">Creative solutions for businesses, organisations, students and individuals — from the first concept to the finished piece.</p></Reveal>
+          <div className="muchera-service-grid">
+            {featuredServices.map((service, i) => {
               const price = priceFor(service.department, service.slug)?.options[0];
-              return <ServiceLink key={service.slug} service={service} className="flex min-w-0 flex-col rounded-xl border border-line bg-paper p-4 transition-colors hover:border-ink"><span className="font-semibold">{service.name}</span><span className="mt-2 text-sm text-muted-foreground">{price ? `From KES ${price.amount.toLocaleString("en-KE")} / ${price.unit}` : "Request a quote"}</span></ServiceLink>;
+              const Icon = [Printer, Clapperboard, BadgeCheck, Palette, Sparkles, Video][i % 6];
+              return <Reveal key={service.slug} delay={i * 0.045}><ServiceLink service={service} className="muchera-service-card group block"><span className="muchera-service-icon"><Icon className="h-6 w-6" /></span><h3>{service.name}</h3><p>{service.description}</p><span className="inline-flex items-center gap-2 text-sm font-bold text-brand">Explore service <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1" /></span><span className="service-price">{price ? `From KES ${price.amount.toLocaleString("en-KE")} / ${price.unit}` : "Request a quote"}</span></ServiceLink></Reveal>;
             })}
           </div>
+          <Reveal className="mt-10 text-center"><Button asChild size="pill"><Link to="/services">Explore all services <ArrowRight /></Link></Button></Reveal>
+        </div>
+      </section>
+
+      <section className="muchera-featured-work section-y" id="work">
+        <div className="container-x mb-12 flex flex-wrap items-end justify-between gap-5">
+          <Reveal><SectionLabel index="02" dark>Featured work</SectionLabel><h2 className="text-headline mt-5">Creative directions.<br /><span className="text-violet-300">Made to stand out.</span></h2><p className="mt-4 max-w-xl text-sm text-slate-300">A look across design, print and motion concepts. Concept pieces are labelled clearly.</p></Reveal>
+          <Button asChild variant="brand-outline-light"><Link to="/work">View portfolio <ArrowUpRight /></Link></Button>
+        </div>
+        <div className="muchera-work-marquee">
+          <div className="muchera-work-track">
+            {[...portfolioProjects, ...portfolioProjects].map((project, i) => <Link key={`${project.slug}-${i}`} to="/work/$project" params={{ project: project.slug }} className="muchera-work-card"><div className="muchera-work-image"><ImageReveal src={project.image} alt={project.alt} width={900} height={1100} /><span className="absolute left-3 top-3 rounded-full bg-violet-700 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{project.placeholder ? "Concept" : "Project"}</span></div><div className="muchera-work-info"><small>{project.category}</small><h3>{project.title}</h3></div></Link>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="section-y">
+        <div className="container-x">
+          <Reveal className="muchera-section-heading"><SectionLabel index="03">How we work</SectionLabel><h2 className="text-headline mt-5">From brief to <span className="text-brand">brilliant.</span></h2><p className="sub mx-auto mt-4 max-w-xl">A clear, collaborative process keeps every project moving in the right direction.</p></Reveal>
+          <div className="mt-12 grid gap-8 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["01", "Discover", "We understand your goals, audience, timeline and requirements."],
+              ["02", "Create", "We develop the design, print plan or video direction."],
+              ["03", "Refine", "We review the details together and make the agreed adjustments."],
+              ["04", "Deliver", "Your approved files or finished materials are prepared for delivery."],
+            ].map(([number, title, description]) => <Reveal key={number}><span className="text-sm font-bold text-brand">{number}</span><h3 className="mt-4 text-2xl font-bold">{title}</h3><p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">{description}</p></Reveal>)}
+          </div>
+        </div>
+      </section>
+
+      <section className="muchera-stats section-y">
+        <div className="container-x"><div className="muchera-stats-grid">
+          {stats.map((stat) => <Reveal key={stat.label} className="muchera-stat"><b>{stat.value}</b><span>{stat.label}</span></Reveal>)}
+        </div></div>
+      </section>
+
+      <section className="muchera-cta section-y" id="contact">
+        <div className="container-x text-center">
+          <Reveal><SectionLabel dark>Start a project</SectionLabel><h2 className="text-display mx-auto mt-7 max-w-5xl text-white">Have an idea? <span className="text-violet-300">Let’s bring it to life.</span></h2><p className="mx-auto mt-5 max-w-xl text-slate-300">Tell us what you are working on. We’ll help you choose the right creative direction and next steps.</p></Reveal>
+          <Reveal delay={0.1} className="mt-9"><Button asChild size="xl" className="bg-white text-slate-950 hover:bg-violet-100"><Link to="/contact">Start a project <ArrowUpRight /></Link></Button></Reveal>
+          <StudioContactDetails compact />
         </div>
       </section>
     </>
