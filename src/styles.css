@@ -1640,3 +1640,34 @@ html.dark .website-dev-page .wd-selected-offer strong { color:#f2f8f8; }
   .website-dev-page .wd-showcase-photo { transition:none; }
   .website-dev-page .wd-browser-art:hover .wd-showcase-photo { transform:none; }
 }
+
+
+/* Contact page: keep the studio information grouped and proportionate beside the enquiry form. */
+.contact-page .contact-details-wrap { margin-top:1.5rem; }
+.contact-page .studio-contact-details {
+  max-width:none;
+  margin:0;
+  border:0;
+  padding:0;
+}
+.contact-page .studio-contact-details-grid {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.75rem;
+}
+.contact-page .studio-contact-item {
+  min-height:0;
+  padding:1rem;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--paper-2);
+}
+.contact-page .studio-contact-item h2 { margin:.55rem 0 .35rem; }
+.contact-page .studio-contact-item p,
+.contact-page .studio-contact-item li,
+.contact-page .studio-contact-item a { font-size:.8rem; }
+.contact-page .studio-contact-item ul { margin:0; }
+.contact-page .studio-contact-item a { overflow-wrap:anywhere; }
+.contact-page .studio-contact-item a svg { margin-top:3px; }
+@media (max-width:420px) {
+  .contact-page .studio-contact-details-grid { grid-template-columns:1fr; }
+}
