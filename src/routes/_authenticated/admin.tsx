@@ -72,6 +72,7 @@ function AdminPage() {
   const [filter, setFilter] = useState<string>("all");
   const [projectFilter, setProjectFilter] = useState<"all" | "submitted" | "reviewing" | "in_progress" | "client_review" | "delivered">("all");
   const [darkMode, setDarkMode] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
+  const [liveConnected, setLiveConnected] = useState(false);
   const [recentEnquiryIds, setRecentEnquiryIds] = useState<string[]>([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -97,6 +98,13 @@ function AdminPage() {
   }, refetchInterval: 30000 });
 
 
+  useEffect(() => {
+    const channel = supabase.channel("studio-admin-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "service_enquiries" }, () => { void qc.invalidateQueries({ queryKey: ["enquiries"] }); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "client_projects" }, () => { void qc.invalidateQueries({ queryKey: ["projects", "studio-dashboard"] }); })
+      .subscribe(status => setLiveConnected(status === "SUBSCRIBED"));
+    return () => { void supabase.removeChannel(channel); };
+  }, [qc]);
   useEffect(() => {
     if (!list.data) return;
     const current = new Set(list.data.map(row => row.id));
@@ -183,7 +191,7 @@ function AdminPage() {
       <div className="admin-topbar-inner mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3"><Logo className="admin-logo" /><span className="hidden h-6 w-px bg-[var(--admin-border)] sm:block" /><span className="hidden text-xs font-semibold tracking-[.14em] text-muted-foreground sm:block">STUDIO</span></div>
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="admin-live hidden items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold sm:inline-flex" aria-live="polite"><span className="admin-live-dot" />Live · synced {Math.max(0, Math.floor((Date.now() - Math.max(list.dataUpdatedAt, projectSummary.dataUpdatedAt)) / 1000))}s ago</span>
+          <span className="admin-live inline-flex items-center gap-2 rounded-full border px-2.5 py-2 text-xs font-semibold sm:px-3" aria-live="polite"><span className="admin-live-dot" /><span className="hidden sm:inline">{liveConnected ? "Live" : "Polling"} · synced {Math.max(0, Math.floor((Date.now() - Math.max(list.dataUpdatedAt, projectSummary.dataUpdatedAt)) / 1000))}s ago</span><span className="sm:hidden">{liveConnected ? "Live" : "Sync"}</span></span>
           <button type="button" onClick={() => setPaletteOpen(true)} className="admin-search hidden h-10 items-center gap-2 rounded-full border px-3 text-left sm:flex"><Search className="h-4 w-4 text-muted-foreground" /><span className="w-36 text-xs text-muted-foreground lg:w-48">Search workspace</span><kbd className="admin-shortcut">⌘K</kbd></button>
           <Button type="button" variant="outline" size="icon" aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme} className="admin-icon-button h-10 w-10 rounded-full">{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
           <span className="hidden max-w-48 truncate text-xs text-muted-foreground md:block">{access.data?.email}</span>
