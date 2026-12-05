@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, ChevronDown, Copy, Download, FileImage, FileText, Mail, MessageCircle, Phone, Search } from "lucide-react";
@@ -45,8 +45,17 @@ function imageFile(file: Attachment) { return /\.(png|jpe?g|gif|webp|avif|heic)$
 function EnquiryAttachment({ file, onPreview }: { file: Attachment; onPreview: (url: string, name: string) => void }) {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (!imageFile(file)) return;
+    let active = true;
+    void supabase.storage.from("enquiry-files").createSignedUrl(file.path, 900).then(({ data }) => {
+      if (active && data?.signedUrl) setUrl(data.signedUrl);
+    });
+    return () => { active = false; };
+  }, [file.path]);
   async function preview() {
     if (!imageFile(file)) return;
+    if (url) { onPreview(url, file.name); return; }
     setLoading(true);
     const { data, error } = await supabase.storage.from("enquiry-files").createSignedUrl(file.path, 900);
     setLoading(false);
@@ -66,7 +75,7 @@ function EnquiryAttachment({ file, onPreview }: { file: Attachment; onPreview: (
     <button type="button" onClick={preview} disabled={!imageFile(file) || loading} aria-label={imageFile(file) ? `Preview ${file.name}` : file.name} className="admin-attachment-preview">
       {imageFile(file) && url ? <img src={url} alt={file.name} /> : imageFile(file) ? <FileImage className="h-6 w-6" /> : <FileText className="h-6 w-6" />}
     </button>
-    <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{imageFile(file) ? "Image attachment" : "Document attachment"}</p><p className="truncate text-[11px] text-muted-foreground">{file.name}</p></div>
+    <div className="min-w-0 flex-1"><p className="truncate text-xs font-medium">{imageFile(file) ? "Image attachment" : "Document attachment"}</p><p className="truncate text-[11px] text-muted-foreground">{imageFile(file) ? "Preview attached image" : "Download attached document"}</p></div>
     <button type="button" className="admin-attachment-download" onClick={download} aria-label={`Download ${file.name}`}><Download className="h-4 w-4" /></button>
   </div>;
 }
