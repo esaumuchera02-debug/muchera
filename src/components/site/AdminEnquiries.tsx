@@ -17,6 +17,23 @@ const statusOptions = [
   { value: "in progress", label: "In progress", tone: "progress" },
   { value: "done", label: "Done", tone: "done" },
 ] as const;
+function CountUp({ value }: { value: number }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setCount(value); return; }
+    let frame = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / 450);
+      setCount(Math.round(value * (1 - Math.pow(1 - progress, 3))));
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{count}</>;
+}
+
 function relativeTime(value: string) {
   const date = new Date(value);
   const delta = Math.max(0, Date.now() - date.getTime());
@@ -130,7 +147,7 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
 
   return <section aria-labelledby="enquiries-heading" className="admin-enquiries">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-muted-foreground">INCOMING WORK</p><h2 id="enquiries-heading" className="mt-2 font-display text-2xl sm:text-3xl">Service enquiries</h2><p className="mt-1 text-sm text-muted-foreground">Review requests and keep each customer updated.</p></div><label className="admin-enquiry-search flex h-11 items-center gap-2 rounded-xl border px-3"><Search className="h-4 w-4 text-muted-foreground" /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search enquiries…" aria-label="Search enquiries" className="min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground" /></label></div>
-    <nav aria-label="Filter enquiries" className="mt-5 flex gap-2 overflow-x-auto pb-2">{["all", "new", "in progress", "done"].map(status => <Button key={status} size="pill" variant={filter === status ? "brand" : "outline"} onClick={() => onFilter(status)} className="shrink-0 capitalize">{status === "all" ? "All" : status} <span className="ml-1 opacity-70">{counts(status)}</span></Button>)}</nav>
+    <nav aria-label="Filter enquiries" className="mt-5 flex gap-2 overflow-x-auto pb-2">{["all", "new", "in progress", "done"].map(status => <Button key={status} size="pill" variant={filter === status ? "brand" : "outline"} onClick={() => onFilter(status)} className="shrink-0 capitalize">{status === "all" ? "All" : status} <span className="ml-1 opacity-70"><CountUp value={counts(status)} /></span></Button>)}</nav>
     {loading && <div className="admin-loading grid gap-3 rounded-2xl border p-5"><div className="h-4 w-1/3 animate-pulse rounded bg-muted" /><div className="h-3 w-2/3 animate-pulse rounded bg-muted" /><div className="h-3 w-1/2 animate-pulse rounded bg-muted" /></div>}
     {error && <p role="alert" className="rounded-2xl border border-destructive/30 p-5 text-sm text-destructive">Enquiries could not be loaded. Refresh the page to try again.</p>}
     {!loading && !error && rows.length === 0 && <div className="admin-empty rounded-2xl border border-dashed px-5 py-12 text-center"><Check className="mx-auto h-7 w-7 text-[var(--admin-accent)]" /><p className="mt-3 font-medium">{search ? "No matching enquiries" : filter === "all" ? "Your inbox is clear" : `No ${filter} enquiries`}</p><p className="mt-1 text-sm text-muted-foreground">{search ? "Try a different name, email or service." : "New customer requests will appear here as they arrive."}</p></div>}
