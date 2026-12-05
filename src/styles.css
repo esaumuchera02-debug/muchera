@@ -173,7 +173,6 @@
 .catalog-card [class*="bg-catalog-accent"] { background: var(--ink); color: var(--paper); }
 .catalog-card [class*="text-catalog-accent"] { color: var(--ink); }
 .catalog-card [class*="bg-catalog-tint"] { background: var(--paper-2); border-color: var(--line); }
-.catalog-card .group-hover\\:scale-105 { transition-duration: 700ms; }
 .catalog-card .rounded-md { border-radius: 999px; }
 .catalog-page .catalog-container > .grid { border-radius: 20px; }
 .catalog-page .catalog-container .rounded-lg.border { border-radius: 18px; }
@@ -200,7 +199,7 @@
   .catalog-group > .catalog-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
   .catalog-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .catalog-card { border-radius: 16px; }
-  .catalog-card .aspect-\\[4\\/3\\] { aspect-ratio: 16 / 9; }
+  .catalog-card > .relative { aspect-ratio: 16 / 9; }
   .print-photo { aspect-ratio: 8 / 5; }
 }
 @media (prefers-reduced-motion: reduce) {
