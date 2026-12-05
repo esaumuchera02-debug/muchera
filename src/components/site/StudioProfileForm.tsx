@@ -32,7 +32,11 @@ export function StudioProfileForm({ onDirtyChange }: { onDirtyChange?: (dirty: b
   const update = useServerFn(updateStudioProfile);
   const mutation = useMutation({ mutationFn: update, onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["studio-profile"] }); } });
   const candidate = useMemo(() => ({ ...profile, delivery_zones: zones.split(/\n|,/).map(zone => zone.trim()).filter(Boolean) }), [profile, zones]);
-  const dirty = !!query.data && JSON.stringify(candidate) !== JSON.stringify(query.data);
+  const dirty = !!query.data && (
+    candidate.email !== query.data.email || candidate.phone !== query.data.phone ||
+    candidate.whatsapp_number !== query.data.whatsapp_number || candidate.location !== query.data.location ||
+    candidate.hours !== query.data.hours || candidate.delivery_zones.join("\\n") !== query.data.delivery_zones.join("\\n")
+  );
   useEffect(() => {
     if (!query.data) return;
     setProfile(query.data);
