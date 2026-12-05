@@ -4,6 +4,7 @@ import { PrintServicePage } from "./PrintServicePage";
 import { BannerPrintPage } from "./BannerPrintPage";
 import { BulkCalculator } from "./BulkCalculator";
 import { CreativeServicePage } from "./CreativeServicePage";
+import { WebsiteDevelopmentPage } from "./WebsiteDevelopmentPage";
 import { printConfigs } from "@/lib/print-configs";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ArrowUpRight, MessageCircle } from "lucide-react";
@@ -25,6 +26,7 @@ export function ServiceLink({ service, children, className }: { service: StudioS
 }
 
 export function ServicePage({ service }: { service: StudioService }) {
+  if (service.department === "design" && service.slug === "website-design-development") return <WebsiteDevelopmentPage key={service.slug} service={service} />;
   if (service.department === "printing" && service.slug === "roll-up-banner-printing") return <BannerPrintPage key={service.slug} service={service} />;
   if (service.department === "printing" && printConfigs[service.slug]) return <PrintServicePage key={service.slug} service={service} />;
   if (["design", "motion"].includes(service.department)) return <CreativeServicePage key={`${service.department}-${service.slug}`} service={service} />;
