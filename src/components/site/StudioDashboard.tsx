@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -138,13 +139,14 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
     {query.error && <p role="alert" className="mt-4 rounded-2xl border border-destructive/30 p-5 text-sm text-destructive">Projects could not be loaded. Refresh to try again.</p>}
     {query.data && rows.length === 0 && <div className="admin-empty mt-4 rounded-2xl border border-dashed px-5 py-12 text-center"><CircleDashed className="mx-auto h-7 w-7 text-muted-foreground" /><p className="mt-3 font-medium">{projects.length === 0 ? "No projects yet" : "All caught up in this stage"}</p><p className="mt-1 text-sm text-muted-foreground">{projects.length === 0 ? "New client briefs will appear here when submitted." : "Try another stage filter to see more projects."}</p></div>}
     <div className={view === "cards" ? "mt-4 grid gap-3 xl:grid-cols-2" : "admin-project-list mt-4 grid gap-2"}>
+      <AnimatePresence initial={false} mode="popLayout">
       {rows.map((p, index) => {
         const status = isStatus(p.status) ? p.status : "submitted";
         const stageIndex = stageOrder.indexOf(status);
         const waiting = ["submitted", "reviewing"].includes(status);
         const service = serviceName(p.service_slug);
         const message = encodeURIComponent(`Hi ${p.contact_name}, I'm following up on your project “${p.title}”.`);
-        return <article key={p.id} role="button" tabIndex={0} onClick={() => openProject(p)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(p); } }} style={{ animationDelay: `${index * 40}ms` }} className={`admin-project-card admin-enter group rounded-2xl border bg-card p-4 text-left sm:p-5 ${view === "list" ? "is-compact" : ""} ${highlightedProjectIds.includes(p.id) ? "is-new" : ""}`}>
+        return <motion.article key={p.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, scale: 0.985 }} transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }} role="button" tabIndex={0} onClick={() => openProject(p)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openProject(p); } }} style={{ animationDelay: `${index * 40}ms` }} className={`admin-project-card admin-enter group rounded-2xl border bg-card p-4 text-left sm:p-5 ${view === "list" ? "is-compact" : ""} ${highlightedProjectIds.includes(p.id) ? "is-new" : ""}`}>
           <div className="flex items-start gap-3">
             <span className="admin-avatar grid h-10 w-10 shrink-0 place-items-center rounded-full text-xs font-bold">{initials(p.contact_name)}</span>
             <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-display text-xl">{p.title}</h3><span className={`admin-status-pill status-${status}`}><i />{label(status)}</span></div><p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span>{p.contact_name}</span><span aria-hidden="true">·</span><span className="admin-service-tag">{service}</span></p></div>
@@ -154,8 +156,9 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
           <div className="mt-4 flex flex-wrap items-center gap-2"><span className={`admin-payment-chip ${p.payment_stage === "not_agreed" ? "is-warning" : "is-agreed"}`}>{p.payment_stage === "not_agreed" ? "!" : "✓"} {paymentStageLabel(p.payment_stage)}</span>{waiting && <span className="admin-waiting-chip"><Clock3 className="h-3.5 w-3.5" />Waiting on you</span>}</div>
           <div className="mt-4 flex items-start justify-between gap-3 border-t pt-4"><div className="min-w-0 flex-1"><p className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">Latest update</p>{p.progress_note ? <p className="admin-update-quote mt-1 line-clamp-2 text-sm italic">“{p.progress_note}”</p> : <p className="mt-1 text-sm text-muted-foreground">No update sent yet.</p>}</div><time className="shrink-0 pt-4 text-xs text-muted-foreground" dateTime={p.updated_at}>{relativeTime(p.updated_at)}</time></div>
           <div className="mt-4 flex flex-wrap items-center gap-2" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}><Button variant="brand-outline" size="pill" onClick={() => openProject(p, true)}><Send className="h-4 w-4" />Reply &amp; update</Button><Button asChild variant="ghost" size="icon" aria-label={`Email ${p.contact_name}`}><a href={`mailto:${p.contact_email}?subject=${encodeURIComponent(`Your project: ${p.title}`)}`}><Mail className="h-4 w-4" /></a></Button><Button asChild variant="ghost" size="icon" aria-label={`WhatsApp about ${p.title}`}><a href={`https://wa.me/?text=${message}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /></a></Button><span className="ml-auto text-xs text-muted-foreground">Open details <ChevronRight className="inline h-3.5 w-3.5" /></span></div>
-        </article>;
+        </motion.article>;
       })}
+      </AnimatePresence>
     </div>
     <Dialog open={!!selected} onOpenChange={open => { if (!open) { setSelected(null); setReplying(false); } }}>
       <DialogContent className="admin-project-drawer max-h-[88vh] max-w-2xl overflow-y-auto rounded-2xl p-5 sm:p-7">
