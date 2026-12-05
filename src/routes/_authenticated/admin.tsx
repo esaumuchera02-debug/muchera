@@ -1,8 +1,9 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock3, LayoutDashboard, LogOut, Mail, Moon, Search, Settings2, Sparkles, Sun } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StudioDashboard } from "@/components/site/StudioDashboard";
 import { StudioProfileForm } from "@/components/site/StudioProfileForm";
@@ -41,6 +42,8 @@ function AdminPage() {
   const [filter, setFilter] = useState<string>("all");
   const [projectFilter, setProjectFilter] = useState<"all" | "submitted" | "reviewing" | "in_progress" | "client_review" | "delivered">("all");
   const [darkMode, setDarkMode] = useState(() => typeof document !== "undefined" && document.documentElement.classList.contains("dark"));
+  const [recentEnquiryIds, setRecentEnquiryIds] = useState<string[]>([]);
+  const knownEnquiryIds = useRef<Set<string> | null>(null);
   const access = useQuery({ queryKey: ["is-admin"], queryFn: async () => {
     const { data: u } = await supabase.auth.getUser();
     if (!u.user) return { isAdmin: false, email: undefined };
@@ -51,13 +54,29 @@ function AdminPage() {
     const { data, error } = await supabase.from("client_projects").select("id,title,status,progress_note,payment_stage,created_at,updated_at").order("updated_at", { ascending: false }).limit(200);
     if (error) throw error;
     return data;
-  } });
+  }, refetchInterval: 30000 });
   const list = useQuery({ queryKey: ["enquiries"], enabled: !!access.data?.isAdmin, queryFn: async () => {
     const { data, error } = await supabase.from("service_enquiries").select("*").order("created_at", { ascending: false });
     if (error) throw error;
     return data;
-  } });
+  }, refetchInterval: 30000 });
 
+  useEffect(() => {
+    if (!list.data) return;
+    const current = new Set(list.data.map(row => row.id));
+    if (knownEnquiryIds.current === null) { knownEnquiryIds.current = current; return; }
+    const added = [...current].filter(id => !knownEnquiryIds.current?.has(id));
+    knownEnquiryIds.current = current;
+    if (added.length) {
+      setRecentEnquiryIds(added);
+      toast.success(added.length === 1 ? "A new enquiry has arrived." : `${added.length} new enquiries have arrived.`);
+      window.setTimeout(() => setRecentEnquiryIds([]), 3000);
+    }
+  }, [list.data]);
+  useEffect(() => {
+    document.title = newCount > 0 ? `(${newCount}) Studio | MUCHERA ORIGIN` : "Studio workspace — MUCHERA ORIGIN";
+    return () => { document.title = "MUCHERA ORIGIN — Creativity Without Limits"; };
+  }, [newCount]);
   useEffect(() => {
     const sync = () => setDarkMode(document.documentElement.classList.contains("dark"));
     window.addEventListener("muchera-theme-change", sync);
@@ -94,7 +113,7 @@ function AdminPage() {
       <div className="admin-topbar-inner mx-auto flex min-h-16 max-w-[1440px] items-center gap-3 px-4 sm:px-6 lg:px-8">
         <div className="flex min-w-0 items-center gap-3"><Logo className="admin-logo" /><span className="hidden h-6 w-px bg-[var(--admin-border)] sm:block" /><span className="hidden text-xs font-semibold tracking-[.14em] text-muted-foreground sm:block">STUDIO</span></div>
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-          <span className="admin-live hidden items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold sm:inline-flex"><span className="admin-live-dot" />Live</span>
+          <span className="admin-live hidden items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold sm:inline-flex" aria-live="polite"><span className="admin-live-dot" />Live · synced {Math.max(0, Math.floor((Date.now() - Math.max(list.dataUpdatedAt, projectSummary.dataUpdatedAt)) / 1000))}s ago</span>
           <label className="admin-search hidden items-center gap-2 rounded-full border px-3 sm:flex"><Search className="h-4 w-4 text-muted-foreground" /><input aria-label="Search workspace" placeholder="Search workspace" className="h-9 w-36 bg-transparent text-xs outline-none placeholder:text-muted-foreground lg:w-48" /></label>
           <Button type="button" variant="outline" size="icon" aria-label={darkMode ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme} className="admin-icon-button h-10 w-10 rounded-full">{darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</Button>
           <span className="hidden max-w-48 truncate text-xs text-muted-foreground md:block">{access.data?.email}</span>
@@ -134,7 +153,7 @@ function AdminPage() {
             {list.isLoading ? <div className="admin-loading mt-4 rounded-2xl border p-8 text-sm text-muted-foreground">Loading recent activity…</div> : enquiries.length === 0 ? <div className="admin-empty mt-4 rounded-2xl border border-dashed p-8 text-center"><p className="font-medium">Your inbox is clear</p><p className="mt-1 text-sm text-muted-foreground">New service enquiries will show up here.</p></div> : <div className="mt-4 grid gap-3 sm:grid-cols-2">{enquiries.slice(0, 4).map(r => <article key={r.id} className="admin-stat-card rounded-2xl border bg-card p-4"><p className="text-xs text-muted-foreground">{r.department}</p><h4 className="mt-1 font-semibold">{r.service_name}</h4><p className="mt-1 text-sm text-muted-foreground">{r.customer_name}</p><span className={`admin-status-pill status-enquiry-${r.status === "new" ? "new" : r.status === "done" ? "done" : "progress"} mt-3`}><i />{r.status}</span></article>)}</div>
           </section>}
           {tab === "projects" && <StudioDashboard initialFilter={projectFilter} />}
-          {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} />}
+          {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} highlightedIds={recentEnquiryIds} />}
           {tab === "settings" && <StudioProfileForm />}
         </div>
       </>}
