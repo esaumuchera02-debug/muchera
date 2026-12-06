@@ -5,12 +5,16 @@ import { paymentPreferenceSchema, paymentStageSchema } from "./creative-payments
 export const projectStatuses = ["submitted", "reviewing", "in_progress", "client_review", "delivered"] as const;
 export const projectStatusLabels: Record<typeof projectStatuses[number], string> = { submitted: "Submitted", reviewing: "Brief review", in_progress: "In progress", client_review: "Client review", delivered: "Delivered" };
 export const projectDraftKey = "muchera-project-draft";
+export const kenyanPhoneSchema = z.string().trim().min(1, "Enter your M-PESA phone number").transform(value => {
+  const digits = value.replace(/\\D/g, "");
+  return digits.startsWith("0") ? `254${digits.slice(1)}` : digits;
+}).pipe(z.string().regex(/^254[71]\\d{8}$/, "Use a valid Kenyan number: 07XXXXXXXX, 01XXXXXXXX or 254XXXXXXXXX"));
 export const projectBaseInput = z.object({
   title: z.string().trim().min(3).max(120),
   description: z.string().trim().min(15).max(6000),
   service_slug: z.string().refine(slug => serviceCatalog.some(s => s.slug === slug && s.slug !== "phone-accessories"), "Choose a studio service"),
   contact_name: z.string().trim().min(2).max(120),
-  contact_email: z.string().trim().email().max(254),
+  contact_email: z.string().trim().email().max(254),\n  contact_phone: kenyanPhoneSchema,
   payment_preference: paymentPreferenceSchema.default("discuss"),
 });
 export const projectInput = projectBaseInput.superRefine((value, ctx) => {
