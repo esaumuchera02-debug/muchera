@@ -6,9 +6,9 @@ export const projectStatuses = ["submitted", "reviewing", "in_progress", "client
 export const projectStatusLabels: Record<typeof projectStatuses[number], string> = { submitted: "Submitted", reviewing: "Brief review", in_progress: "In progress", client_review: "Client review", delivered: "Delivered" };
 export const projectDraftKey = "muchera-project-draft";
 export const kenyanPhoneSchema = z.string().trim().min(1, "Enter your M-PESA phone number").transform(value => {
-  const digits = value.replace(/\\D/g, "");
+  const digits = value.replace(/\D/g, "");
   return digits.startsWith("0") ? `254${digits.slice(1)}` : digits;
-}).pipe(z.string().regex(/^254[71]\\d{8}$/, "Use a valid Kenyan number: 07XXXXXXXX, 01XXXXXXXX or 254XXXXXXXXX"));
+}).pipe(z.string().regex(/^254[71]\d{8}$/, "Use a valid Kenyan number: 07XXXXXXXX, 01XXXXXXXX or 254XXXXXXXXX"));
 export const projectBaseInput = z.object({
   title: z.string().trim().min(3).max(120),
   description: z.string().trim().min(15).max(6000),
