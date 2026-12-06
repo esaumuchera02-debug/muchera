@@ -18,11 +18,16 @@ type Draft = { title: string; description: string; service_slug: string; contact
 const blankDraft: Draft = { title: "", description: "", service_slug: "", contact_name: "", contact_email: "", contact_phone: "", payment_preference: "discuss" };
 const prompts = ["Goal", "Audience", "Style", "Deadline", "References"] as const;
 const promptText: Record<typeof prompts[number], string> = {
-  Goal: "Goal: I want this project to help me…\n",
-  Audience: "Audience: This is for…\n",
-  Style: "Style: I like a look or feel that is…\n",
-  Deadline: "Deadline: I would ideally need this by…\n",
-  References: "References: Examples or files I can share…\n",
+  Goal: "Goal: I want this project to help me…
+",
+  Audience: "Audience: This is for…
+",
+  Style: "Style: I like a look or feel that is…
+",
+  Deadline: "Deadline: I would ideally need this by…
+",
+  References: "References: Examples or files I can share…
+",
 };
 function serviceIcon(department: string) { return department === "printing" ? Printer : department === "motion" ? Clapperboard : Palette; }
 
@@ -86,7 +91,10 @@ export function ProjectSubmission() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [draft, submittedId, hydrated]);
   function update<K extends keyof Draft>(key: K, value: Draft[K]) { setDraft(current => ({ ...current, [key]: value })); }
-  function addPrompt(label: typeof prompts[number]) { update("description", draft.description + (draft.description && !draft.description.endsWith("\n") ? "\n\n" : "") + promptText[label]); }
+  function addPrompt(label: typeof prompts[number]) { update("description", draft.description + (draft.description && !draft.description.endsWith("
+") ? "
+
+" : "") + promptText[label]); }
   function validateStep() {
     setError("");
     if (step === 1 && !draft.service_slug) { setError("Choose the service you need to continue."); return false; }
@@ -94,13 +102,16 @@ export function ProjectSubmission() {
       if (draft.title.trim().length < 3) { setError("Add a short title for your project."); return false; }
       if (draft.description.trim().length < 15) { setError("Tell us a little more about what you need (at least 15 characters)."); return false; }
       if (draft.contact_name.trim().length < 2) { setError("Add the name we should use to contact you."); return false; }
-      if (!draft.contact_email.trim()) { setError("We need an email address to reply to you."); return false; }\n      if (!kenyanPhoneSchema.safeParse(draft.contact_phone).success) { setError("Enter a valid Kenyan M-PESA number, e.g. 0712345678."); return false; }
+      if (!draft.contact_email.trim()) { setError("We need an email address to reply to you."); return false; }
+      if (!kenyanPhoneSchema.safeParse(draft.contact_phone).success) { setError("Enter a valid Kenyan M-PESA number, e.g. 0712345678."); return false; }
     }
     return true;
   }
   function send() {
     setError("");
-    const description = deadline ? `${draft.description.trim()}\n\nPreferred deadline: ${deadline}` : draft.description.trim();
+    const description = deadline ? `${draft.description.trim()}
+
+Preferred deadline: ${deadline}` : draft.description.trim();
     const parsed = projectInput.safeParse({ ...draft, description });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Please check your project details."); setStep(2); return; }
     mutation.mutate({ data: parsed.data });
