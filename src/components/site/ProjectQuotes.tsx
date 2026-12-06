@@ -1,0 +1,110 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+
+type Quote = {
+  id: string;
+  project_id: string;
+  total_amount: number;
+  payment_plan: "50_50" | "full_upfront";
+  scope: string;
+  delivery_date: string | null;
+  status: "draft" | "sent" | "accepted" | "declined" | "superseded";
+  created_at: string;
+  sent_at: string | null;
+  responded_at: string | null;
+};
+
+const quoteDb = supabase as unknown as {
+  from: (table: "project_quotes") => any;
+  rpc: (name: "respond_to_project_quote", args: { p_quote_id: string; p_accept: boolean }) => Promise<{ data: unknown; error: { message: string } | null }>;
+};
+
+const quoteQuery = (projectId: string) => ({
+  queryKey: ["project-quotes", projectId],
+  queryFn: async (): Promise<Quote[]> => {
+    const { data, error } = await quoteDb.from("project_quotes").select("*").eq("project_id", projectId).order("created_at", { ascending: false });
+    if (error) throw error;
+    return (data ?? []) as Quote[];
+  },
+});
+
+const money = (amount: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(amount);
+const statusText: Record<Quote["status"], string> = { draft: "Draft", sent: "Awaiting your response", accepted: "Accepted", declined: "Declined", superseded: "Replaced by a newer quote" };
+
+export function ProjectQuotes({ projectId, studio }: { projectId: string; studio: boolean }) {
+  const client = useQueryClient();
+  const quotes = useQuery(quoteQuery(projectId));
+  const [amount, setAmount] = useState("");
+  const [plan, setPlan] = useState<"50_50" | "full_upfront">("50_50");
+  const [scope, setScope] = useState("");
+  const [deliveryDate, setDeliveryDate] = useState("");
+  const [error, setError] = useState("");
+
+  const sendQuote = useMutation({
+    mutationFn: async () => {
+      const value = Number(amount);
+      if (!Number.isSafeInteger(value) || value <= 0) throw new Error("Enter a whole-number amount greater than zero.");
+      if (scope.trim().length < 10) throw new Error("Describe the agreed work in at least 10 characters.");
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) throw new Error("Please sign in again.");
+      const { data, error: insertError } = await quoteDb.from("project_quotes").insert({
+        project_id: projectId,
+        total_amount: value,
+        payment_plan: plan,
+        scope: scope.trim(),
+        delivery_date: deliveryDate || null,
+        status: "sent",
+        created_by: auth.user.id,
+        sent_at: new Date().toISOString(),
+      }).select("id").single();
+      if (insertError || !data) throw new Error(insertError?.message ?? "The quote could not be saved.");
+      const { error: supersedeError } = await quoteDb.from("project_quotes").update({ status: "superseded", updated_at: new Date().toISOString() }).eq("project_id", projectId).eq("status", "sent").neq("id", data.id);
+      if (supersedeError) throw new Error("The new quote was saved, but older quote statuses could not be updated. Refresh before sending another quote.");
+    },
+    onSuccess: async () => {
+      setAmount(""); setScope(""); setDeliveryDate(""); setError("");
+      await client.invalidateQueries({ queryKey: ["project-quotes", projectId] });
+    },
+    onError: (reason) => setError(reason instanceof Error ? reason.message : "The quote could not be sent."),
+  });
+
+  const respond = useMutation({
+    mutationFn: async ({ quoteId, accept }: { quoteId: string; accept: boolean }) => {
+      const { error: responseError } = await quoteDb.rpc("respond_to_project_quote", { p_quote_id: quoteId, p_accept: accept });
+      if (responseError) throw new Error(responseError.message);
+    },
+    onSuccess: async () => {
+      setError("");
+      await client.invalidateQueries({ queryKey: ["project-quotes", projectId] });
+    },
+    onError: (reason) => setError(reason instanceof Error ? reason.message : "Your response could not be saved."),
+  });
+
+  const current = (quotes.data ?? []).filter(quote => quote.status !== "superseded");
+  return <section className="mt-5 rounded-2xl border border-line bg-card p-5 sm:p-6" aria-label="Project quotations">
+    <div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PROJECT AGREEMENT</p><h2 className="mt-1 font-display text-xl">Quotes &amp; payment terms</h2><p className="mt-1 text-sm text-muted-foreground">The agreed scope, total price and payment plan are recorded here. No payment is taken from this screen.</p></div>
+    {quotes.isLoading ? <p className="mt-4 text-sm text-muted-foreground">Loading quotes…</p> : quotes.isError ? <p role="alert" className="mt-4 text-sm text-destructive">Quotes could not be loaded. Refresh and try again.</p> : current.length === 0 ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">No formal quote has been sent yet.</p> : <div className="mt-4 space-y-3">{current.map(quote => <article key={quote.id} className="rounded-xl border border-line p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-display text-2xl">{money(Number(quote.total_amount))}</p><p className="mt-1 text-xs text-muted-foreground">{quote.payment_plan === "50_50" ? "50% deposit · 50% before final delivery" : "100% upfront"}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{statusText[quote.status]}</span></div>
+      <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{quote.scope}</p>
+      {quote.delivery_date && <p className="mt-3 text-xs text-muted-foreground">Target delivery: {new Date(quote.delivery_date + "T12:00:00").toLocaleDateString("en-KE", { day: "2-digit", month: "long", year: "numeric" })}</p>}
+      {quote.sent_at && <p className="mt-2 text-xs text-muted-foreground">Sent {new Date(quote.sent_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p>}
+      {!studio && quote.status === "sent" && <div className="mt-4 flex flex-wrap gap-2"><Button type="button" variant="brand" size="pill" disabled={respond.isPending} onClick={() => respond.mutate({ quoteId: quote.id, accept: true })}>Accept quote</Button><Button type="button" variant="outline" size="pill" disabled={respond.isPending} onClick={() => respond.mutate({ quoteId: quote.id, accept: false })}>Decline</Button></div>}
+      {quote.status === "accepted" && <p className="mt-3 text-sm font-medium">Quote accepted. The studio will confirm the next step with you.</p>}
+    </article>)}</div>}
+    {studio && <form className="mt-5 space-y-3 border-t border-line pt-5" onSubmit={event => { event.preventDefault(); setError(""); sendQuote.mutate(); }}>
+      <h3 className="font-semibold">Prepare and send a quote</h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="space-y-1 text-sm"><span className="font-medium">Total amount (KES)</span><input type="number" min="1" step="1" required value={amount} onChange={event => setAmount(event.target.value)} className="h-11 w-full rounded-xl border border-line bg-background px-3" placeholder="e.g. 25000" /></label>
+        <label className="space-y-1 text-sm"><span className="font-medium">Payment plan</span><select value={plan} onChange={event => setPlan(event.target.value as "50_50" | "full_upfront")} className="h-11 w-full rounded-xl border border-line bg-background px-3"><option value="50_50">50% deposit + 50% balance</option><option value="full_upfront">100% upfront</option></select></label>
+        <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Agreed scope of work</span><Textarea required minLength={10} maxLength={5000} rows={4} value={scope} onChange={event => setScope(event.target.value)} placeholder="Describe deliverables, quantities, revisions and what is included…" /></label>
+        <label className="space-y-1 text-sm"><span className="font-medium">Target delivery date (optional)</span><input type="date" value={deliveryDate} onChange={event => setDeliveryDate(event.target.value)} className="h-11 w-full rounded-xl border border-line bg-background px-3" /></label>
+      </div>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <Button type="submit" variant="brand" size="pill" disabled={sendQuote.isPending}>{sendQuote.isPending ? "Sending quote…" : "Send formal quote"}</Button>
+    </form>}
+    {!studio && error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+  </section>;
+}
