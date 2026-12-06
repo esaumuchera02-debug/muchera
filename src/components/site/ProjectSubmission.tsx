@@ -18,11 +18,11 @@ type Draft = { title: string; description: string; service_slug: string; contact
 const blankDraft: Draft = { title: "", description: "", service_slug: "", contact_name: "", contact_email: "", contact_phone: "", payment_preference: "discuss" };
 const prompts = ["Goal", "Audience", "Style", "Deadline", "References"] as const;
 const promptText: Record<typeof prompts[number], string> = {
-  Goal: "Goal: I want this project to help me…\\n",
-  Audience: "Audience: This is for…\\n",
-  Style: "Style: I like a look or feel that is…\\n",
-  Deadline: "Deadline: I would ideally need this by…\\n",
-  References: "References: Examples or files I can share…\\n",
+  Goal: "Goal: I want this project to help me…\n",
+  Audience: "Audience: This is for…\n",
+  Style: "Style: I like a look or feel that is…\n",
+  Deadline: "Deadline: I would ideally need this by…\n",
+  References: "References: Examples or files I can share…\n",
 };
 function serviceIcon(department: string) { return department === "printing" ? Printer : department === "motion" ? Clapperboard : Palette; }
 
@@ -86,7 +86,7 @@ export function ProjectSubmission() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [draft, submittedId, hydrated]);
   function update<K extends keyof Draft>(key: K, value: Draft[K]) { setDraft(current => ({ ...current, [key]: value })); }
-  function addPrompt(label: typeof prompts[number]) { update("description", draft.description + (draft.description && !draft.description.endsWith("\\n") ? "\\n\\n" : "") + promptText[label]); }
+  function addPrompt(label: typeof prompts[number]) { update("description", draft.description + (draft.description && !draft.description.endsWith("\n") ? "\n\n" : "") + promptText[label]); }
   function validateStep() {
     setError("");
     if (step === 1 && !draft.service_slug) { setError("Choose the service you need to continue."); return false; }
