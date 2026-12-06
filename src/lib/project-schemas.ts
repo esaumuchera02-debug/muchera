@@ -14,7 +14,8 @@ export const projectBaseInput = z.object({
   description: z.string().trim().min(15).max(6000),
   service_slug: z.string().refine(slug => serviceCatalog.some(s => s.slug === slug && s.slug !== "phone-accessories"), "Choose a studio service"),
   contact_name: z.string().trim().min(2).max(120),
-  contact_email: z.string().trim().email().max(254),\n  contact_phone: kenyanPhoneSchema,
+  contact_email: z.string().trim().email().max(254),
+  contact_phone: kenyanPhoneSchema,
   payment_preference: paymentPreferenceSchema.default("discuss"),
 });
 export const projectInput = projectBaseInput.superRefine((value, ctx) => {
