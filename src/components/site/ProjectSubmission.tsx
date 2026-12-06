@@ -62,7 +62,7 @@ export function ProjectSubmission() {
     } catch { sessionStorage.removeItem(projectDraftKey); }
     void supabase.auth.getUser().then(({ data }) => {
       const user = data.user;
-      const knownName = String(user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? "").trim();
+      const knownName = String(user?.user_metadata?.["full_name"] ?? user?.user_metadata?.["name"] ?? "").trim();
       setUserNameKnown(knownName.length > 1);
       setEmailLocked(!!user?.email);
       setDraft(prev => ({ ...prev, ...cached, contact_name: prev.contact_name || knownName, contact_email: user?.email ?? "" }));

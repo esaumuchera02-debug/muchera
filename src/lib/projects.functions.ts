@@ -16,7 +16,7 @@ export const submitProject = createServerFn({ method: "POST" }).middleware([requ
         title: data.title, name: data.contact_name, contactEmail: data.contact_email,
         serviceName: serviceCatalog.find(service => service.slug === data.service_slug)?.name ?? data.service_slug,
         reference: result.data.id.slice(0, 8),
-        projectUrl: `https://muchera.co.ke/admin`,
+        projectUrl: `https://muchera.co.ke/projects/${result.data.id}`,
       },
     });
     notificationEmail = notification.sent ? "sent" : "suppressed";

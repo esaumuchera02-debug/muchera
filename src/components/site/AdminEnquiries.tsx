@@ -50,7 +50,7 @@ function humanize(key: string) {
   const aliases: Record<string, string> = { product: "Product", size: "Size", quantity: "Quantity", finishing: "Finishing", fulfilment: "Fulfilment", fulfillment: "Fulfilment", delivery_address: "Delivery address", deliveryAddress: "Delivery address" };
   return aliases[key] ?? key.replace(/([A-Z])/g, " $1").replace(/[_-]/g, " ").replace(/^./, s => s.toUpperCase());
 }
-function displayValue(value: unknown) {
+function displayValue(value: unknown): string {
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (Array.isArray(value)) return value.map(displayValue).join(", ");
   const raw = String(value);

@@ -26,13 +26,13 @@ function ClientPortalLayout() {
       const { data } = await supabase.auth.getUser();
       if (!active) return;
       const u = data.user;
-      setUser({ name: String(u?.user_metadata?.full_name ?? u?.user_metadata?.name ?? "").trim(), email: u?.email ?? "" });
+      setUser({ name: String(u?.user_metadata?.["full_name"] ?? u?.user_metadata?.["name"] ?? "").trim(), email: u?.email ?? "" });
       setDark(document.documentElement.classList.contains("dark"));
     };
     void load();
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
       const u = session?.user;
-      setUser({ name: String(u?.user_metadata?.full_name ?? u?.user_metadata?.name ?? "").trim(), email: u?.email ?? "" });
+      setUser({ name: String(u?.user_metadata?.["full_name"] ?? u?.user_metadata?.["name"] ?? "").trim(), email: u?.email ?? "" });
     });
     return () => { active = false; data.subscription.unsubscribe(); };
   }, []);

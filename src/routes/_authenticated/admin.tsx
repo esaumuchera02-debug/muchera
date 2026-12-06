@@ -14,7 +14,7 @@ import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, C
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
-    tab: ["overview", "projects", "enquiries", "settings"].includes(String(search.tab)) ? String(search.tab) as AdminTab : "overview" as AdminTab,
+    tab: ["overview", "projects", "enquiries", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
   }),
   head: () => ({ meta: [
     { title: "Studio workspace — MUCHERA ORIGIN" },

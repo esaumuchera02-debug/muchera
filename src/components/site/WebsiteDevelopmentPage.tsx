@@ -33,7 +33,8 @@ const stages = [
 export function WebsiteDevelopmentPage({ service }: { service: StudioService }) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [selectedOffer, setSelectedOffer] = useState<string | null>(null);
-  const active = showcaseSlides[activeSlide];
+  const active = showcaseSlides[activeSlide] ?? showcaseSlides[0];
+  if (!active) return null;
   const ActiveIcon = active.icon;
   const whatsapp = `${contact.whatsapp}?text=${encodeURIComponent("Hi Muchera, I'd like to discuss a website design and development project.")}`;
   const goToEnquiry = () => document.getElementById("website-enquiry")?.scrollIntoView({ behavior: "smooth", block: "start" });

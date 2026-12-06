@@ -1,6 +1,6 @@
 # Project reply emails
 - [ ] Fix homepage text contrast in light and dark mode and verify both appearances.
-- [ ] Notify the studio admin by email when a client submits a project.
+- [x] Notify the studio admin by email when a client submits a project; verified a saved test brief and a real sent event to the owner inbox.
 - [ ] Send a branded project-update email after saved studio replies, using the project's saved client address and a private portal link.
 - [ ] Verify authorized replies, email failure handling and the real admin-to-client flow.
 

@@ -50,7 +50,7 @@ export function ServicesCatalog() {
             { key: "design", label: "01 / DESIGN STUDIO", to: "/services/design" as const, detail: "Identity, graphic design & digital experiences." },
             { key: "printing", label: "02 / PRINT STUDIO", to: "/services/printing" as const, detail: "Business printing, documents & finishing." },
             { key: "motion", label: "03 / MOTION STUDIO", to: "/services/motion" as const, detail: "Video editing, short-form & motion." },
-          ]).map((studio, index) => {
+          ] as const).map((studio, index) => {
             const department = departments[studio.key];
             const total = serviceCatalog.filter(service => service.department === studio.key).length;
             return <Reveal key={studio.key} delay={index * 0.08}>

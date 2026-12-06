@@ -28,10 +28,12 @@ function greeting(timestamp = Date.now()) { const hour = Number(new Intl.DateTim
 function studioIsOpen(hours: string | undefined, timestamp: number): boolean | null {
   if (!hours) return null;
   const match = hours.match(/([A-Za-z]+)\s*[–-]\s*([A-Za-z]+),?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)\s*[–-]\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
-  if (!match) return null;
+  if (!match || !match[1] || !match[2] || !match[3] || !match[5] || !match[6] || !match[8]) return null;
+  const startLabel = match[1];
+  const endLabel = match[2];
   const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
-  const startDay = days.findIndex(day => day.toLowerCase().startsWith(match[1].toLowerCase()));
-  const endDay = days.findIndex(day => day.toLowerCase().startsWith(match[2].toLowerCase()));
+  const startDay = days.findIndex(day => day.toLowerCase().startsWith(startLabel.toLowerCase()));
+  const endDay = days.findIndex(day => day.toLowerCase().startsWith(endLabel.toLowerCase()));
   if (startDay < 0 || endDay < 0) return null;
   const parts = new Intl.DateTimeFormat("en-US", { timeZone:"Africa/Nairobi", weekday:"long", hour:"2-digit", minute:"2-digit", hourCycle:"h23" }).formatToParts(new Date(timestamp));
   const weekday = parts.find(part => part.type === "weekday")?.value ?? "";
@@ -57,12 +59,12 @@ function ClientWorkspace() {
   useEffect(() => {
     void supabase.auth.getUser().then(({ data }) => {
       const user = data.user;
-      setName(String(user?.user_metadata?.full_name ?? user?.user_metadata?.name ?? "").trim().split(/\s+/)[0] ?? "");
+      setName(String(user?.user_metadata?.["full_name"] ?? user?.user_metadata?.["name"] ?? "").trim().split(/\s+/)[0] ?? "");
       setEmail(user?.email ?? "");
     });
   }, []);
   const activeTab = search.tab;
-  const changeTab = (tab: typeof tabs[number]["id"]) => { void navigate({ search: prev => ({ ...prev, tab }), replace: false }); };
+  const changeTab = (tab: typeof tabs[number]["id"]) => { void navigate({ search: { tab }, replace: false }); };
   const title = name ? `${greeting(clock)}, ${name}` : greeting(clock);
   const latest = projects.data?.[0];
   const summary = latest ? latest.status === "client_review" ? `${latest.title} is ready for your review.` : latest.status === "delivered" ? `All caught up. ${latest.title} was delivered on ${new Date(latest.updated_at).toLocaleDateString("en-KE", { day:"2-digit", month:"2-digit", year:"numeric", timeZone:"Africa/Nairobi" })}.` : `${latest.title}: your project updates will appear here.` : "Your projects and studio updates will appear here.";

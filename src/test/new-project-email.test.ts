@@ -28,7 +28,8 @@ describe("Studio email for new project submissions", () => {
     expect(template.to).toBe("mucheramodani@outlook.com");
     expect(sendTemplateEmail).toHaveBeenCalledWith("new-project", "mucheramodani@outlook.com", {
       idempotencyKey: `new-project:${id}`,
-      templateData: { title: "Brand identity", name: "Alex", reference: "141d14ee", projectUrl: `https://muchera.co.ke/projects/${id}` },
+      replyTo: "client@example.com",
+      templateData: { title: "Brand identity", name: "Alex", contactEmail: "client@example.com", serviceName: "Logo Design", reference: "141d14ee", projectUrl: `https://muchera.co.ke/projects/${id}` },
     });
   });
   it("never notifies the studio for a failed submission", async () => {
@@ -38,7 +39,7 @@ describe("Studio email for new project submissions", () => {
   });
   it("preserves the submitted project when email fails", async () => {
     vi.mocked(sendTemplateEmail).mockRejectedValue(new Error("email failed"));
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await run()).toEqual({ id, notificationEmail: "failed" });
     expect(sendTemplateEmail).toHaveBeenCalledOnce();
     warn.mockRestore();

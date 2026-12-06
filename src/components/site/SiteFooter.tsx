@@ -18,7 +18,7 @@ export function SiteFooter() {
       <div className="container-x pb-10 pt-20 lg:pt-28">
         <div className="grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <Logo dark />
+            <Logo />
             <p className="site-footer-tagline mt-8 max-w-sm font-display text-3xl leading-tight tracking-tight">Creativity Without Limits.</p>
             <p className="site-footer-description mt-4 max-w-sm text-sm">An independent creative studio for design, print and motion.</p>
             <div className="site-footer-payments mt-6"><PaymentMethods /></div>
