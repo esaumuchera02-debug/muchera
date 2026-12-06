@@ -2,7 +2,7 @@ import { z } from "zod";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { deliveryFileSchema, projectStatuses, projectStatusLabels } from "./project-schemas";
-export { projectInput, projectBaseInput, projectUpdateInput, projectDraftKey, projectStatuses, projectStatusLabels, deliveryFileSchema } from "./project-schemas";
+export { projectInput, projectBaseInput, projectUpdateInput, projectDraftKey, projectStatuses, projectStatusLabels, deliveryFileSchema, kenyanPhoneSchema } from "./project-schemas";
 export function deliveryFiles(value: unknown) {
   const parsed = z.array(deliveryFileSchema).max(10).safeParse(value);
   return parsed.success ? parsed.data : [];
