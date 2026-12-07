@@ -87,6 +87,7 @@ export async function handleStkCallback(payload: any) {
   if (typeof checkoutId !== "string") return;
   const { data: payment, error } = await db.from("project_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
   if (error || !payment || payment.status !== "pending") return;
+  if (String(callback.MerchantRequestID ?? "") !== String(payment.merchant_request_id ?? "")) return;
   if (String(callback.ResultCode) !== "0") {
     await db.from("project_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
     return;
