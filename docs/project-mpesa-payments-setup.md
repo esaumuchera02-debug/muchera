@@ -79,6 +79,13 @@ The existing Muchera transactional email setup is reused: `LOVABLE_API_KEY`, the
 Run this additive SQL in the Lovable Cloud SQL editor before deploying the receipt code:
 
 ```sql
+
+alter table public.project_quotes
+  add column if not exists invoice_email_status text not null default 'not_sent'
+    check (invoice_email_status in ('not_sent', 'pending', 'sent', 'failed', 'suppressed')),
+  add column if not exists invoice_email_sent_at timestamptz,
+  add column if not exists invoice_email_error text;
+
 alter table public.project_payments
   add column if not exists receipt_email_status text not null default 'not_sent'
     check (receipt_email_status in ('not_sent', 'pending', 'sent', 'failed', 'suppressed')),
