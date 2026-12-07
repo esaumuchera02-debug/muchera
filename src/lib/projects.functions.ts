@@ -35,7 +35,6 @@ export const updateProject = createServerFn({ method: "POST" }).middleware([requ
   const result = await context.supabase.from("client_projects").update(patch).eq("id", id).select("id,title,contact_name,contact_email,status,progress_note,updated_at").single();
   if (result.error || !result.data) throw new Error("The project update could not be saved.");
   const project = result.data;
-  if (!project.progress_note.trim()) return { id: project.id, emailStatus: "not_needed" as const };
   try {
     const { sendTemplateEmail } = await import("./email-templates/send-email");
     const sent = await sendTemplateEmail("project-update", project.contact_email, {
@@ -45,7 +44,7 @@ export const updateProject = createServerFn({ method: "POST" }).middleware([requ
         title: project.title,
         reference: project.id.slice(0, 8),
         status: projectStatusLabels[patch.status],
-        note: project.progress_note,
+        note: project.progress_note.trim() || `Project progress has been updated to ${projectStatusLabels[patch.status]}. Sign in to your project portal to review the latest details.`,
         updatedAt: new Date(project.updated_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
         projectUrl: `https://muchera.co.ke/projects/${project.id}`,
       },
