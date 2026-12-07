@@ -1,0 +1,65 @@
+import { useMemo } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { requestProjectPayment } from "@/lib/project-payments.functions";
+
+type Quote = { id: string; total_amount: number; payment_plan: "50_50" | "full_upfront"; status: string };
+type Payment = { id: string; quote_id: string; payment_type: "deposit" | "full" | "balance"; amount: number; status: "pending" | "paid" | "failed"; mpesa_receipt: string | null; result_description: string | null; created_at: string; paid_at: string | null };
+
+const money = (value: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value);
+
+export function ProjectPayments({ projectId, studio }: { projectId: string; studio: boolean }) {
+  const client = useQueryClient();
+  const request = useServerFn(requestProjectPayment);
+  const quotes = useQuery({
+    queryKey: ["project-payment-quotes", projectId],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("project_quotes").select("id,total_amount,payment_plan,status").eq("project_id", projectId).eq("status", "accepted").order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Quote[];
+    },
+    refetchInterval: 15000,
+  });
+  const payments = useQuery({
+    queryKey: ["project-payments", projectId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("project_payments").select("id,quote_id,payment_type,amount,status,mpesa_receipt,result_description,created_at,paid_at").eq("project_id", projectId).order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Payment[];
+    },
+    refetchInterval: 10000,
+  });
+  const accepted = quotes.data?.[0];
+  const quotePayments = useMemo(() => payments.data?.filter(item => item.quote_id === accepted?.id) ?? [], [payments.data, accepted?.id]);
+  const depositPaid = quotePayments.some(item => item.payment_type === "deposit" && item.status === "paid");
+  const fullPaid = quotePayments.some(item => item.payment_type === "full" && item.status === "paid");
+  const balancePaid = quotePayments.some(item => item.payment_type === "balance" && item.status === "paid");
+  const pending = quotePayments.some(item => item.status === "pending");
+  const nextType = accepted?.payment_plan === "full_upfront" ? "full" : depositPaid ? "balance" : "deposit";
+  const nextAmount = accepted ? nextType === "full" ? Number(accepted.total_amount) : nextType === "deposit" ? Math.ceil(Number(accepted.total_amount) / 2) : Number(accepted.total_amount) - Math.ceil(Number(accepted.total_amount) / 2) : 0;
+  const mutation = useMutation({
+    mutationFn: (paymentType: "deposit" | "full" | "balance") => request({ data: { quoteId: accepted!.id, paymentType } }),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["project-payments", projectId] }),
+        client.invalidateQueries({ queryKey: ["project-payment-quotes", projectId] }),
+        client.invalidateQueries({ queryKey: ["projects"] }),
+      ]);
+    },
+  });
+  if (quotes.isLoading || payments.isLoading) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><p className="text-sm text-muted-foreground">Loading payment status…</p></section>;
+  if (quotes.isError || payments.isError) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><h2 className="font-display text-xl">M-PESA payments</h2><p className="mt-2 text-sm text-destructive">Payment records could not be loaded. Confirm the payment database setup has been applied.</p></section>;
+  if (!accepted) return null;
+  const settled = accepted.payment_plan === "full_upfront" ? fullPaid : depositPaid && balancePaid;
+  const label = (type: Payment["payment_type"]) => type === "full" ? "Full payment" : type === "deposit" ? "50% deposit" : "50% balance";
+  return <section className="mt-5 rounded-2xl border border-line bg-card p-5 sm:p-6" aria-label="Project payments">
+    <p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PAYMENT &amp; MILESTONES</p>
+    <h2 className="mt-1 font-display text-xl">M-PESA payment</h2>
+    <p className="mt-1 text-sm text-muted-foreground">Accepted quote total: {money(Number(accepted.total_amount))}. Payment is confirmed only after Safaricom verification.</p>
+    {quotePayments.length > 0 && <div className="mt-4 space-y-2">{quotePayments.map(item => <article key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{label(item.payment_type)} · {money(Number(item.amount))}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{item.status === "paid" ? "Paid" : item.status === "pending" ? "Awaiting M-PESA" : "Failed"}</span></div>{item.mpesa_receipt && <p className="mt-2 text-xs">Safaricom receipt: <strong>{item.mpesa_receipt}</strong></p>}{item.status === "failed" && item.result_description && <p className="mt-2 text-xs text-muted-foreground">{item.result_description}</p>}</article>)}</div>}
+    {settled ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm font-medium">The accepted quote is fully paid. The studio can proceed with final project delivery.</p> : studio ? <div className="mt-4"><p className="text-sm">{pending ? "An STK prompt is already pending. Wait for the client to complete or cancel it before requesting another." : nextType === "balance" ? "The deposit is confirmed. You can now request the remaining balance." : nextType === "full" ? "The client accepted 100% upfront terms." : "The client accepted the quote. Request the 50% commencement deposit to begin work."}</p><Button className="mt-3" variant="brand" size="pill" disabled={pending || mutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => mutation.mutate(nextType)}>{mutation.isPending ? "Sending STK prompt…" : `Request ${label(nextType)} · ${money(nextAmount)}`}</Button>{mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}</div> : <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm">The studio will send your M-PESA payment prompt. You can track confirmation here.</p>}
+    {!studio && <p className="mt-3 text-xs text-muted-foreground">Keep your M-PESA confirmation message. Your project status updates after Safaricom confirms the transaction.</p>}
+  </section>;
+}
