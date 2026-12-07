@@ -26,6 +26,8 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
       const { data: deposit } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", "deposit").eq("status", "paid").maybeSingle();
       if (!deposit) throw new Error("The 50% deposit must be confirmed before requesting the balance.");
     }
+    const { data: priorPaid } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", data.paymentType).eq("status", "paid").maybeSingle();
+    if (priorPaid) throw new Error("This payment stage has already been paid.");
     const { data: pending } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", data.paymentType).eq("status", "pending").maybeSingle();
     if (pending) throw new Error("A payment prompt is already pending for this stage. Wait for its result before retrying.");
     const amount = data.paymentType === "full" ? total : data.paymentType === "deposit" ? Math.ceil(total / 2) : total - Math.ceil(total / 2);
