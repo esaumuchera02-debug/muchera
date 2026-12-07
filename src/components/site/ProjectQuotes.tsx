@@ -45,6 +45,7 @@ export function ProjectQuotes({ projectId, studio }: { projectId: string; studio
   const [scope, setScope] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
   const [error, setError] = useState("");
+  const [invoiceEmailStatus, setInvoiceEmailStatus] = useState<"sent" | "suppressed" | "failed" | null>(null);
 
   const sendQuote = useMutation({
     mutationFn: async () => {
@@ -67,11 +68,11 @@ export function ProjectQuotes({ projectId, studio }: { projectId: string; studio
       const { error: supersedeError } = await quoteDb.from("project_quotes").update({ status: "superseded", updated_at: new Date().toISOString() }).eq("project_id", projectId).eq("status", "sent").neq("id", data.id);
       if (supersedeError) throw new Error("The new quote was saved, but older quote statuses could not be updated. Refresh before sending another quote.");
       const invoice = await issueInvoice({ data: { quoteId: data.id } });
-      if (invoice.emailStatus === "failed") throw new Error("The quote was saved, but the invoice email could not be sent. Check email settings before retrying.");
-      if (invoice.emailStatus === "suppressed") throw new Error("The quote was saved, but the client email address is suppressed by the email provider.");
+      return invoice.emailStatus;
     },
-    onSuccess: async () => {
+    onSuccess: async (emailStatus) => {
       setAmount(""); setScope(""); setDeliveryDate(""); setError("");
+      setInvoiceEmailStatus(emailStatus);
       await client.invalidateQueries({ queryKey: ["project-quotes", projectId] });
     },
     onError: (reason) => setError(reason instanceof Error ? reason.message : "The quote could not be sent."),
@@ -109,6 +110,9 @@ export function ProjectQuotes({ projectId, studio }: { projectId: string; studio
         <label className="space-y-1 text-sm"><span className="font-medium">Target delivery date (optional)</span><input type="date" value={deliveryDate} onChange={event => setDeliveryDate(event.target.value)} className="h-11 w-full rounded-xl border border-line bg-background px-3" /></label>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {invoiceEmailStatus === "sent" && <p role="status" className="text-sm text-green-700">Quote saved and invoice emailed to the client.</p>}
+      {invoiceEmailStatus === "suppressed" && <p role="status" className="text-sm text-amber-700">Quote saved, but the email provider suppressed the client address. Check the saved email address and email suppression settings.</p>}
+      {invoiceEmailStatus === "failed" && <p role="status" className="text-sm text-destructive">Quote saved, but invoice email delivery failed. Check Lovable email settings; the invoice can be retried after deployment.</p>}
       <Button type="submit" variant="brand" size="pill" disabled={sendQuote.isPending}>{sendQuote.isPending ? "Sending quote…" : "Send formal quote"}</Button>
     </form>}
     {!studio && error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
