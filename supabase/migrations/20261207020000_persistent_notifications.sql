@@ -25,6 +25,8 @@ drop policy if exists "Users mark own notifications read" on public.notification
 create policy "Users mark own notifications read" on public.notifications
   for update to authenticated using (recipient_user_id = auth.uid())
   with check (recipient_user_id = auth.uid());
+revoke update on public.notifications from authenticated;
+grant update (read_at) on public.notifications to authenticated;
 drop policy if exists "Users delete own notifications" on public.notifications;
 create policy "Users delete own notifications" on public.notifications
   for delete to authenticated using (recipient_user_id = auth.uid());
@@ -157,3 +159,5 @@ drop trigger if exists service_enquiry_notification_trigger on public.service_en
 create trigger service_enquiry_notification_trigger
 after insert on public.service_enquiries
 for each row execute function public.notify_new_service_enquiry();
+
+revoke all on function public.create_user_notification(uuid,text,text,text,text,uuid) from public, anon, authenticated;
