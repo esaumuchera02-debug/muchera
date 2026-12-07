@@ -21,6 +21,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { FloatingWhatsApp } from "@/components/site/FloatingWhatsApp";
 import { MobileBottomNav } from "@/components/site/MobileBottomNav";
 import { ProjectLiveUpdates } from "@/components/site/ProjectLiveUpdates";
+import { NotificationCenter } from "@/components/site/NotificationCenter";
 import { PrintCartProvider } from "@/components/site/PrintCart";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
@@ -175,6 +176,7 @@ function RootComponent() {
       {!isStandaloneWorkspace && <FloatingWhatsApp />}
       {!isStandaloneWorkspace && <MobileBottomNav />}
       {!isStandaloneWorkspace && <ProjectLiveUpdates />}
+      <NotificationCenter />
       <Toaster />
       </PrintCartProvider>
       </CookieConsentProvider>
