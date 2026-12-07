@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { requestProjectPayment } from "@/lib/project-payments.functions";
 
+const quoteDb = supabase as any;
+
 type Quote = { id: string; total_amount: number; payment_plan: "50_50" | "full_upfront"; status: string };
 type Payment = { id: string; quote_id: string; payment_type: "deposit" | "full" | "balance"; amount: number; status: "pending" | "paid" | "failed"; mpesa_receipt: string | null; result_description: string | null; created_at: string; paid_at: string | null };
 
@@ -16,7 +18,7 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
   const quotes = useQuery({
     queryKey: ["project-payment-quotes", projectId],
     queryFn: async () => {
-      const { data, error } = await supabase.from("project_quotes").select("id,total_amount,payment_plan,status").eq("project_id", projectId).eq("status", "accepted").order("created_at", { ascending: false });
+      const { data, error } = await quoteDb.from("project_quotes").select("id,total_amount,payment_plan,status").eq("project_id", projectId).eq("status", "accepted").order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Quote[];
     },
