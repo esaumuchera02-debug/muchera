@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+const db = supabaseAdmin as any;
 
 type DarajaToken = { access_token: string };
 type StkResult = { ResponseCode?: string; ResponseDescription?: string; MerchantRequestID?: string; CheckoutRequestID?: string; errorMessage?: string };
@@ -84,10 +85,10 @@ export async function handleStkCallback(payload: any) {
   const callback = payload?.Body?.stkCallback;
   const checkoutId = callback?.CheckoutRequestID;
   if (typeof checkoutId !== "string") return;
-  const { data: payment, error } = await supabaseAdmin.from("project_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
+  const { data: payment, error } = await db.from("project_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
   if (error || !payment || payment.status !== "pending") return;
   if (String(callback.ResultCode) !== "0") {
-    await supabaseAdmin.from("project_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
+    await db.from("project_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
     return;
   }
   const verified = await verifyStkPayment(checkoutId);
@@ -98,9 +99,9 @@ export async function handleStkCallback(payload: any) {
   const phone = String(field("PhoneNumber") ?? "");
   const receipt = String(field("MpesaReceiptNumber") ?? "");
   if (!receipt || amount !== Number(payment.amount) || phone !== payment.phone) return;
-  const { data: updated, error: updateError } = await supabaseAdmin.from("project_payments").update({
+  const { data: updated, error: updateError } = await db.from("project_payments").update({
     status: "paid", mpesa_receipt: receipt, result_code: "0", result_description: "Payment confirmed by Safaricom STK query", paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
   }).eq("id", payment.id).eq("status", "pending").select("id").maybeSingle();
   if (updateError || !updated) return;
-  await supabaseAdmin.from("client_projects").update({ payment_stage: payment.payment_type === "balance" ? "settled" : payment.payment_type === "full" ? "settled" : "funded" }).eq("id", payment.project_id);
+  await db.from("client_projects").update({ payment_stage: payment.payment_type === "balance" ? "settled" : payment.payment_type === "full" ? "settled" : "funded" }).eq("id", payment.project_id);
 }
