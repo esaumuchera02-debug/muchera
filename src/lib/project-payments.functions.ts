@@ -19,7 +19,7 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
     if (projectError || !project || project.payment_preference !== "direct") throw new Error("This project is not configured for direct studio M-PESA payments.");
     const phone = kenyanPhoneSchema.parse(project.contact_phone);
     const total = Number(quote.total_amount);
-    if (!Number.isSafeInteger(total) || total <= 0) throw new Error("The accepted quote has an invalid total.");
+    if (!Number.isSafeInteger(total) || total <= 0 || (quote.payment_plan === "50_50" && total < 2)) throw new Error("The accepted quote has an invalid total for its payment plan.");
     const expectedType = quote.payment_plan === "full_upfront" ? "full" : "deposit";
     if (data.paymentType !== expectedType && !(quote.payment_plan === "50_50" && data.paymentType === "balance")) throw new Error("This payment step does not match the accepted quote.");
     if (data.paymentType === "balance") {
