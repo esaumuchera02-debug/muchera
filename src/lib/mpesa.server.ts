@@ -11,10 +11,12 @@ function config() {
   const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
   const shortcode = process.env.MPESA_SHORTCODE;
   const passkey = process.env.MPESA_PASSKEY;
+  const transactionType = process.env.MPESA_TRANSACTION_TYPE || "CustomerPayBillOnline";
   const callbackUrl = process.env.MPESA_CALLBACK_URL || "https://muchera.co.ke/api/mpesa/callback";
-  if (!consumerKey || !consumerSecret || !shortcode || !passkey) throw new Error("M-PESA production credentials are not fully configured in Lovable Cloud secrets.");
+  if (!consumerKey || !consumerSecret || !shortcode || !passkey) throw new Error("M-PESA credentials are not fully configured in Lovable Cloud secrets.");
+  if (transactionType !== "CustomerPayBillOnline" && transactionType !== "CustomerBuyGoodsOnline") throw new Error("MPESA_TRANSACTION_TYPE must be CustomerPayBillOnline or CustomerBuyGoodsOnline.");
   if (!callbackUrl.startsWith("https://")) throw new Error("The M-PESA callback URL must use HTTPS.");
-  return { root, consumerKey, consumerSecret, shortcode, passkey, callbackUrl };
+  return { root, consumerKey, consumerSecret, shortcode, passkey, callbackUrl, transactionType };
 }
 
 async function accessToken() {
@@ -47,7 +49,7 @@ export async function sendStkPush(input: { phone: string; amount: number; accoun
       BusinessShortCode: c.shortcode,
       Password: password(c.shortcode, c.passkey, timestamp),
       Timestamp: timestamp,
-      TransactionType: "CustomerPayBillOnline",
+      TransactionType: c.transactionType,
       Amount: input.amount,
       PartyA: input.phone,
       PartyB: c.shortcode,
