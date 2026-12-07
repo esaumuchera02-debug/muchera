@@ -43,7 +43,9 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
       await db.from("client_projects").update({ payment_stage: data.paymentType === "balance" ? "final_due" : "awaiting_funding" }).eq("id", project.id);
       return { requested: true, amount, phone };
     } catch (error) {
-      await db.from("project_payments").update({ status: "failed", result_description: error instanceof Error ? error.message : "STK request failed", updated_at: new Date().toISOString() }).eq("id", row.id);
+      // The network may fail after Safaricom has accepted the prompt. Keep the row pending
+      // so a second request cannot accidentally charge the client twice. Reconcile manually.
+      await db.from("project_payments").update({ result_description: error instanceof Error ? error.message : "STK result is uncertain; reconcile with Safaricom before retrying.", updated_at: new Date().toISOString() }).eq("id", row.id);
       throw error;
     }
   });
