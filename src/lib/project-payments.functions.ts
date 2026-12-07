@@ -15,7 +15,7 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
     const db = supabaseAdmin as any;
     const { data: quote, error: quoteError } = await db.from("project_quotes").select("*").eq("id", data.quoteId).maybeSingle();
     if (quoteError || !quote || quote.status !== "accepted") throw new Error("Only an accepted quote can be paid.");
-    const { data: project, error: projectError } = await db.from("client_projects").select("id,title,contact_phone,payment_preference").eq("id", quote.project_id).maybeSingle();
+    const { data: project, error: projectError } = await db.from("client_projects").select("id,title,contact_name,contact_email,contact_phone,payment_preference,status").eq("id", quote.project_id).maybeSingle();
     if (projectError || !project || project.payment_preference !== "direct") throw new Error("This project is not configured for direct studio M-PESA payments.");
     const phone = kenyanPhoneSchema.parse(project.contact_phone);
     const total = Number(quote.total_amount);
@@ -41,6 +41,23 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
       const { error: updateError } = await db.from("project_payments").update({ merchant_request_id: result.MerchantRequestID, checkout_request_id: result.CheckoutRequestID, updated_at: new Date().toISOString() }).eq("id", row.id);
       if (updateError) throw new Error("The STK prompt was sent, but its tracking record could not be updated. Do not send another prompt; contact the studio.");
       await db.from("client_projects").update({ payment_stage: data.paymentType === "balance" ? "final_due" : "awaiting_funding" }).eq("id", project.id);
+      try {
+        const { sendTemplateEmail } = await import("./email-templates/send-email");
+        await sendTemplateEmail("project-update", project.contact_email, {
+          idempotencyKey: `payment-request:${row.id}`,
+          templateData: {
+            name: project.contact_name || "there",
+            title: project.title,
+            reference: project.id.slice(0, 8),
+            status: "Payment requested",
+            note: `Muchera has requested your ${data.paymentType === "balance" ? "remaining balance" : data.paymentType === "full" ? "full upfront payment" : "50% commencement deposit"} of KES ${amount.toLocaleString("en-KE")}. An M-PESA prompt has been sent to your phone ending ${phone.slice(-4)}. Complete it only if you recognise this request.`,
+            updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
+            projectUrl: `https://muchera.co.ke/projects/${project.id}`,
+          },
+        });
+      } catch (emailError) {
+        console.error("[Payment request email] Could not notify client:", emailError);
+      }
       return { requested: true, amount, phone };
     } catch (error) {
       // The network may fail after Safaricom has accepted the prompt. Keep the row pending
