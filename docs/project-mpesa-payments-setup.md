@@ -98,14 +98,4 @@ Email sending is idempotent per payment. If the email provider fails, the paymen
 
 ## Automatic project invoices
 
-When the studio sends a quote, the server emails the client a numbered invoice using the saved project email address. The invoice is based on the saved quote and includes the agreed scope, total, payment schedule and any target delivery date. For 50/50 terms it shows the commencement deposit and remaining balance; for full-upfront terms it shows the full amount due. The invoice is an email document, separate from the M-PESA receipt sent after verified payment.
-
-Run this additional SQL in Lovable Cloud SQL Editor:
-
-\`\`\`sql
-alter table public.project_quotes
-  add column if not exists invoice_email_status text not null default 'not_sent'
-    check (invoice_email_status in ('not_sent', 'pending', 'sent', 'failed', 'suppressed')),
-  add column if not exists invoice_email_sent_at timestamptz,
-  add column if not exists invoice_email_error text;
-\`\`\`
+When the studio sends a quote, the server emails the client a numbered invoice using the saved project email address. The invoice is based on the saved quote and includes the agreed scope, total, payment schedule and any target delivery date. For 50/50 terms it shows the commencement deposit and remaining balance; for full-upfront terms it shows the full amount due. The invoice is a formatted email document, separate from the M-PESA receipt sent after verified payment. The combined SQL block above already includes the invoice and receipt email tracking columns.
