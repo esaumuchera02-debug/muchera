@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { sendProjectInvoice } from "@/lib/project-invoices.functions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,7 @@ const statusText: Record<Quote["status"], string> = { draft: "Draft", sent: "Awa
 export function ProjectQuotes({ projectId, studio }: { projectId: string; studio: boolean }) {
   const client = useQueryClient();
   const quotes = useQuery(quoteQuery(projectId));
+  const issueInvoice = useServerFn(sendProjectInvoice);
   const [amount, setAmount] = useState("");
   const [plan, setPlan] = useState<"50_50" | "full_upfront">("50_50");
   const [scope, setScope] = useState("");
@@ -63,6 +66,9 @@ export function ProjectQuotes({ projectId, studio }: { projectId: string; studio
       if (insertError || !data) throw new Error(insertError?.message ?? "The quote could not be saved.");
       const { error: supersedeError } = await quoteDb.from("project_quotes").update({ status: "superseded", updated_at: new Date().toISOString() }).eq("project_id", projectId).eq("status", "sent").neq("id", data.id);
       if (supersedeError) throw new Error("The new quote was saved, but older quote statuses could not be updated. Refresh before sending another quote.");
+      const invoice = await issueInvoice({ data: { quoteId: data.id } });
+      if (invoice.emailStatus === "failed") throw new Error("The quote was saved, but the invoice email could not be sent. Check email settings before retrying.");
+      if (invoice.emailStatus === "suppressed") throw new Error("The quote was saved, but the client email address is suppressed by the email provider.");
     },
     onSuccess: async () => {
       setAmount(""); setScope(""); setDeliveryDate(""); setError("");
@@ -95,7 +101,7 @@ export function ProjectQuotes({ projectId, studio }: { projectId: string; studio
       {quote.status === "accepted" && <p className="mt-3 text-sm font-medium">Quote accepted. The studio will confirm the next step with you.</p>}
     </article>)}</div>}
     {studio && <form className="mt-5 space-y-3 border-t border-line pt-5" onSubmit={event => { event.preventDefault(); setError(""); sendQuote.mutate(); }}>
-      <h3 className="font-semibold">Prepare and send a quote</h3>
+      <h3 className="font-semibold">Prepare quote &amp; email invoice</h3><p className="text-sm text-muted-foreground">Sending the quote also emails a numbered invoice showing the agreed work, total and payment schedule.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm"><span className="font-medium">Total amount (KES)</span><input type="number" min="1" step="1" required value={amount} onChange={event => setAmount(event.target.value)} className="h-11 w-full rounded-xl border border-line bg-background px-3" placeholder="e.g. 25000" /></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Payment plan</span><select value={plan} onChange={event => setPlan(event.target.value as "50_50" | "full_upfront")} className="h-11 w-full rounded-xl border border-line bg-background px-3"><option value="50_50">50% deposit + 50% balance</option><option value="full_upfront">100% upfront</option></select></label>
