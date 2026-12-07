@@ -67,23 +67,23 @@ Set `MPESA_CALLBACK_URL=https://muchera.co.ke/api/mpesa/callback` in Lovable Clo
 
 A 50/50 quote requests the deposit first (rounded up to a whole shilling); the balance is the exact remainder. A 100% upfront quote can only request the full amount. The partial unique index prevents duplicate pending prompts for the same quote and payment stage. A confirmed Safaricom failure can be retried after the failed result is recorded. If the server loses its connection after sending an STK request and cannot tell whether Safaricom accepted it, the record deliberately remains pending to prevent a duplicate charge; reconcile that attempt with Safaricom before manually clearing or retrying it.
 
-Email receipts, payment refunds, reversals and automated reconciliation are not included in this first payment slice.
+Payment refunds, reversals and automated reconciliation are not included in this payment slice.
 
 
 ## Automatic M-PESA email receipts
 
-The callback sends a branded receipt to the project's saved \`contact_email\` only after the payment is verified with Safaricom and recorded as paid. The receipt includes the payment amount, M-PESA receipt number, date, project reference, payment stage, accepted quote total and remaining balance. A deposit receipt shows the outstanding balance; a full or balance payment shows KES 0 remaining.
+The callback sends a branded receipt to the project's saved `contact_email` only after the payment is verified with Safaricom and recorded as paid. The receipt includes the payment amount, M-PESA receipt number, date, project reference, payment stage, accepted quote total and remaining balance. A deposit receipt shows the outstanding balance; a full or balance payment shows KES 0 remaining.
 
-The existing Muchera transactional email setup is reused: \`LOVABLE_API_KEY\`, the configured Lovable sender domain \`notify.muchera.co.ke\`, and the sender \`noreply@notify.muchera.co.ke\`. The sender domain must be verified and enabled in Lovable email settings. No M-PESA credentials are used by the email sender.
+The existing Muchera transactional email setup is reused: `LOVABLE_API_KEY`, the configured Lovable sender domain `notify.muchera.co.ke`, and the sender `noreply@notify.muchera.co.ke`. The sender domain must be verified and enabled in Lovable email settings. No M-PESA credentials are used by the email sender.
 
 Run this additive SQL in the Lovable Cloud SQL editor before deploying the receipt code:
 
-\`\`\`sql
+```sql
 alter table public.project_payments
   add column if not exists receipt_email_status text not null default 'not_sent'
     check (receipt_email_status in ('not_sent', 'pending', 'sent', 'failed', 'suppressed')),
   add column if not exists receipt_email_sent_at timestamptz,
   add column if not exists receipt_email_error text;
-\`\`\`
+```
 
 Email sending is idempotent per payment. If the email provider fails, the payment remains confirmed and the receipt email is marked failed; a repeated callback can retry the email without creating a second payment or receipt send. A missing or suppressed client email is recorded as suppressed. This does not change the payment's verified status.
