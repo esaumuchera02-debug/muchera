@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { sendProjectInvoice } from "@/lib/project-invoices.functions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -37,11 +39,13 @@ const statusText: Record<Quote["status"], string> = { draft: "Draft", sent: "Awa
 export function ProjectQuotes({ projectId, studio }: { projectId: string; studio: boolean }) {
   const client = useQueryClient();
   const quotes = useQuery(quoteQuery(projectId));
+  const issueInvoice = useServerFn(sendProjectInvoice);
   const [amount, setAmount] = useState("");
   const [plan, setPlan] = useState<"50_50" | "full_upfront">("50_50");
   const [scope, setScope] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
   const [error, setError] = useState("");
+  const [invoiceEmailStatus, setInvoiceEmailStatus] = useState<"sent" | "suppressed" | "failed" | null>(null);
 
   const sendQuote = useMutation({
     mutationFn: async () => {
@@ -63,9 +67,12 @@ export function ProjectQuotes({ projectId, studio }: { projectId: string; studio
       if (insertError || !data) throw new Error(insertError?.message ?? "The quote could not be saved.");
       const { error: supersedeError } = await quoteDb.from("project_quotes").update({ status: "superseded", updated_at: new Date().toISOString() }).eq("project_id", projectId).eq("status", "sent").neq("id", data.id);
       if (supersedeError) throw new Error("The new quote was saved, but older quote statuses could not be updated. Refresh before sending another quote.");
+      const invoice = await issueInvoice({ data: { quoteId: data.id } });
+      return invoice.emailStatus;
     },
-    onSuccess: async () => {
+    onSuccess: async (emailStatus) => {
       setAmount(""); setScope(""); setDeliveryDate(""); setError("");
+      setInvoiceEmailStatus(emailStatus);
       await client.invalidateQueries({ queryKey: ["project-quotes", projectId] });
     },
     onError: (reason) => setError(reason instanceof Error ? reason.message : "The quote could not be sent."),
@@ -95,7 +102,7 @@ export function ProjectQuotes({ projectId, studio }: { projectId: string; studio
       {quote.status === "accepted" && <p className="mt-3 text-sm font-medium">Quote accepted. The studio will confirm the next step with you.</p>}
     </article>)}</div>}
     {studio && <form className="mt-5 space-y-3 border-t border-line pt-5" onSubmit={event => { event.preventDefault(); setError(""); sendQuote.mutate(); }}>
-      <h3 className="font-semibold">Prepare and send a quote</h3>
+      <h3 className="font-semibold">Prepare quote &amp; email invoice</h3><p className="text-sm text-muted-foreground">Sending the quote also emails a numbered invoice showing the agreed work, total and payment schedule.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="space-y-1 text-sm"><span className="font-medium">Total amount (KES)</span><input type="number" min="1" step="1" required value={amount} onChange={event => setAmount(event.target.value)} className="h-11 w-full rounded-xl border border-line bg-background px-3" placeholder="e.g. 25000" /></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Payment plan</span><select value={plan} onChange={event => setPlan(event.target.value as "50_50" | "full_upfront")} className="h-11 w-full rounded-xl border border-line bg-background px-3"><option value="50_50">50% deposit + 50% balance</option><option value="full_upfront">100% upfront</option></select></label>
@@ -103,6 +110,9 @@ export function ProjectQuotes({ projectId, studio }: { projectId: string; studio
         <label className="space-y-1 text-sm"><span className="font-medium">Target delivery date (optional)</span><input type="date" value={deliveryDate} onChange={event => setDeliveryDate(event.target.value)} className="h-11 w-full rounded-xl border border-line bg-background px-3" /></label>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      {invoiceEmailStatus === "sent" && <p role="status" className="text-sm text-green-700">Quote saved and invoice emailed to the client.</p>}
+      {invoiceEmailStatus === "suppressed" && <p role="status" className="text-sm text-amber-700">Quote saved, but the email provider suppressed the client address. Check the saved email address and email suppression settings.</p>}
+      {invoiceEmailStatus === "failed" && <p role="status" className="text-sm text-destructive">Quote saved, but invoice email delivery failed. Check Lovable email settings; the invoice can be retried after deployment.</p>}
       <Button type="submit" variant="brand" size="pill" disabled={sendQuote.isPending}>{sendQuote.isPending ? "Sending quote…" : "Send formal quote"}</Button>
     </form>}
     {!studio && error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
