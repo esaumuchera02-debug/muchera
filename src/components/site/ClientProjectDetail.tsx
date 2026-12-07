@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { projectQuery, studioAccessQuery, projectStatuses, projectUpdateInput, statusLabel, deliveryFiles, downloadDelivery, projectDraftKey } from "@/lib/projects";
 import { updateProject } from "@/lib/projects.functions";
 import { ProjectQuotes } from "@/components/site/ProjectQuotes";
+import { ProjectPayments } from "@/components/site/ProjectPayments";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { contact } from "@/lib/site";
 import { studioProfileQuery } from "@/lib/studio-profile";
@@ -71,6 +72,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
     <section aria-label="Payment arrangement" className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl border border-line bg-card p-5"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Payment preference</p><p className="mt-2 font-display text-xl">{paymentPreferenceLabel(project.payment_preference)}</p></div><div className="rounded-2xl border border-line bg-card p-5"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Payment stage</p><p className="mt-2"><span className={`admin-payment-chip ${project.payment_stage === "not_agreed" ? "is-warning" : "is-agreed"}`}>{project.payment_stage === "not_agreed" ? "! " : "✓ "}{paymentStageLabel(project.payment_stage)}</span></p></div><p className="text-xs leading-relaxed text-muted-foreground sm:col-span-2">Payment stages are recorded by the studio and are not automatic payment confirmations. External platform payments remain subject to that platform's own records and terms.</p></section>
 
     <ProjectQuotes projectId={id} studio={studio} />
+    <ProjectPayments projectId={id} studio={studio} />
 
     <div className="mt-8 grid items-start gap-4 lg:grid-cols-[1.15fr_0.85fr]">
       <div className="space-y-4">

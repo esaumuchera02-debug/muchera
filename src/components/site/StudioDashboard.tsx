@@ -13,6 +13,7 @@ import { serviceCatalog } from "@/lib/service-catalog";
 import { projectStatuses, projectStatusLabels, projectUpdateInput, deliveryFileSchema } from "@/lib/project-schemas";
 import { updateProject } from "@/lib/projects.functions";
 import { ProjectQuotes } from "@/components/site/ProjectQuotes";
+import { ProjectPayments } from "@/components/site/ProjectPayments";
 import { paymentPreferenceLabel, paymentStageLabel, paymentStageLabels, paymentStages, paymentStageSchema, type PaymentStage } from "@/lib/creative-payments";
 
 type Status = typeof projectStatuses[number];
@@ -168,6 +169,7 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
           <section className="mt-4 rounded-xl bg-muted/50 p-4"><p className="text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">Project brief</p><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{selected.description}</p></section>
           <div className="mt-4 grid gap-3 rounded-xl bg-muted/50 p-4 text-sm sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Client email</p><a className="mt-1 inline-flex items-center gap-1 underline" href={`mailto:${selected.contact_email}`}>{selected.contact_email} <ExternalLink className="h-3 w-3" /></a></div><div><p className="text-xs text-muted-foreground">M-PESA phone</p><a className="mt-1 inline-flex items-center gap-1 underline" href={`tel:${selected.contact_phone || ""}`}>{selected.contact_phone || "Not provided"}</a></div><div><p className="text-xs text-muted-foreground">Payment preference</p><p className="mt-1 font-medium">{paymentPreferenceLabel(selected.payment_preference)}</p></div><div><p className="text-xs text-muted-foreground">Created</p><p className="mt-1 font-medium">{new Date(selected.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}</p></div><div><p className="text-xs text-muted-foreground">Last updated</p><p className="mt-1 font-medium">{relativeTime(selected.updated_at)}</p></div></div>
           <ProjectQuotes projectId={selected.id} studio />
+          <ProjectPayments projectId={selected.id} studio />
           {replying ? <ReplyForm project={selected} onDone={() => { setReplying(false); setSelected(null); }} /> : <div className="mt-5 flex flex-wrap gap-2"><Button variant="brand" size="pill" onClick={() => setReplying(true)}><Send className="h-4 w-4" />Reply &amp; update</Button><Button asChild variant="outline" size="pill"><a href={`mailto:${selected.contact_email}?subject=${encodeURIComponent(`Your project: ${selected.title}`)}`}><Mail className="h-4 w-4" />Email client</a></Button><Button asChild variant="outline" size="pill"><a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${selected.contact_name}, I'm following up on your project “${selected.title}”.`)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a></Button></div>}
         </>}
       </DialogContent>
