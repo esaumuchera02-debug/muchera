@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { template as projectUpdateTemplate } from './project-update'
 import { template as newProjectTemplate } from './new-project'
+import { template as paymentReceiptTemplate } from './payment-receipt'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -22,4 +23,5 @@ export interface TemplateEntry {
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'project-update': projectUpdateTemplate,
   'new-project': newProjectTemplate,
+  'payment-receipt': paymentReceiptTemplate,
 }

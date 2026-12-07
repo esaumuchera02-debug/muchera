@@ -85,12 +85,64 @@ export async function verifyStkPayment(checkoutRequestId: string) {
   return data;
 }
 
+async function sendVerifiedPaymentReceipt(payment: any) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db = supabaseAdmin as any;
+  try {
+    const [{ data: project, error: projectError }, { data: quote, error: quoteError }] = await Promise.all([
+      db.from("client_projects").select("id,title,contact_name,contact_email").eq("id", payment.project_id).maybeSingle(),
+      db.from("project_quotes").select("total_amount").eq("id", payment.quote_id).maybeSingle(),
+    ]);
+    if (projectError || quoteError || !project) throw new Error("Could not load project details for the payment receipt.");
+    if (!project.contact_email) {
+      await db.from("project_payments").update({ receipt_email_status: "suppressed", receipt_email_error: "No client email address is saved on this project." }).eq("id", payment.id);
+      return;
+    }
+    const total = Number(quote?.total_amount ?? 0);
+    const amount = Number(payment.amount);
+    const remaining = payment.payment_type === "deposit" ? Math.max(0, total - amount) : 0;
+    const paymentType = payment.payment_type === "deposit" ? "50% commencement deposit" : payment.payment_type === "balance" ? "50% balance" : "Full upfront payment";
+    const money = (value: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value);
+    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const result = await sendTemplateEmail("payment-receipt", project.contact_email, {
+      idempotencyKey: "project-payment-receipt-" + payment.id,
+      templateData: {
+        name: project.contact_name || "there",
+        projectTitle: project.title || "Studio project",
+        reference: "MUCH-" + String(project.id).slice(0, 8).toUpperCase(),
+        paymentType,
+        amount: money(amount),
+        receipt: payment.mpesa_receipt,
+        paymentDate: new Date(payment.paid_at || new Date().toISOString()).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
+        quoteTotal: total > 0 ? money(total) : undefined,
+        remainingBalance: payment.payment_type === "deposit" ? money(remaining) : money(0),
+      },
+    });
+    await db.from("project_payments").update({
+      receipt_email_status: result.sent ? "sent" : "suppressed",
+      receipt_email_sent_at: result.sent ? new Date().toISOString() : null,
+      receipt_email_error: result.sent ? null : "Recipient email is suppressed by the email provider.",
+    }).eq("id", payment.id);
+  } catch (error) {
+    console.error("[M-PESA receipt email] Sending failed:", error);
+    await db.from("project_payments").update({
+      receipt_email_status: "failed",
+      receipt_email_error: error instanceof Error ? error.message.slice(0, 500) : "Receipt email could not be sent.",
+    }).eq("id", payment.id);
+  }
+}
+
 export async function handleStkCallback(payload: any) {
   const callback = payload?.Body?.stkCallback;
   const checkoutId = callback?.CheckoutRequestID;
   if (typeof checkoutId !== "string") return;
   const { data: payment, error } = await db.from("project_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
-  if (error || !payment || payment.status !== "pending") return;
+  if (error || !payment) return;
+  if (payment.status === "paid") {
+    if (payment.receipt_email_status !== "sent" && payment.receipt_email_status !== "suppressed") await sendVerifiedPaymentReceipt(payment);
+    return;
+  }
+  if (payment.status !== "pending") return;
   if (String(callback.MerchantRequestID ?? "") !== String(payment.merchant_request_id ?? "")) return;
   if (String(callback.ResultCode) !== "0") {
     await db.from("project_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
@@ -105,8 +157,9 @@ export async function handleStkCallback(payload: any) {
   const receipt = String(field("MpesaReceiptNumber") ?? "");
   if (!receipt || amount !== Number(payment.amount) || phone !== payment.phone) return;
   const { data: updated, error: updateError } = await db.from("project_payments").update({
-    status: "paid", mpesa_receipt: receipt, result_code: "0", result_description: "Payment confirmed by Safaricom STK query", paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    status: "paid", mpesa_receipt: receipt, result_code: "0", result_description: "Payment confirmed by Safaricom STK query", paid_at: new Date().toISOString(), updated_at: new Date().toISOString(), receipt_email_status: "pending", receipt_email_error: null,
   }).eq("id", payment.id).eq("status", "pending").select("id").maybeSingle();
   if (updateError || !updated) return;
+  await sendVerifiedPaymentReceipt({ ...payment, status: "paid", mpesa_receipt: receipt, paid_at: new Date().toISOString(), receipt_email_status: "pending" });
   await db.from("client_projects").update({ payment_stage: payment.payment_type === "balance" ? "settled" : payment.payment_type === "full" ? "settled" : "funded" }).eq("id", payment.project_id);
 }
