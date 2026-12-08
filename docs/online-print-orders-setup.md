@@ -42,7 +42,7 @@ Customers can upload PDF, AI, PSD, JPG, PNG or TIFF files up to 50 MB from the p
 
 ## Distance-based delivery pricing
 
-Muchera uses the same delivery calculation as the former Ngara Tech Hub checkout. The customer enters a full address and area; the server uses Google Maps Routes API to calculate driving distance from `Highland Plaza, Ground Floor, opposite Qwetu Parklands, Ngara, Nairobi, Kenya`.
+Muchera uses the same delivery calculation as the former Ngara Tech Hub checkout. The customer enters a full address and area; the server uses Google Maps Routes API to calculate driving distance from `Highlands Plaza, Ground Floor, opposite Qwetu Parklands, Ngara, Nairobi, Kenya`.
 
 Formula: `delivery fee = KES 150 base fee + (ceil(driving distance in km) × KES 30)`.
 
