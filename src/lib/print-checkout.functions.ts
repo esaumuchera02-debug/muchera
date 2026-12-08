@@ -1,0 +1,97 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { orderEstimate, type PrintOrder } from "./print-order";
+import { kenyanPhoneSchema } from "./project-schemas";
+
+const itemSchema = z.object({
+  slug: z.string().min(1).max(120), name: z.string().min(1).max(180),
+  quantity: z.number().int().min(1).max(100000), unit: z.string().max(40),
+  selections: z.record(z.string(), z.string().max(200)), laminate: z.boolean(),
+  speed: z.string().max(30), delivery: z.string().max(100), artwork: z.string().max(100),
+  notes: z.string().max(3000), width: z.string().max(30), height: z.string().max(30),
+});
+const checkoutSchema = z.object({
+  name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(254),
+  phone: z.string().min(9).max(20), offers: z.boolean().default(false),
+  company: z.string().max(160).optional(), kraPin: z.string().max(20).optional(), etims: z.boolean().default(false),
+  fulfilment: z.enum(["delivery","pickup"]), address: z.string().max(500).optional(),
+  zone: z.string().max(160).optional(), deliveryNotes: z.string().max(1000).optional(),
+  speed: z.enum(["Standard","Express","Rush"]), preferredDate: z.string().optional(),
+  items: z.array(itemSchema).min(1).max(30),
+  artworkFiles: z.array(z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) })).max(10).default([]),
+});
+const uploadSchema = z.object({ fileName:z.string().min(1).max(255), contentType:z.string().min(1).max(120), size:z.number().int().positive().max(52428800) });
+
+export const createPrintArtworkUpload = createServerFn({ method:"POST" })
+  .inputValidator((input:unknown)=>uploadSchema.parse(input))
+  .handler(async ({data})=>{
+    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+    const db=supabaseAdmin as any;
+    const allowed = new Set(["application/pdf","image/jpeg","image/png","image/tiff","application/postscript","application/illustrator","image/vnd.adobe.photoshop","application/octet-stream"]);
+    const extension = data.fileName.split(".").pop()?.toLowerCase() ?? "";
+    if (!["pdf","ai","psd","jpg","jpeg","png","tif","tiff"].includes(extension) || !allowed.has(data.contentType)) throw new Error("Upload a PDF, AI, PSD, JPG, PNG or TIFF file.");
+    const path = `customer-artwork/${crypto.randomUUID()}/${data.fileName.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+    const {data: signed,error} = await db.storage.from("print-artwork").createSignedUploadUrl(path);
+    if(error || !signed) throw new Error("Could not prepare a secure artwork upload. Please try again.");
+    return {path,token:signed.token};
+  });
+
+export const createPrintOrder = createServerFn({ method:"POST" })
+  .inputValidator((input:unknown)=>checkoutSchema.parse(input))
+  .handler(async ({data})=>{
+    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+    const db=supabaseAdmin as any;
+    const phone = kenyanPhoneSchema.parse(data.phone);
+    if(data.fulfilment==="delivery" && (!data.address?.trim() || !data.zone?.trim())) throw new Error("Enter your delivery address and area.");
+    if(data.preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.preferredDate)) throw new Error("Choose a valid preferred date.");
+    for(const file of data.artworkFiles){
+      const {data:object,error} = await db.storage.from("print-artwork").list(file.path.split("/").slice(0,2).join("/"));
+      if(error || !object?.some((entry:any)=>entry.name===file.path.split("/").pop())) throw new Error("An artwork file could not be verified. Please upload it again.");
+    }
+    const normalizedItems = data.items as PrintOrder[];
+    const estimates = normalizedItems.map(item=>orderEstimate({...item,speed:"Standard"}));
+    if(estimates.some(estimate=>estimate.total===null)) throw new Error("One or more items need a custom quote. Please contact the studio before online payment.");
+    const subtotal = estimates.reduce((sum,estimate)=>sum+(estimate.total ?? 0),0);
+    const deliveryFee = data.fulfilment==="delivery" ? 400 : 0;
+    const turnaroundFee = data.speed==="Express" ? 500 : data.speed==="Rush" ? 1500 : 0;
+    const total = subtotal+deliveryFee+turnaroundFee;
+    if(!Number.isSafeInteger(total) || total<1 || total>250000) throw new Error("The order total is outside the supported online payment range. Please contact the studio.");
+    const orderNumber = "MOR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
+    const {data:row,error} = await db.from("print_orders").insert({
+      order_number:orderNumber, customer_name:data.name, customer_email:data.email, customer_phone:phone,
+      offers_opt_in:data.offers, company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
+      fulfilment_method:data.fulfilment, delivery_address:data.fulfilment==="delivery"?data.address:null,
+      delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null,
+      turnaround:data.speed, preferred_date:data.preferredDate || null, items:normalizedItems, artwork_files:data.artworkFiles,
+      subtotal, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
+    }).select("id,order_number,total_amount").single();
+    if(error || !row) throw new Error("Your order could not be saved. Please try again.");
+    return {orderId:row.id,orderNumber:row.order_number,amount:Number(row.total_amount),phone};
+  });
+
+export const requestPrintOrderPayment = createServerFn({ method:"POST" })
+  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid(),phone:z.string().min(9).max(20)}).parse(input))
+  .handler(async ({data})=>{
+    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+    const db=supabaseAdmin as any;
+    const phone=kenyanPhoneSchema.parse(data.phone);
+    const {data:order,error}=await db.from("print_orders").select("id,order_number,total_amount,status,payment_phone").eq("id",data.orderId).maybeSingle();
+    if(error || !order) throw new Error("Order not found.");
+    if(order.status==="paid" || order.status==="processing" || order.status==="completed") throw new Error("This order has already been paid.");
+    const {data:pending}=await db.from("print_order_payments").select("id").eq("order_id",order.id).eq("status","pending").maybeSingle();
+    if(pending) throw new Error("An M-Pesa prompt is already pending. Check your phone before requesting another.");
+    const amount=Number(order.total_amount);
+    const {data:payment,error:insertError}=await db.from("print_order_payments").insert({order_id:order.id,amount,phone,status:"pending"}).select("id").single();
+    if(insertError || !payment) throw new Error("Could not create a payment attempt. Please contact the studio.");
+    await db.from("print_orders").update({status:"payment_pending",payment_phone:phone,updated_at:new Date().toISOString()}).eq("id",order.id);
+    try{
+      const {sendStkPush}=await import("./mpesa.server");
+      const result=await sendStkPush({phone,amount,accountReference:order.id.slice(0,8),description:"Muchera print order"});
+      const {error:updateError}=await db.from("print_order_payments").update({merchant_request_id:result.MerchantRequestID,checkout_request_id:result.CheckoutRequestID,updated_at:new Date().toISOString()}).eq("id",payment.id);
+      if(updateError) throw new Error("STK was sent but could not be linked to the order. Do not retry; contact Muchera.");
+      return {requested:true,orderNumber:order.order_number,amount,phone};
+    }catch(error){
+      await db.from("print_order_payments").update({result_description:error instanceof Error?error.message:"STK request status uncertain",updated_at:new Date().toISOString()}).eq("id",payment.id);
+      throw error;
+    }
+  });
