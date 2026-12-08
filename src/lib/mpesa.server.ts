@@ -5,15 +5,15 @@ type DarajaToken = { access_token: string };
 type StkResult = { ResponseCode?: string; ResponseDescription?: string; MerchantRequestID?: string; CheckoutRequestID?: string; errorMessage?: string };
 
 function config() {
-  const env = process.env["MPESA_ENV"] === "sandbox" ? "sandbox" : "production";
+  const env = process.env.MPESA_ENV === "sandbox" ? "sandbox" : "production";
   const root = env === "sandbox" ? "https://sandbox.safaricom.co.ke" : "https://api.safaricom.co.ke";
-  const consumerKey = process.env["MPESA_CONSUMER_KEY"];
-  const consumerSecret = process.env["MPESA_CONSUMER_SECRET"];
-  const shortcode = process.env["MPESA_SHORTCODE"];
-  const tillNumber = process.env["MPESA_TILL_NUMBER"];
-  const passkey = process.env["MPESA_PASSKEY"];
-  const transactionType = process.env["MPESA_TRANSACTION_TYPE"] || "CustomerPayBillOnline";
-  const callbackUrl = process.env["MPESA_CALLBACK_URL"] || "https://muchera.co.ke/api/mpesa/callback";
+  const consumerKey = process.env.MPESA_CONSUMER_KEY;
+  const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
+  const shortcode = process.env.MPESA_SHORTCODE;
+  const tillNumber = process.env.MPESA_TILL_NUMBER;
+  const passkey = process.env.MPESA_PASSKEY;
+  const transactionType = process.env.MPESA_TRANSACTION_TYPE || "CustomerPayBillOnline";
+  const callbackUrl = process.env.MPESA_CALLBACK_URL || "https://muchera.co.ke/api/mpesa/callback";
   if (!consumerKey || !consumerSecret || !shortcode || !passkey) throw new Error("M-PESA credentials are not fully configured in Lovable Cloud secrets.");
   if (transactionType === "CustomerBuyGoodsOnline" && !tillNumber) throw new Error("MPESA_TILL_NUMBER is required for Buy Goods STK Push.");
   if (transactionType !== "CustomerPayBillOnline" && transactionType !== "CustomerBuyGoodsOnline") throw new Error("MPESA_TRANSACTION_TYPE must be CustomerPayBillOnline or CustomerBuyGoodsOnline.");
@@ -137,7 +137,31 @@ export async function handleStkCallback(payload: any) {
   const checkoutId = callback?.CheckoutRequestID;
   if (typeof checkoutId !== "string") return;
   const { data: payment, error } = await db.from("project_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
-  if (error || !payment) return;
+  if (error) return;
+  if (!payment) {
+    const { data: printPayment, error: printError } = await db.from("print_order_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
+    if (printError || !printPayment || printPayment.status !== "pending") return;
+    if (String(callback.MerchantRequestID ?? "") !== String(printPayment.merchant_request_id ?? "")) return;
+    if (String(callback.ResultCode) !== "0") {
+      await db.from("print_order_payments").update({ status:"failed", result_code:String(callback.ResultCode ?? ""), result_description:String(callback.ResultDesc ?? "Payment was not completed"), updated_at:new Date().toISOString() }).eq("id",printPayment.id).eq("status","pending");
+      await db.from("print_orders").update({ status:"payment_failed", updated_at:new Date().toISOString() }).eq("id",printPayment.order_id).eq("status","payment_pending");
+      return;
+    }
+    const verified = await verifyStkPayment(checkoutId);
+    if (String(verified.ResultCode) !== "0") return;
+    const items = callback.CallbackMetadata?.Item ?? [];
+    const field = (name:string) => items.find((item:any)=>item.Name===name)?.Value;
+    const amount = Number(field("Amount"));
+    const phone = String(field("PhoneNumber") ?? "");
+    const receipt = String(field("MpesaReceiptNumber") ?? "");
+    if (!receipt || amount !== Number(printPayment.amount) || phone !== printPayment.phone) return;
+    const { data: updated, error:updateError } = await db.from("print_order_payments").update({
+      status:"paid", mpesa_receipt:receipt, result_code:"0", result_description:"Payment confirmed by Safaricom STK query", paid_at:new Date().toISOString(), updated_at:new Date().toISOString(),
+    }).eq("id",printPayment.id).eq("status","pending").select("id").maybeSingle();
+    if (updateError || !updated) return;
+    await db.from("print_orders").update({status:"paid",paid_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",printPayment.order_id).in("status",["payment_pending","awaiting_payment","payment_failed"]);
+    return;
+  }
   if (payment.status === "paid") {
     if (payment.receipt_email_status !== "sent" && payment.receipt_email_status !== "suppressed") await sendVerifiedPaymentReceipt(payment);
     return;
