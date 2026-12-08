@@ -10,6 +10,7 @@ import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate } from "@/lib/print-cart";
 import { orderEstimate } from "@/lib/print-order";
 import { supabase } from "@/integrations/supabase/client";
+import { contact } from "@/lib/site";
 
 type Fulfilment = "delivery" | "pickup";
 type Speed = "Standard" | "Express" | "Rush";
