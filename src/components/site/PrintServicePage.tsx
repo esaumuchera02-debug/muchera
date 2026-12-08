@@ -11,7 +11,6 @@ import { referenceImages } from "@/lib/reference-images";
 import { referenceNames, servicePrices, bulkCalculatorRates } from "@/lib/service-prices";
 import { orderEstimate, orderWhatsApp, type PrintOrder } from "@/lib/print-order";
 import type { StudioService } from "@/lib/service-catalog";
-import { EnquiryForm } from "./EnquiryForm";
 import { BulkCalculator } from "./BulkCalculator";
 import { usePrintCart } from "./PrintCart";
 import { PaymentMethods } from "./PaymentMethods";
