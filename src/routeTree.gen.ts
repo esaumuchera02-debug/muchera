@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as PhotocopyPricesRouteImport } from './routes/photocopy-prices'
 import { Route as PrivacyRouteImport } from './routes/privacy'
@@ -29,6 +30,7 @@ import { Route as WorkIndexRouteImport } from './routes/work.index'
 import { Route as WorkProjectRouteImport } from './routes/work.$project'
 import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated/projects.index'
 import { Route as AuthenticatedProjectsProjectRouteImport } from './routes/_authenticated/projects.$project'
+import { Route as ApiMpesaCallbackRouteImport } from './routes/api.mpesa.callback'
 import { Route as ServicesDesignIndexRouteImport } from './routes/services.design.index'
 import { Route as ServicesDesignServiceRouteImport } from './routes/services.design.$service'
 import { Route as ServicesMotionIndexRouteImport } from './routes/services.motion.index'
@@ -54,6 +56,11 @@ const AboutRoute = AboutRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ContactRoute = ContactRouteImport.update({
@@ -138,6 +145,11 @@ const AuthenticatedProjectsProjectRoute =
     path: '/$project',
     getParentRoute: () => AuthenticatedProjectsRoute,
   } as any)
+const ApiMpesaCallbackRoute = ApiMpesaCallbackRouteImport.update({
+  id: '/api/mpesa/callback',
+  path: '/api/mpesa/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServicesDesignIndexRoute = ServicesDesignIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -179,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
@@ -194,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/services/': typeof ServicesIndexRoute
   '/work/': typeof WorkIndexRoute
   '/projects/$project': typeof AuthenticatedProjectsProjectRoute
+  '/api/mpesa/callback': typeof ApiMpesaCallbackRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -207,6 +221,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
@@ -216,6 +231,7 @@ export interface FileRoutesByTo {
   '/services': typeof ServicesIndexRoute
   '/work': typeof WorkIndexRoute
   '/projects/$project': typeof AuthenticatedProjectsProjectRoute
+  '/api/mpesa/callback': typeof ApiMpesaCallbackRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -231,6 +247,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
+  '/checkout': typeof CheckoutRoute
   '/contact': typeof ContactRoute
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
@@ -246,6 +263,7 @@ export interface FileRoutesById {
   '/services/': typeof ServicesIndexRoute
   '/work/': typeof WorkIndexRoute
   '/_authenticated/projects/$project': typeof AuthenticatedProjectsProjectRoute
+  '/api/mpesa/callback': typeof ApiMpesaCallbackRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -261,6 +279,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/checkout'
     | '/contact'
     | '/photocopy-prices'
     | '/privacy'
@@ -276,6 +295,7 @@ export interface FileRouteTypes {
     | '/services/'
     | '/work/'
     | '/projects/$project'
+    | '/api/mpesa/callback'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -289,6 +309,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/auth'
+    | '/checkout'
     | '/contact'
     | '/photocopy-prices'
     | '/privacy'
@@ -298,6 +319,7 @@ export interface FileRouteTypes {
     | '/services'
     | '/work'
     | '/projects/$project'
+    | '/api/mpesa/callback'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -312,6 +334,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/about'
     | '/auth'
+    | '/checkout'
     | '/contact'
     | '/photocopy-prices'
     | '/privacy'
@@ -327,6 +350,7 @@ export interface FileRouteTypes {
     | '/services/'
     | '/work/'
     | '/_authenticated/projects/$project'
+    | '/api/mpesa/callback'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -342,12 +366,14 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
+  CheckoutRoute: typeof CheckoutRoute
   ContactRoute: typeof ContactRoute
   PhotocopyPricesRoute: typeof PhotocopyPricesRoute
   PrivacyRoute: typeof PrivacyRoute
   ServicesRoute: typeof ServicesRouteWithChildren
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WorkRoute: typeof WorkRouteWithChildren
+  ApiMpesaCallbackRoute: typeof ApiMpesaCallbackRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -379,6 +405,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/contact': {
@@ -492,6 +525,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects/$project'
       preLoaderRoute: typeof AuthenticatedProjectsProjectRouteImport
       parentRoute: typeof AuthenticatedProjectsRoute
+    }
+    '/api/mpesa/callback': {
+      id: '/api/mpesa/callback'
+      path: '/api/mpesa/callback'
+      fullPath: '/api/mpesa/callback'
+      preLoaderRoute: typeof ApiMpesaCallbackRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/services/design/': {
       id: '/services/design/'
@@ -649,12 +689,14 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
+  CheckoutRoute: CheckoutRoute,
   ContactRoute: ContactRoute,
   PhotocopyPricesRoute: PhotocopyPricesRoute,
   PrivacyRoute: PrivacyRoute,
   ServicesRoute: ServicesRouteWithChildren,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WorkRoute: WorkRouteWithChildren,
+  ApiMpesaCallbackRoute: ApiMpesaCallbackRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
