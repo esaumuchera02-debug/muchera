@@ -3,6 +3,7 @@ import { template as projectUpdateTemplate } from './project-update'
 import { template as newProjectTemplate } from './new-project'
 import { template as paymentReceiptTemplate } from './payment-receipt'
 import { template as projectInvoiceTemplate } from './project-invoice'
+import { confirmationTemplate, adminTemplate, receiptTemplate, statusTemplate } from './print-order'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -26,4 +27,8 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'new-project': newProjectTemplate,
   'payment-receipt': paymentReceiptTemplate,
   'project-invoice': projectInvoiceTemplate,
+  'print-order-confirmation': confirmationTemplate,
+  'print-order-admin': adminTemplate,
+  'print-order-receipt': receiptTemplate,
+  'print-order-status': statusTemplate,
 }
