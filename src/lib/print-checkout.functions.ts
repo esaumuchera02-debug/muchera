@@ -23,7 +23,7 @@ const checkoutSchema = z.object({
 });
 const uploadSchema = z.object({ fileName:z.string().min(1).max(255), contentType:z.string().min(1).max(120), size:z.number().int().positive().max(52428800) });
 
-const DELIVERY_ORIGIN = "Highland Plaza, Ground Floor, opposite Qwetu Parklands, Ngara, Nairobi, Kenya";
+const DELIVERY_ORIGIN = "Highlands Plaza, Ground Floor, opposite Qwetu Parklands, Ngara, Nairobi, Kenya";
 const DELIVERY_BASE_FEE_KES = 150;
 const DELIVERY_PER_KM_KES = 30;
 
