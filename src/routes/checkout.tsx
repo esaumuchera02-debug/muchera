@@ -45,7 +45,7 @@ function CheckoutPage() {
   const [company, setCompany] = useState("");
   const [kraPin, setKraPin] = useState("");
   const [needEtims, setNeedEtims] = useState(false);
-  const [fulfilment, setFulfilment] = useState<Fulfilment>("delivery");
+  const [fulfilment, setFulfilment] = useState<Fulfilment>("pickup");
   const [address, setAddress] = useState("");
   const [zone, setZone] = useState("");
   const [deliveryQuote, setDeliveryQuote] = useState<{distanceKm:number;deliveryFee:number}|null>(null);
@@ -238,6 +238,7 @@ function CheckoutPage() {
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(total)}</span></div>
               {estimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
               <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 h-12 w-full rounded-full text-sm font-semibold">{submitting ? "Creating order…" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
+              {estimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
               {paymentMessage && <div role="status" className="mt-4 rounded-xl border border-line bg-paper-2 p-3 text-xs leading-5"><strong className="block">{createdOrderNumber ? `Order ${createdOrderNumber}` : "Payment update"}</strong>{paymentMessage}</div>
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
                 try {
