@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { kenyanPhoneSchema } from "./project-schemas";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const itemSchema = z.object({
   slug: z.string().min(1).max(120), name: z.string().min(1).max(180),
@@ -104,4 +105,19 @@ export const getPrintOrderPaymentStatus = createServerFn({ method:"POST" })
     const {data:order,error}=await db.from("print_orders").select("status,order_number").eq("id",data.orderId).maybeSingle();
     if(error || !order) throw new Error("Order status is unavailable.");
     return {status:order.status,orderNumber:order.order_number};
+  });
+
+export const createPrintArtworkDownload = createServerFn({ method:"POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid(),path:z.string().min(1).max(500)}).parse(input))
+  .handler(async ({data,context})=>{
+    const role=await context.supabase.rpc("has_role",{_user_id:context.userId,_role:"admin"});
+    if(role.error || !role.data) throw new Error("Only studio admins can access customer artwork.");
+    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+    const db=supabaseAdmin as any;
+    const {data:order,error}=await db.from("print_orders").select("artwork_files").eq("id",data.orderId).maybeSingle();
+    if(error || !order || !(order.artwork_files??[]).some((file:any)=>file.path===data.path)) throw new Error("This artwork file is not attached to the selected order.");
+    const {data:signed,error:signedError}=await db.storage.from("print-artwork").createSignedUrl(data.path,300,{download:true});
+    if(signedError || !signed?.signedUrl) throw new Error("Could not create a secure artwork download link.");
+    return {url:signed.signedUrl};
   });
