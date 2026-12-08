@@ -95,3 +95,13 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
       throw error;
     }
   });
+
+export const getPrintOrderPaymentStatus = createServerFn({ method:"POST" })
+  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid()}).parse(input))
+  .handler(async ({data})=>{
+    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+    const db=supabaseAdmin as any;
+    const {data:order,error}=await db.from("print_orders").select("status,order_number").eq("id",data.orderId).maybeSingle();
+    if(error || !order) throw new Error("Order status is unavailable.");
+    return {status:order.status,orderNumber:order.order_number};
+  });
