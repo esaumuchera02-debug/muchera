@@ -17,7 +17,7 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, char => ({ "&": 
 
 /** Opens a print-ready branded document; users can save it as a PDF from the browser print dialog. */
 export function downloadBrandedDocument(document: BrandedDocument) {
-  const popup = window.open("", "_blank", "noopener,noreferrer,width=900,height=720");
+  const popup = window.open("", "_blank", "width=900,height=720");
   if (!popup) throw new Error("Allow pop-ups to download your document.");
   const lines = document.lines.map(line => `<div class="line"><span>${escapeHtml(line.label)}</span><strong>${escapeHtml(line.value)}</strong></div>`).join("");
   popup.document.open();
