@@ -27,7 +27,7 @@ const studioProjectsQuery = queryOptions({
   },
   refetchInterval: 30000,
 });
-type Project = { id: string; title: string; description: string; service_slug: string; status: string; progress_note: string; delivery_files: unknown; payment_preference: string; payment_stage: string; contact_name: string; contact_email: string; contact_phone: string; created_at: string; updated_at: string };
+type Project = { id: string; title: string; description: string; service_slug: string; status: string; progress_note: string; delivery_files: unknown; payment_preference: string; payment_stage: string; contact_name: string; contact_email: string; contact_phone: string | null; created_at: string; updated_at: string };
 const isStatus = (s: string): s is Status => (projectStatuses as readonly string[]).includes(s);
 const label = (s: string) => (isStatus(s) ? projectStatusLabels[s] : s);
 function relativeTime(value: string) {

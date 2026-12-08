@@ -46,7 +46,7 @@ function PaymentReceiptEmail({ name, projectTitle, reference, paymentType, amoun
 
 export const template = {
   component: PaymentReceiptEmail,
-  subject: (data: Record<string, any>) => 'M-PESA payment receipt ' + (data.receipt ? '· ' + data.receipt : '') + ' | MUCHERA',
+  subject: (data: Record<string, any>) => 'M-PESA payment receipt ' + (data['receipt'] ? '· ' + data['receipt'] : '') + ' | MUCHERA',
   displayName: 'M-PESA payment receipt',
   previewData: {
     name: 'Alex', projectTitle: 'Brand identity', reference: 'MUCH-141D14EE',

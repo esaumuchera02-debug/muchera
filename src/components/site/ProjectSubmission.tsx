@@ -57,7 +57,7 @@ export function ProjectSubmission() {
       if (raw) {
         const value: unknown = JSON.parse(raw);
         const parsed = projectBaseInput.pick({ title: true, description: true, service_slug: true, payment_preference: true, contact_phone: true }).partial().safeParse(value);
-        if (parsed.success) cached = parsed.data;
+        if (parsed.success) cached = Object.fromEntries(Object.entries(parsed.data).filter(([, v]) => v !== undefined)) as Partial<Draft>;
       }
     } catch { sessionStorage.removeItem(projectDraftKey); }
     void supabase.auth.getUser().then(({ data }) => {

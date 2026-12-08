@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { handleStkCallback } from "@/lib/mpesa.server";
 
 export const Route = createFileRoute("/api/mpesa/callback")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

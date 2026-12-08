@@ -32,7 +32,7 @@ function ProjectInvoiceEmail({ name, invoiceNumber, issueDate, projectTitle, pro
 }
 export const template = {
   component: ProjectInvoiceEmail,
-  subject: (data: Record<string, any>) => 'Invoice ' + (data.invoiceNumber || '') + ' | MUCHERA',
+  subject: (data: Record<string, any>) => 'Invoice ' + (data['invoiceNumber'] || '') + ' | MUCHERA',
   displayName: 'Project invoice',
   previewData: { name: 'Alex', invoiceNumber: 'MUCH-INV-141D14EE', issueDate: '7 Dec 2026', projectTitle: 'Brand identity', projectReference: 'MUCH-141D14EE', scope: 'Brand identity design and final logo files.', deliveryDate: '21 Dec 2026', total: 'KES 30,000', deposit: 'KES 15,000', balance: 'KES 15,000', paymentTerms: '50% deposit is due upon acceptance. The remaining 50% is due before final delivery.' },
 } satisfies TemplateEntry
