@@ -239,7 +239,7 @@ function CheckoutPage() {
               {estimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
               <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 h-12 w-full rounded-full text-sm font-semibold">{submitting ? "Creating order…" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
               {estimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
-              {paymentMessage && <div role="status" className="mt-4 rounded-xl border border-line bg-paper-2 p-3 text-xs leading-5"><strong className="block">{createdOrderNumber ? `Order ${createdOrderNumber}` : "Payment update"}</strong>{paymentMessage}</div>
+              {paymentMessage && <div role="status" className="mt-4 rounded-xl border border-line bg-paper-2 p-3 text-xs leading-5"><strong className="block">{createdOrderNumber ? `Order ${createdOrderNumber}` : "Payment update"}</strong>{paymentMessage}</div>}
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
                 try {
                   downloadBrandedDocument({
@@ -261,7 +261,7 @@ function CheckoutPage() {
                     note: "This receipt confirms payment status recorded by Muchera Origin. Keep it for your records.",
                   });
                 } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }
-              }}><ArrowRight className="mr-2 h-4 w-4" />Download payment receipt PDF</Button>}}<p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Your order is marked paid only after Safaricom confirms the transaction.</p>
+              }}><ArrowRight className="mr-2 h-4 w-4" />Download payment receipt PDF</Button>}<p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Your order is marked paid only after Safaricom confirms the transaction.</p>
               <div className="mt-5 border-t border-line pt-5"><p className="text-xs font-semibold">Payment method</p><div className="mt-3 flex items-center gap-3 rounded-xl border border-line p-3"><span className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-xs font-black text-emerald-700">M</span><span><strong className="block text-sm">M-Pesa STK Push</strong><span className="text-xs text-muted-foreground">Pay securely from your phone.</span></span></div></div>
             </div>
             <p className="mt-4 text-center text-[11px] text-muted-foreground">Need help? <a className="font-semibold text-ink underline underline-offset-4" href={contact.whatsapp} target="_blank" rel="noreferrer">Chat with Muchera</a></p>
