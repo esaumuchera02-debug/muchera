@@ -30,6 +30,7 @@ export function InvoicesPanel({ projectTitles }: { projectTitles: Record<string,
       if (p.error) throw p.error;
       return { quotes: (q.data ?? []) as Quote[], payments: (p.data ?? []) as Payment[] };
     },
+    refetchInterval: 10000,
   });
   const rows = useMemo(() => (data.data?.quotes ?? []).map(quote => {
     const paid = (data.data?.payments ?? []).filter(x => x.quote_id === quote.id).reduce((s, x) => s + Number(x.amount), 0);
