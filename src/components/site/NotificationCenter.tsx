@@ -95,7 +95,7 @@ export function NotificationCenter() {
     await (supabase as any).from("notifications").update({ read_at: new Date().toISOString() }).eq("recipient_user_id", userId).is("read_at", null);
     await qc.invalidateQueries({ queryKey: ["notifications", userId] });
   }
-  return <div className="fixed right-4 top-4 z-[80]">
+  return <div className="fixed right-4 top-20 z-[80]">
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="outline" size="icon" className="relative h-11 w-11 rounded-full border-line bg-background shadow-md" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>
