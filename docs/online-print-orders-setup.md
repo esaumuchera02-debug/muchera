@@ -40,6 +40,16 @@ An STK prompt being accepted or displayed is not proof of payment. If Safaricom'
 
 Customers can upload PDF, AI, PSD, JPG, PNG or TIFF files up to 50 MB from the print service page. Files are uploaded to the private bucket using short-lived signed upload tokens. The order stores the private object path and original filename; the bucket is not public.
 
+## Distance-based delivery pricing
+
+Muchera uses the same delivery calculation as the former Ngara Tech Hub checkout. The customer enters a full address and area; the server uses Google Maps Routes API to calculate driving distance from `Highland Plaza, Ground Floor, opposite Qwetu Parklands, Ngara, Nairobi, Kenya`.
+
+Formula: `delivery fee = KES 150 base fee + (ceil(driving distance in km) × KES 30)`.
+
+The route distance is rounded up to the next whole kilometre for pricing. For example, 5 km is KES 300 and 10 km is KES 450. Pickup is free. The server calculates the fee again when creating the order, so a browser cannot alter the amount. The distance and final fee are saved with the order.
+
+Add the server-side Lovable Cloud secret `GOOGLE_MAPS_API_KEY` with billing enabled and the Google Maps Routes API enabled. Do not expose it as a `VITE_` variable. If the key is missing or Google cannot resolve the destination, checkout will ask the customer to correct the address or contact Muchera rather than silently charge a flat fee.
+
 ## Before accepting customer payments
 
 - Apply the migration and confirm the two tables and private bucket exist.
@@ -50,4 +60,4 @@ Customers can upload PDF, AI, PSD, JPG, PNG or TIFF files up to 50 MB from the p
 
 ## Pricing and scope
 
-Checkout recalculates priced items on the server and blocks products whose current catalogue price requires a custom quote. The current checkout delivery amount (KES 400) and checkout turnaround surcharges (KES 500 / KES 1,500) are configured estimates; confirm zone-specific delivery charges and production capacity before going live. The eTIMS checkbox records a customer request only; it is not a KRA eTIMS API integration.
+Checkout recalculates priced items on the server and blocks products whose current catalogue price requires a custom quote. The delivery formula uses KES 150 base + KES 30 per rounded-up driving kilometre, matching the previous Ngara Tech Hub checkout. Confirm the origin address and rates before going live. Checkout turnaround surcharges (KES 500 / KES 1,500) are configured estimates; confirm production capacity before going live. The eTIMS checkbox records a customer request only; it is not a KRA eTIMS API integration.
