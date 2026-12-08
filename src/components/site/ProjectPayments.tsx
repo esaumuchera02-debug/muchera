@@ -65,7 +65,7 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
     {settled ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm font-medium">This invoice is fully paid. Your payment history and Safaricom receipts are shown above.</p> : <div className="mt-4">
       <p className="text-sm">{pending ? "An M-PESA prompt is already pending for this invoice. Check your phone and complete or cancel that prompt before trying again." : nextType === "balance" ? "Your deposit is confirmed. Pay the remaining balance before final delivery." : nextType === "full" ? "The full invoice amount is due under the accepted payment terms." : "Your 50% commencement deposit is due under the accepted payment terms."}</p>
       <Button className="mt-3" variant="brand" size="pill" disabled={pending || mutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => mutation.mutate(nextType)}>
-        {mutation.isPending ? "Sending M-PESA prompt…" : `Pay ${label(nextType)} · ${money(nextAmount)}`}
+        {mutation.isPending ? "Sending M-PESA prompt…" : studio ? `Send ${label(nextType)} prompt · ${money(nextAmount)}` : `Pay ${label(nextType)} · ${money(nextAmount)}`}
       </Button>
       {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}
       <p className="mt-3 text-xs text-muted-foreground">The STK prompt will be sent to the M-PESA number saved with this project. Do not retry while a prompt is pending.</p>
