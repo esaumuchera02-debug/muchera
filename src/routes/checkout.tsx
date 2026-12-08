@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { createPrintOrder, requestPrintOrderPayment } from "@/lib/print-checkout.functions";
+import { createPrintOrder, getPrintOrderPaymentStatus, requestPrintOrderPayment } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate } from "@/lib/print-cart";
 import { orderEstimate } from "@/lib/print-order";
@@ -38,6 +38,8 @@ function CheckoutPage() {
   const [mpesaPhone, setMpesaPhone] = useState("");
   const [paymentMessage, setPaymentMessage] = useState("");
   const [createdOrderNumber, setCreatedOrderNumber] = useState("");
+  const [createdOrderId, setCreatedOrderId] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState("");
   const [offers, setOffers] = useState(false);
   const [company, setCompany] = useState("");
   const [kraPin, setKraPin] = useState("");
@@ -63,6 +65,23 @@ function CheckoutPage() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    if (!createdOrderId || paymentStatus !== "payment_pending") return;
+    let active = true;
+    const poll = async () => {
+      try {
+        const result = await getPrintOrderPaymentStatus({ data: { orderId: createdOrderId } });
+        if (!active) return;
+        setPaymentStatus(result.status);
+        if (result.status === "paid") setPaymentMessage("Payment confirmed by Safaricom. Your order is now confirmed.");
+        if (result.status === "payment_failed") setPaymentMessage("The M-Pesa payment was not completed. Contact Muchera before trying again.");
+      } catch { /* Keep waiting if the status endpoint is briefly unavailable. */ }
+    };
+    void poll();
+    const interval = window.setInterval(() => { void poll(); }, 4000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [createdOrderId, paymentStatus]);
+
   const estimate = useMemo(() => cartEstimate(items.map(item => ({ ...item, speed: "Standard" }))), [items]);
   const deliveryFee = fulfilment === "delivery" ? 400 : 0;
   const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
@@ -82,8 +101,10 @@ function CheckoutPage() {
         artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
       }});
       setCreatedOrderNumber(created.orderNumber);
+      setCreatedOrderId(created.orderId);
       await requestPrintOrderPayment({data:{orderId:created.orderId,phone:mpesaPhone || phone}});
-      setPaymentMessage(`M-Pesa prompt sent to ${mpesaPhone || phone}. Check your phone and enter your M-Pesa PIN to complete payment. Your order reference is ${created.orderNumber}.`);
+      setPaymentStatus("payment_pending");
+      setPaymentMessage(`M-Pesa prompt sent to ${mpesaPhone || phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
     } catch(error) {
       setPaymentMessage(error instanceof Error ? error.message : "We couldn't start your payment. Please check your details and try again.");
     } finally {
