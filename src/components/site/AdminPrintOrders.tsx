@@ -1,0 +1,25 @@
+import { useQuery } from "@tanstack/react-query";
+import { FileText, RefreshCw, Truck, Store } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { createPrintArtworkDownload } from "@/lib/print-checkout.functions";
+
+const money=(value:number)=>`KES ${value.toLocaleString("en-KE")}`;
+const statusLabel:Record<string,string>={awaiting_payment:"Awaiting payment",payment_pending:"Payment prompt sent",paid:"Paid",processing:"Processing",ready:"Ready for collection",completed:"Completed",cancelled:"Cancelled",payment_failed:"Payment failed"};
+export function AdminPrintOrders(){
+  const orders=useQuery({queryKey:["admin","print-orders"],queryFn:async()=>{
+    const {data,error}=await (supabase as any).from("print_orders").select("*").order("created_at",{ascending:false}).limit(100);
+    if(error)throw error;
+    return data as any[];
+  },refetchInterval:20000});
+  return <section>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PRINT STUDIO / ONLINE</p><h2 className="mt-1 font-display text-2xl">Online print orders</h2><p className="mt-1 text-sm text-muted-foreground">Orders placed on the website and their verified M-Pesa payment status.</p></div><Button variant="outline" size="pill" onClick={()=>void orders.refetch()}><RefreshCw className="mr-2 h-4 w-4"/>Refresh</Button></div>
+    {orders.isLoading?<div className="rounded-2xl border p-8 text-sm text-muted-foreground">Loading online orders…</div>:orders.isError?<div role="alert" className="rounded-2xl border border-destructive/30 p-6 text-sm text-destructive">Online orders could not be loaded. Confirm that the online print orders database migration has been applied.</div>:!orders.data?.length?<div className="rounded-2xl border border-dashed p-10 text-center"><FileText className="mx-auto h-8 w-8 text-muted-foreground"/><h3 className="mt-3 font-semibold">No online orders yet</h3><p className="mt-1 text-sm text-muted-foreground">New website orders will appear here.</p></div>:<div className="grid gap-3">{orders.data.map(order=><article key={order.id} className="rounded-2xl border bg-card p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold text-muted-foreground">{order.order_number} · {new Date(order.created_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"})}</p><h3 className="mt-1 font-semibold">{order.customer_name}</h3><p className="mt-1 text-xs text-muted-foreground">{order.customer_email} · {order.customer_phone}</p></div><div className="text-right"><p className="text-lg font-bold">{money(Number(order.total_amount))}</p><span className="mt-1 inline-flex rounded-full bg-muted px-3 py-1 text-[11px] font-semibold">{statusLabel[order.status]??order.status}</span></div></div>
+      <div className="mt-4 grid gap-3 border-t pt-4 text-xs sm:grid-cols-3"><div><span className="text-muted-foreground">Fulfilment</span><p className="mt-1 inline-flex items-center gap-1 font-medium">{order.fulfilment_method==="delivery"?<Truck className="h-3.5 w-3.5"/>:<Store className="h-3.5 w-3.5"/>}{order.fulfilment_method==="delivery"?"Delivery":"Pickup"}</p>{order.delivery_zone&&<p className="mt-1 text-muted-foreground">{order.delivery_zone} · {order.delivery_address}</p>}</div><div><span className="text-muted-foreground">Turnaround</span><p className="mt-1 font-medium">{order.turnaround} · {order.preferred_date||"Date flexible"}</p></div><div><span className="text-muted-foreground">Payment</span><p className="mt-1 font-medium">{order.payment_phone||"—"}</p></div></div>
+      <div className="mt-4 border-t pt-4"><p className="text-xs font-semibold">Items</p><ul className="mt-2 space-y-1">{(order.items??[]).map((item:any,index:number)=><li key={index} className="text-xs text-muted-foreground">{item.quantity} {item.unit} · {item.name}</li>)}</ul>
+      {(order.artwork_files??[]).length>0&&<div className="mt-3 rounded-lg bg-muted/50 p-3"><p className="text-xs font-semibold">Artwork attached</p>{order.artwork_files.map((file:any,index:number)=><button type="button" key={index} onClick={async()=>{try{const result=await createPrintArtworkDownload({data:{orderId:order.id,path:file.path}});window.open(result.url,"_blank","noopener,noreferrer");}catch(error){window.alert(error instanceof Error?error.message:"Could not open this artwork file.");}}} className="mt-1 block max-w-full truncate text-left text-xs font-medium text-primary underline underline-offset-4">{file.name} · Download</button>)}</div>}
+      </div>
+    </article>)}</div>}
+  </section>;
+}
