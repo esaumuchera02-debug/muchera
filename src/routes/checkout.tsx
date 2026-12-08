@@ -47,7 +47,6 @@ function CheckoutPage() {
   const [preferredDate, setPreferredDate] = useState("");
   const [businessOpen, setBusinessOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -71,7 +70,6 @@ function CheckoutPage() {
     event.preventDefault();
     if (!items.length) return;
     setSubmitting(true);
-    setError("");
     const lines = [
       "NEW CHECKOUT — MUCHERA ORIGIN",
       "",
