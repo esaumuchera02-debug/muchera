@@ -1,6 +1,6 @@
 # Muchera project M-PESA payments setup
 
-This feature adds an admin-only STK request for accepted direct-studio quotes. A request is not considered paid until the public callback handler independently queries Safaricom and validates the amount, phone and receipt. Do not enable production requests until the SQL below has been applied and the production callback URL is reachable.
+Clients can initiate an STK Push for an accepted invoice from their authenticated project portal; studio admins can also send a prompt from the admin project view. The server checks invoice ownership, accepted quote status, direct-payment preference, payment stage and duplicate attempts. A request is not considered paid until the public callback handler independently queries Safaricom and validates the amount, phone and receipt. Do not enable production requests until the SQL below has been applied and the production callback URL is reachable.
 
 ## Lovable Cloud SQL editor
 

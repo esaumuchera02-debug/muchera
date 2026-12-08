@@ -48,6 +48,7 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
         client.invalidateQueries({ queryKey: ["project-payments", projectId] }),
         client.invalidateQueries({ queryKey: ["project-payment-quotes", projectId] }),
         client.invalidateQueries({ queryKey: ["projects"] }),
+        client.invalidateQueries({ queryKey: ["client-invoices"] }),
       ]);
     },
   });
@@ -56,12 +57,19 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
   if (!accepted) return null;
   const settled = accepted.payment_plan === "full_upfront" ? fullPaid : depositPaid && balancePaid;
   const label = (type: Payment["payment_type"]) => type === "full" ? "Full payment" : type === "deposit" ? "50% deposit" : "50% balance";
-  return <section className="mt-5 rounded-2xl border border-line bg-card p-5 sm:p-6" aria-label="Project payments">
-    <p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PAYMENT &amp; MILESTONES</p>
-    <h2 className="mt-1 font-display text-xl">M-PESA payment</h2>
-    <p className="mt-1 text-sm text-muted-foreground">Accepted quote total: {money(Number(accepted.total_amount))}. Payment is confirmed only after Safaricom verification.</p>
+  return <section className="mt-5 rounded-2xl border border-line bg-card p-5 sm:p-6" aria-label="Project invoice payments">
+    <p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">INVOICE PAYMENT</p>
+    <h2 className="mt-1 font-display text-xl">Pay with M-PESA</h2>
+    <p className="mt-1 text-sm text-muted-foreground">Invoice total: {money(Number(accepted.total_amount))}. Your payment is confirmed only after Safaricom verifies the transaction.</p>
     {quotePayments.length > 0 && <div className="mt-4 space-y-2">{quotePayments.map(item => <article key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{label(item.payment_type)} · {money(Number(item.amount))}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{item.status === "paid" ? "Paid" : item.status === "pending" ? "Awaiting M-PESA" : "Failed"}</span></div>{item.mpesa_receipt && <p className="mt-2 text-xs">Safaricom receipt: <strong>{item.mpesa_receipt}</strong></p>}{item.status === "failed" && item.result_description && <p className="mt-2 text-xs text-muted-foreground">{item.result_description}</p>}{item.status === "paid" && item.receipt_email_status && <p className="mt-2 text-xs text-muted-foreground">{item.receipt_email_status === "sent" ? "Email receipt sent." : item.receipt_email_status === "pending" || item.receipt_email_status === "not_sent" ? "Preparing your email receipt…" : item.receipt_email_status === "failed" ? "Payment confirmed. The email receipt could not be sent; please contact the studio." : "Payment confirmed. Email receipt is unavailable for this address."}</p>}</article>)}</div>}
-    {settled ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm font-medium">The accepted quote is fully paid. The studio can proceed with final project delivery.</p> : studio ? <div className="mt-4"><p className="text-sm">{pending ? "An STK prompt is already pending. Wait for the client to complete or cancel it before requesting another." : nextType === "balance" ? "The deposit is confirmed. You can now request the remaining balance." : nextType === "full" ? "The client accepted 100% upfront terms." : "The client accepted the quote. Request the 50% commencement deposit to begin work."}</p><Button className="mt-3" variant="brand" size="pill" disabled={pending || mutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => mutation.mutate(nextType)}>{mutation.isPending ? "Sending STK prompt…" : `Request ${label(nextType)} · ${money(nextAmount)}`}</Button>{mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}</div> : <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm">The studio will send your M-PESA payment prompt. You can track confirmation here.</p>}
-    {!studio && <p className="mt-3 text-xs text-muted-foreground">Keep your M-PESA confirmation message. Your project status updates after Safaricom confirms the transaction.</p>}
+    {settled ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm font-medium">This invoice is fully paid. Your payment history and Safaricom receipts are shown above.</p> : <div className="mt-4">
+      <p className="text-sm">{pending ? "An M-PESA prompt is already pending for this invoice. Check your phone and complete or cancel that prompt before trying again." : nextType === "balance" ? "Your deposit is confirmed. Pay the remaining balance before final delivery." : nextType === "full" ? "The full invoice amount is due under the accepted payment terms." : "Your 50% commencement deposit is due under the accepted payment terms."}</p>
+      <Button className="mt-3" variant="brand" size="pill" disabled={pending || mutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => mutation.mutate(nextType)}>
+        {mutation.isPending ? "Sending M-PESA prompt…" : studio ? `Send ${label(nextType)} prompt · ${money(nextAmount)}` : `Pay ${label(nextType)} · ${money(nextAmount)}`}
+      </Button>
+      {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}
+      <p className="mt-3 text-xs text-muted-foreground">The STK prompt will be sent to the M-PESA number saved with this project. Do not retry while a prompt is pending.</p>
+    </div>}
+    {studio && <p className="mt-3 text-xs text-muted-foreground">Studio view: the same verified payment status is visible here and in the client portal.</p>}
   </section>;
 }
