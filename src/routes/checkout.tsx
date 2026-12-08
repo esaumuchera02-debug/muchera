@@ -61,7 +61,7 @@ function CheckoutPage() {
     return () => { active = false; };
   }, []);
 
-  const estimate = useMemo(() => cartEstimate(items), [items]);
+  const estimate = useMemo(() => cartEstimate(items.map(item => ({ ...item, speed: "Standard" }))), [items]);
   const deliveryFee = fulfilment === "delivery" ? 400 : 0;
   const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
   const total = estimate.knownTotal + deliveryFee + speedFee;
@@ -94,7 +94,7 @@ function CheckoutPage() {
           `   Quantity: ${item.quantity} ${item.unit}`,
           ...Object.entries(item.selections).map(([key, value]) => `   ${key}: ${value}`),
           `   Item estimate: ${itemEstimate.total === null ? "Quote required" : money(itemEstimate.total)}`,
-          `   Item turnaround: ${item.speed}`,
+          "   Turnaround: selected below",
         ];
       }),
       "",
@@ -200,7 +200,7 @@ function CheckoutPage() {
             <div className="rounded-2xl border border-line bg-paper p-5 shadow-[0_14px_40px_-32px_rgba(0,0,0,0.35)] sm:p-6">
               <div className="flex items-center justify-between"><h2 className="text-lg font-semibold tracking-tight">Order summary</h2><span className="rounded-full bg-paper-2 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground">{items.length} {items.length === 1 ? "item" : "items"}</span></div>
               <div className="mt-5 max-h-64 space-y-4 overflow-y-auto">
-                {items.map((item, index) => <div key={`${item.slug}-${index}`} className="flex justify-between gap-3 text-sm"><div className="min-w-0"><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 text-right text-xs font-semibold">{orderEstimate(item).total === null ? "Quote" : money(orderEstimate(item).total ?? 0)}</span></div>)}
+                {items.map((item, index) => <div key={`${item.slug}-${index}`} className="flex justify-between gap-3 text-sm"><div className="min-w-0"><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 text-right text-xs font-semibold">{orderEstimate({ ...item, speed: "Standard" }).total === null ? "Quote" : money(orderEstimate({ ...item, speed: "Standard" }).total ?? 0)}</span></div>)}
               </div>
               <div className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
                 <div className="flex justify-between gap-3"><span className="text-muted-foreground">Subtotal</span><span className="font-medium">{money(estimate.knownTotal)}</span></div>
