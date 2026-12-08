@@ -19,7 +19,7 @@ const ink = "#111111";
 const muted = "#667085";
 const line = "#E7E7EB";
 const accent = "#6D5CE8";
-const logoUrl = "https://muchera.co.ke/__l5e/assets-v1/aa5696c6-b9a4-4294-8c3b-a75d83064973/muchera-logo.png";
+const logoUrl = "https://muchera.co.ke/muchera-logo-email.png";
 
 function ProjectInvoiceEmail({ name, invoiceNumber, issueDate, projectTitle, projectReference, scope, deliveryDate, total, deposit, balance, paymentTerms }: Props) {
   return (
@@ -29,7 +29,7 @@ function ProjectInvoiceEmail({ name, invoiceNumber, issueDate, projectTitle, pro
       <Body style={{ backgroundColor: "#F3F4F6", color: ink, fontFamily: "Arial, Helvetica, sans-serif", padding: "28px 12px" }}>
         <Container style={{ maxWidth: "600px", margin: "0 auto", backgroundColor: "#FFFFFF", border: "1px solid " + line, borderRadius: "16px", overflow: "hidden" }}>
           <Section style={{ backgroundColor: "#111111", padding: "26px 30px 24px" }}>
-            <Section style={{ display: "inline-block", backgroundColor: "#FFFFFF", borderRadius: "10px", padding: "10px 14px" }}>
+            <Section style={{ display: "inline-block", backgroundColor: "#111111", borderRadius: "10px", padding: "10px 14px" }}>
               <Img src={logoUrl} alt="Muchera Origin" width="168" style={{ display: "block", width: "168px", height: "auto", maxHeight: "68px", objectFit: "contain" }} />
             </Section>
             <Text style={{ color: "#D1D5DB", fontSize: "10px", fontWeight: 700, letterSpacing: "2px", margin: "13px 0 0" }}>DIGITAL CREATIVE SERVICES  ·  NAIROBI</Text>
