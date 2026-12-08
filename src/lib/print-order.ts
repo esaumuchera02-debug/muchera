@@ -1,6 +1,7 @@
 import { bannerTerms, servicePrices } from "./service-prices";
 import { contact } from "./site";
-export type PrintOrder = { slug: string; name: string; quantity: number; unit: string; selections: Record<string, string>; laminate: boolean; speed: string; delivery: string; artwork: string; notes: string; width: string; height: string };
+export type PrintArtworkFile = { path: string; name: string; size: number; type: string };
+export type PrintOrder = { artworkFiles?: PrintArtworkFile[]; slug: string; name: string; quantity: number; unit: string; selections: Record<string, string>; laminate: boolean; speed: string; delivery: string; artwork: string; notes: string; width: string; height: string };
 export function orderEstimate(order: PrintOrder) {
   const price = servicePrices[order.slug];
   const rate = order.slug === "flyer-printing" && order.selections['Type'] === "Posters" ? undefined : price?.options.find(p => p.label === (order.selections['Print colour'] ?? order.selections['Copy colour'] ?? order.selections['Size'])) ?? price?.options[0];
