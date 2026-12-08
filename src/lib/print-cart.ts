@@ -6,7 +6,8 @@ export function isPrintOrder(value: unknown): value is PrintOrder {
   if (!value || typeof value !== "object") return false;
   const o = value as Record<string, unknown>;
   const strings = ["slug", "name", "unit", "speed", "delivery", "artwork", "notes", "width", "height"];
-  return strings.every(key => typeof o[key] === "string") && typeof o['quantity'] === "number" && Number.isInteger(o['quantity']) && o['quantity'] > 0 && o['quantity'] <= 100000 && typeof o['laminate'] === "boolean" && o['selections'] !== null && typeof o['selections'] === "object" && !Array.isArray(o['selections']) && Object.values(o['selections']).every(v => typeof v === "string");
+  const artworkFilesValid = o.artworkFiles === undefined || (Array.isArray(o.artworkFiles) && o.artworkFiles.every((file: any) => file && typeof file.path === "string" && typeof file.name === "string" && typeof file.size === "number" && typeof file.type === "string"));
+  return artworkFilesValid && strings.every(key => typeof o[key] === "string") && typeof o['quantity'] === "number" && Number.isInteger(o['quantity']) && o['quantity'] > 0 && o['quantity'] <= 100000 && typeof o['laminate'] === "boolean" && o['selections'] !== null && typeof o['selections'] === "object" && !Array.isArray(o['selections']) && Object.values(o['selections']).every(v => typeof v === "string");
 }
 export function readPrintCart(raw: string | null): PrintOrder[] {
   try { const value: unknown = JSON.parse(raw ?? "[]"); return Array.isArray(value) ? value.filter(isPrintOrder) : []; } catch { return []; }
