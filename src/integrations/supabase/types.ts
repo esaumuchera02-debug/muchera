@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           contact_email: string
           contact_name: string
+          contact_phone: string | null
           created_at: string
           delivery_files: NonNullable<Json>
           description: string
@@ -35,6 +36,7 @@ export type Database = {
         Insert: {
           contact_email: string
           contact_name: string
+          contact_phone?: string | null
           created_at?: string
           delivery_files?: NonNullable<Json>
           description: string
@@ -51,6 +53,7 @@ export type Database = {
         Update: {
           contact_email?: string
           contact_name?: string
+          contact_phone?: string | null
           created_at?: string
           delivery_files?: NonNullable<Json>
           description?: string
@@ -65,6 +68,151 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      project_payments: {
+        Row: {
+          amount: number
+          checkout_request_id: string | null
+          created_at: string
+          created_by: string
+          id: string
+          merchant_request_id: string | null
+          mpesa_receipt: string | null
+          paid_at: string | null
+          payment_type: string
+          phone: string
+          project_id: string
+          quote_id: string
+          receipt_email_error: string | null
+          receipt_email_sent_at: string | null
+          receipt_email_status: string
+          result_code: string | null
+          result_description: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          checkout_request_id?: string | null
+          created_at?: string
+          created_by: string
+          id?: string
+          merchant_request_id?: string | null
+          mpesa_receipt?: string | null
+          paid_at?: string | null
+          payment_type: string
+          phone: string
+          project_id: string
+          quote_id: string
+          receipt_email_error?: string | null
+          receipt_email_sent_at?: string | null
+          receipt_email_status?: string
+          result_code?: string | null
+          result_description?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          checkout_request_id?: string | null
+          created_at?: string
+          created_by?: string
+          id?: string
+          merchant_request_id?: string | null
+          mpesa_receipt?: string | null
+          paid_at?: string | null
+          payment_type?: string
+          phone?: string
+          project_id?: string
+          quote_id?: string
+          receipt_email_error?: string | null
+          receipt_email_sent_at?: string | null
+          receipt_email_status?: string
+          result_code?: string | null
+          result_description?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_payments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payments_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: false
+            referencedRelation: "project_quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_quotes: {
+        Row: {
+          created_at: string
+          created_by: string
+          delivery_date: string | null
+          id: string
+          invoice_email_error: string | null
+          invoice_email_sent_at: string | null
+          invoice_email_status: string
+          payment_plan: string
+          project_id: string
+          responded_at: string | null
+          scope: string
+          sent_at: string | null
+          status: string
+          total_amount: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          delivery_date?: string | null
+          id?: string
+          invoice_email_error?: string | null
+          invoice_email_sent_at?: string | null
+          invoice_email_status?: string
+          payment_plan: string
+          project_id: string
+          responded_at?: string | null
+          scope: string
+          sent_at?: string | null
+          status?: string
+          total_amount: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          delivery_date?: string | null
+          id?: string
+          invoice_email_error?: string | null
+          invoice_email_sent_at?: string | null
+          invoice_email_status?: string
+          payment_plan?: string
+          project_id?: string
+          responded_at?: string | null
+          scope?: string
+          sent_at?: string | null
+          status?: string
+          total_amount?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_quotes_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       project_updates: {
         Row: {
@@ -206,6 +354,32 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      respond_to_project_quote: {
+        Args: { p_accept: boolean; p_quote_id: string }
+        Returns: {
+          created_at: string
+          created_by: string
+          delivery_date: string | null
+          id: string
+          invoice_email_error: string | null
+          invoice_email_sent_at: string | null
+          invoice_email_status: string
+          payment_plan: string
+          project_id: string
+          responded_at: string | null
+          scope: string
+          sent_at: string | null
+          status: string
+          total_amount: number
+          updated_at: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "project_quotes"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {
