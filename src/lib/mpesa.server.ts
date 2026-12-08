@@ -160,6 +160,22 @@ export async function handleStkCallback(payload: any) {
     }).eq("id",printPayment.id).eq("status","pending").select("id").maybeSingle();
     if (updateError || !updated) return;
     await db.from("print_orders").update({status:"paid",paid_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",printPayment.order_id).in("status",["payment_pending","awaiting_payment","payment_failed"]);
+    try {
+      const {data:order,error:orderError}=await db.from("print_orders").select("id,order_number,customer_name,customer_email,customer_phone,items,total_amount,fulfilment_method,delivery_address").eq("id",printPayment.order_id).maybeSingle();
+      if(orderError || !order) throw new Error("Could not load the paid print order for its receipt email.");
+      const {sendTemplateEmail}=await import("@/lib/email-templates/send-email");
+      const emailResult=await sendTemplateEmail("print-order-receipt",order.customer_email,{
+        idempotencyKey:"print-order-receipt:"+printPayment.id,
+        templateData:{
+          name:order.customer_name,orderNumber:order.order_number,amount:Number(printPayment.amount),receipt,
+          items:Array.isArray(order.items)?order.items.map((item:any)=>({name:item.name,quantity:item.quantity,unit:item.unit})):[],
+          email:order.customer_email,phone:order.customer_phone,
+        },
+      });
+      if(!emailResult.sent) console.warn("[PRINT ORDER EMAIL] Payment receipt recipient suppressed",{orderId:order.id});
+    } catch(emailError) {
+      console.error("[PRINT ORDER EMAIL] Verified payment receipt failed",{paymentId:printPayment.id,message:emailError instanceof Error?emailError.message:"Unknown error"});
+    }
     return;
   }
   if (payment.status === "paid") {
