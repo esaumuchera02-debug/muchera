@@ -109,6 +109,14 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       subtotal, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
     }).select("id,order_number,total_amount").single();
     if(error || !row) throw new Error("Your order could not be saved. Please try again.");
+    const emailData = {name:data.name,email:data.email,phone,orderNumber:row.order_number,items:normalizedItems.map(item=>({name:item.name,quantity:item.quantity,unit:item.unit})),amount:Number(row.total_amount)};
+    const adminEmail = process.env["ADMIN_NOTIFICATION_EMAIL"] || "mucheramodani@outlook.com";
+    const {sendTemplateEmail}=await import("@/lib/email-templates/send-email");
+    const emailResults = await Promise.allSettled([
+      sendTemplateEmail("print-order-confirmation",data.email,{templateData:emailData,idempotencyKey:"print-order-confirmation:"+row.id}),
+      sendTemplateEmail("print-order-admin",adminEmail,{templateData:emailData,idempotencyKey:"print-order-admin:"+row.id}),
+    ]);
+    emailResults.forEach((result,index)=>{if(result.status==="rejected")console.error("[PRINT ORDER EMAIL] Notification failed",{orderId:row.id,type:index===0?"customer_confirmation":"admin_notification",message:result.reason instanceof Error?result.reason.message:"Unknown error"});});
     return {orderId:row.id,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee:deliveryQuote.deliveryFee,distanceKm:deliveryQuote.distanceKm};
   });
 
