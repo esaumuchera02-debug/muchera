@@ -11,11 +11,12 @@ import { referenceImages } from "@/lib/reference-images";
 import { referenceNames, servicePrices, bulkCalculatorRates } from "@/lib/service-prices";
 import { orderEstimate, orderWhatsApp, type PrintOrder } from "@/lib/print-order";
 import type { StudioService } from "@/lib/service-catalog";
-import { EnquiryForm } from "./EnquiryForm";
 import { BulkCalculator } from "./BulkCalculator";
 import { usePrintCart } from "./PrintCart";
 import { PaymentMethods } from "./PaymentMethods";
 import { bulkOrderEstimate, bulkOrderWhatsApp, type BulkSelection } from "@/lib/bulk-order";
+import { createPrintArtworkUpload } from "@/lib/print-checkout.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 const money = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
 function Choices({ label, values, value, onChange, hint, descriptions }: {label:string;values:string[];value:string;onChange:(v:string)=>void;hint?:string;descriptions?:string[]}) {
@@ -29,6 +30,8 @@ export function PrintServicePage({service}:{service:StudioService}) {
   const cart=usePrintCart();
   const [bulkSelection,setBulkSelection]=useState<BulkSelection | null>(null);
   const [quantityError,setQuantityError]=useState("");
+  const [artworkUploading,setArtworkUploading]=useState(false);
+  const [artworkError,setArtworkError]=useState("");
   if(!config)return null;
   const estimate=orderEstimate(order);const media=referenceImages[service.slug];const price=servicePrices[service.slug];
   const update=(patch:Partial<PrintOrder>)=>setOrder(prev=>({...prev,...patch}));
@@ -50,7 +53,32 @@ export function PrintServicePage({service}:{service:StudioService}) {
       {!config.simple && <><fieldset id="bulk-order-details" className="scroll-mt-24"><legend className="mb-3 flex w-full justify-between gap-2 text-sm font-semibold">Turnaround<span className="text-xs font-normal text-muted-foreground">How fast we produce it</span></legend><div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-3">{['Rush','Express','Standard'].map((speed,i)=>{const fee=isBulkService && bulkSelection ? bulkOrderEstimate(bulkSelection,{...order,speed,delivery:speed==='Rush' ? 'Collection in Nairobi' : order.delivery})?.rush ?? null : orderEstimate({...order,speed}).rush;return <Button key={speed} variant="outline" aria-pressed={order.speed===speed} onClick={()=>{update({speed,...(speed==='Rush' && order.delivery==='Outside Nairobi' ? {delivery:'Collection in Nairobi'} : {})});}} className={`h-auto min-h-28 flex-col items-start justify-start whitespace-normal rounded-lg p-3 text-left ${order.speed===speed ? 'border-service-accent bg-service-tint ring-1 ring-service-accent' : 'bg-paper'}`}><span className="text-[10px] font-semibold">{speed}</span><span className="mt-3 flex items-center gap-1 text-xs">{i===0 ? <Zap className="h-3 w-3" /> : <Clock className="h-3 w-3" />}{['24 hrs','2 days','3 days'][i]}</span><span className="mt-1 text-[10px] text-muted-foreground">{i===2 ? 'No extra' : fee===null ? i===0 ? '+30% (min KES 300)' : '+15% (min KES 150)' : `+${money(fee)}`}</span><span className="mt-2 text-[10px] text-muted-foreground">{i===0 ? 'Nairobi only' : 'All regions'}</span></Button>;})}</div></fieldset>
       <details className="rounded-lg border border-line p-4"><summary className="cursor-pointer text-sm font-semibold"><Truck className="mr-2 inline h-4 w-4" />Delivery zone & fee<span className="mt-1 block text-xs font-normal text-muted-foreground">{order.delivery}</span></summary><div className="mt-4"><Choices label="Delivery" values={['Collection in Nairobi','Nairobi CBD','Other Nairobi areas',...(order.speed==='Rush' ? [] : ['Outside Nairobi'])]} value={order.delivery} onChange={v=>update({delivery:v})} descriptions={['Free','Fee on WhatsApp','Fee on WhatsApp','Fee on WhatsApp']} /></div></details>
       <Choices label="Your file or design" hint="Optional" values={['Send it on WhatsApp','Upload it here','I need design assistance']} value={order.artwork} onChange={v=>update({artwork:v})} descriptions={['Easiest from your phone','PDF, image or design file','Designing fee confirmed on WhatsApp']} />
-      {order.artwork==='Upload it here' && <details open className="rounded-lg border border-line p-4"><summary className="text-sm font-semibold">Send a private file enquiry</summary><div className="mt-5"><EnquiryForm service={service} /></div></details>}</>}
+      <section className="rounded-xl border border-line bg-paper p-4 sm:p-5">
+        <div className="flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-service-tint"><ShoppingCart className="h-5 w-5 text-service-accent" /></div><div><h2 className="text-sm font-semibold">Your design <span className="font-normal text-muted-foreground">Optional</span></h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Upload your artwork now, or send it later on WhatsApp after placing your order.</p></div></div>
+        <label htmlFor={`artwork-${service.slug}`} className="mt-4 flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-line bg-paper-2/60 px-4 py-6 text-center transition hover:border-service-accent">
+          <span className="text-sm font-semibold">{artworkUploading ? "Uploading your design…" : "Upload your design"}</span>
+          <span className="mt-1 text-xs text-muted-foreground">PDF, AI, PSD, JPG, PNG or TIFF · Max 50MB</span>
+          <span className="mt-3 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold">Choose file</span>
+          <input id={`artwork-${service.slug}`} type="file" accept=".pdf,.ai,.psd,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/jpeg,image/png,image/tiff" disabled={artworkUploading} className="sr-only" onChange={async event=>{
+            const file=event.currentTarget.files?.[0]; if(!file)return;
+            setArtworkError("");
+            const extension=file.name.split(".").pop()?.toLowerCase() ?? "";
+            if(!["pdf","ai","psd","jpg","jpeg","png","tif","tiff"].includes(extension)){setArtworkError("Please choose a PDF, AI, PSD, JPG, PNG or TIFF file.");event.currentTarget.value="";return;}
+            if(file.size>50*1024*1024){setArtworkError("Your file is larger than 50MB. Please choose a smaller file.");event.currentTarget.value="";return;}
+            setArtworkUploading(true);
+            try{
+              const prepared=await createPrintArtworkUpload({data:{fileName:file.name,contentType:file.type||"application/octet-stream",size:file.size}});
+              const uploaded=await supabase.storage.from("print-artwork").uploadToSignedUrl(prepared.path,prepared.token,file);
+              if(uploaded.error)throw uploaded.error;
+              update({artwork:"Your design",artworkFiles:[...(order.artworkFiles??[]),{path:prepared.path,name:file.name,size:file.size,type:file.type||"application/octet-stream"}]});
+            }catch(error){setArtworkError(error instanceof Error?error.message:"The upload failed. Please try again or send your artwork later on WhatsApp.");}
+            finally{setArtworkUploading(false);event.currentTarget.value="";}
+          }} />
+        </label>
+        {(order.artworkFiles??[]).map(file=><div key={file.path} className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-service-tint px-3 py-2 text-xs"><span className="min-w-0 truncate font-medium">{file.name}</span><button type="button" className="shrink-0 text-muted-foreground underline" onClick={()=>update({artworkFiles:(order.artworkFiles??[]).filter(item=>item.path!==file.path)})}>Remove</button></div>)}
+        {artworkError&&<p role="alert" className="mt-2 text-xs text-destructive">{artworkError}</p>}
+        <button type="button" onClick={()=>update({artwork:"Send it later on WhatsApp"})} className="mt-3 text-xs font-medium text-service-accent underline underline-offset-4">I’ll send it later on WhatsApp</button>
+      </section></>}
       {!isBulkService && <div><label htmlFor="print-notes" className="text-sm">Anything else? <span className="text-muted-foreground">(optional)</span></label><Textarea id="print-notes" maxLength={3000} value={order.notes} onChange={e=>update({notes:e.target.value})} placeholder="Size, wording, deadline…" className="mt-2" /></div>}
       {isBulkService && <section aria-label="Bulk order summary" className="border-y border-line py-5"><h2 className="text-sm font-semibold">Your bulk order</h2>{bulkSelection && bulkTotal ? <><p className="mt-3 text-sm">{bulkTotal.pages.toLocaleString()} printed pages · {bulkSelection.sides===1 ? "Single-sided" : "Double-sided"}</p><dl className="mt-4 space-y-3 text-sm"><div className="flex justify-between gap-3"><dt>Printing & binding</dt><dd>{money(bulkTotal.printing+bulkTotal.binding)}</dd></div><div className="flex justify-between gap-3"><dt>{order.speed}</dt><dd>{money(bulkTotal.rush)}</dd></div><div className="flex justify-between gap-3 border-t border-line pt-4"><dt>Estimated total</dt><dd className="font-semibold">{money(bulkTotal.total)}</dd></div></dl><Button asChild variant="brand" className="service-action mt-5 h-auto min-h-12 w-full whitespace-normal"><a href={bulkUrl} target="_blank" rel="noopener noreferrer"><MessageCircle />Order bulk on WhatsApp</a></Button><p className="mt-3 text-xs text-muted-foreground">Send your PDF or artwork in the same chat. Delivery and any design fees are confirmed before printing.</p></> : <><p className="mt-3 text-sm text-muted-foreground">Choose a single-sided or double-sided quote in the calculator.</p><Button variant="brand-outline" className="mt-4" onClick={()=>document.getElementById("pl-calculator")?.scrollIntoView({behavior:"auto"})}>Back to calculator</Button></>}</section>}
       <PaymentMethods />
