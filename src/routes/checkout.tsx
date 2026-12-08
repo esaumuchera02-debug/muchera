@@ -1,0 +1,222 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { ArrowLeft, ArrowRight, Check, MapPin, PackageCheck, Store, Truck } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import { PaymentMethods } from "@/components/site/PaymentMethods";
+import { usePrintCart } from "@/components/site/PrintCart";
+import { cartEstimate } from "@/lib/print-cart";
+import { orderEstimate } from "@/lib/print-order";
+import { contact } from "@/lib/site";
+import { supabase } from "@/integrations/supabase/client";
+
+type Fulfilment = "delivery" | "pickup";
+type Speed = "Standard" | "Express" | "Rush";
+const money = (amount: number) => `KES ${amount.toLocaleString("en-KE")}`;
+const fieldClass = "h-12 rounded-xl border-line bg-paper px-4 text-sm shadow-none placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15";
+const labelClass = "text-xs font-semibold text-ink";
+
+export const Route = createFileRoute("/checkout")({
+  staticData: { sitemap: false },
+  head: () => ({
+    meta: [
+      { title: "Checkout — MUCHERA ORIGIN" },
+      { name: "description", content: "Review your Muchera Origin print order and provide your fulfilment details." },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: CheckoutPage,
+});
+
+function CheckoutPage() {
+  const { items, ready } = usePrintCart();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [offers, setOffers] = useState(false);
+  const [company, setCompany] = useState("");
+  const [kraPin, setKraPin] = useState("");
+  const [needEtims, setNeedEtims] = useState(false);
+  const [fulfilment, setFulfilment] = useState<Fulfilment>("delivery");
+  const [address, setAddress] = useState("");
+  const [zone, setZone] = useState("");
+  const [deliveryNotes, setDeliveryNotes] = useState("");
+  const [speed, setSpeed] = useState<Speed>("Standard");
+  const [preferredDate, setPreferredDate] = useState("");
+  const [businessOpen, setBusinessOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (!active || !data.user) return;
+      const user = data.user;
+      setEmail(user.email ?? "");
+      const metadataName = user.user_metadata?.full_name ?? user.user_metadata?.name ?? "";
+      setName(typeof metadataName === "string" ? metadataName : "");
+    });
+    return () => { active = false; };
+  }, []);
+
+  const estimate = useMemo(() => cartEstimate(items), [items]);
+  const deliveryFee = fulfilment === "delivery" ? 400 : 0;
+  const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
+  const total = estimate.knownTotal + deliveryFee + speedFee;
+  const minimumDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+
+  function submitOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!items.length) return;
+    setSubmitting(true);
+    setError("");
+    const lines = [
+      "NEW CHECKOUT — MUCHERA ORIGIN",
+      "",
+      "CONTACT INFORMATION",
+      `Name: ${name.trim()}`,
+      `Email: ${email.trim()}`,
+      `Phone: ${phone.trim()}`,
+      `WhatsApp/email offers: ${offers ? "Yes" : "No"}`,
+      "",
+      "BUSINESS DETAILS",
+      `Company: ${company.trim() || "Not provided"}`,
+      `KRA PIN: ${kraPin.trim() || "Not provided"}`,
+      `eTIMS receipt requested: ${needEtims ? "Yes" : "No"}`,
+      "",
+      "ORDER ITEMS",
+      ...items.flatMap((item, index) => {
+        const itemEstimate = orderEstimate(item);
+        return [
+          `${index + 1}. ${item.name}`,
+          `   Quantity: ${item.quantity} ${item.unit}`,
+          ...Object.entries(item.selections).map(([key, value]) => `   ${key}: ${value}`),
+          `   Item estimate: ${itemEstimate.total === null ? "Quote required" : money(itemEstimate.total)}`,
+          `   Item turnaround: ${item.speed}`,
+        ];
+      }),
+      "",
+      "FULFILMENT",
+      `Method: ${fulfilment === "delivery" ? "Delivery" : "Pickup"}`,
+      ...(fulfilment === "delivery" ? [`Delivery address: ${address.trim()}`, `Delivery zone: ${zone.trim()}`, `Delivery notes: ${deliveryNotes.trim() || "None"}`] : ["Collection: Muchera Origin, Ngara, Nairobi"]),
+      `Checkout turnaround: ${speed}`,
+      `Preferred delivery date: ${preferredDate || "Flexible / to be confirmed"}`,
+      "",
+      `Priced items subtotal: ${money(estimate.knownTotal)}`,
+      `Delivery fee: ${money(deliveryFee)}`,
+      `Turnaround surcharge: ${money(speedFee)}`,
+      `Estimated total: ${estimate.needsQuote ? "Partially quoted — confirm final amount" : money(total)}`,
+      "",
+      "Please confirm availability, final pricing and payment instructions before processing this order.",
+    ];
+    const url = `${contact.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
+    window.location.assign(url);
+    setSubmitting(false);
+  }
+
+  if (!ready) return <div className="min-h-[65svh] bg-paper px-5 py-20 text-center text-sm text-muted-foreground">Loading your cart…</div>;
+
+  if (!items.length) return (
+    <section className="min-h-[70svh] bg-paper px-5 py-16">
+      <div className="mx-auto max-w-xl rounded-3xl border border-line bg-paper-2/60 p-8 text-center sm:p-12">
+        <PackageCheck className="mx-auto h-10 w-10 text-muted-foreground" />
+        <h1 className="mt-5 font-display text-3xl tracking-tight">Your cart is empty</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Add a print service before heading to checkout.</p>
+        <Button asChild variant="brand" className="mt-6 rounded-full"><Link to="/services/printing">Browse printing services</Link></Button>
+      </div>
+    </section>
+  );
+
+  return (
+    <section className="min-h-screen bg-paper px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+      <div className="mx-auto max-w-6xl">
+        <Link to="/services/printing" className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground transition hover:text-ink"><ArrowLeft className="h-4 w-4" /> Continue shopping</Link>
+        <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-12">
+          <div className="min-w-0">
+            <div className="mb-8">
+              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Almost there</p>
+              <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.045em] sm:text-5xl">Checkout</h1>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Add your contact and fulfilment details. We’ll confirm the final quote and next steps with you on WhatsApp.</p>
+            </div>
+
+            <form id="checkout-form" onSubmit={submitOrder} className="space-y-5">
+              <section className="rounded-2xl border border-line bg-paper p-5 shadow-[0_8px_30px_-28px_rgba(0,0,0,0.25)] sm:p-7">
+                <div className="mb-6 flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">01 / Your details</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Contact information</h2></div><span className="rounded-full bg-paper-2 px-3 py-1 text-[10px] font-semibold text-muted-foreground">Required</span></div>
+                <div className="mb-5 rounded-xl bg-paper-2/70 px-4 py-3 text-xs text-muted-foreground">Signed-in details are filled automatically when you’re logged in. You can still checkout as a guest.</div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2"><Label htmlFor="checkout-name" className={labelClass}>Name *</Label><Input id="checkout-name" required autoComplete="name" value={name} onChange={event => setName(event.target.value)} placeholder="Your full name" className={fieldClass} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-email" className={labelClass}>Email *</Label><Input id="checkout-email" type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" className={fieldClass} /></div>
+                  <div className="space-y-2 sm:col-span-2"><Label htmlFor="checkout-phone" className={labelClass}>Phone *</Label><Input id="checkout-phone" type="tel" required autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="+254 7XX XXX XXX" className={fieldClass} /></div>
+                </div>
+                <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4">
+                  <Checkbox checked={offers} onCheckedChange={value => setOffers(value === true)} className="mt-0.5" />
+                  <span><span className="block text-sm font-semibold">Send me offers via WhatsApp & email</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Order updates plus occasional exclusive offers. Opt out anytime.</span></span>
+                </label>
+              </section>
+
+              <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
+                <button type="button" onClick={() => setBusinessOpen(value => !value)} className="flex w-full items-center justify-between gap-3 text-left">
+                  <span><span className="block text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">02 / Optional</span><span className="mt-1 block text-lg font-semibold tracking-tight">Business details</span><span className="mt-1 block text-xs text-muted-foreground">For companies that need an eTIMS tax invoice</span></span>
+                  <span className="text-xl text-muted-foreground">{businessOpen ? "−" : "+"}</span>
+                </button>
+                {businessOpen && <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2"><Label htmlFor="checkout-company" className={labelClass}>Company name</Label><Input id="checkout-company" value={company} onChange={event => setCompany(event.target.value)} placeholder="Your company" className={fieldClass} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-kra" className={labelClass}>KRA PIN</Label><Input id="checkout-kra" value={kraPin} onChange={event => setKraPin(event.target.value.toUpperCase())} placeholder="Your PIN" className={fieldClass} /></div>
+                  <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 sm:col-span-2"><Checkbox checked={needEtims} onCheckedChange={value => setNeedEtims(value === true)} className="mt-0.5" /><span><span className="block text-sm font-semibold">I need an eTIMS receipt</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Request a KRA-compliant electronic tax invoice for this order. We’ll confirm availability before processing.</span></span></label>
+                </div>}
+              </section>
+
+              <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
+                <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">03 / Fulfilment</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Delivery method</h2></div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => setFulfilment("delivery")} className={`rounded-xl border p-4 text-left transition ${fulfilment === "delivery" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
+                    <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Delivery</span><span className="mt-1 block text-lg font-bold">{money(400)}</span><span className="mt-1 block text-[11px] text-muted-foreground">Standard delivery estimate</span>
+                  </button>
+                  <button type="button" aria-pressed={fulfilment === "pickup"} onClick={() => setFulfilment("pickup")} className={`rounded-xl border p-4 text-left transition ${fulfilment === "pickup" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
+                    <Store className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Pickup</span><span className="mt-1 block text-lg font-bold text-emerald-700">No charge</span><span className="mt-1 block text-[11px] text-muted-foreground">Collect from our Ngara studio</span>
+                  </button>
+                </div>
+                {fulfilment === "delivery" ? <div className="mt-5 grid gap-4">
+                  <div className="space-y-2"><Label htmlFor="checkout-address" className={labelClass}>Delivery address *</Label><Input id="checkout-address" required value={address} onChange={event => setAddress(event.target.value)} placeholder="Street, building, apartment" className={fieldClass} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-zone" className={labelClass}>Delivery zone / area *</Label><Input id="checkout-zone" required value={zone} onChange={event => setZone(event.target.value)} placeholder="e.g. Westlands, CBD, Kasarani" className={fieldClass} /><p className="text-[11px] text-muted-foreground">KES 400 is the starting delivery estimate. We’ll confirm the fee for your area.</p></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-notes" className={labelClass}>Delivery notes (optional)</Label><textarea id="checkout-notes" rows={3} value={deliveryNotes} onChange={event => setDeliveryNotes(event.target.value)} placeholder="Any special delivery instructions…" className="w-full resize-y rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15" /></div>
+                </div> : <div className="mt-5 flex gap-3 rounded-xl bg-paper-2/70 p-4 text-sm"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span><strong>MUCHERA ORIGIN — Ngara, Nairobi</strong><span className="mt-1 block text-xs text-muted-foreground">We’ll message you when your order is ready for collection.</span></span></div>}
+              </section>
+
+              <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
+                <div className="mb-5"><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">04 / Timing</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Select turnaround time</h2></div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  {([{value:"Standard",time:"3 days",fee:0},{value:"Express",time:"2 days",fee:500},{value:"Rush",time:"24 hours",fee:1500}] as const).map(option => <button key={option.value} type="button" aria-pressed={speed === option.value} onClick={() => setSpeed(option.value)} className={`rounded-xl border p-4 text-left transition ${speed === option.value ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}><span className="flex items-center justify-between gap-2 text-sm font-semibold">{option.value}{speed === option.value && <Check className="h-4 w-4" />}</span><span className="mt-2 block text-xs text-muted-foreground">{option.time}</span><span className="mt-2 block text-sm font-semibold">{option.fee ? `+${money(option.fee)}` : "No extra"}</span></button>)}
+                </div>
+                <p className="mt-3 text-[11px] leading-5 text-muted-foreground">Turnaround begins after artwork approval and payment confirmation. Rush availability is subject to confirmation.</p>
+                <div className="mt-5 space-y-2"><Label htmlFor="checkout-date" className={labelClass}>Preferred delivery / pickup date (optional)</Label><Input id="checkout-date" type="date" min={minimumDate} value={preferredDate} onChange={event => setPreferredDate(event.target.value)} className={fieldClass} /><p className="text-[11px] text-muted-foreground">We’ll confirm the earliest available date based on your selected turnaround.</p></div>
+              </section>
+            </form>
+          </div>
+
+          <aside className="lg:sticky lg:top-6">
+            <div className="rounded-2xl border border-line bg-paper p-5 shadow-[0_14px_40px_-32px_rgba(0,0,0,0.35)] sm:p-6">
+              <div className="flex items-center justify-between"><h2 className="text-lg font-semibold tracking-tight">Order summary</h2><span className="rounded-full bg-paper-2 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground">{items.length} {items.length === 1 ? "item" : "items"}</span></div>
+              <div className="mt-5 max-h-64 space-y-4 overflow-y-auto">
+                {items.map((item, index) => <div key={`${item.slug}-${index}`} className="flex justify-between gap-3 text-sm"><div className="min-w-0"><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 text-right text-xs font-semibold">{orderEstimate(item).total === null ? "Quote" : money(orderEstimate(item).total ?? 0)}</span></div>)}
+              </div>
+              <div className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Subtotal</span><span className="font-medium">{money(estimate.knownTotal)}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><span className="font-medium">{fulfilment === "delivery" ? money(deliveryFee) + " est." : "Free"}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">{speed} turnaround</span><span className="font-medium">{speedFee ? `+${money(speedFee)}` : "Free"}</span></div>
+              </div>
+              <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(total)}</span></div>
+              {estimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote. This total covers priced items and estimated fulfilment only.</p>}
+              <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || !items.length} className="mt-5 h-12 w-full rounded-full text-sm font-semibold">{submitting ? "Preparing order…" : <>Continue to WhatsApp <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
+              <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">No payment is taken on this page. We’ll confirm the order and send payment instructions.</p>
+              <div className="mt-5 border-t border-line pt-5"><PaymentMethods /></div>
+            </div>
+            <p className="mt-4 text-center text-[11px] text-muted-foreground">Need help? <a className="font-semibold text-ink underline underline-offset-4" href={contact.whatsapp} target="_blank" rel="noreferrer">Chat with Muchera</a></p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  );
+}
