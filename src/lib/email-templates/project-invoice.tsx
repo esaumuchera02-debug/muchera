@@ -1,38 +1,104 @@
-import { Body, Container, Head, Heading, Hr, Html, Img, Preview, Section, Text } from '@react-email/components'
-import type { TemplateEntry } from './registry'
-interface Props { name?: string; invoiceNumber?: string; issueDate?: string; projectTitle?: string; projectReference?: string; scope?: string; deliveryDate?: string; total?: string; deposit?: string; balance?: string; paymentTerms?: string }
-const colors = { ink: '#172033', muted: '#667085', line: '#e6e8ec', accent: '#d65b4a' }
-function ProjectInvoiceEmail({ name, invoiceNumber, issueDate, projectTitle, projectReference, scope, deliveryDate, total, deposit, balance, paymentTerms }: Props) {
-  return <Html lang="en" dir="ltr"><Head /><Preview>Invoice {invoiceNumber || ''} from Muchera · {total || ''}</Preview>
-    <Body style={{ backgroundColor: '#f5f6f8', color: colors.ink, fontFamily: 'Arial, sans-serif', padding: '24px 0' }}>
-      <Container style={{ maxWidth: '600px', margin: '0 auto', padding: '32px 24px', backgroundColor: '#ffffff' }}>
-        <Img src="https://muchera.co.ke/__l5e/assets-v1/aa5696c6-b9a4-4294-8c3b-a75d83064973/muchera-logo.png" alt="Muchera Origin" width="190" style={{ display: "block", width: "190px", height: "auto", maxHeight: "82px", objectFit: "contain", objectPosition: "left center" }} />
-        <Heading style={{ fontSize: '30px', lineHeight: '36px', marginBottom: '6px' }}>INVOICE</Heading>
-        <Text style={{ color: colors.muted, fontSize: '13px' }}>Invoice no. <strong>{invoiceNumber || '—'}</strong> · Issued {issueDate || '—'}</Text>
-        <Hr style={{ borderColor: colors.line, margin: '22px 0' }} />
-        <Text>Bill to: <strong>{name || 'Client'}</strong></Text><Text>Project: <strong>{projectTitle || 'Studio project'}</strong></Text><Text>Project reference: <strong>{projectReference || '—'}</strong></Text>
-        <Section style={{ backgroundColor: '#f8f8f8', borderRadius: '10px', padding: '20px', margin: '24px 0' }}>
-          <Text style={{ color: colors.muted, fontSize: '12px', fontWeight: 700 }}>DESCRIPTION OF WORK</Text>
-          <Text style={{ whiteSpace: 'pre-wrap', lineHeight: '24px' }}>{scope || 'As agreed with the studio.'}</Text>
-          {deliveryDate && <Text style={{ color: colors.muted, fontSize: '13px' }}>Target delivery: {deliveryDate}</Text>}
-        </Section>
-        <Section style={{ border: '1px solid ' + colors.line, borderRadius: '10px', padding: '20px' }}>
-          <Text style={{ color: colors.muted, fontSize: '12px', margin: '0 0 5px' }}>TOTAL INVOICE AMOUNT</Text>
-          <Heading style={{ fontSize: '30px', color: colors.accent, margin: '0 0 18px' }}>{total || 'KES 0'}</Heading>
-          <Text style={{ margin: '8px 0' }}>Deposit due to commence: <strong>{deposit || '—'}</strong></Text><Text style={{ margin: '8px 0' }}>Remaining balance: <strong>{balance || '—'}</strong></Text>
-        </Section>
-        <Heading as="h2" style={{ fontSize: '17px', marginTop: '24px' }}>Payment terms</Heading>
-        <Text style={{ lineHeight: '24px' }}>{paymentTerms || 'Please follow the agreed payment plan shown above.'}</Text>
-        <Text style={{ color: colors.muted, fontSize: '13px', lineHeight: '22px' }}>This invoice records the agreed project charges and payment terms. It is not a payment receipt. A separate receipt will be emailed after each successful M-PESA payment has been verified.</Text>
-        <Hr style={{ borderColor: colors.line, margin: '24px 0' }} />
-        <Text style={{ color: colors.muted, fontSize: '12px' }}>Muchera · Parklands, Nairobi · Kenya</Text><Text style={{ color: colors.muted, fontSize: '12px' }}>Thank you for choosing Muchera.</Text>
-      </Container>
-    </Body>
-  </Html>
+import { Body, Container, Head, Heading, Hr, Html, Img, Preview, Section, Text } from "@react-email/components";
+import type { TemplateEntry } from "./registry";
+
+interface Props {
+  name?: string;
+  invoiceNumber?: string;
+  issueDate?: string;
+  projectTitle?: string;
+  projectReference?: string;
+  scope?: string;
+  deliveryDate?: string;
+  total?: string;
+  deposit?: string;
+  balance?: string;
+  paymentTerms?: string;
 }
+
+const ink = "#111111";
+const muted = "#667085";
+const line = "#E7E7EB";
+const accent = "#6D5CE8";
+const logoUrl = "https://muchera.co.ke/__l5e/assets-v1/aa5696c6-b9a4-4294-8c3b-a75d83064973/muchera-logo.png";
+
+function ProjectInvoiceEmail({ name, invoiceNumber, issueDate, projectTitle, projectReference, scope, deliveryDate, total, deposit, balance, paymentTerms }: Props) {
+  return (
+    <Html lang="en" dir="ltr">
+      <Head />
+      <Preview>Invoice {invoiceNumber || ""} from Muchera Origin · {total || ""}</Preview>
+      <Body style={{ backgroundColor: "#F3F4F6", color: ink, fontFamily: "Arial, Helvetica, sans-serif", padding: "28px 12px" }}>
+        <Container style={{ maxWidth: "600px", margin: "0 auto", backgroundColor: "#FFFFFF", border: "1px solid " + line, borderRadius: "16px", overflow: "hidden" }}>
+          <Section style={{ backgroundColor: "#111111", padding: "26px 30px 24px" }}>
+            <Section style={{ display: "inline-block", backgroundColor: "#FFFFFF", borderRadius: "10px", padding: "10px 14px" }}>
+              <Img src={logoUrl} alt="Muchera Origin" width="168" style={{ display: "block", width: "168px", height: "auto", maxHeight: "68px", objectFit: "contain" }} />
+            </Section>
+            <Text style={{ color: "#D1D5DB", fontSize: "10px", fontWeight: 700, letterSpacing: "2px", margin: "13px 0 0" }}>DIGITAL CREATIVE SERVICES  ·  NAIROBI</Text>
+          </Section>
+
+          <Section style={{ padding: "32px 30px 28px" }}>
+            <Text style={{ color: accent, fontSize: "10px", fontWeight: 700, letterSpacing: "1.8px", margin: "0 0 9px" }}>MUCHERA ORIGIN  /  PROJECT BILLING</Text>
+            <Heading style={{ color: ink, fontSize: "29px", lineHeight: "36px", margin: "0 0 7px" }}>INVOICE</Heading>
+            <Text style={{ color: muted, fontSize: "13px", lineHeight: "21px", margin: 0 }}>Invoice no. <strong style={{ color: ink }}>{invoiceNumber || "—"}</strong> · Issued {issueDate || "—"}</Text>
+
+            <Hr style={{ borderColor: line, margin: "23px 0" }} />
+            <Section style={{ marginBottom: "20px" }}>
+              <Text style={{ color: muted, fontSize: "10px", fontWeight: 700, letterSpacing: "1.3px", margin: "0 0 6px" }}>BILLED TO</Text>
+              <Text style={{ color: ink, fontSize: "15px", fontWeight: 700, margin: 0 }}>{name || "Client"}</Text>
+            </Section>
+            <Section style={{ border: "1px solid " + line, borderRadius: "12px", padding: "17px 19px", marginBottom: "20px" }}>
+              <Text style={{ color: muted, fontSize: "10px", fontWeight: 700, letterSpacing: "1.3px", margin: "0 0 6px" }}>PROJECT</Text>
+              <Text style={{ color: ink, fontSize: "15px", fontWeight: 700, margin: 0 }}>{projectTitle || "Studio project"}</Text>
+              <Text style={{ color: muted, fontSize: "12px", margin: "5px 0 0" }}>Reference: {projectReference || "—"}</Text>
+            </Section>
+
+            <Section style={{ backgroundColor: "#F7F7F9", borderRadius: "12px", padding: "19px 20px", margin: "0 0 20px" }}>
+              <Text style={{ color: muted, fontSize: "10px", fontWeight: 700, letterSpacing: "1.3px", margin: "0 0 8px" }}>DESCRIPTION OF WORK</Text>
+              <Text style={{ color: "#333333", fontSize: "13px", lineHeight: "22px", whiteSpace: "pre-wrap", margin: 0 }}>{scope || "As agreed with the studio."}</Text>
+              {deliveryDate && <Text style={{ color: muted, fontSize: "12px", margin: "13px 0 0" }}>Target delivery: <strong style={{ color: ink }}>{deliveryDate}</strong></Text>}
+            </Section>
+
+            <Section style={{ backgroundColor: "#111111", borderRadius: "12px", padding: "20px", marginBottom: "18px" }}>
+              <Text style={{ color: "#D1D5DB", fontSize: "10px", fontWeight: 700, letterSpacing: "1.4px", margin: "0 0 7px" }}>TOTAL INVOICE AMOUNT</Text>
+              <Heading style={{ color: "#FFFFFF", fontSize: "29px", lineHeight: "36px", margin: "0 0 17px" }}>{total || "KES 0"}</Heading>
+              <Hr style={{ borderColor: "#3B3B3B", margin: "0 0 13px" }} />
+              <Text style={{ color: "#E5E7EB", fontSize: "12px", lineHeight: "20px", margin: "5px 0" }}>Deposit due to commence: <strong style={{ color: "#FFFFFF" }}>{deposit || "—"}</strong></Text>
+              <Text style={{ color: "#E5E7EB", fontSize: "12px", lineHeight: "20px", margin: "5px 0" }}>Remaining balance: <strong style={{ color: "#FFFFFF" }}>{balance || "—"}</strong></Text>
+            </Section>
+
+            <Text style={{ color: ink, fontSize: "15px", fontWeight: 700, margin: "22px 0 7px" }}>Payment terms</Text>
+            <Text style={{ color: "#444444", fontSize: "13px", lineHeight: "22px", margin: 0 }}>{paymentTerms || "Please follow the agreed payment plan shown above."}</Text>
+            <Text style={{ color: muted, fontSize: "11px", lineHeight: "19px", margin: "17px 0 0" }}>This invoice records the agreed project charges and payment terms. It is not a payment receipt. A separate receipt will be emailed after each successful M-PESA payment has been verified.</Text>
+
+            <Hr style={{ borderColor: line, margin: "27px 0 17px" }} />
+            <Text style={{ color: muted, fontSize: "11px", lineHeight: "19px", margin: 0 }}>
+              <strong style={{ color: ink }}>Muchera Origin</strong><br />
+              Highlands Plaza, Ground Floor, opposite Qwetu Parklands, Nairobi, Kenya<br />
+              <a href="https://muchera.co.ke" style={{ color: ink, textDecoration: "underline" }}>muchera.co.ke</a>
+            </Text>
+            <Text style={{ color: muted, fontSize: "12px", margin: "14px 0 0" }}>Thank you for choosing Muchera Origin.</Text>
+          </Section>
+        </Container>
+        <Text style={{ color: "#98A2B3", fontSize: "10px", textAlign: "center", margin: "16px 0 0" }}>© Muchera Origin · Digital Creative Services and Print</Text>
+      </Body>
+    </Html>
+  );
+}
+
 export const template = {
   component: ProjectInvoiceEmail,
-  subject: (data: Record<string, any>) => 'Invoice ' + (data['invoiceNumber'] || '') + ' | MUCHERA',
-  displayName: 'Project invoice',
-  previewData: { name: 'Alex', invoiceNumber: 'MUCH-INV-141D14EE', issueDate: '7 Dec 2026', projectTitle: 'Brand identity', projectReference: 'MUCH-141D14EE', scope: 'Brand identity design and final logo files.', deliveryDate: '21 Dec 2026', total: 'KES 30,000', deposit: 'KES 15,000', balance: 'KES 15,000', paymentTerms: '50% deposit is due upon acceptance. The remaining 50% is due before final delivery.' },
-} satisfies TemplateEntry
+  subject: (data: Record<string, any>) => "Invoice " + (data["invoiceNumber"] || "") + " | MUCHERA ORIGIN",
+  displayName: "Project invoice",
+  previewData: {
+    name: "Alex",
+    invoiceNumber: "MUCH-INV-141D14EE",
+    issueDate: "7 Dec 2026",
+    projectTitle: "Brand identity",
+    projectReference: "MUCH-141D14EE",
+    scope: "Brand identity design and final logo files.",
+    deliveryDate: "21 Dec 2026",
+    total: "KES 30,000",
+    deposit: "KES 15,000",
+    balance: "KES 15,000",
+    paymentTerms: "50% deposit is due upon acceptance. The remaining 50% is due before final delivery.",
+  },
+} satisfies TemplateEntry;
