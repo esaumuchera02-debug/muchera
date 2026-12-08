@@ -3,14 +3,12 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, Bell, ChevronDown, LogOut, Moon, Sun, UserRound } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
 import { supabase } from "@/integrations/supabase/client";
-import { pageHead } from "@/lib/seo";
 import { ProjectsList } from "@/components/site/ProjectsList";
 import { projectsQuery } from "@/lib/projects";
 
 type PortalUser = { name: string; email: string };
 export const Route = createFileRoute("/_authenticated/projects")({
   staticData: { sitemap: false },
-  head: () => pageHead("/projects", "Client Projects | MUCHERA ORIGIN", "Private project briefs, studio progress updates and delivery for MUCHERA ORIGIN clients."),
   loader: ({ context }) => context.queryClient.ensureQueryData(projectsQuery()),
   component: ClientPortalLayout,
 });
