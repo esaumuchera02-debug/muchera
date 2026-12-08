@@ -1,4 +1,4 @@
-import { Body, Container, Head, Heading, Hr, Html, Preview, Section, Text } from '@react-email/components'
+import { Body, Container, Head, Heading, Hr, Html, Img, Preview, Section, Text } from '@react-email/components'
 import type { TemplateEntry } from './registry'
 interface Props { name?: string; invoiceNumber?: string; issueDate?: string; projectTitle?: string; projectReference?: string; scope?: string; deliveryDate?: string; total?: string; deposit?: string; balance?: string; paymentTerms?: string }
 const colors = { ink: '#172033', muted: '#667085', line: '#e6e8ec', accent: '#d65b4a' }
@@ -6,7 +6,7 @@ function ProjectInvoiceEmail({ name, invoiceNumber, issueDate, projectTitle, pro
   return <Html lang="en" dir="ltr"><Head /><Preview>Invoice {invoiceNumber || ''} from Muchera · {total || ''}</Preview>
     <Body style={{ backgroundColor: '#f5f6f8', color: colors.ink, fontFamily: 'Arial, sans-serif', padding: '24px 0' }}>
       <Container style={{ maxWidth: '600px', margin: '0 auto', padding: '32px 24px', backgroundColor: '#ffffff' }}>
-        <Text style={{ fontSize: '13px', fontWeight: 700, letterSpacing: '2px' }}>MUCHERA</Text>
+        <Img src="https://muchera.co.ke/__l5e/assets-v1/aa5696c6-b9a4-4294-8c3b-a75d83064973/muchera-logo.png" alt="Muchera Origin" width="190" style={{ display: "block", width: "190px", height: "auto", maxHeight: "82px", objectFit: "contain", objectPosition: "left center" }} />
         <Heading style={{ fontSize: '30px', lineHeight: '36px', marginBottom: '6px' }}>INVOICE</Heading>
         <Text style={{ color: colors.muted, fontSize: '13px' }}>Invoice no. <strong>{invoiceNumber || '—'}</strong> · Issued {issueDate || '—'}</Text>
         <Hr style={{ borderColor: colors.line, margin: '22px 0' }} />
