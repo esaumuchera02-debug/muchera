@@ -1,10 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { kenyanPhoneSchema } from "./project-schemas";
 
-const db = supabaseAdmin as any;
 const itemSchema = z.object({
   slug: z.string().min(1).max(120), name: z.string().min(1).max(180),
   quantity: z.number().int().min(1).max(100000), unit: z.string().max(40),
@@ -27,6 +25,8 @@ const uploadSchema = z.object({ fileName:z.string().min(1).max(255), contentType
 export const createPrintArtworkUpload = createServerFn({ method:"POST" })
   .inputValidator((input:unknown)=>uploadSchema.parse(input))
   .handler(async ({data})=>{
+    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+    const db=supabaseAdmin as any;
     const allowed = new Set(["application/pdf","image/jpeg","image/png","image/tiff","application/postscript","application/illustrator","image/vnd.adobe.photoshop","application/octet-stream"]);
     const extension = data.fileName.split(".").pop()?.toLowerCase() ?? "";
     if (!["pdf","ai","psd","jpg","jpeg","png","tif","tiff"].includes(extension) || !allowed.has(data.contentType)) throw new Error("Upload a PDF, AI, PSD, JPG, PNG or TIFF file.");
@@ -39,6 +39,8 @@ export const createPrintArtworkUpload = createServerFn({ method:"POST" })
 export const createPrintOrder = createServerFn({ method:"POST" })
   .inputValidator((input:unknown)=>checkoutSchema.parse(input))
   .handler(async ({data})=>{
+    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+    const db=supabaseAdmin as any;
     const phone = kenyanPhoneSchema.parse(data.phone);
     if(data.fulfilment==="delivery" && (!data.address?.trim() || !data.zone?.trim())) throw new Error("Enter your delivery address and area.");
     if(data.preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.preferredDate)) throw new Error("Choose a valid preferred date.");
@@ -70,6 +72,8 @@ export const createPrintOrder = createServerFn({ method:"POST" })
 export const requestPrintOrderPayment = createServerFn({ method:"POST" })
   .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid(),phone:z.string().min(9).max(20)}).parse(input))
   .handler(async ({data})=>{
+    const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
+    const db=supabaseAdmin as any;
     const phone=kenyanPhoneSchema.parse(data.phone);
     const {data:order,error}=await db.from("print_orders").select("id,order_number,total_amount,status,payment_phone").eq("id",data.orderId).maybeSingle();
     if(error || !order) throw new Error("Order not found.");
