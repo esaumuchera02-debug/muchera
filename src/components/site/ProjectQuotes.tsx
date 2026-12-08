@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Download } from "lucide-react";
+import { downloadBrandedDocument } from "@/lib/branded-document";
 
 type Quote = {
   id: string;
@@ -36,7 +38,7 @@ const quoteQuery = (projectId: string) => ({
 const money = (amount: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(amount);
 const statusText: Record<Quote["status"], string> = { draft: "Draft", sent: "Awaiting your response", accepted: "Accepted", declined: "Declined", superseded: "Replaced by a newer quote" };
 
-export function ProjectQuotes({ projectId, studio }: { projectId: string; studio: boolean }) {
+export function ProjectQuotes({ projectId, studio, project }: { projectId: string; studio: boolean; project?: { title: string; contact_name: string; contact_email: string } }) {
   const client = useQueryClient();
   const quotes = useQuery(quoteQuery(projectId));
   const issueInvoice = useServerFn(sendProjectInvoice);
@@ -100,6 +102,32 @@ export function ProjectQuotes({ projectId, studio }: { projectId: string; studio
       {quote.sent_at && <p className="mt-2 text-xs text-muted-foreground">Sent {new Date(quote.sent_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p>}
       {!studio && quote.status === "sent" && <div className="mt-4 flex flex-wrap gap-2"><Button type="button" variant="brand" size="pill" disabled={respond.isPending} onClick={() => respond.mutate({ quoteId: quote.id, accept: true })}>Accept quote</Button><Button type="button" variant="outline" size="pill" disabled={respond.isPending} onClick={() => respond.mutate({ quoteId: quote.id, accept: false })}>Decline</Button></div>}
       {quote.status === "accepted" && <p className="mt-3 text-sm font-medium">Quote accepted. The studio will confirm the next step with you.</p>}
+      {(quote.status === "sent" || quote.status === "accepted") && <Button type="button" variant="outline" size="pill" className="mt-4" onClick={() => {
+        try {
+          const total = Number(quote.total_amount);
+          const deposit = quote.payment_plan === "50_50" ? Math.ceil(total / 2) : total;
+          const balance = quote.payment_plan === "50_50" ? total - deposit : 0;
+          downloadBrandedDocument({
+            kind: "INVOICE",
+            number: "MUCH-INV-" + quote.id.slice(0, 8).toUpperCase(),
+            date: new Date(quote.sent_at || quote.created_at).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }),
+            recipient: project?.contact_name || "Client",
+            email: project?.contact_email,
+            title: project?.title || "Creative project",
+            description: quote.scope,
+            lines: [
+              { label: "Project reference", value: "MUCH-" + projectId.slice(0, 8).toUpperCase() },
+              { label: "Payment plan", value: quote.payment_plan === "50_50" ? "50% deposit · 50% balance" : "100% upfront" },
+              ...(quote.delivery_date ? [{ label: "Target delivery", value: new Date(quote.delivery_date + "T12:00:00").toLocaleDateString("en-KE", { day: "2-digit", month: "long", year: "numeric" }) }] : []),
+              { label: "Deposit due", value: money(deposit) },
+              { label: "Remaining balance", value: money(balance) },
+            ],
+            totalLabel: "TOTAL INVOICE AMOUNT",
+            total: money(total),
+            note: quote.payment_plan === "50_50" ? "A 50% deposit is due upon acceptance to commence work. The remaining 50% is due before final delivery." : "100% of the invoice amount is due upon acceptance before work commences. This invoice is not a payment receipt.",
+          });
+        } catch (error) { setError(error instanceof Error ? error.message : "The invoice could not be opened."); }
+      }}><Download className="h-4 w-4" />Download invoice PDF</Button>}
     </article>)}</div>}
     {studio && <form className="mt-5 space-y-3 border-t border-line pt-5" onSubmit={event => { event.preventDefault(); setError(""); sendQuote.mutate(); }}>
       <h3 className="font-semibold">Prepare quote &amp; email invoice</h3><p className="text-sm text-muted-foreground">Sending the quote also emails a numbered invoice showing the agreed work, total and payment schedule.</p>
