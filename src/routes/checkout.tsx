@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { createPrintOrder, getPrintOrderPaymentStatus, requestPrintOrderPayment } from "@/lib/print-checkout.functions";
+import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate } from "@/lib/print-cart";
 import { orderEstimate } from "@/lib/print-order";
@@ -47,6 +47,9 @@ function CheckoutPage() {
   const [fulfilment, setFulfilment] = useState<Fulfilment>("delivery");
   const [address, setAddress] = useState("");
   const [zone, setZone] = useState("");
+  const [deliveryQuote, setDeliveryQuote] = useState<{distanceKm:number;deliveryFee:number}|null>(null);
+  const [quotingDelivery, setQuotingDelivery] = useState(false);
+  const [deliveryQuoteError, setDeliveryQuoteError] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
   const [speed, setSpeed] = useState<Speed>("Standard");
   const [preferredDate, setPreferredDate] = useState("");
@@ -83,14 +86,34 @@ function CheckoutPage() {
   }, [createdOrderId, paymentStatus]);
 
   const estimate = useMemo(() => cartEstimate(items.map(item => ({ ...item, speed: "Standard" }))), [items]);
-  const deliveryFee = fulfilment === "delivery" ? 400 : 0;
+  const deliveryFee = fulfilment === "delivery" ? deliveryQuote?.deliveryFee ?? 0 : 0;
   const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
   const total = estimate.knownTotal + deliveryFee + speedFee;
   const minimumDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
+
+  async function calculateDeliveryFee() {
+    if (address.trim().length < 5 || zone.trim().length < 2) {
+      setDeliveryQuoteError("Enter your full delivery address and area first.");
+      return;
+    }
+    setQuotingDelivery(true);
+    setDeliveryQuoteError("");
+    setDeliveryQuote(null);
+    try {
+      const quote = await getPrintDeliveryQuote({data:{address,zone}});
+      setDeliveryQuote(quote);
+    } catch(error) {
+      setDeliveryQuoteError(error instanceof Error ? error.message : "We couldn't calculate delivery. Please check your location.");
+    } finally {
+      setQuotingDelivery(false);
+    }
+  }
+
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!items.length || submitting) return;
+    if (fulfilment === "delivery" && !deliveryQuote) { setDeliveryQuoteError("Calculate your delivery fee before continuing to payment."); return; }
     setSubmitting(true);
     setPaymentMessage("");
     try {
@@ -101,6 +124,7 @@ function CheckoutPage() {
         artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
       }});
       setCreatedOrderNumber(created.orderNumber);
+      if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.deliveryFee});
       setCreatedOrderId(created.orderId);
       await requestPrintOrderPayment({data:{orderId:created.orderId,phone:mpesaPhone || phone}});
       setPaymentStatus("payment_pending");
@@ -168,16 +192,22 @@ function CheckoutPage() {
               <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
                 <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">03 / Fulfilment</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Delivery method</h2></div>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => setFulfilment("delivery")} className={`rounded-xl border p-4 text-left transition ${fulfilment === "delivery" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
-                    <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Delivery</span><span className="mt-1 block text-lg font-bold">{money(400)}</span><span className="mt-1 block text-[11px] text-muted-foreground">Standard delivery estimate</span>
+                  <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => {setFulfilment("delivery");setDeliveryQuote(null);setDeliveryQuoteError("");}} className={`rounded-xl border p-4 text-left transition ${fulfilment === "delivery" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
+                    <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Delivery</span><span className="mt-1 block text-lg font-bold">{deliveryQuote ? money(deliveryQuote.deliveryFee) : "Calculate fee"}</span><span className="mt-1 block text-[11px] text-muted-foreground">Based on driving distance</span>
                   </button>
                   <button type="button" aria-pressed={fulfilment === "pickup"} onClick={() => setFulfilment("pickup")} className={`rounded-xl border p-4 text-left transition ${fulfilment === "pickup" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
                     <Store className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Pickup</span><span className="mt-1 block text-lg font-bold text-emerald-700">No charge</span><span className="mt-1 block text-[11px] text-muted-foreground">Collect from our Ngara studio</span>
                   </button>
                 </div>
                 {fulfilment === "delivery" ? <div className="mt-5 grid gap-4">
-                  <div className="space-y-2"><Label htmlFor="checkout-address" className={labelClass}>Delivery address *</Label><Input id="checkout-address" required value={address} onChange={event => setAddress(event.target.value)} placeholder="Street, building, apartment" className={fieldClass} /></div>
-                  <div className="space-y-2"><Label htmlFor="checkout-zone" className={labelClass}>Delivery zone / area *</Label><Input id="checkout-zone" required value={zone} onChange={event => setZone(event.target.value)} placeholder="e.g. Westlands, CBD, Kasarani" className={fieldClass} /><p className="text-[11px] text-muted-foreground">KES 400 is the starting delivery estimate. We’ll confirm the fee for your area.</p></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-address" className={labelClass}>Delivery address *</Label><Input id="checkout-address" required value={address} onChange={event => {setAddress(event.target.value);setDeliveryQuote(null);setDeliveryQuoteError("");}} placeholder="Street, building, apartment" className={fieldClass} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-zone" className={labelClass}>Delivery zone / area *</Label><Input id="checkout-zone" required value={zone} onChange={event => {setZone(event.target.value);setDeliveryQuote(null);setDeliveryQuoteError("");}} placeholder="e.g. Westlands, CBD, Kasarani" className={fieldClass} /></div>
+                  <div className="rounded-xl border border-line bg-paper-2/60 p-4 sm:col-span-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold">Calculate delivery fee</p><p className="mt-1 text-xs text-muted-foreground">Calculated from our Ngara studio using Google Maps driving distance.</p></div><Button type="button" variant="outline" onClick={()=>void calculateDeliveryFee()} disabled={quotingDelivery || address.trim().length<5 || zone.trim().length<2}>{quotingDelivery ? "Calculating…" : "Calculate fee"}</Button></div>
+                    {deliveryQuote && <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-sm"><span>Road distance: {deliveryQuote.distanceKm.toFixed(1)} km</span><strong>{money(deliveryQuote.deliveryFee)}</strong></div>}
+                    {deliveryQuoteError && <p role="alert" className="mt-2 text-xs text-destructive">{deliveryQuoteError}</p>}
+                    <p className="mt-2 text-[11px] text-muted-foreground">KES 150 base fee + KES 30 per kilometre (rounded up). Minimum delivery fee KES 180 for routes of up to 1 km.</p>
+                  </div>
                   <div className="space-y-2"><Label htmlFor="checkout-notes" className={labelClass}>Delivery notes (optional)</Label><textarea id="checkout-notes" rows={3} value={deliveryNotes} onChange={event => setDeliveryNotes(event.target.value)} placeholder="Any special delivery instructions…" className="w-full resize-y rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15" /></div>
                 </div> : <div className="mt-5 flex gap-3 rounded-xl bg-paper-2/70 p-4 text-sm"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span><strong>MUCHERA ORIGIN — Ngara, Nairobi</strong><span className="mt-1 block text-xs text-muted-foreground">We’ll message you when your order is ready for collection.</span></span></div>}
               </section>
@@ -201,12 +231,12 @@ function CheckoutPage() {
               </div>
               <div className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
                 <div className="flex justify-between gap-3"><span className="text-muted-foreground">Subtotal</span><span className="font-medium">{money(estimate.knownTotal)}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><span className="font-medium">{fulfilment === "delivery" ? money(deliveryFee) + " est." : "Free"}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><span className="font-medium">{fulfilment === "delivery" ? deliveryQuote ? money(deliveryFee) : "Calculate first" : "Free"}</span></div>
                 <div className="flex justify-between gap-3"><span className="text-muted-foreground">{speed} turnaround</span><span className="font-medium">{speedFee ? `+${money(speedFee)}` : "Free"}</span></div>
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(total)}</span></div>
               {estimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
-              <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || !items.length || estimate.needsQuote} className="mt-5 h-12 w-full rounded-full text-sm font-semibold">{submitting ? "Creating order…" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
+              <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 h-12 w-full rounded-full text-sm font-semibold">{submitting ? "Creating order…" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
               {paymentMessage && <div role="status" className="mt-4 rounded-xl border border-line bg-paper-2 p-3 text-xs leading-5"><strong className="block">{createdOrderNumber ? `Order ${createdOrderNumber}` : "Payment update"}</strong>{paymentMessage}</div>}<p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Your order is marked paid only after Safaricom confirms the transaction.</p>
               <div className="mt-5 border-t border-line pt-5"><p className="text-xs font-semibold">Payment method</p><div className="mt-3 flex items-center gap-3 rounded-xl border border-line p-3"><span className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-xs font-black text-emerald-700">M</span><span><strong className="block text-sm">M-Pesa STK Push</strong><span className="text-xs text-muted-foreground">Pay securely from your phone.</span></span></div></div>
             </div>
