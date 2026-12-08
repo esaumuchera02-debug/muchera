@@ -23,6 +23,47 @@ const checkoutSchema = z.object({
 });
 const uploadSchema = z.object({ fileName:z.string().min(1).max(255), contentType:z.string().min(1).max(120), size:z.number().int().positive().max(52428800) });
 
+const DELIVERY_ORIGIN = "Highland Plaza, Ground Floor, opposite Qwetu Parklands, Ngara, Nairobi, Kenya";
+const DELIVERY_BASE_FEE_KES = 150;
+const DELIVERY_PER_KM_KES = 30;
+
+async function calculatePrintDelivery(address: string, zone: string) {
+  const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
+  if (!apiKey) throw new Error("Delivery pricing is not yet activated. Please contact Muchera on WhatsApp.");
+  const destination = [address.trim(), zone.trim(), "Kenya"].filter(Boolean).join(", ");
+  const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "routes.distanceMeters" },
+    body: JSON.stringify({
+      origin: { address: DELIVERY_ORIGIN },
+      destination: { address: destination },
+      travelMode: "DRIVE",
+      routingPreference: "TRAFFIC_UNAWARE",
+    }),
+    redirect: "manual",
+  });
+  if (!response.ok) {
+    console.error("[PRINT DELIVERY] Google Routes API failed", { status: response.status });
+    throw new Error("We couldn't calculate the road distance. Check the address and area, then try again.");
+  }
+  const result = await response.json() as { routes?: Array<{ distanceMeters?: number }> };
+  const meters = result.routes?.[0]?.distanceMeters;
+  if (typeof meters !== "number" || !Number.isFinite(meters) || meters <= 0) {
+    throw new Error("We couldn't find that delivery location. Enter a more specific building, road or estate.");
+  }
+  const distanceKm = Math.round((meters / 1000) * 10) / 10;
+  const deliveryFee = DELIVERY_BASE_FEE_KES + Math.ceil(distanceKm) * DELIVERY_PER_KM_KES;
+  if (!Number.isSafeInteger(deliveryFee) || deliveryFee > 20000) {
+    throw new Error("That delivery location is outside our current online delivery range. Please contact Muchera on WhatsApp.");
+  }
+  return { distanceKm, deliveryFee };
+}
+
+export const getPrintDeliveryQuote = createServerFn({ method:"POST" })
+  .inputValidator((input:unknown)=>z.object({address:z.string().trim().min(5).max(500),zone:z.string().trim().min(2).max(160)}).parse(input))
+  .handler(async ({data})=>calculatePrintDelivery(data.address,data.zone));
+
+
 export const createPrintArtworkUpload = createServerFn({ method:"POST" })
   .inputValidator((input:unknown)=>uploadSchema.parse(input))
   .handler(async ({data})=>{
@@ -44,6 +85,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const db=supabaseAdmin as any;
     const phone = kenyanPhoneSchema.parse(data.phone);
     if(data.fulfilment==="delivery" && (!data.address?.trim() || !data.zone?.trim())) throw new Error("Enter your delivery address and area.");
+    const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:0};
     if(data.preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.preferredDate)) throw new Error("Choose a valid preferred date.");
     for(const file of data.artworkFiles){
       const {data:object,error} = await db.storage.from("print-artwork").list(file.path.split("/").slice(0,2).join("/"));
@@ -53,7 +95,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const estimates = normalizedItems.map(item=>orderEstimate({...item,speed:"Standard"}));
     if(estimates.some(estimate=>estimate.total===null)) throw new Error("One or more items need a custom quote. Please contact the studio before online payment.");
     const subtotal = estimates.reduce((sum,estimate)=>sum+(estimate.total ?? 0),0);
-    const deliveryFee = data.fulfilment==="delivery" ? 400 : 0;
+    const deliveryFee = deliveryQuote.deliveryFee;
     const turnaroundFee = data.speed==="Express" ? 500 : data.speed==="Rush" ? 1500 : 0;
     const total = subtotal+deliveryFee+turnaroundFee;
     if(!Number.isSafeInteger(total) || total<1 || total>250000) throw new Error("The order total is outside the supported online payment range. Please contact the studio.");
@@ -62,12 +104,12 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       order_number:orderNumber, customer_name:data.name, customer_email:data.email, customer_phone:phone,
       offers_opt_in:data.offers, company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
       fulfilment_method:data.fulfilment, delivery_address:data.fulfilment==="delivery"?data.address:null,
-      delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null,
+      delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null, delivery_distance_km:data.fulfilment==="delivery"?deliveryQuote.distanceKm:null,
       turnaround:data.speed, preferred_date:data.preferredDate || null, items:normalizedItems, artwork_files:data.artworkFiles,
       subtotal, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
     }).select("id,order_number,total_amount").single();
     if(error || !row) throw new Error("Your order could not be saved. Please try again.");
-    return {orderId:row.id,orderNumber:row.order_number,amount:Number(row.total_amount),phone};
+    return {orderId:row.id,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee:deliveryQuote.deliveryFee,distanceKm:deliveryQuote.distanceKm};
   });
 
 export const requestPrintOrderPayment = createServerFn({ method:"POST" })
