@@ -5,12 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { PaymentMethods } from "@/components/site/PaymentMethods";
+import { createPrintOrder, requestPrintOrderPayment } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate } from "@/lib/print-cart";
 import { orderEstimate } from "@/lib/print-order";
-import { contact } from "@/lib/site";
 import { supabase } from "@/integrations/supabase/client";
+import { contact } from "@/lib/site";
 
 type Fulfilment = "delivery" | "pickup";
 type Speed = "Standard" | "Express" | "Rush";
@@ -35,6 +35,9 @@ function CheckoutPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [mpesaPhone, setMpesaPhone] = useState("");
+  const [paymentMessage, setPaymentMessage] = useState("");
+  const [createdOrderNumber, setCreatedOrderNumber] = useState("");
   const [offers, setOffers] = useState(false);
   const [company, setCompany] = useState("");
   const [kraPin, setKraPin] = useState("");
@@ -54,7 +57,7 @@ function CheckoutPage() {
       if (!active || !data.user) return;
       const user = data.user;
       setEmail(user.email ?? "");
-      const metadataName = user.user_metadata?.['full_name'] ?? user.user_metadata?.['name'] ?? "";
+      const metadataName = user.user_metadata?.full_name ?? user.user_metadata?.name ?? "";
       setName(typeof metadataName === "string" ? metadataName : "");
     });
     return () => { active = false; };
@@ -66,52 +69,26 @@ function CheckoutPage() {
   const total = estimate.knownTotal + deliveryFee + speedFee;
   const minimumDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-  function submitOrder(event: FormEvent<HTMLFormElement>) {
+  async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!items.length) return;
+    if (!items.length || submitting) return;
     setSubmitting(true);
-    const lines = [
-      "NEW CHECKOUT — MUCHERA ORIGIN",
-      "",
-      "CONTACT INFORMATION",
-      `Name: ${name.trim()}`,
-      `Email: ${email.trim()}`,
-      `Phone: ${phone.trim()}`,
-      `WhatsApp/email offers: ${offers ? "Yes" : "No"}`,
-      "",
-      "BUSINESS DETAILS",
-      `Company: ${company.trim() || "Not provided"}`,
-      `KRA PIN: ${kraPin.trim() || "Not provided"}`,
-      `eTIMS receipt requested: ${needEtims ? "Yes" : "No"}`,
-      "",
-      "ORDER ITEMS",
-      ...items.flatMap((item, index) => {
-        const itemEstimate = orderEstimate(item);
-        return [
-          `${index + 1}. ${item.name}`,
-          `   Quantity: ${item.quantity} ${item.unit}`,
-          ...Object.entries(item.selections).map(([key, value]) => `   ${key}: ${value}`),
-          `   Item estimate: ${itemEstimate.total === null ? "Quote required" : money(itemEstimate.total)}`,
-          "   Turnaround: selected below",
-        ];
-      }),
-      "",
-      "FULFILMENT",
-      `Method: ${fulfilment === "delivery" ? "Delivery" : "Pickup"}`,
-      ...(fulfilment === "delivery" ? [`Delivery address: ${address.trim()}`, `Delivery zone: ${zone.trim()}`, `Delivery notes: ${deliveryNotes.trim() || "None"}`] : ["Collection: Muchera Origin, Ngara, Nairobi"]),
-      `Checkout turnaround: ${speed}`,
-      `Preferred delivery date: ${preferredDate || "Flexible / to be confirmed"}`,
-      "",
-      `Priced items subtotal: ${money(estimate.knownTotal)}`,
-      `Delivery fee: ${money(deliveryFee)}`,
-      `Turnaround surcharge: ${money(speedFee)}`,
-      `Estimated total: ${estimate.needsQuote ? "Partially quoted — confirm final amount" : money(total)}`,
-      "",
-      "Please confirm availability, final pricing and payment instructions before processing this order.",
-    ];
-    const url = `${contact.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
-    window.location.assign(url);
-    setSubmitting(false);
+    setPaymentMessage("");
+    try {
+      const created = await createPrintOrder({data:{
+        name,email,phone,offers,company,kraPin,etims:needEtims,fulfilment,address,zone,deliveryNotes,
+        speed,preferredDate:preferredDate || undefined,
+        items,
+        artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
+      }});
+      setCreatedOrderNumber(created.orderNumber);
+      await requestPrintOrderPayment({data:{orderId:created.orderId,phone:mpesaPhone || phone}});
+      setPaymentMessage(`M-Pesa prompt sent to ${mpesaPhone || phone}. Check your phone and enter your M-Pesa PIN to complete payment. Your order reference is ${created.orderNumber}.`);
+    } catch(error) {
+      setPaymentMessage(error instanceof Error ? error.message : "We couldn't start your payment. Please check your details and try again.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (!ready) return <div className="min-h-[65svh] bg-paper px-5 py-20 text-center text-sm text-muted-foreground">Loading your cart…</div>;
@@ -136,7 +113,7 @@ function CheckoutPage() {
             <div className="mb-8">
               <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Almost there</p>
               <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.045em] sm:text-5xl">Checkout</h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Add your contact and fulfilment details. We’ll confirm the final quote and next steps with you on WhatsApp.</p>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Complete your details and pay securely using an M-Pesa STK Push. Your order is confirmed once Safaricom verifies payment.</p>
             </div>
 
             <form id="checkout-form" onSubmit={submitOrder} className="space-y-5">
@@ -147,6 +124,7 @@ function CheckoutPage() {
                   <div className="space-y-2"><Label htmlFor="checkout-name" className={labelClass}>Name *</Label><Input id="checkout-name" required autoComplete="name" value={name} onChange={event => setName(event.target.value)} placeholder="Your full name" className={fieldClass} /></div>
                   <div className="space-y-2"><Label htmlFor="checkout-email" className={labelClass}>Email *</Label><Input id="checkout-email" type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" className={fieldClass} /></div>
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="checkout-phone" className={labelClass}>Phone *</Label><Input id="checkout-phone" type="tel" required autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="+254 7XX XXX XXX" className={fieldClass} /></div>
+                  <div className="space-y-2 sm:col-span-2"><Label htmlFor="checkout-mpesa-phone" className={labelClass}>M-Pesa phone number *</Label><Input id="checkout-mpesa-phone" type="tel" required autoComplete="tel" value={mpesaPhone} onChange={event => setMpesaPhone(event.target.value)} placeholder="07XX XXX XXX" className={fieldClass} /><p className="text-[11px] text-muted-foreground">We’ll send an STK Push payment prompt to this number.</p></div>
                 </div>
                 <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4">
                   <Checkbox checked={offers} onCheckedChange={value => setOffers(value === true)} className="mt-0.5" />
@@ -207,9 +185,9 @@ function CheckoutPage() {
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(total)}</span></div>
               {estimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote. This total covers priced items and estimated fulfilment only.</p>}
-              <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || !items.length} className="mt-5 h-12 w-full rounded-full text-sm font-semibold">{submitting ? "Preparing order…" : <>Continue to WhatsApp <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
-              <p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">No payment is taken on this page. We’ll confirm the order and send payment instructions.</p>
-              <div className="mt-5 border-t border-line pt-5"><PaymentMethods /></div>
+              <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || !items.length} className="mt-5 h-12 w-full rounded-full text-sm font-semibold">{submitting ? "Creating order…" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
+              {paymentMessage && <div role="status" className="mt-4 rounded-xl border border-line bg-paper-2 p-3 text-xs leading-5"><strong className="block">{createdOrderNumber ? `Order ${createdOrderNumber}` : "Payment update"}</strong>{paymentMessage}</div>}<p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Your order is marked paid only after Safaricom confirms the transaction.</p>
+              <div className="mt-5 border-t border-line pt-5"><p className="text-xs font-semibold">Payment method</p><div className="mt-3 flex items-center gap-3 rounded-xl border border-line p-3"><span className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-xs font-black text-emerald-700">M</span><span><strong className="block text-sm">M-Pesa STK Push</strong><span className="text-xs text-muted-foreground">Pay securely from your phone.</span></span></div></div>
             </div>
             <p className="mt-4 text-center text-[11px] text-muted-foreground">Need help? <a className="font-semibold text-ink underline underline-offset-4" href={contact.whatsapp} target="_blank" rel="noreferrer">Chat with Muchera</a></p>
           </aside>
