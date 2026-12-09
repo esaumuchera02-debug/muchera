@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { cartEstimate, printCartKey, readPrintCart } from "@/lib/print-cart";
 import { orderEstimate, type PrintOrder } from "@/lib/print-order";
 
-type CartContext = { items: PrintOrder[]; ready: boolean; add: (order: PrintOrder) => void; open: () => void };
+type CartContext = { items: PrintOrder[]; ready: boolean; add: (order: PrintOrder) => void; clear: () => void; open: () => void };
 const PrintCartContext = createContext<CartContext | null>(null);
 export function usePrintCart() {
   const value = useContext(PrintCartContext);
@@ -52,6 +52,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
       items,
       ready,
       add: order => { setItems(previous => [...previous, order]); setOpen(true); },
+      clear: () => { setItems([]); try { localStorage.removeItem(printCartKey); } catch { setError("Your browser could not clear the saved cart."); } },
       open: () => setOpen(true),
     }}>
       {children}
