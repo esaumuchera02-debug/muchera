@@ -1,0 +1,86 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { kenyanPhoneSchema } from "./project-schemas";
+
+const saleSchema = z.object({
+  clientName: z.string().trim().min(2).max(120),
+  clientPhone: z.string().trim().max(16).optional(),
+  serviceDescription: z.string().trim().min(3).max(500),
+  amountKes: z.number().int().min(1).max(250000),
+  discountKes: z.number().int().min(0).max(250000).default(0),
+  paymentMethod: z.enum(["mpesa", "cash", "direct_till"]),
+  tillReference: z.string().trim().max(40).optional(),
+  mpesaPhone: z.string().trim().max(16).optional(),
+}).superRefine((value, ctx) => {
+  if (value.discountKes >= value.amountKes && value.discountKes > 0) ctx.addIssue({ code: "custom", path: ["discountKes"], message: "Discount must be less than the amount." });
+  if (value.paymentMethod === "mpesa" && !value.mpesaPhone) ctx.addIssue({ code: "custom", path: ["mpesaPhone"], message: "Enter the M-PESA phone number." });
+  if (value.paymentMethod === "direct_till" && (!value.tillReference || value.tillReference.trim().length < 4)) ctx.addIssue({ code: "custom", path: ["tillReference"], message: "Enter the M-PESA transaction code." });
+});
+
+async function assertAdmin(context: { supabase: any; userId: string }) {
+  const { data, error } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (error || !data) throw new Error("Studio admin access required.");
+}
+
+export const createCustomOfferSale = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => saleSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const amountKes = data.amountKes - data.discountKes;
+    if (!Number.isSafeInteger(amountKes) || amountKes < 1) throw new Error("The amount to collect must be at least KES 1.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const paidImmediately = data.paymentMethod !== "mpesa";
+    const phone = data.paymentMethod === "mpesa" ? kenyanPhoneSchema.parse(data.mpesaPhone) : (data.clientPhone ? kenyanPhoneSchema.parse(data.clientPhone) : null);
+    if (data.paymentMethod === "mpesa") {
+      const { data: pending, error } = await db.from("custom_offer_sales").select("id").eq("client_phone", phone).eq("status", "pending_payment").gte("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString()).limit(1);
+      if (error) throw new Error("Could not check for an existing payment prompt.");
+      if (pending?.length) throw new Error("A recent M-PESA prompt is already pending for this number. Check its status before retrying.");
+    }
+    const offerNumber = "MO-CO-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
+    const { data: sale, error: saleError } = await db.from("custom_offer_sales").insert({
+      offer_number: offerNumber, client_name: data.clientName, client_phone: phone,
+      service_description: data.serviceDescription, subtotal: data.amountKes, discount: data.discountKes,
+      amount_kes: amountKes, payment_method: data.paymentMethod,
+      payment_reference: data.paymentMethod === "direct_till" ? data.tillReference!.trim().toUpperCase() : null,
+      status: paidImmediately ? "paid" : "pending_payment", created_by: context.userId,
+      paid_at: paidImmediately ? new Date().toISOString() : null,
+    }).select("id,offer_number").single();
+    if (saleError || !sale) throw new Error("Could not save the custom offer sale.");
+    if (paidImmediately) return { saleId: sale.id, offerNumber, amountKes, status: "paid" as const };
+    const { data: payment, error: paymentError } = await db.from("custom_offer_sale_payments").insert({
+      sale_id: sale.id, phone, amount: amountKes, status: "pending",
+    }).select("id").single();
+    if (paymentError || !payment) {
+      await db.from("custom_offer_sales").update({ status: "payment_failed" }).eq("id", sale.id);
+      throw new Error("Could not prepare the M-PESA payment.");
+    }
+    try {
+      const { sendStkPush } = await import("./mpesa.server");
+      const result = await sendStkPush({ phone: phone!, amount: amountKes, accountReference: offerNumber, description: "Muchera custom offer" });
+      const { error: trackingError } = await db.from("custom_offer_sale_payments").update({
+        merchant_request_id: result.MerchantRequestID, checkout_request_id: result.CheckoutRequestID, updated_at: new Date().toISOString(),
+      }).eq("id", payment.id);
+      if (trackingError) throw new Error("STK was sent but its tracking record could not be saved. Check payment status before retrying.");
+      return { saleId: sale.id, offerNumber, amountKes, status: "pending" as const };
+    } catch (error) {
+      await db.from("custom_offer_sale_payments").update({ status: "failed", result_description: error instanceof Error ? error.message : "STK request failed", updated_at: new Date().toISOString() }).eq("id", payment.id);
+      await db.from("custom_offer_sales").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", sale.id);
+      throw error;
+    }
+  });
+
+export const getCustomOfferSaleStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ saleId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: sale, error } = await db.from("custom_offer_sales").select("*").eq("id", data.saleId).maybeSingle();
+    if (error || !sale) throw new Error("Custom offer sale not found.");
+    const { data: payments } = await db.from("custom_offer_sale_payments").select("status,mpesa_receipt,phone,amount,paid_at").eq("sale_id", sale.id).order("created_at", { ascending: false }).limit(1);
+    return { ...sale, payment: payments?.[0] ?? null, paid: sale.status === "paid" };
+  });
