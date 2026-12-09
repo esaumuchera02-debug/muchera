@@ -31,4 +31,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'print-order-admin': adminTemplate,
   'print-order-receipt': receiptTemplate,
   'print-order-status': statusTemplate,
+  'custom-offer-receipt': customOfferReceiptTemplate,
 }
