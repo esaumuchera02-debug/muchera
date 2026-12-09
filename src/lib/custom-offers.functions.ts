@@ -61,7 +61,7 @@ export const createCustomOffer = createServerFn({ method: "POST" })
       const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
       await sendTemplateEmail("project-update", data.clientEmail, {
         idempotencyKey: "custom-offer-created:" + offer.id,
-        templateData: { name: data.clientName, title: data.title, reference: offer.offer_number, status: "Your custom offer is ready", note: "Review your offer, accept it and pay securely using M-PESA: " + url, updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT" },
+        templateData: { name: data.clientName, title: data.title, reference: offer.offer_number, status: "Your custom offer is ready", note: "Review your offer, accept it and pay securely using M-PESA: " + url, projectUrl: url, updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT" },
       });
     } catch (emailError) { console.error("[CUSTOM OFFER EMAIL] Could not send offer:", emailError); }
     return { id: offer.id, offerNumber: offer.offer_number, url };
