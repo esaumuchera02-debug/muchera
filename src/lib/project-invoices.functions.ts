@@ -24,14 +24,36 @@ export const sendProjectInvoice = createServerFn({ method: "POST" })
     const date = (value: string) => new Date(value + "T12:00:00").toLocaleDateString("en-KE", { day: "2-digit", month: "long", year: "numeric" });
     try {
       const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+      const { buildBrandedPdf } = await import("@/lib/branded-pdf.server");
+      const issueDate = new Date(quote.sent_at || quote.created_at).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" });
+      const projectReference = "MUCH-" + String(project.id).slice(0, 8).toUpperCase();
+      const invoiceNumber = "MUCH-INV-" + quote.id.slice(0, 8).toUpperCase();
+      const paymentRows = [
+        { label: "Payment plan", value: quote.payment_plan === "50_50" ? "50% deposit + 50% balance" : "100% upfront" },
+        { label: "Deposit due", value: money(deposit) },
+        { label: "Remaining balance", value: money(balance) },
+        ...(quote.delivery_date ? [{ label: "Target delivery", value: date(quote.delivery_date) }] : []),
+      ];
+      const commonPdf = {
+        date: issueDate, recipient: String(project.contact_name || "Client"), email: String(project.contact_email),
+        title: String(project.title || "Creative project"), description: String(quote.scope || "As agreed with the studio."),
+        rows: paymentRows, totalLabel: "TOTAL AGREED AMOUNT", total: money(total),
+        note: quote.payment_plan === "50_50" ? "A 50% deposit is due upon acceptance to commence work. The remaining 50% is due before final delivery." : "100% of the invoice amount is due upon acceptance before work commences.",
+      };
+      const quotePdf = buildBrandedPdf({ ...commonPdf, kind: "QUOTE", number: "MUCH-Q-" + quote.id.slice(0, 8).toUpperCase() });
+      const invoicePdf = buildBrandedPdf({ ...commonPdf, kind: "INVOICE", number: invoiceNumber });
       const sent = await sendTemplateEmail("project-invoice", project.contact_email, {
         idempotencyKey: "project-invoice:" + quote.id,
+        attachments: [
+          { filename: "Muchera-" + quote.id.slice(0, 8) + "-Quote.pdf", content: quotePdf, content_type: "application/pdf" },
+          { filename: invoiceNumber + ".pdf", content: invoicePdf, content_type: "application/pdf" },
+        ],
         templateData: {
           name: project.contact_name,
-          invoiceNumber: "MUCH-INV-" + quote.id.slice(0, 8).toUpperCase(),
-          issueDate: new Date(quote.sent_at || quote.created_at).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }),
+          invoiceNumber,
+          issueDate,
           projectTitle: project.title,
-          projectReference: "MUCH-" + project.id.slice(0, 8).toUpperCase(),
+          projectReference,
           scope: quote.scope,
           deliveryDate: quote.delivery_date ? date(quote.delivery_date) : undefined,
           total: money(total), deposit: money(deposit), balance: money(balance),

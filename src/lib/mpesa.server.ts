@@ -113,8 +113,25 @@ async function sendVerifiedPaymentReceipt(payment: any) {
     const paymentType = payment.payment_type === "deposit" ? "50% commencement deposit" : payment.payment_type === "balance" ? "50% balance" : "Full upfront payment";
     const money = (value: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value);
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const { buildBrandedPdf } = await import("@/lib/branded-pdf.server");
+    const paymentDate = new Date(payment.paid_at || new Date().toISOString()).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT";
+    const receiptPdf = buildBrandedPdf({
+      kind: "RECEIPT", number: String(payment.mpesa_receipt || payment.id), date: paymentDate,
+      recipient: String(project.contact_name || "Client"), email: String(project.contact_email),
+      title: String(project.title || "Studio project"), description: "Verified M-PESA payment for the project invoice.",
+      rows: [
+        { label: "Project reference", value: "MUCH-" + String(project.id).slice(0, 8).toUpperCase() },
+        { label: "Payment stage", value: paymentType },
+        { label: "M-PESA receipt", value: String(payment.mpesa_receipt || "—") },
+        { label: "Invoice total", value: money(total) },
+        { label: "Remaining balance", value: money(Math.max(0, total - amount)) },
+      ],
+      totalLabel: "AMOUNT PAID", total: money(amount),
+      note: "This receipt confirms the payment shown above only.",
+    });
     const result = await sendTemplateEmail("payment-receipt", project.contact_email, {
       idempotencyKey: "project-payment-receipt-" + payment.id,
+      attachments: [{ filename: "Muchera-Receipt-" + String(payment.mpesa_receipt || payment.id) + ".pdf", content: receiptPdf, content_type: "application/pdf" }],
       templateData: {
         name: project.contact_name || "there",
         projectTitle: project.title || "Studio project",
@@ -122,7 +139,7 @@ async function sendVerifiedPaymentReceipt(payment: any) {
         paymentType,
         amount: money(amount),
         receipt: payment.mpesa_receipt,
-        paymentDate: new Date(payment.paid_at || new Date().toISOString()).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
+        paymentDate,
         quoteTotal: total > 0 ? money(total) : undefined,
         remainingBalance: payment.payment_type === "deposit" ? money(remaining) : money(0),
       },
@@ -260,8 +277,24 @@ export async function handleStkCallback(payload: any) {
       const {data:order,error:orderError}=await db.from("print_orders").select("id,order_number,customer_name,customer_email,customer_phone,items,total_amount,fulfilment_method,delivery_address").eq("id",printPayment.order_id).maybeSingle();
       if(orderError || !order) throw new Error("Could not load the paid print order for its receipt email.");
       const {sendTemplateEmail}=await import("@/lib/email-templates/send-email");
+      const {buildBrandedPdf}=await import("@/lib/branded-pdf.server");
+      const printReceiptPdf=buildBrandedPdf({
+        kind:"RECEIPT",number:String(order.order_number),
+        date:new Date().toLocaleString("en-KE",{timeZone:"Africa/Nairobi",dateStyle:"medium",timeStyle:"short"})+" EAT",
+        recipient:String(order.customer_name||"Client"),email:String(order.customer_email),
+        title:"Online print order payment receipt",
+        description:"Verified payment for your Muchera Origin print order.",
+        rows:[
+          ...(Array.isArray(order.items)?order.items.map((item:any,index:number)=>({label:(index+1)+". "+String(item.name)+" (Qty "+String(item.quantity)+")",value:String(item.unit||"")})):[]),
+          {label:"M-PESA receipt",value:String(receipt)},
+          {label:"Order reference",value:String(order.order_number)},
+        ],
+        totalLabel:"AMOUNT PAID",total:"KES "+Number(printPayment.amount).toLocaleString("en-KE"),
+        note:"This receipt confirms payment for the online print order shown above.",
+      });
       const emailResult=await sendTemplateEmail("print-order-receipt",order.customer_email,{
         idempotencyKey:"print-order-receipt:"+printPayment.id,
+        attachments:[{filename:String(order.order_number)+"-receipt.pdf",content:printReceiptPdf,content_type:"application/pdf"}],
         templateData:{
           name:order.customer_name,orderNumber:order.order_number,amount:Number(printPayment.amount),receipt,
           items:Array.isArray(order.items)?order.items.map((item:any)=>({name:item.name,quantity:item.quantity,unit:item.unit})):[],
