@@ -164,7 +164,7 @@ export async function handleStkCallback(payload: any) {
       if (!offer) return;
       const { data: paidRows } = await db.from("custom_offer_payments").select("amount").eq("offer_id", offer.id).eq("status", "paid");
       const paidTotal = (paidRows ?? []).reduce((sum: number, row: any) => sum + Number(row.amount), 0);
-      await db.from("custom_offers").update({ status: paidTotal >= Number(offer.total_amount) ? "paid" : "partially_paid", updated_at: new Date().toISOString() }).eq("id", offer.id).in("status", ["accepted", "partially_paid", "paid"]);
+      await db.from("custom_offers").update({ status: paidTotal >= Number(offer.total_amount) ? "paid" : "partially_paid", updated_at: new Date().toISOString() }).eq("id", offer.id).in("status", ["accepted", "partially_paid", "paid", "expired"]);
       if (offer.client_email) {
         try {
           const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
