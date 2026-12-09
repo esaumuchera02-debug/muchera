@@ -210,8 +210,6 @@ export interface FileRoutesByFullPath {
   '/services/design': typeof ServicesDesignRouteWithChildren
   '/services/motion': typeof ServicesMotionRouteWithChildren
   '/services/printing': typeof ServicesPrintingRouteWithChildren
-  '/offer/$token': typeof OfferTokenRoute
-  '/offer/$token': typeof OfferTokenRoute
   '/work/$project': typeof WorkProjectRoute
   '/services/': typeof ServicesIndexRoute
   '/work/': typeof WorkIndexRoute
@@ -235,6 +233,7 @@ export interface FileRoutesByTo {
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/offer/$token': typeof OfferTokenRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/work/$project': typeof WorkProjectRoute
   '/services': typeof ServicesIndexRoute
@@ -295,6 +294,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
+    | '/offer/$token'
     | '/work'
     | '/admin'
     | '/projects'
