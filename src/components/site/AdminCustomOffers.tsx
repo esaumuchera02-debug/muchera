@@ -43,7 +43,7 @@ export function AdminCustomOffers() {
   const total = subtotal - discountValue;
 
   async function submit() {
-    if (clientName.trim().length < 2 || serviceDescription.trim().length < 3 || !Number.isSafeInteger(subtotal) || subtotal < 1 || !Number.isSafeInteger(discountValue) || discountValue < 0 || total < 1) {
+    if (serviceDescription.trim().length < 3 || !Number.isSafeInteger(subtotal) || subtotal < 1 || !Number.isSafeInteger(discountValue) || discountValue < 0 || total < 1) {
       toast.error("Enter the client, service description and valid amount/discount.");
       return;
     }
@@ -91,7 +91,7 @@ export function AdminCustomOffers() {
       <div className="rounded-2xl border bg-card p-5 sm:p-6">
         <h3 className="font-semibold">New custom offer</h3>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <label className="text-xs font-medium">Client name<input value={clientName} onChange={e=>setClientName(e.target.value)} placeholder="Client name" className="mt-1.5 h-11 w-full rounded-xl border bg-background px-3 text-sm"/></label>
+          <label className="text-xs font-medium">Client name (optional)<input value={clientName} onChange={e=>setClientName(e.target.value)} placeholder="Client" className="mt-1.5 h-11 w-full rounded-xl border bg-background px-3 text-sm"/></label>
           <label className="text-xs font-medium">Client phone / WhatsApp<input value={clientPhone} onChange={e=>setClientPhone(e.target.value)} placeholder="07XX XXX XXX" className="mt-1.5 h-11 w-full rounded-xl border bg-background px-3 text-sm"/></label>
         </div>
         <label className="mt-4 block text-xs font-medium">Service / work description<textarea value={serviceDescription} onChange={e=>setServiceDescription(e.target.value)} rows={3} placeholder="e.g. Logo design, 3 social media posters, 60-second video edit…" className="mt-1.5 w-full rounded-xl border bg-background p-3 text-sm"/></label>
