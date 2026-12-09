@@ -167,7 +167,23 @@ function CheckoutPage() {
 
   if (!ready) return <div className="min-h-[65svh] bg-paper px-5 py-20 text-center text-sm text-muted-foreground">Loading your cart…</div>;
 
-  if (paymentStatus === "paid") return (\n    <section className="min-h-[70svh] bg-paper px-5 py-16">\n      <div className="mx-auto max-w-xl rounded-3xl border border-line bg-paper-2/60 p-8 text-center sm:p-12">\n        <PackageCheck className="mx-auto h-12 w-12 text-emerald-600" />\n        <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-muted-foreground">Payment confirmed</p>\n        <h1 className="mt-2 font-display text-3xl tracking-tight">Thank you for your order</h1>\n        <p className="mt-2 text-sm text-muted-foreground">Order {createdOrderNumber} has been confirmed by Safaricom.</p>\n        <Button type="button" variant="brand" className="mt-6 w-full rounded-full" onClick={() => {\n          try { downloadBrandedDocument({ kind: "RECEIPT", number: createdOrderNumber, date: new Date().toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }), recipient: name, email, title: "Online printing order", description: "Payment for your Muchera Origin online print order has been verified by Safaricom.", lines: completedItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })), totalLabel: "AMOUNT PAID", total: money(completedAmount), note: "This receipt confirms payment status recorded by Muchera Origin." }); } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }\n        }}>Download payment receipt PDF</Button>\n        {paymentMessage && <p role="status" className="mt-4 text-xs text-muted-foreground">{paymentMessage}</p>}\n        <Button asChild variant="outline" className="mt-3 w-full rounded-full"><Link to="/services/printing">Continue shopping</Link></Button>\n      </div>\n    </section>\n  );\n\n  if (!items.length) return (
+  if (paymentStatus === "paid") return (
+    <section className="min-h-[70svh] bg-paper px-5 py-16">
+      <div className="mx-auto max-w-xl rounded-3xl border border-line bg-paper-2/60 p-8 text-center sm:p-12">
+        <PackageCheck className="mx-auto h-12 w-12 text-emerald-600" />
+        <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-muted-foreground">Payment confirmed</p>
+        <h1 className="mt-2 font-display text-3xl tracking-tight">Thank you for your order</h1>
+        <p className="mt-2 text-sm text-muted-foreground">Order {createdOrderNumber} has been confirmed by Safaricom.</p>
+        <Button type="button" variant="brand" className="mt-6 w-full rounded-full" onClick={() => {
+          try { downloadBrandedDocument({ kind: "RECEIPT", number: createdOrderNumber, date: new Date().toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }), recipient: name, email, title: "Online printing order", description: "Payment for your Muchera Origin online print order has been verified by Safaricom.", lines: completedItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })), totalLabel: "AMOUNT PAID", total: money(completedAmount), note: "This receipt confirms payment status recorded by Muchera Origin." }); } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }
+        }}>Download payment receipt PDF</Button>
+        {paymentMessage && <p role="status" className="mt-4 text-xs text-muted-foreground">{paymentMessage}</p>}
+        <Button asChild variant="outline" className="mt-3 w-full rounded-full"><Link to="/services/printing">Continue shopping</Link></Button>
+      </div>
+    </section>
+  );
+
+  if (!items.length) return (
     <section className="min-h-[70svh] bg-paper px-5 py-16">
       <div className="mx-auto max-w-xl rounded-3xl border border-line bg-paper-2/60 p-8 text-center sm:p-12">
         <PackageCheck className="mx-auto h-10 w-10 text-muted-foreground" />
