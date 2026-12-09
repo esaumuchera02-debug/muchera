@@ -61,12 +61,12 @@ export async function sendStkPush(input: { phone: string; amount: number; accoun
       TransactionDesc: input.description.slice(0, 13),
     }),
   });
+  const rawResponse = await response.text();
   let data: StkResult;
   try {
-    data = await response.json() as StkResult;
+    data = JSON.parse(rawResponse) as StkResult;
   } catch {
-    const body = await response.text().catch(() => "");
-    throw new Error("Safaricom returned a non-JSON STK response (HTTP " + response.status + "). " + body.slice(0, 300));
+    throw new Error("Safaricom returned a non-JSON STK response (HTTP " + response.status + "). " + rawResponse.slice(0, 300));
   }
   if (!response.ok || data.ResponseCode !== "0" || !data.CheckoutRequestID || !data.MerchantRequestID) {
     const reason = data.errorMessage || data.ResponseDescription || "Safaricom did not accept the STK request.";
