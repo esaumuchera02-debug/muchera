@@ -41,6 +41,8 @@ create table if not exists public.custom_offer_payments (
 );
 create index if not exists custom_offers_created_idx on public.custom_offers(created_at desc);
 create index if not exists custom_offer_payments_offer_idx on public.custom_offer_payments(offer_id,created_at desc);
+-- One outstanding STK prompt per offer prevents parallel requests from overshooting the balance.
+create unique index if not exists custom_offer_one_pending_payment_idx on public.custom_offer_payments(offer_id) where status = 'pending';
 alter table public.custom_offers enable row level security;
 alter table public.custom_offer_payments enable row level security;
 revoke all on public.custom_offers, public.custom_offer_payments from anon, authenticated;
