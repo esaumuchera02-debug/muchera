@@ -145,21 +145,46 @@ export async function handleStkCallback(payload: any) {
       await db.from("custom_offer_sales").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment");
       return;
     }
-    const verifiedQuickOffer = await verifyStkPayment(checkoutId);
-    if (String(verifiedQuickOffer.ResultCode) !== "0") return;
+    let verifiedQuickOffer: Awaited<ReturnType<typeof verifyStkPayment>>;
+    try {
+      verifiedQuickOffer = await verifyStkPayment(checkoutId);
+    } catch (error) {
+      console.error("[CUSTOM OFFER STK] Safaricom status query failed:", error);
+      throw error;
+    }
+    if (String(verifiedQuickOffer.ResultCode) !== "0") {
+      const reason = String(verifiedQuickOffer.ResultDesc || "Safaricom has not confirmed this payment yet.");
+      await db.from("custom_offer_sale_payments").update({ result_code: String(verifiedQuickOffer.ResultCode ?? ""), result_description: reason, updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
+      if (String(verifiedQuickOffer.ResultCode) !== "0" && String(verifiedQuickOffer.ResultCode) !== "undefined") {
+        await db.from("custom_offer_sale_payments").update({ status: "failed" }).eq("id", quickOfferPayment.id).eq("status", "pending");
+        await db.from("custom_offer_sales").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment");
+      }
+      return;
+    }
     const quickItems = callback.CallbackMetadata?.Item ?? [];
     const quickField = (name: string) => quickItems.find((item: any) => item.Name === name)?.Value;
     const quickAmount = Number(quickField("Amount"));
     const quickPhone = String(quickField("PhoneNumber") ?? "");
     const quickReceipt = String(quickField("MpesaReceiptNumber") ?? "");
-    if (!quickReceipt || quickAmount !== Number(quickOfferPayment.amount) || quickPhone !== quickOfferPayment.phone) return;
+    if (!quickReceipt || quickAmount !== Number(quickOfferPayment.amount) || quickPhone !== quickOfferPayment.phone) {
+      const reason = !quickReceipt ? "Safaricom callback did not include an M-PESA receipt number." : quickAmount !== Number(quickOfferPayment.amount) ? "Callback amount did not match the requested amount." : "Callback phone number did not match the STK phone number.";
+      console.error("[CUSTOM OFFER STK] Callback verification mismatch:", { checkoutId, reason, quickAmount, expectedAmount: quickOfferPayment.amount, quickPhone, expectedPhone: quickOfferPayment.phone });
+      await db.from("custom_offer_sale_payments").update({ result_description: reason, updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
+      return;
+    }
     const { data: confirmedQuick, error: confirmQuickError } = await db.from("custom_offer_sale_payments").update({
       status: "paid", mpesa_receipt: quickReceipt, result_code: "0",
       result_description: "Payment confirmed by Safaricom STK query",
       paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     }).eq("id", quickOfferPayment.id).eq("status", "pending").select("id").maybeSingle();
     if (confirmQuickError || !confirmedQuick) return;
-    await db.from("custom_offer_sales").update({ status: "paid", paid_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment");
+    const paidAt = new Date().toISOString();
+    const { data: paidSale, error: paidSaleError } = await db.from("custom_offer_sales").update({ status: "paid", paid_at: paidAt, updated_at: paidAt }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment").select("*").maybeSingle();
+    if (paidSaleError) throw new Error("M-PESA was confirmed but the custom offer sale could not be marked paid: " + paidSaleError.message);
+    if (paidSale) {
+      const { sendCustomOfferReceiptEmail } = await import("./custom-offer-receipt.server");
+      await sendCustomOfferReceiptEmail(paidSale, quickReceipt);
+    }
     return;
   }
   const { data: payment, error } = await db.from("project_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
