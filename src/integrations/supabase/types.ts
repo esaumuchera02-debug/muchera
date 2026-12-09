@@ -69,6 +69,154 @@ export type Database = {
         }
         Relationships: []
       }
+      print_order_payments: {
+        Row: {
+          amount: number
+          checkout_request_id: string | null
+          created_at: string
+          id: string
+          merchant_request_id: string | null
+          mpesa_receipt: string | null
+          order_id: string
+          paid_at: string | null
+          phone: string
+          result_code: string | null
+          result_description: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          checkout_request_id?: string | null
+          created_at?: string
+          id?: string
+          merchant_request_id?: string | null
+          mpesa_receipt?: string | null
+          order_id: string
+          paid_at?: string | null
+          phone: string
+          result_code?: string | null
+          result_description?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          checkout_request_id?: string | null
+          created_at?: string
+          id?: string
+          merchant_request_id?: string | null
+          mpesa_receipt?: string | null
+          order_id?: string
+          paid_at?: string | null
+          phone?: string
+          result_code?: string | null
+          result_description?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_order_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "print_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      print_orders: {
+        Row: {
+          artwork_files: NonNullable<Json>
+          company_name: string | null
+          created_at: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          delivery_address: string | null
+          delivery_distance_km: number | null
+          delivery_fee: number
+          delivery_notes: string | null
+          delivery_zone: string | null
+          etims_requested: boolean
+          fulfilment_method: string
+          id: string
+          items: NonNullable<Json>
+          kra_pin: string | null
+          offers_opt_in: boolean
+          order_number: string
+          paid_at: string | null
+          payment_phone: string | null
+          preferred_date: string | null
+          status: string
+          subtotal: number
+          total_amount: number
+          turnaround: string
+          turnaround_fee: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          artwork_files?: NonNullable<Json>
+          company_name?: string | null
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          customer_phone: string
+          delivery_address?: string | null
+          delivery_distance_km?: number | null
+          delivery_fee?: number
+          delivery_notes?: string | null
+          delivery_zone?: string | null
+          etims_requested?: boolean
+          fulfilment_method: string
+          id?: string
+          items: NonNullable<Json>
+          kra_pin?: string | null
+          offers_opt_in?: boolean
+          order_number: string
+          paid_at?: string | null
+          payment_phone?: string | null
+          preferred_date?: string | null
+          status?: string
+          subtotal: number
+          total_amount: number
+          turnaround: string
+          turnaround_fee?: number
+          updated_at?: string
+        }
+        Update: {
+          artwork_files?: NonNullable<Json>
+          company_name?: string | null
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          customer_phone?: string
+          delivery_address?: string | null
+          delivery_distance_km?: number | null
+          delivery_fee?: number
+          delivery_notes?: string | null
+          delivery_zone?: string | null
+          etims_requested?: boolean
+          fulfilment_method?: string
+          id?: string
+          items?: NonNullable<Json>
+          kra_pin?: string | null
+          offers_opt_in?: boolean
+          order_number?: string
+          paid_at?: string | null
+          payment_phone?: string | null
+          preferred_date?: string | null
+          status?: string
+          subtotal?: number
+          total_amount?: number
+          turnaround?: string
+          turnaround_fee?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       project_payments: {
         Row: {
           amount: number
