@@ -136,6 +136,32 @@ export async function handleStkCallback(payload: any) {
   const callback = payload?.Body?.stkCallback;
   const checkoutId = callback?.CheckoutRequestID;
   if (typeof checkoutId !== "string") return;
+  const { data: quickOfferPayment, error: quickOfferError } = await db.from("custom_offer_sale_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
+  if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger:", quickOfferError.message);
+  if (quickOfferPayment) {
+    if (quickOfferPayment.status !== "pending" || String(callback.MerchantRequestID ?? "") !== String(quickOfferPayment.merchant_request_id ?? "")) return;
+    if (String(callback.ResultCode) !== "0") {
+      await db.from("custom_offer_sale_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
+      await db.from("custom_offer_sales").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment");
+      return;
+    }
+    const verifiedQuickOffer = await verifyStkPayment(checkoutId);
+    if (String(verifiedQuickOffer.ResultCode) !== "0") return;
+    const quickItems = callback.CallbackMetadata?.Item ?? [];
+    const quickField = (name: string) => quickItems.find((item: any) => item.Name === name)?.Value;
+    const quickAmount = Number(quickField("Amount"));
+    const quickPhone = String(quickField("PhoneNumber") ?? "");
+    const quickReceipt = String(quickField("MpesaReceiptNumber") ?? "");
+    if (!quickReceipt || quickAmount !== Number(quickOfferPayment.amount) || quickPhone !== quickOfferPayment.phone) return;
+    const { data: confirmedQuick, error: confirmQuickError } = await db.from("custom_offer_sale_payments").update({
+      status: "paid", mpesa_receipt: quickReceipt, result_code: "0",
+      result_description: "Payment confirmed by Safaricom STK query",
+      paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    }).eq("id", quickOfferPayment.id).eq("status", "pending").select("id").maybeSingle();
+    if (confirmQuickError || !confirmedQuick) return;
+    await db.from("custom_offer_sales").update({ status: "paid", paid_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment");
+    return;
+  }
   const { data: payment, error } = await db.from("project_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
   if (error) return;
   if (!payment) {
