@@ -3,6 +3,7 @@ import { template as projectUpdateTemplate } from './project-update'
 import { template as newProjectTemplate } from './new-project'
 import { template as paymentReceiptTemplate } from './payment-receipt'
 import { template as projectInvoiceTemplate } from './project-invoice'
+import { template as customOfferReceiptTemplate } from './custom-offer-receipt'
 import { confirmationTemplate, adminTemplate, receiptTemplate, statusTemplate } from './print-order'
 
 export interface TemplateEntry {

@@ -32,7 +32,7 @@ export const Route = createFileRoute("/checkout")({
 });
 
 function CheckoutPage() {
-  const { items, ready } = usePrintCart();
+  const { items, ready, clear } = usePrintCart();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -40,6 +40,8 @@ function CheckoutPage() {
   const [paymentMessage, setPaymentMessage] = useState("");
   const [createdOrderNumber, setCreatedOrderNumber] = useState("");
   const [createdOrderId, setCreatedOrderId] = useState("");
+  const [completedItems, setCompletedItems] = useState<typeof items>([]);
+  const [completedAmount, setCompletedAmount] = useState(0);
   const [paymentStatus, setPaymentStatus] = useState("");
   const [offers, setOffers] = useState(false);
   const [company, setCompany] = useState("");
@@ -77,14 +79,17 @@ function CheckoutPage() {
         const result = await getPrintOrderPaymentStatus({ data: { orderId: createdOrderId } });
         if (!active) return;
         setPaymentStatus(result.status);
-        if (result.status === "paid") setPaymentMessage("Payment confirmed by Safaricom. Your order is now confirmed.");
+        if (result.status === "paid") {
+          setPaymentMessage("Payment confirmed by Safaricom. Your order is now confirmed.");
+          clear();
+        }
         if (result.status === "payment_failed") setPaymentMessage("The M-Pesa payment was not completed. Contact Muchera before trying again.");
       } catch { /* Keep waiting if the status endpoint is briefly unavailable. */ }
     };
     void poll();
     const interval = window.setInterval(() => { void poll(); }, 4000);
     return () => { active = false; window.clearInterval(interval); };
-  }, [createdOrderId, paymentStatus]);
+  }, [createdOrderId, paymentStatus, clear]);
 
   const estimate = useMemo(() => cartEstimate(items.map(item => ({ ...item, speed: "Standard" }))), [items]);
   const deliveryFee = fulfilment === "delivery" ? deliveryQuote?.deliveryFee ?? 0 : 0;
@@ -113,25 +118,48 @@ function CheckoutPage() {
 
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!items.length || submitting) return;
-    if (fulfilment === "delivery" && !deliveryQuote) { setDeliveryQuoteError("Calculate your delivery fee before continuing to payment."); return; }
+    if (submitting || paymentStatus === "payment_pending" || paymentStatus === "paid") return;
+    if (!createdOrderId && !items.length) return;
+    if (!createdOrderId && fulfilment === "delivery" && !deliveryQuote) {
+      setDeliveryQuoteError("Calculate your delivery fee before continuing to payment.");
+      return;
+    }
     setSubmitting(true);
     setPaymentMessage("");
     try {
-      const created = await createPrintOrder({data:{
-        name,email,phone,offers,company,kraPin,etims:needEtims,fulfilment,address,zone,deliveryNotes,
-        speed,preferredDate:preferredDate || undefined,
-        items,
-        artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
-      }});
-      setCreatedOrderNumber(created.orderNumber);
-      if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.deliveryFee});
-      setCreatedOrderId(created.orderId);
-      await requestPrintOrderPayment({data:{orderId:created.orderId,phone:mpesaPhone || phone}});
+      let orderId = createdOrderId;
+      if (!orderId) {
+        const created = await createPrintOrder({data:{
+          name,email,phone,offers,company,kraPin,etims:needEtims,fulfilment,address,zone,deliveryNotes,
+          speed,preferredDate:preferredDate || undefined,
+          items,
+          artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
+        }});
+        orderId = created.orderId;
+        setCreatedOrderId(created.orderId);
+        setCreatedOrderNumber(created.orderNumber);
+        setCompletedItems(items);
+        setCompletedAmount(created.amount);
+        if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.deliveryFee});
+      }
+      await requestPrintOrderPayment({data:{orderId,phone:mpesaPhone || phone}});
       setPaymentStatus("payment_pending");
       setPaymentMessage(`M-Pesa prompt sent to ${mpesaPhone || phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
     } catch(error) {
       setPaymentMessage(error instanceof Error ? error.message : "We couldn't start your payment. Please check your details and try again.");
+      if (createdOrderId) {
+        try {
+          const status = await getPrintOrderPaymentStatus({data:{orderId:createdOrderId}});
+          if (status.status === "payment_pending") {
+            setPaymentStatus("payment_pending");
+            setPaymentMessage("An M-Pesa request is already pending for this order. Check your phone and wait for Safaricom's confirmation before trying again.");
+          } else if (status.status === "paid") {
+            setPaymentStatus("paid");
+            setPaymentMessage("Payment confirmed by Safaricom. Your order is now confirmed.");
+            clear();
+          }
+        } catch { /* Keep the original payment error visible. */ }
+      }
     } finally {
       setSubmitting(false);
     }
@@ -139,7 +167,7 @@ function CheckoutPage() {
 
   if (!ready) return <div className="min-h-[65svh] bg-paper px-5 py-20 text-center text-sm text-muted-foreground">Loading your cart…</div>;
 
-  if (!items.length) return (
+  if (paymentStatus === "paid") return (\n    <section className="min-h-[70svh] bg-paper px-5 py-16">\n      <div className="mx-auto max-w-xl rounded-3xl border border-line bg-paper-2/60 p-8 text-center sm:p-12">\n        <PackageCheck className="mx-auto h-12 w-12 text-emerald-600" />\n        <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-muted-foreground">Payment confirmed</p>\n        <h1 className="mt-2 font-display text-3xl tracking-tight">Thank you for your order</h1>\n        <p className="mt-2 text-sm text-muted-foreground">Order {createdOrderNumber} has been confirmed by Safaricom.</p>\n        <Button type="button" variant="brand" className="mt-6 w-full rounded-full" onClick={() => {\n          try { downloadBrandedDocument({ kind: "RECEIPT", number: createdOrderNumber, date: new Date().toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }), recipient: name, email, title: "Online printing order", description: "Payment for your Muchera Origin online print order has been verified by Safaricom.", lines: completedItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })), totalLabel: "AMOUNT PAID", total: money(completedAmount), note: "This receipt confirms payment status recorded by Muchera Origin." }); } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }\n        }}>Download payment receipt PDF</Button>\n        {paymentMessage && <p role="status" className="mt-4 text-xs text-muted-foreground">{paymentMessage}</p>}\n        <Button asChild variant="outline" className="mt-3 w-full rounded-full"><Link to="/services/printing">Continue shopping</Link></Button>\n      </div>\n    </section>\n  );\n\n  if (!items.length) return (
     <section className="min-h-[70svh] bg-paper px-5 py-16">
       <div className="mx-auto max-w-xl rounded-3xl border border-line bg-paper-2/60 p-8 text-center sm:p-12">
         <PackageCheck className="mx-auto h-10 w-10 text-muted-foreground" />
@@ -237,7 +265,7 @@ function CheckoutPage() {
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(total)}</span></div>
               {estimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
-              <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 h-12 w-full rounded-full text-sm font-semibold">{submitting ? "Creating order…" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
+              <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 h-12 w-full rounded-full text-sm font-semibold">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
               {estimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
               {paymentMessage && <div role="status" className="mt-4 rounded-xl border border-line bg-paper-2 p-3 text-xs leading-5"><strong className="block">{createdOrderNumber ? `Order ${createdOrderNumber}` : "Payment update"}</strong>{paymentMessage}</div>}
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
