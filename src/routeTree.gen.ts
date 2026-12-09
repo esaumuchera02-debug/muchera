@@ -20,9 +20,9 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
-import { Route as OfferTokenRouteImport } from './routes/offer.$token'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
+import { Route as OfferTokenRouteImport } from './routes/offer.$token'
 import { Route as ServicesIndexRouteImport } from './routes/services.index'
 import { Route as ServicesDesignRouteImport } from './routes/services.design'
 import { Route as ServicesMotionRouteImport } from './routes/services.motion'
@@ -89,11 +89,6 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OfferTokenRoute = OfferTokenRouteImport.update({
-  id: '/offer/$token',
-  path: '/offer/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const WorkRoute = WorkRouteImport.update({
   id: '/work',
   path: '/work',
@@ -108,6 +103,11 @@ const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const OfferTokenRoute = OfferTokenRouteImport.update({
+  id: '/offer/$token',
+  path: '/offer/$token',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesIndexRoute = ServicesIndexRouteImport.update({
   id: '/',
@@ -203,10 +203,10 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/offer/$token': typeof OfferTokenRoute
   '/work': typeof WorkRouteWithChildren
   '/admin': typeof AuthenticatedAdminRoute
   '/projects': typeof AuthenticatedProjectsRouteWithChildren
+  '/offer/$token': typeof OfferTokenRoute
   '/services/design': typeof ServicesDesignRouteWithChildren
   '/services/motion': typeof ServicesMotionRouteWithChildren
   '/services/printing': typeof ServicesPrintingRouteWithChildren
@@ -233,8 +233,8 @@ export interface FileRoutesByTo {
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/offer/$token': typeof OfferTokenRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/offer/$token': typeof OfferTokenRoute
   '/work/$project': typeof WorkProjectRoute
   '/services': typeof ServicesIndexRoute
   '/work': typeof WorkIndexRoute
@@ -262,9 +262,9 @@ export interface FileRoutesById {
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRouteWithChildren
-  '/offer/$token': typeof OfferTokenRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRouteWithChildren
+  '/offer/$token': typeof OfferTokenRoute
   '/services/design': typeof ServicesDesignRouteWithChildren
   '/services/motion': typeof ServicesMotionRouteWithChildren
   '/services/printing': typeof ServicesPrintingRouteWithChildren
@@ -294,10 +294,10 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/services'
     | '/sitemap.xml'
-    | '/offer/$token'
     | '/work'
     | '/admin'
     | '/projects'
+    | '/offer/$token'
     | '/services/design'
     | '/services/motion'
     | '/services/printing'
@@ -324,8 +324,8 @@ export interface FileRouteTypes {
     | '/photocopy-prices'
     | '/privacy'
     | '/sitemap.xml'
-    | '/offer/$token'
     | '/admin'
+    | '/offer/$token'
     | '/work/$project'
     | '/services'
     | '/work'
@@ -352,9 +352,9 @@ export interface FileRouteTypes {
     | '/services'
     | '/sitemap.xml'
     | '/work'
-    | '/offer/$token'
     | '/_authenticated/admin'
     | '/_authenticated/projects'
+    | '/offer/$token'
     | '/services/design'
     | '/services/motion'
     | '/services/printing'
@@ -385,6 +385,7 @@ export interface RootRouteChildren {
   ServicesRoute: typeof ServicesRouteWithChildren
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WorkRoute: typeof WorkRouteWithChildren
+  OfferTokenRoute: typeof OfferTokenRoute
   ApiMpesaCallbackRoute: typeof ApiMpesaCallbackRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -481,6 +482,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/projects'
       preLoaderRoute: typeof AuthenticatedProjectsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/offer/$token': {
+      id: '/offer/$token'
+      path: '/offer/$token'
+      fullPath: '/offer/$token'
+      preLoaderRoute: typeof OfferTokenRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/services/': {
       id: '/services/'
@@ -708,6 +716,7 @@ const rootRouteChildren: RootRouteChildren = {
   ServicesRoute: ServicesRouteWithChildren,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WorkRoute: WorkRouteWithChildren,
+  OfferTokenRoute: OfferTokenRoute,
   ApiMpesaCallbackRoute: ApiMpesaCallbackRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
