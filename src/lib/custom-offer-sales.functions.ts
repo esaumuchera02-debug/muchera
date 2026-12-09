@@ -6,14 +6,20 @@ import { kenyanPhoneSchema } from "./project-schemas";
 const saleSchema = z.object({
   clientName: z.string().trim().max(120).optional(),
   clientPhone: z.string().trim().max(16).optional(),
-  serviceDescription: z.string().trim().min(3).max(500),
-  amountKes: z.number().int().min(1).max(250000),
+  items: z.array(z.object({
+    description: z.string().trim().min(1).max(250),
+    quantity: z.number().int().min(1).max(10000),
+    unitPrice: z.number().int().min(0).max(250000),
+  })).min(1).max(50),
   discountKes: z.number().int().min(0).max(250000).default(0),
   paymentMethod: z.enum(["mpesa", "cash", "direct_till"]),
   tillReference: z.string().trim().max(40).optional(),
   mpesaPhone: z.string().trim().max(16).optional(),
 }).superRefine((value, ctx) => {
-  if (value.discountKes >= value.amountKes && value.discountKes > 0) ctx.addIssue({ code: "custom", path: ["discountKes"], message: "Discount must be less than the amount." });
+  if (value.items.some(item => item.unitPrice < 1)) ctx.addIssue({ code: "custom", path: ["items"], message: "Every service must have a unit price greater than zero." });
+  const subtotal = value.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  if (!Number.isSafeInteger(subtotal) || subtotal < 1 || subtotal > 250000) ctx.addIssue({ code: "custom", path: ["items"], message: "The subtotal must be between KES 1 and KES 250,000." });
+  if (value.discountKes >= subtotal && value.discountKes > 0) ctx.addIssue({ code: "custom", path: ["discountKes"], message: "Discount must be less than the subtotal." });
   if (value.paymentMethod === "mpesa" && !value.mpesaPhone) ctx.addIssue({ code: "custom", path: ["mpesaPhone"], message: "Enter the M-PESA phone number." });
   if (value.paymentMethod === "direct_till" && (!value.tillReference || value.tillReference.trim().length < 4)) ctx.addIssue({ code: "custom", path: ["tillReference"], message: "Enter the M-PESA transaction code." });
 });
@@ -28,7 +34,8 @@ export const createCustomOfferSale = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => saleSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(context);
-    const amountKes = data.amountKes - data.discountKes;
+    const subtotal = data.items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    const amountKes = subtotal - data.discountKes;
     if (!Number.isSafeInteger(amountKes) || amountKes < 1) throw new Error("The amount to collect must be at least KES 1.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
@@ -40,9 +47,10 @@ export const createCustomOfferSale = createServerFn({ method: "POST" })
       if (pending?.length) throw new Error("A recent M-PESA prompt is already pending for this number. Check its status before retrying.");
     }
     const offerNumber = "MO-CO-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
+    const serviceDescription = data.items.map(item => item.description + " (x" + item.quantity + ")").join("; ");
     const { data: sale, error: saleError } = await db.from("custom_offer_sales").insert({
       offer_number: offerNumber, client_name: data.clientName?.trim() || "Client", client_phone: phone,
-      service_description: data.serviceDescription, subtotal: data.amountKes, discount: data.discountKes,
+      service_description: serviceDescription, line_items: data.items, subtotal, discount: data.discountKes,
       amount_kes: amountKes, payment_method: data.paymentMethod,
       payment_reference: data.paymentMethod === "direct_till" ? data.tillReference!.trim().toUpperCase() : null,
       status: paidImmediately ? "paid" : "pending_payment", created_by: context.userId,
