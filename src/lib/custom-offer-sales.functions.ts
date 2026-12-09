@@ -4,7 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { kenyanPhoneSchema } from "./project-schemas";
 
 const saleSchema = z.object({
-  clientName: z.string().trim().min(2).max(120),
+  clientName: z.string().trim().max(120).optional(),
   clientPhone: z.string().trim().max(16).optional(),
   serviceDescription: z.string().trim().min(3).max(500),
   amountKes: z.number().int().min(1).max(250000),
@@ -41,7 +41,7 @@ export const createCustomOfferSale = createServerFn({ method: "POST" })
     }
     const offerNumber = "MO-CO-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
     const { data: sale, error: saleError } = await db.from("custom_offer_sales").insert({
-      offer_number: offerNumber, client_name: data.clientName, client_phone: phone,
+      offer_number: offerNumber, client_name: data.clientName?.trim() || "Client", client_phone: phone,
       service_description: data.serviceDescription, subtotal: data.amountKes, discount: data.discountKes,
       amount_kes: amountKes, payment_method: data.paymentMethod,
       payment_reference: data.paymentMethod === "direct_till" ? data.tillReference!.trim().toUpperCase() : null,
