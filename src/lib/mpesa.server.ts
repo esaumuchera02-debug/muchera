@@ -140,7 +140,43 @@ export async function handleStkCallback(payload: any) {
   if (error) return;
   if (!payment) {
     const { data: printPayment, error: printError } = await db.from("print_order_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
-    if (printError || !printPayment || printPayment.status !== "pending") return;
+    if (printError || !printPayment) {
+      const { data: offerPayment, error: offerError } = await db.from("custom_offer_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
+      if (offerError || !offerPayment || offerPayment.status !== "pending") return;
+      if (String(callback.MerchantRequestID ?? "") !== String(offerPayment.merchant_request_id ?? "")) return;
+      if (String(callback.ResultCode) !== "0") {
+        await db.from("custom_offer_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", offerPayment.id).eq("status", "pending");
+        return;
+      }
+      const verifiedOfferPayment = await verifyStkPayment(checkoutId);
+      if (String(verifiedOfferPayment.ResultCode) !== "0") return;
+      const offerItems = callback.CallbackMetadata?.Item ?? [];
+      const offerField = (name: string) => offerItems.find((item: any) => item.Name === name)?.Value;
+      const offerAmount = Number(offerField("Amount"));
+      const offerPhone = String(offerField("PhoneNumber") ?? "");
+      const offerReceipt = String(offerField("MpesaReceiptNumber") ?? "");
+      if (!offerReceipt || offerAmount !== Number(offerPayment.amount) || offerPhone !== offerPayment.phone) return;
+      const { data: confirmed, error: confirmError } = await db.from("custom_offer_payments").update({
+        status: "paid", mpesa_receipt: offerReceipt, result_code: "0", result_description: "Payment confirmed by Safaricom STK query", paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+      }).eq("id", offerPayment.id).eq("status", "pending").select("id").maybeSingle();
+      if (confirmError || !confirmed) return;
+      const { data: offer } = await db.from("custom_offers").select("id,offer_number,client_name,client_email,total_amount,status").eq("id", offerPayment.offer_id).maybeSingle();
+      if (!offer) return;
+      const { data: paidRows } = await db.from("custom_offer_payments").select("amount").eq("offer_id", offer.id).eq("status", "paid");
+      const paidTotal = (paidRows ?? []).reduce((sum: number, row: any) => sum + Number(row.amount), 0);
+      await db.from("custom_offers").update({ status: paidTotal >= Number(offer.total_amount) ? "paid" : "partially_paid", updated_at: new Date().toISOString() }).eq("id", offer.id).in("status", ["accepted", "partially_paid", "paid"]);
+      if (offer.client_email) {
+        try {
+          const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+          await sendTemplateEmail("project-update", offer.client_email, {
+            idempotencyKey: "custom-offer-payment:" + offerPayment.id,
+            templateData: { name: offer.client_name || "there", title: offer.offer_number, reference: offer.offer_number, status: "M-PESA payment confirmed", note: "We have confirmed your payment of KES " + offerAmount.toLocaleString("en-KE") + ". M-PESA receipt: " + offerReceipt + ". Total received: KES " + paidTotal.toLocaleString("en-KE") + " of KES " + Number(offer.total_amount).toLocaleString("en-KE") + ".", updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT" },
+          });
+        } catch (emailError) { console.error("[CUSTOM OFFER EMAIL] Payment receipt failed:", emailError); }
+      }
+      return;
+    }
+    if (printPayment.status !== "pending") return;
     if (String(callback.MerchantRequestID ?? "") !== String(printPayment.merchant_request_id ?? "")) return;
     if (String(callback.ResultCode) !== "0") {
       await db.from("print_order_payments").update({ status:"failed", result_code:String(callback.ResultCode ?? ""), result_description:String(callback.ResultDesc ?? "Payment was not completed"), updated_at:new Date().toISOString() }).eq("id",printPayment.id).eq("status","pending");
