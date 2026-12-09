@@ -95,6 +95,6 @@ export const getCustomOfferSaleStatus = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const { data: sale, error } = await db.from("custom_offer_sales").select("*").eq("id", data.saleId).maybeSingle();
     if (error || !sale) throw new Error("Custom offer sale not found.");
-    const { data: payments } = await db.from("custom_offer_sale_payments").select("status,mpesa_receipt,phone,amount,paid_at").eq("sale_id", sale.id).order("created_at", { ascending: false }).limit(1);
+    const { data: payments } = await db.from("custom_offer_sale_payments").select("status,mpesa_receipt,phone,amount,paid_at,result_code,result_description").eq("sale_id", sale.id).order("created_at", { ascending: false }).limit(1);
     return { ...sale, payment: payments?.[0] ?? null, paid: sale.status === "paid" };
   });
