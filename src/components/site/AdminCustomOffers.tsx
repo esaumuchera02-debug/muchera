@@ -14,6 +14,7 @@ type ServiceItem = { id: number; description: string; quantity: string; unitPric
 export function AdminCustomOffers() {
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
+  const [clientEmail, setClientEmail] = useState("");
   const [items, setItems] = useState<ServiceItem[]>([{ id: 1, description: "", quantity: "1", unitPrice: "" }]);
   const [nextItemId, setNextItemId] = useState(2);
   const [discount, setDiscount] = useState("0");
@@ -66,12 +67,13 @@ export function AdminCustomOffers() {
       toast.error("Complete every service row with a description, whole-number quantity and unit price. Check the discount and total.");
       return;
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail.trim())) { toast.error("Enter a valid client email address for the receipt."); return; }
     if (method === "mpesa" && !mpesaPhone.trim()) { toast.error("Enter the customer's M-PESA number."); return; }
     if (method === "direct_till" && tillReference.trim().length < 4) { toast.error("Enter the M-PESA transaction code."); return; }
     setBusy(true);
     try {
       const result = await createSale({ data: {
-        clientName: clientName.trim(), clientPhone: clientPhone.trim() || undefined,
+        clientName: clientName.trim(), clientPhone: clientPhone.trim() || undefined, clientEmail: clientEmail.trim(),
         items: items.map(item => ({ description: item.description.trim(), quantity: Number(item.quantity), unitPrice: Number(item.unitPrice) })),
         discountKes: discountValue, paymentMethod: method,
         ...(method === "mpesa" ? { mpesaPhone: mpesaPhone.trim() } : {}),
@@ -85,7 +87,7 @@ export function AdminCustomOffers() {
   }
 
   function reset() {
-    setSaleId(null); setClientName(""); setClientPhone("");
+    setSaleId(null); setClientName(""); setClientPhone(""); setClientEmail("");
     setItems([{ id: 1, description: "", quantity: "1", unitPrice: "" }]); setNextItemId(2);
     setDiscount("0"); setMethod("mpesa"); setMpesaPhone(""); setTillReference("");
   }
@@ -115,6 +117,7 @@ export function AdminCustomOffers() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-medium">Client name (optional)<input value={clientName} onChange={e=>setClientName(e.target.value)} placeholder="Client" className="mt-1.5 h-11 w-full rounded-xl border bg-background px-3 text-sm"/></label>
           <label className="text-xs font-medium">Client phone / WhatsApp<input value={clientPhone} onChange={e=>setClientPhone(e.target.value)} placeholder="07XX XXX XXX" className="mt-1.5 h-11 w-full rounded-xl border bg-background px-3 text-sm"/></label>
+          <label className="text-xs font-medium sm:col-span-2">Client email <span className="text-muted-foreground">(receipt will be sent here)</span><input type="email" required value={clientEmail} onChange={e=>setClientEmail(e.target.value)} placeholder="client@example.com" autoComplete="email" className="mt-1.5 h-11 w-full rounded-xl border bg-background px-3 text-sm"/></label>
         </div>
         <div className="mt-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><div><h4 className="text-sm font-semibold">Services / items</h4><p className="mt-1 text-xs text-muted-foreground">Add each service separately. Row totals and subtotal update automatically.</p></div><Button type="button" variant="outline" size="sm" onClick={addItem}><Plus className="mr-1.5 h-4 w-4"/>Add row</Button></div>
@@ -141,7 +144,7 @@ export function AdminCustomOffers() {
         <h3 className="font-semibold">Payment method</h3>
         <div className="mt-3 grid grid-cols-3 gap-2">{(["mpesa","cash","direct_till"] as const).map(value=><button key={value} type="button" onClick={()=>setMethod(value)} className={`rounded-xl border px-2 py-3 text-xs font-semibold capitalize ${method===value?"border-primary bg-primary/10 text-primary":"hover:bg-muted"}`}>{value==="mpesa"?"M-PESA":value==="cash"?"Cash":"Direct Till"}</button>)}</div>
         {method==="mpesa" ? <label className="mt-4 block text-xs font-medium">M-PESA phone number<input value={mpesaPhone} onChange={e=>setMpesaPhone(e.target.value)} placeholder="07XX XXX XXX" inputMode="tel" className="mt-1.5 h-11 w-full rounded-xl border bg-background px-3 text-sm"/></label> : method==="direct_till" ? <label className="mt-4 block text-xs font-medium">M-PESA transaction code<input value={tillReference} onChange={e=>setTillReference(e.target.value.toUpperCase())} placeholder="e.g. QWE123ABC" className="mt-1.5 h-11 w-full rounded-xl border bg-background px-3 text-sm"/></label> : <p className="mt-4 rounded-xl border p-3 text-xs text-muted-foreground">Record the cash payment as received. Only use this after the client has paid.</p>}
-        <Button className="mt-5 w-full" disabled={busy||total<1||items.some(item=>!item.description.trim()||!Number(item.unitPrice)||!Number(item.quantity))} onClick={()=>void submit()}>{busy?"Processing…":method==="mpesa"?"Send M-PESA STK Prompt":"Record Paid Custom Offer"}</Button>
+        <Button className="mt-5 w-full" disabled={busy||total<1||!clientEmail.trim()||items.some(item=>!item.description.trim()||!Number(item.unitPrice)||!Number(item.quantity))} onClick={()=>void submit()}>{busy?"Processing…":method==="mpesa"?"Send M-PESA STK Prompt":"Record Paid Custom Offer"}</Button>
         <p className="mt-3 text-xs leading-5 text-muted-foreground">M-PESA offers are marked paid only after the Safaricom callback and STK query confirm the exact amount and phone number.</p>
       </aside>
     </div> : <div className="max-w-3xl rounded-2xl border bg-card p-5 sm:p-6">
@@ -149,6 +152,8 @@ export function AdminCustomOffers() {
         <div className={`rounded-xl border p-4 ${paid?"border-emerald-500/40 bg-emerald-500/5":"border-amber-500/40 bg-amber-500/5"}`}>
           <div className="flex items-center gap-2 font-semibold">{paid?<CheckCircle2 className="h-5 w-5 text-emerald-600"/>:<Clock3 className="h-5 w-5 text-amber-600"/>}{paid?"Payment received":status.data.status==="payment_failed"?"Payment not completed":"Waiting for client to enter M-PESA PIN…"}</div>
           <p className="mt-1 text-sm text-muted-foreground">{status.data.client_name} · {money(Number(status.data.amount_kes))}</p>
+          {status.data.client_email && <p className="mt-1 text-xs text-muted-foreground">Receipt email: {status.data.client_email} · {status.data.receipt_email_status === "sent" ? "Sent" : status.data.receipt_email_status === "failed" ? "Sending failed" : status.data.receipt_email_status === "suppressed" ? "Recipient suppressed" : "Pending"}</p>}
+          {status.data.status === "payment_failed" && status.data.payment?.result_description && <p className="mt-2 text-sm text-destructive">M-PESA response: {status.data.payment.result_description}</p>}
         </div>
         <div className="mt-4 rounded-xl border p-4" id="custom-offer-receipt">
           <div className="flex justify-between gap-3"><div><p className="text-xs text-muted-foreground">MUCHERA ORIGIN</p><h3 className="mt-1 font-semibold">Payment receipt</h3></div><p className="text-xs text-muted-foreground">{status.data.offer_number}</p></div>
