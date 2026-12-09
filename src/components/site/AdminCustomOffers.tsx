@@ -3,6 +3,7 @@ import { useState } from "react";
 import { RefreshCw, ReceiptText, Send, CheckCircle2, Clock3 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 import { createCustomOfferSale, getCustomOfferSaleStatus } from "@/lib/custom-offer-sales.functions";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -22,6 +23,15 @@ export function AdminCustomOffers() {
   const [busy, setBusy] = useState(false);
   const createSale = useServerFn(createCustomOfferSale);
   const fetchStatus = useServerFn(getCustomOfferSaleStatus);
+  const sales = useQuery({
+    queryKey: ["admin", "custom-offer-sales"],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("custom_offer_sales").select("id,offer_number,client_name,service_description,amount_kes,payment_method,payment_reference,status,created_at").order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return data as any[];
+    },
+    refetchInterval: 20000,
+  });
   const status = useQuery({
     queryKey: ["admin", "custom-offer-sale", saleId],
     enabled: !!saleId,
