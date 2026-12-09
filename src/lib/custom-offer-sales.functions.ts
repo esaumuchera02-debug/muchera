@@ -6,6 +6,7 @@ import { kenyanPhoneSchema } from "./project-schemas";
 const saleSchema = z.object({
   clientName: z.string().trim().max(120).optional(),
   clientPhone: z.string().trim().max(16).optional(),
+  clientEmail: z.string().trim().email("Enter a valid client email address.").max(254),
   items: z.array(z.object({
     description: z.string().trim().min(1).max(250),
     quantity: z.number().int().min(1).max(10000),
@@ -49,21 +50,26 @@ export const createCustomOfferSale = createServerFn({ method: "POST" })
     const offerNumber = "MO-CO-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
     const serviceDescription = data.items.map(item => item.description + " (x" + item.quantity + ")").join("; ");
     const { data: sale, error: saleError } = await db.from("custom_offer_sales").insert({
-      offer_number: offerNumber, client_name: data.clientName?.trim() || "Client", client_phone: phone,
+      offer_number: offerNumber, client_name: data.clientName?.trim() || "Client", client_phone: phone, client_email: data.clientEmail.trim().toLowerCase(),
       service_description: serviceDescription, line_items: data.items, subtotal, discount: data.discountKes,
       amount_kes: amountKes, payment_method: data.paymentMethod,
       payment_reference: data.paymentMethod === "direct_till" ? data.tillReference!.trim().toUpperCase() : null,
       status: paidImmediately ? "paid" : "pending_payment", created_by: context.userId,
       paid_at: paidImmediately ? new Date().toISOString() : null,
     }).select("id,offer_number").single();
-    if (saleError || !sale) throw new Error("Could not save the custom offer sale.");
-    if (paidImmediately) return { saleId: sale.id, offerNumber, amountKes, status: "paid" as const };
+    if (saleError || !sale) throw new Error("Could not save the custom offer sale: " + (saleError?.message || "No sale record was returned. Apply the latest Custom Offers database migrations and try again."));
+    if (paidImmediately) {
+      const { data: paidSale } = await db.from("custom_offer_sales").select("*").eq("id", sale.id).single();
+      const { sendCustomOfferReceiptEmail } = await import("./custom-offer-receipt.server");
+      await sendCustomOfferReceiptEmail(paidSale || { id: sale.id, client_email: data.clientEmail, client_name: data.clientName, offer_number: offerNumber, line_items: data.items, subtotal, discount: data.discountKes, amount_kes: amountKes, payment_method: data.paymentMethod, paid_at: new Date().toISOString() });
+      return { saleId: sale.id, offerNumber, amountKes, status: "paid" as const };
+    }
     const { data: payment, error: paymentError } = await db.from("custom_offer_sale_payments").insert({
       sale_id: sale.id, phone, amount: amountKes, status: "pending",
     }).select("id").single();
     if (paymentError || !payment) {
       await db.from("custom_offer_sales").update({ status: "payment_failed" }).eq("id", sale.id);
-      throw new Error("Could not prepare the M-PESA payment.");
+      throw new Error("Could not prepare the M-PESA payment: " + (paymentError?.message || "Payment ledger row was not created."));
     }
     try {
       const { sendStkPush } = await import("./mpesa.server");
@@ -71,7 +77,7 @@ export const createCustomOfferSale = createServerFn({ method: "POST" })
       const { error: trackingError } = await db.from("custom_offer_sale_payments").update({
         merchant_request_id: result.MerchantRequestID, checkout_request_id: result.CheckoutRequestID, updated_at: new Date().toISOString(),
       }).eq("id", payment.id);
-      if (trackingError) throw new Error("STK was sent but its tracking record could not be saved. Check payment status before retrying.");
+      if (trackingError) throw new Error("Safaricom accepted the STK request, but Muchera could not save its tracking IDs: " + trackingError.message + ". Do not resend until you check the payment ledger.");
       return { saleId: sale.id, offerNumber, amountKes, status: "pending" as const };
     } catch (error) {
       await db.from("custom_offer_sale_payments").update({ status: "failed", result_description: error instanceof Error ? error.message : "STK request failed", updated_at: new Date().toISOString() }).eq("id", payment.id);
