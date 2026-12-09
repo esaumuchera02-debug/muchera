@@ -24,6 +24,7 @@ export interface SendTemplateEmailOptions {
   /** Dedupes retries of the same logical send; defaults to a random UUID (no dedupe). */
   idempotencyKey?: string
   replyTo?: string
+  attachments?: Array<{ filename: string; content: Uint8Array; content_type?: string }>
 }
 
 /**
@@ -79,7 +80,8 @@ export async function sendTemplateEmail(
         label: templateName,
         idempotency_key: options.idempotencyKey || crypto.randomUUID(),
         ...(options.replyTo ? { reply_to: options.replyTo } : {}),
-      },
+        ...(options.attachments?.length ? { attachments: options.attachments } : {}),
+      } as any,
       { apiKey, sendUrl: process.env['LOVABLE_SEND_URL'] }
     )
   } catch (error) {

@@ -13,8 +13,34 @@ export async function sendCustomOfferReceiptEmail(sale: any, paymentReceipt?: st
   try {
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
     const items = Array.isArray(sale.line_items) ? sale.line_items : [];
+    const { buildBrandedPdf } = await import("@/lib/branded-pdf.server");
+    const paymentDate = new Date(sale.paid_at || new Date().toISOString()).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT";
+    const pdfItems = items.map((item: any, index: number) => ({
+      label: `${index + 1}. ${item.description} (Qty ${item.quantity})`,
+      value: money(Number(item.quantity) * Number(item.unitPrice)),
+    }));
+    const pdf = buildBrandedPdf({
+      kind: "RECEIPT",
+      number: String(sale.offer_number),
+      date: paymentDate,
+      recipient: String(sale.client_name || "Client"),
+      email,
+      title: "Custom offer payment receipt",
+      description: "Payment received and recorded for the services listed below.",
+      rows: [
+        ...pdfItems,
+        { label: "Subtotal", value: money(Number(sale.subtotal)) },
+        { label: "Discount", value: "-" + money(Number(sale.discount)) },
+        { label: "Payment method", value: String(sale.payment_method).replaceAll("_", " ").toUpperCase() },
+        ...(paymentReceipt ? [{ label: "M-PESA receipt", value: paymentReceipt }] : []),
+      ],
+      totalLabel: "TOTAL PAID",
+      total: money(Number(sale.amount_kes)),
+      note: "This receipt confirms payment for the services described above.",
+    });
     const result = await sendTemplateEmail("custom-offer-receipt", email, {
       idempotencyKey: "custom-offer-receipt:" + sale.id,
+      attachments: [{ filename: String(sale.offer_number).replace(/[^a-zA-Z0-9-]/g, "_") + "-receipt.pdf", content: pdf, content_type: "application/pdf" }],
       templateData: {
         name: sale.client_name || "there",
         offerNumber: sale.offer_number,
@@ -24,7 +50,7 @@ export async function sendCustomOfferReceiptEmail(sale: any, paymentReceipt?: st
         amount: Number(sale.amount_kes),
         paymentMethod: sale.payment_method,
         receipt: paymentReceipt || undefined,
-        paymentDate: new Date(sale.paid_at || new Date().toISOString()).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
+        paymentDate,
       },
     });
     await db.from("custom_offer_sales").update({
