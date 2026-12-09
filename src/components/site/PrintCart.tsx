@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,11 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
+  const clear = useCallback(() => {
+    setItems([]);
+    try { localStorage.removeItem(printCartKey); }
+    catch { setError("Your browser could not clear the saved cart."); }
+  }, []);
 
   useEffect(() => {
     try { setItems(readPrintCart(localStorage.getItem(printCartKey))); }
@@ -52,7 +57,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
       items,
       ready,
       add: order => { setItems(previous => [...previous, order]); setOpen(true); },
-      clear: () => { setItems([]); try { localStorage.removeItem(printCartKey); } catch { setError("Your browser could not clear the saved cart."); } },
+      clear,
       open: () => setOpen(true),
     }}>
       {children}
