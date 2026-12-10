@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="265 603.5 562 560" width="562" height="560" role="img" aria-labelledby="title">
+  <title id="title">Muchera</title>
+  <rect id="background" x="265" y="603.5" width="562" height="560" fill="#000"/>
+  <g fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="miter" stroke-linecap="butt">
+    <g id="icon">
+      <path d="M470 691 L537 730 V807 L470 845.5 L403 807 V730 Z"/>
+      <path d="M537 807 L604 845.5 L671 807 V730 L619.5 701.6"/>
+      <path d="M470 845.5 V922.5 L537 961 L585.1 930.7"/>
+      <circle cx="602" cy="692" r="20"/>
+      <circle cx="602" cy="920" r="20"/>
+    </g>
+    <g id="wordmark">
+      <path transform="translate(325 0)" d="M5 1100 V1038 L11 1032 H44 L50 1038 V1100 M27.5 1032 V1100"/>
+      <path transform="translate(389.5 0)" d="M5 1027 V1088 L12 1095 H43 L50 1088 V1027"/>
+      <path transform="translate(454 0)" d="M50 1032 H5 V1095 H50"/>
+      <path transform="translate(518.5 0)" d="M5 1027 V1100 M50 1027 V1100 M5 1063.5 H50"/>
+      <path transform="translate(583 0)" d="M50 1032 H5 V1095 H50 M5 1063.5 H43"/>
+      <path transform="translate(647.5 0)" d="M5 1100 V1032 H44 L50 1038 V1058 L44 1063.5 H5 M26 1063.5 L50 1097"/>
+      <path transform="translate(712 0)" d="M5 1100 V1038 L11 1032 H44 L50 1038 V1100 M5 1066 H50"/>
+    </g>
+  </g>
+</svg>
