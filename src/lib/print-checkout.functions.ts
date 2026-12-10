@@ -136,13 +136,22 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
     if(insertError || !payment) throw new Error("Could not create a payment attempt. Please contact the studio.");
     await db.from("print_orders").update({status:"payment_pending",payment_phone:phone,updated_at:new Date().toISOString()}).eq("id",order.id);
     try{
-      const {sendStkPush}=await import("./mpesa.server");
+      const {sendStkPush,StkPushRequestError}=await import("./mpesa.server");
       const result=await sendStkPush({phone,amount,accountReference:order.id.slice(0,8),description:"Muchera print order"});
       const {error:updateError}=await db.from("print_order_payments").update({merchant_request_id:result.MerchantRequestID,checkout_request_id:result.CheckoutRequestID,updated_at:new Date().toISOString()}).eq("id",payment.id);
       if(updateError) throw new Error("STK was sent but could not be linked to the order. Do not retry; contact Muchera.");
       return {requested:true,orderNumber:order.order_number,amount,phone};
     }catch(error){
-      await db.from("print_order_payments").update({result_description:error instanceof Error?error.message:"STK request status uncertain",updated_at:new Date().toISOString()}).eq("id",payment.id);
+      const retrySafe = error instanceof StkPushRequestError && error.retrySafe;
+      const message = error instanceof Error ? error.message : "STK request status uncertain";
+      await db.from("print_order_payments").update({
+        ...(retrySafe ? {status:"failed"} : {}),
+        result_description:message,
+        updated_at:new Date().toISOString(),
+      }).eq("id",payment.id).eq("status","pending");
+      if(retrySafe){
+        await db.from("print_orders").update({status:"payment_failed",updated_at:new Date().toISOString()}).eq("id",order.id).eq("status","payment_pending");
+      }
       throw error;
     }
   });
