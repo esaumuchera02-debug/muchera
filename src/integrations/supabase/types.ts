@@ -69,6 +69,133 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_offer_sale_payments: {
+        Row: {
+          amount: number
+          checkout_request_id: string | null
+          created_at: string
+          id: string
+          merchant_request_id: string | null
+          mpesa_receipt: string | null
+          paid_at: string | null
+          phone: string
+          result_code: string | null
+          result_description: string | null
+          sale_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          checkout_request_id?: string | null
+          created_at?: string
+          id?: string
+          merchant_request_id?: string | null
+          mpesa_receipt?: string | null
+          paid_at?: string | null
+          phone: string
+          result_code?: string | null
+          result_description?: string | null
+          sale_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          checkout_request_id?: string | null
+          created_at?: string
+          id?: string
+          merchant_request_id?: string | null
+          mpesa_receipt?: string | null
+          paid_at?: string | null
+          phone?: string
+          result_code?: string | null
+          result_description?: string | null
+          sale_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_offer_sale_payments_sale_id_fkey"
+            columns: ["sale_id"]
+            isOneToOne: false
+            referencedRelation: "custom_offer_sales"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      custom_offer_sales: {
+        Row: {
+          amount_kes: number
+          client_email: string | null
+          client_name: string
+          client_phone: string | null
+          created_at: string
+          created_by: string
+          discount: number
+          id: string
+          line_items: NonNullable<Json>
+          offer_number: string
+          paid_at: string | null
+          payment_method: string
+          payment_reference: string | null
+          receipt_email_error: string | null
+          receipt_email_sent_at: string | null
+          receipt_email_status: string
+          service_description: string
+          status: string
+          subtotal: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_kes: number
+          client_email?: string | null
+          client_name: string
+          client_phone?: string | null
+          created_at?: string
+          created_by: string
+          discount?: number
+          id?: string
+          line_items?: NonNullable<Json>
+          offer_number: string
+          paid_at?: string | null
+          payment_method: string
+          payment_reference?: string | null
+          receipt_email_error?: string | null
+          receipt_email_sent_at?: string | null
+          receipt_email_status?: string
+          service_description: string
+          status?: string
+          subtotal: number
+          updated_at?: string
+        }
+        Update: {
+          amount_kes?: number
+          client_email?: string | null
+          client_name?: string
+          client_phone?: string | null
+          created_at?: string
+          created_by?: string
+          discount?: number
+          id?: string
+          line_items?: NonNullable<Json>
+          offer_number?: string
+          paid_at?: string | null
+          payment_method?: string
+          payment_reference?: string | null
+          receipt_email_error?: string | null
+          receipt_email_sent_at?: string | null
+          receipt_email_status?: string
+          service_description?: string
+          status?: string
+          subtotal?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       print_order_payments: {
         Row: {
           amount: number
