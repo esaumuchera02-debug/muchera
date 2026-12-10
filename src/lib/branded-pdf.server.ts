@@ -107,7 +107,7 @@ export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
   textAt(document.total, 345, y - 29, 19, true);
 
   if (document.note) {
-    const noteY = Math.min(y - 70, 300);
+    const noteY = Math.max(92, y - 70);
     textAt("NOTE", 48, noteY, 7, true, "0.42 0.42 0.45");
     let noteLineY = noteY - 15;
     for (const noteLine of wrap(document.note, 92)) {
