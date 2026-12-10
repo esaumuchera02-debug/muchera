@@ -4,6 +4,13 @@ const db = supabaseAdmin as any;
 type DarajaToken = { access_token: string };
 type StkResult = { ResponseCode?: string; ResponseDescription?: string; MerchantRequestID?: string; CheckoutRequestID?: string; errorMessage?: string };
 
+export class StkPushRequestError extends Error {
+  constructor(message: string, readonly retrySafe: boolean) {
+    super(message);
+    this.name = "StkPushRequestError";
+  }
+}
+
 function config() {
   const env = process.env.MPESA_ENV === "sandbox" ? "sandbox" : "production";
   const root = env === "sandbox" ? "https://sandbox.safaricom.co.ke" : "https://api.safaricom.co.ke";
@@ -42,9 +49,17 @@ function password(shortcode: string, passkey: string, timestamp: string) {
 
 export async function sendStkPush(input: { phone: string; amount: number; accountReference: string; description: string }): Promise<StkResult> {
   const c = config();
-  const token = await accessToken();
+  let token: string;
+  try {
+    token = await accessToken();
+  } catch (error) {
+    // Authentication/configuration failed before an STK request was submitted.
+    throw new StkPushRequestError(error instanceof Error ? error.message : "Could not authenticate with M-PESA.", true);
+  }
   const timestamp = darajaTimestamp();
-  const response = await fetch(`${c.root}/mpesa/stkpush/v1/processrequest`, {
+  let response: Response;
+  try {
+    response = await fetch(`${c.root}/mpesa/stkpush/v1/processrequest`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -60,17 +75,21 @@ export async function sendStkPush(input: { phone: string; amount: number; accoun
       AccountReference: input.accountReference.slice(0, 12),
       TransactionDesc: input.description.slice(0, 13),
     }),
-  });
+    });
+  } catch (error) {
+    // A network failure after submission is ambiguous: Safaricom may have received the request.
+    throw new StkPushRequestError(error instanceof Error ? error.message : "The STK request response could not be reached. Check payment status before retrying.", false);
+  }
   const rawResponse = await response.text();
   let data: StkResult;
   try {
     data = JSON.parse(rawResponse) as StkResult;
   } catch {
-    throw new Error("Safaricom returned a non-JSON STK response (HTTP " + response.status + "). " + rawResponse.slice(0, 300));
+    throw new StkPushRequestError("Safaricom returned a non-JSON STK response (HTTP " + response.status + "). " + rawResponse.slice(0, 300), false);
   }
   if (!response.ok || data.ResponseCode !== "0" || !data.CheckoutRequestID || !data.MerchantRequestID) {
     const reason = data.errorMessage || data.ResponseDescription || "Safaricom did not accept the STK request.";
-    throw new Error("Safaricom STK error (HTTP " + response.status + ", code " + (data.ResponseCode || "not supplied") + "): " + reason);
+    throw new StkPushRequestError("Safaricom STK error (HTTP " + response.status + ", code " + (data.ResponseCode || "not supplied") + "): " + reason, Boolean(data.ResponseCode && data.ResponseCode !== "0"));
   }
   return data;
 }
