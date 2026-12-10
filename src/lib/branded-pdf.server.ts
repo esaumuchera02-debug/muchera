@@ -32,61 +32,95 @@ function wrap(value: string, max = 86) {
   return lines.length ? lines : [""];
 }
 
-/** Builds a compact, printable A4 PDF without relying on browser print dialogs. */
+/** Creates a polished, monochrome A4 business document with a consistent brand header. */
 export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
-  const pages: string[][] = [[]];
-  let y = 790;
-  const add = (command: string) => {
-    if (y < 58) { pages.push([]); y = 790; }
-    pages[pages.length - 1].push(command);
+  const commands: string[] = [];
+  const add = (command: string) => commands.push(command);
+  const textAt = (value: string, x: number, y: number, size = 10, bold = false, color = "0.12 0.12 0.12") => {
+    add(`BT /F${bold ? 2 : 1} ${size} Tf ${color} rg ${x} ${y} Td (${ascii(value)}) Tj ET`);
   };
-  const text = (value: string, size = 10, bold = false, color = "0.12 0.12 0.12") => {
-    add(`BT /F${bold ? 2 : 1} ${size} Tf ${color} rg 48 ${y} Td (${ascii(value)}) Tj ET`);
-    y -= size + 8;
+  const line = (x1: number, y1: number, x2: number, y2: number, color = "0.84 0.84 0.86", width = 0.8) => {
+    add(`${color} RG ${width} w ${x1} ${y1} m ${x2} ${y2} l S`);
   };
-  const paragraph = (value: string, size = 10, color = "0.28 0.28 0.28") => {
-    for (const line of wrap(value, 92)) text(line, size, false, color);
+  const rect = (x: number, y: number, w: number, h: number, color: string) => {
+    add(`${color} rg ${x} ${y} ${w} ${h} re f`);
   };
-  const rule = () => { add(`0.82 0.82 0.84 RG 48 ${y} m 547 ${y} l S`); y -= 20; };
 
-  // Official Muchera Origin mark: black square with the white geometric icon.
-  add("0 0 0 rg 48 735 56 56 re f");
-  add("1 1 1 RG 1.15 w 60.06 787.58 m 72.12 780.56 l 72.12 766.7 l 60.06 759.77 l 48 766.7 l 48 780.56 l h S");
-  add("72.12 766.7 m 84.18 759.77 l 96.24 766.7 l 96.24 780.56 l 87 785.67 S");
-  add("60.06 759.77 m 60.06 745.91 l 72.12 738.98 l 80.78 744.43 S");
-  // Small circular terminals in the original mark.
-  add("1 1 1 rg 87.42 787.4 m 87.42 789.39 85.81 791 83.82 791 c 81.83 791 80.22 789.39 80.22 787.4 c 80.22 785.41 81.83 783.8 83.82 783.8 c 85.81 783.8 87.42 785.41 87.42 787.4 c f");
-  add("1 1 1 rg 87.42 746.36 m 87.42 748.35 85.81 749.96 83.82 749.96 c 81.83 749.96 80.22 748.35 80.22 746.36 c 80.22 744.37 81.83 742.76 83.82 742.76 c 85.81 742.76 87.42 744.37 87.42 746.36 c f");
-  add("BT /F2 18 Tf 0.12 0.12 0.12 rg 118 766 Td (MUCHERA ORIGIN) Tj ET");
-  add("BT /F2 8 Tf 0.42 0.42 0.46 rg 118 748 Td (DIGITAL CREATIVE SERVICES  |  NAIROBI, KENYA) Tj ET");
-  y = 720;
-  add(`0 0 0 rg 48 ${y} 499 2 re f`); y -= 28;
-  text(document.kind, 17, true, "0.12 0.12 0.12");
-  text(document.number, 10, true);
-  text("ISSUED: " + document.date, 9, false, "0.42 0.42 0.46");
-  y -= 8; rule();
-  text("BILLED TO", 8, true, "0.42 0.42 0.46");
-  text(document.recipient, 12, true);
-  if (document.email) text(document.email, 9, false, "0.42 0.42 0.46");
-  y -= 10;
-  text(document.title, 15, true);
-  if (document.description) { paragraph(document.description, 10); y -= 8; }
-  if (document.rows?.length) {
-    rule();
-    for (const row of document.rows) {
-      const wrapped = wrap(row.label, 58);
-      text(wrapped[0] + (wrapped.length > 1 ? "..." : ""), 9, false, "0.42 0.42 0.46");
-      text(row.value, 10, true);
-      y -= 2;
+  // Brand lockup: icon and wordmark share one baseline and are visually balanced.
+  rect(48, 756, 48, 48, "0 0 0");
+  add("1 1 1 RG 1.25 w 72 798 m 82 792 l 82 780 l 72 774 l 62 780 l 62 792 l h S");
+  add("82 780 m 92 774 l 102 780 l 102 792 l 94 797 S");
+  add("72 774 m 72 762 l 82 756 l 90 761 S");
+  add("1 1 1 rg 94 798 m 94 800.2 92.2 802 90 802 c 87.8 802 86 800.2 86 798 c 86 795.8 87.8 794 90 794 c 92.2 794 94 795.8 94 798 c f");
+  add("1 1 1 rg 94 762 m 94 764.2 92.2 766 90 766 c 87.8 766 86 764.2 86 762 c 86 759.8 87.8 758 90 758 c 92.2 758 94 759.8 94 762 c f");
+  textAt("MUCHERA ORIGIN", 110, 784, 17, true);
+  textAt("DIGITAL CREATIVE SERVICES", 111, 768, 8, true, "0.40 0.40 0.43");
+  textAt("muchera.co.ke  |  NAIROBI, KENYA", 111, 754, 8, false, "0.40 0.40 0.43");
+
+  // Document identity panel on the right.
+  textAt(document.kind, 405, 790, 16, true);
+  textAt("DOCUMENT NO.", 405, 770, 7, true, "0.45 0.45 0.48");
+  textAt(document.number, 405, 757, 8, true);
+  textAt("ISSUED", 405, 741, 7, true, "0.45 0.45 0.48");
+  textAt(document.date, 405, 728, 8, false);
+  line(48, 716, 547, 716, "0.08 0.08 0.08", 1.3);
+
+  // Recipient panel.
+  rect(48, 638, 499, 62, "0.96 0.96 0.965");
+  textAt("BILLED TO", 62, 681, 7, true, "0.42 0.42 0.45");
+  textAt(document.recipient, 62, 663, 12, true);
+  if (document.email) textAt(document.email, 62, 648, 8, false, "0.40 0.40 0.43");
+
+  let y = 610;
+  textAt(document.title, 48, y, 14, true);
+  y -= 20;
+  if (document.description) {
+    for (const lineText of wrap(document.description, 92)) {
+      textAt(lineText, 48, y, 9, false, "0.32 0.32 0.34");
+      y -= 13;
     }
   }
-  y -= 8; rule();
-  text(document.totalLabel, 9, true, "0.42 0.42 0.46");
-  text(document.total, 21, true);
-  if (document.note) { y -= 10; paragraph(document.note, 9, "0.38 0.38 0.40"); }
-  if (y < 85) { pages.push([]); y = 790; }
-  pages[pages.length - 1].push("0.82 0.82 0.84 RG 48 64 m 547 64 l S");
-  pages[pages.length - 1].push(`BT /F1 8 Tf 0.42 0.42 0.46 rg 48 44 Td (${ascii("MUCHERA ORIGIN  |  muchera.co.ke  |  Highlands Plaza, Ngara, Nairobi")}) Tj ET`);
+  y -= 14;
+
+  // Item/payment breakdown in a clean two-column table.
+  rect(48, y - 3, 499, 22, "0.94 0.94 0.95");
+  textAt("DESCRIPTION", 60, y + 4, 7, true, "0.36 0.36 0.39");
+  textAt("AMOUNT", 472, y + 4, 7, true, "0.36 0.36 0.39");
+  y -= 25;
+  for (const row of document.rows ?? []) {
+    const labelLines = wrap(row.label, 65);
+    textAt(labelLines[0], 60, y, 9, false);
+    textAt(row.value, 472, y, 9, true);
+    y -= 17;
+    for (const extra of labelLines.slice(1)) {
+      textAt(extra, 60, y, 8, false, "0.40 0.40 0.43");
+      y -= 12;
+    }
+    line(60, y + 5, 535, y + 5, "0.90 0.90 0.91", 0.5);
+    y -= 5;
+  }
+
+  // Total block aligned to the right, with strong hierarchy.
+  y -= 12;
+  rect(330, y - 43, 217, 58, "0.95 0.95 0.96");
+  textAt(document.totalLabel.toUpperCase(), 345, y - 5, 7, true, "0.40 0.40 0.43");
+  textAt(document.total, 345, y - 29, 19, true);
+
+  if (document.note) {
+    const noteY = Math.min(y - 70, 300);
+    textAt("NOTE", 48, noteY, 7, true, "0.42 0.42 0.45");
+    let noteLineY = noteY - 15;
+    for (const noteLine of wrap(document.note, 92)) {
+      textAt(noteLine, 48, noteLineY, 8, false, "0.38 0.38 0.40");
+      noteLineY -= 12;
+    }
+  }
+
+  // Fixed footer gives the document a deliberate finish without excessive blank space.
+  line(48, 64, 547, 64, "0.78 0.78 0.80", 0.7);
+  textAt("MUCHERA ORIGIN", 48, 47, 7, true, "0.32 0.32 0.34");
+  textAt("Highlands Plaza, Ngara, Nairobi  |  muchera.co.ke", 160, 47, 7, false, "0.42 0.42 0.45");
+  textAt("Thank you for your business.", 423, 47, 7, false, "0.42 0.42 0.45");
 
   const objects: string[] = [];
   const addObject = (body: string) => { objects.push(body); return objects.length; };
@@ -94,15 +128,11 @@ export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
   const pagesId = addObject("");
   const fontId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   const boldFontId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
-  const pageIds: number[] = [];
-  for (const commands of pages) {
-    const stream = commands.join("\n");
-    const streamId = addObject(`<< /Length ${new TextEncoder().encode(stream).length} >>\nstream\n${stream}\nendstream`);
-    const pageId = addObject(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldFontId} 0 R >> >> /Contents ${streamId} 0 R >>`);
-    pageIds.push(pageId);
-  }
+  const stream = commands.join("\n");
+  const streamId = addObject(`<< /Length ${new TextEncoder().encode(stream).length} >>\nstream\n${stream}\nendstream`);
+  const pageId = addObject(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldFontId} 0 R >> >> /Contents ${streamId} 0 R >>`);
   objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
-  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => id + " 0 R").join(" ")}] /Count ${pageIds.length} >>`;
+  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageId} 0 R] /Count 1 >>`;
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
   objects.forEach((object, index) => {
