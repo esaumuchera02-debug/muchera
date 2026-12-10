@@ -48,7 +48,12 @@ function password(shortcode: string, passkey: string, timestamp: string) {
 }
 
 export async function sendStkPush(input: { phone: string; amount: number; accountReference: string; description: string }): Promise<StkResult> {
-  const c = config();
+  let c: ReturnType<typeof config>;
+  try {
+    c = config();
+  } catch (error) {
+    throw new StkPushRequestError(error instanceof Error ? error.message : "M-PESA configuration is incomplete.", true);
+  }
   let token: string;
   try {
     token = await accessToken();
