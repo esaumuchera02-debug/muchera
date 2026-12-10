@@ -20,6 +20,7 @@ import { SectionLabel } from "./SectionLabel";
 
 export function ServiceLink({ service, children, className }: { service: StudioService; children: React.ReactNode; className?: string }) {
   const params = { service: service.slug };
+  if (service.department === "design" && service.slug === "book-publishing") return <Link to="/publishing" className={className}>{children}</Link>;
   if (service.department === "design") return <Link to="/services/design/$service" params={params} className={className}>{children}</Link>;
   if (service.department === "printing") return <Link to="/services/printing/$service" params={params} className={className}>{children}</Link>;
   return <Link to="/services/motion/$service" params={params} className={className}>{children}</Link>;
