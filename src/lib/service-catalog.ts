@@ -20,6 +20,7 @@ const entries = {
     ["social-media-graphics", "Social Media Graphics", "Branded social visuals that keep your feed consistent and your message clear.", "Platform-specific dimensions", "Campaign or post design", "Reusable visual direction"],
     ["website-design-development", "Website Design & Development", "Responsive websites designed and built around your business, audience and goals.", "Website structure and visual direction", "Responsive pages and enquiry pathways", "Launch-ready website handover"],
     ["roll-up-banners", "Roll-up Banners", "Large-format banner artwork with a clear message from a distance.", "Large-format layout", "Brand and contact information", "Printer-specific artwork preparation"],
+    ["book-publishing", "Book Publishing & Production", "Coordinated publishing support for authors, from manuscript assessment and editorial preparation to cover design, eBook formatting, ISBN assistance, printing and launch materials.", "Manuscript assessment and editorial coordination", "Cover design, typesetting and digital preparation", "ISBN assistance, print production and author marketing"],
   ],
   printing: [
     ["roll-up-banner-printing", "Roll-Up Banner Printing", "Make your brand stand out with professional roll-up banner printing for business promotions, corporate events, exhibitions and trade shows, product launches and marketing campaigns.", "Business promotions and marketing campaigns", "Corporate events, exhibitions and trade shows", "Product launches and branded displays"],
