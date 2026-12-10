@@ -49,11 +49,19 @@ export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
   };
   const rule = () => { add(`0.82 0.82 0.84 RG 48 ${y} m 547 ${y} l S`); y -= 20; };
 
-  text("MUCHERA ORIGIN", 20, true);
-  text("DIGITAL CREATIVE SERVICES  |  NAIROBI, KENYA", 8, true, "0.42 0.42 0.46");
-  y -= 8;
-  add(`0.36 0.24 0.78 rg 48 ${y} 499 3 re f`); y -= 28;
-  text(document.kind, 17, true, "0.36 0.24 0.78");
+  // Official Muchera Origin mark: black square with the white geometric icon.
+  add("0 0 0 rg 48 735 56 56 re f");
+  add("1 1 1 RG 1.15 w 60.06 779.4 m 72.12 772.38 l 72.12 758.52 l 60.06 751.59 l 48 758.52 l 48 772.38 l h S");
+  add("72.12 758.52 m 84.18 751.59 l 96.24 758.52 l 96.24 772.38 l 86.97 777.49 S");
+  add("60.06 751.59 m 60.06 737.73 l 72.12 730.8 l 80.78 735.98 S");
+  add("84.18 779.4 m 84.18 779.4 l S");
+  // Small circular terminals in the original mark.
+  add("1 1 1 rg 82.2 779.0 3.6 3.6 re f 82.2 737.0 3.6 3.6 re f");
+  add("BT /F2 18 Tf 0.12 0.12 0.12 rg 118 766 Td (MUCHERA ORIGIN) Tj ET");
+  add("BT /F2 8 Tf 0.42 0.42 0.46 rg 118 748 Td (DIGITAL CREATIVE SERVICES  |  NAIROBI, KENYA) Tj ET");
+  y = 720;
+  add(`0 0 0 rg 48 ${y} 499 2 re f`); y -= 28;
+  text(document.kind, 17, true, "0.12 0.12 0.12");
   text(document.number, 10, true);
   text("ISSUED: " + document.date, 9, false, "0.42 0.42 0.46");
   y -= 8; rule();
