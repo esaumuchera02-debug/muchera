@@ -112,7 +112,7 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
             number: "MUCH-INV-" + quote.id.slice(0, 8).toUpperCase(),
             date: new Date(quote.sent_at || quote.created_at).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }),
             recipient: project?.contact_name || "Client",
-            email: project?.contact_email,
+            ...(project?.contact_email ? { email: project.contact_email } : {}),
             title: project?.title || "Creative project",
             description: quote.scope,
             lines: [

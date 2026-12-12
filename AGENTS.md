@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Project rules
+- Branded server PDFs paginate body content above the fixed footer and repeat document/table headers on continuation pages. Why: long scopes, receipt items and notes must retain totals without clipping.
 - Project descriptions are processed by a sign-in-required server function through AI Gateway; validated catalogue recommendations and briefs are not persisted. Why: paid AI calls cannot be abused anonymously, and no enquiries are created.
 - Share image pointers live in share-images and are 1200×630 crops of the corresponding visible photos; leaf heads resolve them against the official origin. Why: every service and project has crawler-readable imagery without changing its presentation.
 - Shared site chrome (SiteHeader/SiteFooter) is mounted in `src/routes/__root.tsx`; site components live in `src/components/site/`. Why: one shell for every page across the phased build.

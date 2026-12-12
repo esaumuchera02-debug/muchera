@@ -118,28 +118,28 @@ const component = (kind: Props["kind"]) => function Email(props: Omit<Props, "ki
 
 export const confirmationTemplate = {
   component: component("confirmation"),
-  subject: (data: Record<string, any>) => "Order received · " + data.orderNumber + " | Muchera Origin",
+  subject: (data: Record<string, any>) => "Order received · " + data["orderNumber"] + " | Muchera Origin",
   displayName: "Print order confirmation",
   previewData: { name: "Esau", orderNumber: "MOR-261208-ABC123", items: [{ name: "Business cards", quantity: 100, unit: "pcs" }], amount: 1200 },
 } satisfies TemplateEntry;
 
 export const adminTemplate = {
   component: component("admin"),
-  subject: (data: Record<string, any>) => "New online print order · " + data.orderNumber,
+  subject: (data: Record<string, any>) => "New online print order · " + data["orderNumber"],
   displayName: "Admin new print order",
   previewData: { name: "Customer", email: "customer@example.com", phone: "+254700000000", orderNumber: "MOR-261208-ABC123", items: [{ name: "Flyers", quantity: 100, unit: "pcs" }], amount: 1500 },
 } satisfies TemplateEntry;
 
 export const receiptTemplate = {
   component: component("receipt"),
-  subject: (data: Record<string, any>) => "M-Pesa receipt · " + (data.receipt || data.orderNumber) + " | Muchera Origin",
+  subject: (data: Record<string, any>) => "M-Pesa receipt · " + (data["receipt"] || data["orderNumber"]) + " | Muchera Origin",
   displayName: "Print order M-Pesa receipt",
   previewData: { name: "Customer", orderNumber: "MOR-261208-ABC123", amount: 1500, receipt: "QAB123XYZ" },
 } satisfies TemplateEntry;
 
 export const statusTemplate = {
   component: component("status"),
-  subject: (data: Record<string, any>) => "Print order update · " + data.orderNumber + " | Muchera Origin",
+  subject: (data: Record<string, any>) => "Print order update · " + data["orderNumber"] + " | Muchera Origin",
   displayName: "Print order status update",
   previewData: { name: "Customer", orderNumber: "MOR-261208-ABC123", message: "Your order is ready for collection." },
 } satisfies TemplateEntry;

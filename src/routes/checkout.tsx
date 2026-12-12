@@ -65,7 +65,7 @@ function CheckoutPage() {
       if (!active || !data.user) return;
       const user = data.user;
       setEmail(user.email ?? "");
-      const metadataName = user.user_metadata?.full_name ?? user.user_metadata?.name ?? "";
+      const metadataName = user.user_metadata?.["full_name"] ?? user.user_metadata?.["name"] ?? "";
       setName(typeof metadataName === "string" ? metadataName : "");
     });
     return () => { active = false; };

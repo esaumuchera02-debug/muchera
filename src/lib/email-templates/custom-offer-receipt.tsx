@@ -63,7 +63,7 @@ function CustomOfferReceiptEmail(p: Props) {
 
 export const template = {
   component: CustomOfferReceiptEmail,
-  subject: (data: Record<string, any>) => "Payment receipt · " + data.offerNumber + " | Muchera Origin",
+  subject: (data: Record<string, any>) => "Payment receipt · " + data["offerNumber"] + " | Muchera Origin",
   displayName: "Custom offer payment receipt",
   previewData: {
     name: "Alex", offerNumber: "MO-CO-261209-ABC123",

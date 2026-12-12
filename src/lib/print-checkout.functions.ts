@@ -135,8 +135,8 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
     const {data:payment,error:insertError}=await db.from("print_order_payments").insert({order_id:order.id,amount,phone,status:"pending"}).select("id").single();
     if(insertError || !payment) throw new Error("Could not create a payment attempt. Please contact the studio.");
     await db.from("print_orders").update({status:"payment_pending",payment_phone:phone,updated_at:new Date().toISOString()}).eq("id",order.id);
+    const {sendStkPush,StkPushRequestError}=await import("./mpesa.server");
     try{
-      const {sendStkPush,StkPushRequestError}=await import("./mpesa.server");
       const result=await sendStkPush({phone,amount,accountReference:order.id.slice(0,8),description:"Muchera print order"});
       const {error:updateError}=await db.from("print_order_payments").update({merchant_request_id:result.MerchantRequestID,checkout_request_id:result.CheckoutRequestID,updated_at:new Date().toISOString()}).eq("id",payment.id);
       if(updateError) throw new Error("STK was sent but could not be linked to the order. Do not retry; contact Muchera.");

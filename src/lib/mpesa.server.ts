@@ -12,15 +12,15 @@ export class StkPushRequestError extends Error {
 }
 
 function config() {
-  const env = process.env.MPESA_ENV === "sandbox" ? "sandbox" : "production";
+  const env = process.env["MPESA_ENV"] === "sandbox" ? "sandbox" : "production";
   const root = env === "sandbox" ? "https://sandbox.safaricom.co.ke" : "https://api.safaricom.co.ke";
-  const consumerKey = process.env.MPESA_CONSUMER_KEY;
-  const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
-  const shortcode = process.env.MPESA_SHORTCODE;
-  const tillNumber = process.env.MPESA_TILL_NUMBER;
-  const passkey = process.env.MPESA_PASSKEY;
-  const transactionType = process.env.MPESA_TRANSACTION_TYPE || "CustomerPayBillOnline";
-  const callbackUrl = process.env.MPESA_CALLBACK_URL || "https://muchera.co.ke/api/mpesa/callback";
+  const consumerKey = process.env["MPESA_CONSUMER_KEY"];
+  const consumerSecret = process.env["MPESA_CONSUMER_SECRET"];
+  const shortcode = process.env["MPESA_SHORTCODE"];
+  const tillNumber = process.env["MPESA_TILL_NUMBER"];
+  const passkey = process.env["MPESA_PASSKEY"];
+  const transactionType = process.env["MPESA_TRANSACTION_TYPE"] || "CustomerPayBillOnline";
+  const callbackUrl = process.env["MPESA_CALLBACK_URL"] || "https://muchera.co.ke/api/mpesa/callback";
   if (!consumerKey || !consumerSecret || !shortcode || !passkey) throw new Error("M-PESA credentials are not fully configured in Lovable Cloud secrets.");
   if (transactionType === "CustomerBuyGoodsOnline" && !tillNumber) throw new Error("MPESA_TILL_NUMBER is required for Buy Goods STK Push.");
   if (transactionType !== "CustomerPayBillOnline" && transactionType !== "CustomerBuyGoodsOnline") throw new Error("MPESA_TRANSACTION_TYPE must be CustomerPayBillOnline or CustomerBuyGoodsOnline.");

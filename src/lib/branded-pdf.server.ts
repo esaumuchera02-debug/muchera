@@ -34,7 +34,8 @@ function wrap(value: string, max = 86) {
 
 /** Creates a polished, monochrome A4 business document with a consistent brand header. */
 export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
-  const commands: string[] = [];
+  let commands: string[] = [];
+  const pages: string[][] = [commands];
   const add = (command: string) => commands.push(command);
   const textAt = (value: string, x: number, y: number, size = 10, bold = false, color = "0.12 0.12 0.12") => {
     add(`BT /F${bold ? 2 : 1} ${size} Tf ${color} rg ${x} ${y} Td (${ascii(value)}) Tj ET`);
@@ -46,6 +47,7 @@ export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
     add(`${color} rg ${x} ${y} ${w} ${h} re f`);
   };
 
+  const pageHeader = () => {
   // Brand lockup: icon and wordmark share one baseline and are visually balanced.
   rect(48, 756, 48, 48, "0 0 0");
   add("1 1 1 RG 1.25 w 72 798 m 82 792 l 82 780 l 72 774 l 62 780 l 62 792 l h S");
@@ -64,6 +66,14 @@ export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
   textAt("ISSUED", 405, 741, 7, true, "0.45 0.45 0.48");
   textAt(document.date, 405, 728, 8, false);
   line(48, 716, 547, 716, "0.08 0.08 0.08", 1.3);
+  };
+  const pageFooter = () => {
+    line(48, 64, 547, 64, "0.78 0.78 0.80", 0.7);
+    textAt("MUCHERA ORIGIN", 48, 47, 7, true, "0.32 0.32 0.34");
+    textAt("Highlands Plaza, Ngara, Nairobi  |  muchera.co.ke", 160, 47, 7, false, "0.42 0.42 0.45");
+    textAt("Thank you for your business.", 423, 47, 7, false, "0.42 0.42 0.45");
+  };
+  pageHeader();
 
   // Recipient panel.
   rect(48, 638, 499, 62, "0.96 0.96 0.965");
@@ -72,10 +82,25 @@ export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
   if (document.email) textAt(document.email, 62, 648, 8, false, "0.40 0.40 0.43");
 
   let y = 610;
-  textAt(document.title, 48, y, 14, true);
-  y -= 20;
+  const nextPage = () => {
+    pageFooter();
+    commands = [];
+    pages.push(commands);
+    pageHeader();
+    y = 690;
+  };
+  // Keep all body content above the fixed footer, including entire total blocks.
+  const ensureSpace = (height: number) => {
+    if (y - height < 88) nextPage();
+  };
+  for (const titleLine of wrap(document.title, 60)) {
+    ensureSpace(20);
+    textAt(titleLine, 48, y, 14, true);
+    y -= 20;
+  }
   if (document.description) {
     for (const lineText of wrap(document.description, 92)) {
+      ensureSpace(13);
       textAt(lineText, 48, y, 9, false, "0.32 0.32 0.34");
       y -= 13;
     }
@@ -83,16 +108,29 @@ export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
   y -= 14;
 
   // Item/payment breakdown in a clean two-column table.
+  const tableHeader = () => {
+  ensureSpace(47);
   rect(48, y - 3, 499, 22, "0.94 0.94 0.95");
   textAt("DESCRIPTION", 60, y + 4, 7, true, "0.36 0.36 0.39");
   textAt("AMOUNT", 472, y + 4, 7, true, "0.36 0.36 0.39");
   y -= 25;
+  };
+  tableHeader();
   for (const row of document.rows ?? []) {
     const labelLines = wrap(row.label, 65);
-    textAt(labelLines[0], 60, y, 9, false);
+    const rowHeight = 22 + (labelLines.length - 1) * 12;
+    if (y - Math.min(rowHeight, 555) < 88) {
+      nextPage();
+      tableHeader();
+    }
+    textAt(labelLines[0] ?? "", 60, y, 9, false);
     textAt(row.value, 472, y, 9, true);
     y -= 17;
     for (const extra of labelLines.slice(1)) {
+      if (y - 17 < 88) {
+        nextPage();
+        tableHeader();
+      }
       textAt(extra, 60, y, 8, false, "0.40 0.40 0.43");
       y -= 12;
     }
@@ -101,26 +139,26 @@ export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
   }
 
   // Total block aligned to the right, with strong hierarchy.
+  ensureSpace(70);
   y -= 12;
   rect(330, y - 43, 217, 58, "0.95 0.95 0.96");
   textAt(document.totalLabel.toUpperCase(), 345, y - 5, 7, true, "0.40 0.40 0.43");
   textAt(document.total, 345, y - 29, 19, true);
 
   if (document.note) {
-    const noteY = Math.max(92, y - 70);
-    textAt("NOTE", 48, noteY, 7, true, "0.42 0.42 0.45");
-    let noteLineY = noteY - 15;
+    y -= 70;
+    ensureSpace(27);
+    textAt("NOTE", 48, y, 7, true, "0.42 0.42 0.45");
+    y -= 15;
     for (const noteLine of wrap(document.note, 92)) {
-      textAt(noteLine, 48, noteLineY, 8, false, "0.38 0.38 0.40");
-      noteLineY -= 12;
+      ensureSpace(12);
+      textAt(noteLine, 48, y, 8, false, "0.38 0.38 0.40");
+      y -= 12;
     }
   }
 
   // Fixed footer gives the document a deliberate finish without excessive blank space.
-  line(48, 64, 547, 64, "0.78 0.78 0.80", 0.7);
-  textAt("MUCHERA ORIGIN", 48, 47, 7, true, "0.32 0.32 0.34");
-  textAt("Highlands Plaza, Ngara, Nairobi  |  muchera.co.ke", 160, 47, 7, false, "0.42 0.42 0.45");
-  textAt("Thank you for your business.", 423, 47, 7, false, "0.42 0.42 0.45");
+  pageFooter();
 
   const objects: string[] = [];
   const addObject = (body: string) => { objects.push(body); return objects.length; };
@@ -128,11 +166,13 @@ export function buildBrandedPdf(document: BrandedPdfDocument): Uint8Array {
   const pagesId = addObject("");
   const fontId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
   const boldFontId = addObject("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>");
-  const stream = commands.join("\n");
-  const streamId = addObject(`<< /Length ${new TextEncoder().encode(stream).length} >>\nstream\n${stream}\nendstream`);
-  const pageId = addObject(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldFontId} 0 R >> >> /Contents ${streamId} 0 R >>`);
+  const pageIds = pages.map(pageCommands => {
+    const stream = pageCommands.join("\n");
+    const streamId = addObject(`<< /Length ${new TextEncoder().encode(stream).length} >>\nstream\n${stream}\nendstream`);
+    return addObject(`<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${fontId} 0 R /F2 ${boldFontId} 0 R >> >> /Contents ${streamId} 0 R >>`);
+  });
   objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
-  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageId} 0 R] /Count 1 >>`;
+  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageIds.map(id => `${id} 0 R`).join(" ")}] /Count ${pageIds.length} >>`;
   let pdf = "%PDF-1.4\n";
   const offsets = [0];
   objects.forEach((object, index) => {

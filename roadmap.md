@@ -1,3 +1,6 @@
+# PDF pagination monitoring fix
+- [x] Paginate long branded quotes, invoices and receipts; four PDF tests and a six-page PDF reader check preserve all 100 items, totals and notes above the footer.
+
 # Project reply emails
 - [ ] Fix homepage text contrast in light and dark mode and verify both appearances.
 - [x] Notify the studio admin by email when a client submits a project; verified a saved test brief and a real sent event to the owner inbox.
