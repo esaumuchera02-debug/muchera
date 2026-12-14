@@ -2,58 +2,70 @@
 
 Last reviewed: 14 December 2026
 
-This register distinguishes code changes from operational/legal work that cannot be verified from the repository alone. It is not a certification or legal opinion.
+This register distinguishes repository changes from production and operational work. It is not a legal certification or legal opinion.
 
-## Implemented in this change set
+## Implemented in the repository
 
-- Added Terms, Refunds, Cookies and Data Request routes.
-- Reworked the Privacy Policy to explain purposes, data categories, lawful grounds, service-provider categories, international processing, retention principles, data-subject rights, children, AI-assisted briefs and deletion limitations.
-- Added footer navigation to legal pages and removed generic social links that pointed to platform homepages rather than verified Muchera profiles.
-- Updated the cookie panel so optional analytics can be accepted, rejected or customised with equally weighted actions; added policy links, dialog semantics, keyboard focus handling and Global Privacy Control disclosure.
-- Added privacy/terms acknowledgement and age/parent-or-guardian confirmation to enquiry and print checkout forms. The acknowledgement is a user-facing form gate, not a claim that a new consent record is stored in the database.
-- Added a site-wide skip link and visible keyboard focus styling.
-- Kept the existing analytics consent module and essential basket/authentication flows intact.
+- Terms, Refunds, Cookies and Data Request routes exist.
+- Privacy Policy describes information categories, purposes, lawful grounds, provider categories, international processing, retention principles and data-subject rights.
+- Footer links to legal pages and cookie settings.
+- Cookie choices offer accept, reject and customise controls; optional analytics defaults are denied and consent signals are updated from saved choices.
+- Enquiry and print checkout forms include privacy/terms acknowledgement and an age/parent-or-guardian declaration.
+- Global skip link and visible keyboard focus styling are present.
+- Checkout no longer displays a promotional opt-in promising an opt-out path that has not yet been implemented. Promotional campaigns must remain disabled until a separate opt-in, signed unsubscribe and suppression workflow is implemented and tested.
+- The personal data request page provides an email contact route and advises identity verification; it does not automatically delete records.
 
-## Repository-level observations to verify before claiming full compliance
+## Remaining release gates — do not mark complete until evidence is recorded
 
-### Third-party services and SDKs
-The current code/package footprint includes Supabase, Lovable Cloud and AI Gateway, Google Maps Routes, Safaricom M-Pesa integration, email delivery packages, Google Fonts and externally hosted media. Confirm the live production configuration, exact subprocessors, data regions, contractual data-processing terms, retention settings and transfer safeguards. A package being installed does not prove it is active in production.
+### 1. Legal identity and notices
+- Confirm the legal person operating as MUCHERA ORIGIN (individual/sole proprietor or registered company), official service address, controller contact and any legally required registration details.
+- Have privacy, terms, refunds and cookies wording reviewed by a Kenya-qualified data-protection/legal professional.
+- Do not publish an invented company number, registered office or regulatory registration claim.
 
-### Analytics and cookies
-The consent implementation has purpose-based analytics choices and Google Consent Mode defaults. Verify the deployed analytics tags, network requests, Cloudflare/hosting telemetry and any tags injected by the hosting dashboard. Confirm that no optional analytics or marketing scripts fire before consent in every supported region and that the published cookie inventory matches production.
+### 2. Third-party services and international transfers
+- Inventory every live production SDK, script, embedded media provider, email provider, hosting/telemetry service and subprocessors. The package manifest alone does not prove a package is active.
+- For each provider record purpose, data fields disclosed, controller/processor role, hosting region, retention, DPA/contract, transfer mechanism and deletion procedure.
+- Verify Supabase/Lovable Cloud, AI Gateway/model provider, Google Maps Routes, Safaricom M-Pesa, email delivery and analytics/hosting scripts against production configuration.
 
-### Forms and data minimisation
-Review every form and server function, including enquiry submissions, contact/brief assistant, client portal, checkout, artwork uploads, eTIMS fields and admin flows. Confirm every field is needed, explain optional fields, validate file types and sizes server-side, and set documented retention periods. Do not collect children's data without the required parental/guardian consent and safeguards.
+### 3. Cookies and tracking
+- Inspect production network requests in a clean browser before consent, after reject, after accept and after withdrawal. Test Global Privacy Control.
+- Confirm no optional analytics/advertising cookies, pixels, tags or local storage run before the relevant choice. Verify Google Consent Mode defaults and any tags injected by hosting dashboards.
+- Publish a cookie inventory with actual names, provider, purpose, category and expiry. Update the cookie policy only from observed production evidence.
 
-### Marketing email unsubscribe
-The checkout has an optional marketing opt-in flag. Verify whether any marketing campaigns are sent from the production system. If so, implement a signed unsubscribe endpoint, suppress opted-out addresses in the sending system, and include a working unsubscribe link in every marketing email. Transactional order messages should remain separate from marketing.
+### 4. Data minimisation and security
+- Audit every public and authenticated form, server function, admin flow, client portal, contact/brief assistant, checkout, eTIMS field and artwork upload.
+- For each field record necessity, purpose, optional/required status, validation, access policy, retention and deletion path.
+- Verify server-side MIME/type and size checks, private storage, signed URL expiry, RLS and least-privilege access. Never expose service-role credentials in browser code.
+- Confirm guardian declarations are appropriate for actual services and do not imply age verification that is not performed.
 
-### Font, image and media licensing
-The site loads Google Fonts and contains externally hosted image URLs as well as local assets. Retain a source-and-license record for each non-original asset and confirm commercial-use/attribution requirements. Do not assume a publicly accessible image is licensed for commercial use.
+### 5. Retention, access and deletion
+- Define retention periods by data class (enquiries, projects, orders, payment references, invoices/tax records, uploaded artwork, logs and account data).
+- Implement and test an authorised operational procedure covering Supabase rows, Storage objects, email provider copies, backups and connected subprocessors. Preserve records that must lawfully be retained and document the reason.
+- The current /data-request page is an email-based request channel only. Assign a responsible operator, identity-verification steps, request log, response deadline tracking and completion evidence. Do not claim automated deletion.
 
-### Business details
-The site currently exposes the Muchera Origin trading name, email, phone and Ngara/Nairobi location. Confirm the legal contracting entity/name, any required registration or tax details, official operating address, opening hours and customer support contact before adding them to public legal notices. Do not invent a company number or registered office.
+### 6. Marketing communications
+- Promotional messaging must remain disabled until a separate, unticked-by-default opt-in is stored with timestamp, channel, notice/version and source.
+- Implement a signed, single-purpose unsubscribe endpoint and suppression list in the actual sending system; unsubscribe must work without login and suppress future campaigns.
+- Include a working unsubscribe link in every marketing email and a clear opt-out method for WhatsApp campaigns. Keep transactional messages separate.
+- Test subscribe, unsubscribe, repeat campaign suppression, invalid/expired tokens and re-subscription.
 
-### Reviews and marketing claims
-No external profile URLs should be presented as Muchera's social accounts unless verified. Portfolio placeholder provenance is documented in the existing project rules; check each public case study and any testimonials manually. Remove fabricated reviews, unverifiable client endorsements, guaranteed outcomes, unsupported “best/leading” claims and misleading service statistics.
+### 7. Accessibility and deceptive design
+- Run automated scans and manual WCAG 2.2 AA checks on public pages, checkout, dialogs, admin and client portal: contrast, meaningful alt text, keyboard-only operation, focus order/return, zoom/reflow, labels, errors, status announcements and screen-reader semantics.
+- Check all fees, rush charges, delivery estimates, taxes and quote-only items at every point before payment. Confirm displayed totals equal server-calculated totals.
+- Review every testimonial, rating, client logo, portfolio claim, statistic and guarantee against evidence. Remove fabricated reviews and unsupported claims.
+- Verify no preselected marketing choices, obstructive consent flows, false urgency or misleading button hierarchy.
 
-### Accessibility and visual quality
-The global keyboard focus and skip link are implemented. Run automated and manual checks for WCAG 2.2 AA contrast, image alt text, keyboard-only operation, focus order, zoom/reflow, form error announcements, modal focus return and screen-reader labels on every route, including admin and client portal. Automated checks do not replace manual review.
+### 8. Asset licensing
+- Create a register for every non-original photograph, illustration, icon, font, video and audio asset: source URL, creator, licence, commercial-use permission, attribution, download date and proof.
+- Verify Google Fonts and externally hosted media under their actual licences/terms. Public availability is not a licence.
 
-## Release checklist
+### 9. Release verification
+- Run production build, lint, unit tests and route smoke tests.
+- Run checkout/M-Pesa callback and payment retry regression tests in the appropriate test environment.
+- Test mobile layout, keyboard navigation, cookie choices and privacy requests in supported browsers.
+- Record the deployed commit, test outputs, unresolved issues and approval before calling the site production-compliant.
 
-- [ ] Review legal wording with a Kenya-qualified legal/data-protection professional.
-- [ ] Confirm legal business identity and controller contact details.
-- [ ] Verify live SDKs, analytics tags, subprocessors and data-transfer safeguards.
-- [ ] Confirm retention schedule and execute deletion/retention procedures in Supabase/storage/email systems.
-- [ ] Implement and test marketing unsubscribe if marketing email is sent.
-- [ ] Complete full accessibility audit and remediate all critical/high issues.
-- [ ] Confirm asset licensing for every production image, font and media asset.
-- [ ] Review every testimonial, portfolio item, statistic and marketing claim.
-- [ ] Run production build, unit tests, checkout/M-Pesa regression tests and mobile/keyboard tests.
-
-## Legal references
-
+## Evidence references
 - Kenya Data Protection Act, 2019: https://kenyalaw.org/akn/ke/act/2019/24
 - Data Protection (General) Regulations, 2021: https://kenyalaw.org/akn/ke/act/ln/2021/263/eng@2022-12-31
-- ODPC guidance and regulatory framework: https://www.odpc.go.ke/data-protection-laws-kenya/
+- ODPC guidance: https://www.odpc.go.ke/data-protection-laws-kenya/
