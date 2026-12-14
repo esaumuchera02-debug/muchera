@@ -19,7 +19,7 @@ create table if not exists public.data_retention_actions (
   reason text not null check (char_length(trim(reason)) between 5 and 1000),
   next_review_at timestamptz,
   evidence_reference text check (evidence_reference is null or char_length(evidence_reference) <= 500),
-  reviewed_by uuid references auth.users(id) on delete set null,
+  reviewed_by uuid default auth.uid() references auth.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
 
@@ -41,6 +41,6 @@ create policy "Studio admins read retention actions"
 drop policy if exists "Studio admins record retention actions" on public.data_retention_actions;
 create policy "Studio admins record retention actions"
   on public.data_retention_actions for insert to authenticated
-  with check (public.has_role(auth.uid(), 'admin'));
+  with check (public.has_role(auth.uid(), 'admin') and reviewed_by = auth.uid());
 
 -- No update/delete policies or grants: the ledger is append-only for studio users.
