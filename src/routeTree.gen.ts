@@ -17,6 +17,10 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as PhotocopyPricesRouteImport } from './routes/photocopy-prices'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as RefundsRouteImport } from './routes/refunds'
+import { Route as CookiesRouteImport } from './routes/cookies'
+import { Route as DataRequestRouteImport } from './routes/data-request'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as WorkRouteImport } from './routes/work'
@@ -77,6 +81,26 @@ const PhotocopyPricesRoute = PhotocopyPricesRouteImport.update({
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RefundsRoute = RefundsRouteImport.update({
+  id: '/refunds',
+  path: '/refunds',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CookiesRoute = CookiesRouteImport.update({
+  id: '/cookies',
+  path: '/cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DataRequestRoute = DataRequestRouteImport.update({
+  id: '/data-request',
+  path: '/data-request',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesRoute = ServicesRouteImport.update({
@@ -201,6 +225,10 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/refunds': typeof RefundsRoute
+  '/cookies': typeof CookiesRoute
+  '/data-request': typeof DataRequestRoute
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRouteWithChildren
@@ -232,6 +260,10 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/refunds': typeof RefundsRoute
+  '/cookies': typeof CookiesRoute
+  '/data-request': typeof DataRequestRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/offer/$token': typeof OfferTokenRoute
@@ -259,6 +291,10 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
+  '/terms': typeof TermsRoute
+  '/refunds': typeof RefundsRoute
+  '/cookies': typeof CookiesRoute
+  '/data-request': typeof DataRequestRoute
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/work': typeof WorkRouteWithChildren
@@ -292,6 +328,14 @@ export interface FileRouteTypes {
     | '/contact'
     | '/photocopy-prices'
     | '/privacy'
+    | '/terms'
+    | '/refunds'
+    | '/cookies'
+    | '/data-request'
+    | '/terms'
+    | '/refunds'
+    | '/cookies'
+    | '/data-request'
     | '/services'
     | '/sitemap.xml'
     | '/work'
@@ -323,6 +367,10 @@ export interface FileRouteTypes {
     | '/contact'
     | '/photocopy-prices'
     | '/privacy'
+    | '/terms'
+    | '/refunds'
+    | '/cookies'
+    | '/data-request'
     | '/sitemap.xml'
     | '/admin'
     | '/offer/$token'
@@ -382,6 +430,10 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   PhotocopyPricesRoute: typeof PhotocopyPricesRoute
   PrivacyRoute: typeof PrivacyRoute
+  TermsRoute: typeof TermsRoute
+  RefundsRoute: typeof RefundsRoute
+  CookiesRoute: typeof CookiesRoute
+  DataRequestRoute: typeof DataRequestRoute
   ServicesRoute: typeof ServicesRouteWithChildren
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   WorkRoute: typeof WorkRouteWithChildren
@@ -446,6 +498,34 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refunds': {
+      id: '/refunds'
+      path: '/refunds'
+      fullPath: '/refunds'
+      preLoaderRoute: typeof RefundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cookies': {
+      id: '/cookies'
+      path: '/cookies'
+      fullPath: '/cookies'
+      preLoaderRoute: typeof CookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/data-request': {
+      id: '/data-request'
+      path: '/data-request'
+      fullPath: '/data-request'
+      preLoaderRoute: typeof DataRequestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/services': {
@@ -713,6 +793,10 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   PhotocopyPricesRoute: PhotocopyPricesRoute,
   PrivacyRoute: PrivacyRoute,
+  TermsRoute: TermsRoute,
+  RefundsRoute: RefundsRoute,
+  CookiesRoute: CookiesRoute,
+  DataRequestRoute: DataRequestRoute,
   ServicesRoute: ServicesRouteWithChildren,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   WorkRoute: WorkRouteWithChildren,
