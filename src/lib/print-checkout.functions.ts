@@ -20,6 +20,10 @@ const checkoutSchema = z.object({
   speed: z.enum(["Standard","Express","Rush"]), preferredDate: z.string().optional(),
   items: z.array(itemSchema).min(1).max(30),
   artworkFiles: z.array(z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) })).max(10).default([]),
+}).superRefine((data, ctx) => {
+  if (!data.etims) return;
+  if (!data.company?.trim()) ctx.addIssue({ code: "custom", path: ["company"], message: "Enter the company name for the eTIMS invoice." });
+  if (!data.kraPin?.trim()) ctx.addIssue({ code: "custom", path: ["kraPin"], message: "Enter the KRA PIN for the eTIMS invoice." });
 });
 const uploadSchema = z.object({ fileName:z.string().min(1).max(255), contentType:z.string().min(1).max(120), size:z.number().int().positive().max(52428800) });
 

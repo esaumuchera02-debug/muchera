@@ -129,7 +129,7 @@ function CheckoutPage() {
       let orderId = createdOrderId;
       if (!orderId) {
         const created = await createPrintOrder({data:{
-          name,email,phone,company,kraPin,etims:needEtims,fulfilment,address,zone,deliveryNotes,
+          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,fulfilment,address,zone,deliveryNotes,
           speed,preferredDate:preferredDate || undefined,
           items,
           artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
@@ -234,8 +234,8 @@ function CheckoutPage() {
                   <span className="text-xl text-muted-foreground">{businessOpen ? "−" : "+"}</span>
                 </button>
                 {businessOpen && <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2"><Label htmlFor="checkout-company" className={labelClass}>Company name</Label><Input id="checkout-company" value={company} onChange={event => setCompany(event.target.value)} placeholder="Your company" className={fieldClass} /></div>
-                  <div className="space-y-2"><Label htmlFor="checkout-kra" className={labelClass}>KRA PIN</Label><Input id="checkout-kra" value={kraPin} onChange={event => setKraPin(event.target.value.toUpperCase())} placeholder="Your PIN" className={fieldClass} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-company" className={labelClass}>Company name</Label><Input id="checkout-company" required={needEtims} value={company} onChange={event => setCompany(event.target.value)} placeholder="Your company" className={fieldClass} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-kra" className={labelClass}>KRA PIN</Label><Input id="checkout-kra" required={needEtims} value={kraPin} onChange={event => setKraPin(event.target.value.toUpperCase())} placeholder="Your PIN" className={fieldClass} /></div>
                   <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 sm:col-span-2"><Checkbox checked={needEtims} onCheckedChange={value => setNeedEtims(value === true)} className="mt-0.5" /><span><span className="block text-sm font-semibold">I need an eTIMS receipt</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Request a KRA-compliant electronic tax invoice for this order. We’ll confirm availability before processing.</span></span></label>
                 </div>}
               </section>
