@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, test and production build
+    name: Type-check, test and production build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -28,8 +28,8 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
-      - name: Lint
-        run: bun run lint
+      - name: Type-check
+        run: bunx tsc --noEmit
 
       - name: Run unit tests
         run: bun run test
