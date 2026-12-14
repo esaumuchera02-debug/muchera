@@ -27,7 +27,8 @@ function DataRequestPage() {
     if (busy) return;
     setBusy(true);
     setFailure("");
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const value = (key: string) => String(form.get(key) ?? "");
     try {
       const result = await submit({ data: {
@@ -40,7 +41,7 @@ function DataRequestPage() {
         website: value("website"),
       } });
       setReference(result.reference);
-      event.currentTarget.reset();
+      formElement.reset();
     } catch (error) {
       setFailure(error instanceof Error ? error.message : "Your request could not be submitted. Please try again.");
     } finally {
