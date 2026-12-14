@@ -10,7 +10,10 @@ This register distinguishes code changes from operational/legal work that cannot
 - Reworked the Privacy Policy to explain purposes, data categories, lawful grounds, service-provider categories, international processing, retention principles, data-subject rights, children, AI-assisted briefs and deletion limitations.
 - Added footer navigation to legal pages and removed generic social links that pointed to platform homepages rather than verified Muchera profiles.
 - Updated the cookie panel so optional analytics can be accepted, rejected or customised with equally weighted actions; added policy links, dialog semantics, keyboard focus handling and Global Privacy Control disclosure.
-- Added privacy/terms acknowledgement and age/parent-or-guardian confirmation to enquiry and print checkout forms. The acknowledgement is a user-facing form gate, not a claim that a new consent record is stored in the database.
+- Added privacy/terms acknowledgement and age/parent-or-guardian confirmation to enquiry and print checkout forms, validated again by the server and timestamped with the notice/terms version in the order/enquiry records.
+- Added a separate timestamp and channel record for optional WhatsApp/email promotional opt-in. Historical opt-in flags without a verifiable timestamp are suppressed by the migration rather than treated as current permission.
+- Added a GitHub Actions workflow for production build, Vitest and ESLint on pull requests and pushes to main.
+- The age/guardian field is a self-attestation only. It is not independent age verification or proof of parental authority; a proportionate verification process and child-specific safeguards still require legal/operational review.
 - Added a site-wide skip link and visible keyboard focus styling.
 - Kept the existing analytics consent module and essential basket/authentication flows intact.
 
@@ -45,8 +48,9 @@ The global keyboard focus and skip link are implemented. Run automated and manua
 - [ ] Review legal wording with a Kenya-qualified legal/data-protection professional.
 - [ ] Confirm legal business identity and controller contact details.
 - [ ] Verify live SDKs, analytics tags, subprocessors and data-transfer safeguards.
+- [ ] Apply `20261214120000_privacy_consent_audit.sql` to the production Supabase project before deploying the updated forms.
 - [ ] Confirm retention schedule and execute deletion/retention procedures in Supabase/storage/email systems.
-- [ ] Implement and test marketing unsubscribe if marketing email is sent.
+- [ ] If promotional email or WhatsApp campaigns are sent, implement and test channel-specific unsubscribe/opt-out suppression before sending; transactional order messages must remain separate.
 - [ ] Complete full accessibility audit and remediate all critical/high issues.
 - [ ] Confirm asset licensing for every production image, font and media asset.
 - [ ] Review every testimonial, portfolio item, statistic and marketing claim.
