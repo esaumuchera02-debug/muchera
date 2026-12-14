@@ -6,14 +6,16 @@ This register distinguishes repository changes from production and operational w
 
 ## Implemented in the repository
 
-- Terms, Refunds, Cookies and Data Request routes exist.
+- Terms, Refunds, Cookies and Data Request routes exist and are registered in the TanStack router tree, alongside Privacy.
 - Privacy Policy describes information categories, purposes, lawful grounds, provider categories, international processing, retention principles and data-subject rights.
 - Footer links to legal pages and cookie settings.
 - Cookie choices offer accept, reject and customise controls; optional analytics defaults are denied and consent signals are updated from saved choices.
-- Enquiry and print checkout forms include privacy/terms acknowledgement and an age/parent-or-guardian declaration.
+- Enquiry and print checkout forms include privacy/terms acknowledgement and an age/parent-or-guardian declaration; both server-side submission handlers now reject missing acknowledgements.
 - Global skip link and visible keyboard focus styling are present.
 - Checkout no longer displays a promotional opt-in promising an opt-out path that has not yet been implemented. Promotional campaigns must remain disabled until a separate opt-in, signed unsubscribe and suppression workflow is implemented and tested.
+- Checkout submits company name and KRA PIN only when the customer requests an eTIMS invoice; server validation requires both fields for that request.
 - The personal data request page provides an email contact route and advises identity verification; it does not automatically delete records.
+- GitHub Actions now runs TypeScript type-checking, unit tests and a production build for pull requests and `main` pushes. The latest recorded run passed all three stages. Repository-wide lint remains a separate known issue: the initial lint run reported 8,232 errors and 17 warnings, predominantly existing Prettier violations.
 
 ## Remaining release gates — do not mark complete until evidence is recorded
 
@@ -60,7 +62,8 @@ This register distinguishes repository changes from production and operational w
 - Verify Google Fonts and externally hosted media under their actual licences/terms. Public availability is not a licence.
 
 ### 9. Release verification
-- Run production build, lint, unit tests and route smoke tests.
+- Run production build, TypeScript type-check and unit tests (automated workflow configured; latest run passed). Resolve the repository-wide lint backlog (8,232 errors / 17 warnings reported by the initial run) and add a clean lint gate.
+- Run route smoke tests for every legal route after deployment.
 - Run checkout/M-Pesa callback and payment retry regression tests in the appropriate test environment.
 - Test mobile layout, keyboard navigation, cookie choices and privacy requests in supported browsers.
 - Record the deployed commit, test outputs, unresolved issues and approval before calling the site production-compliant.
