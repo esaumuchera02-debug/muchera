@@ -14,6 +14,7 @@ This register distinguishes repository changes from production and operational w
 - Global skip link and visible keyboard focus styling are present.
 - Checkout no longer displays a promotional opt-in promising an opt-out path that has not yet been implemented. Promotional campaigns must remain disabled until a separate opt-in, signed unsubscribe and suppression workflow is implemented and tested.
 - Checkout submits company name and KRA PIN only when the customer requests an eTIMS invoice; server validation requires both fields for that request.
+- Guest print-order payment status and payment retry require a random per-order capability token. Only its SHA-256 hash is stored; order IDs alone cannot retrieve status or trigger payment prompts.
 - The personal data request page provides an email contact route and advises identity verification; it does not automatically delete records.
 - GitHub Actions now runs TypeScript type-checking, unit tests and a production build for pull requests and `main` pushes. The latest recorded run passed all three stages. Repository-wide lint remains a separate known issue: the initial lint run reported 8,232 errors and 17 warnings, predominantly existing Prettier violations.
 

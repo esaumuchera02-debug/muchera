@@ -3,6 +3,7 @@ import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
 
 const itemSchema = z.object({
   slug: z.string().min(1).max(120), name: z.string().min(1).max(180),
@@ -105,8 +106,10 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const total = subtotal+deliveryFee+turnaroundFee;
     if(!Number.isSafeInteger(total) || total<1 || total>250000) throw new Error("The order total is outside the supported online payment range. Please contact the studio.");
     const orderNumber = "MOR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
+    const statusToken = generateOrderAccessToken();
+    const statusTokenHash = await hashOrderAccessToken(statusToken);
     const {data:row,error} = await db.from("print_orders").insert({
-      order_number:orderNumber, customer_name:data.name, customer_email:data.email, customer_phone:phone,
+      order_number:orderNumber, status_token_hash:statusTokenHash, customer_name:data.name, customer_email:data.email, customer_phone:phone,
       offers_opt_in:data.offers, company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
       fulfilment_method:data.fulfilment, delivery_address:data.fulfilment==="delivery"?data.address:null,
       delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null, delivery_distance_km:data.fulfilment==="delivery"?deliveryQuote.distanceKm:null,
@@ -122,17 +125,17 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       sendTemplateEmail("print-order-admin",adminEmail,{templateData:emailData,idempotencyKey:"print-order-admin:"+row.id}),
     ]);
     emailResults.forEach((result,index)=>{if(result.status==="rejected")console.error("[PRINT ORDER EMAIL] Notification failed",{orderId:row.id,type:index===0?"customer_confirmation":"admin_notification",message:result.reason instanceof Error?result.reason.message:"Unknown error"});});
-    return {orderId:row.id,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee:deliveryQuote.deliveryFee,distanceKm:deliveryQuote.distanceKm};
+    return {orderId:row.id,statusToken,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee:deliveryQuote.deliveryFee,distanceKm:deliveryQuote.distanceKm};
   });
 
 export const requestPrintOrderPayment = createServerFn({ method:"POST" })
-  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid(),phone:z.string().min(9).max(20)}).parse(input))
+  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid(),statusToken:z.string().uuid(),phone:z.string().min(9).max(20)}).parse(input))
   .handler(async ({data})=>{
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const db=supabaseAdmin as any;
     const phone=kenyanPhoneSchema.parse(data.phone);
-    const {data:order,error}=await db.from("print_orders").select("id,order_number,total_amount,status,payment_phone").eq("id",data.orderId).maybeSingle();
-    if(error || !order) throw new Error("Order not found.");
+    const {data:order,error}=await db.from("print_orders").select("id,order_number,total_amount,status,payment_phone,status_token_hash").eq("id",data.orderId).maybeSingle();
+    if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order not found.");
     if(order.status==="paid" || order.status==="processing" || order.status==="completed") throw new Error("This order has already been paid.");
     const {data:pending}=await db.from("print_order_payments").select("id").eq("order_id",order.id).eq("status","pending").maybeSingle();
     if(pending) throw new Error("An M-Pesa prompt is already pending. Check your phone before requesting another.");
@@ -162,12 +165,12 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
   });
 
 export const getPrintOrderPaymentStatus = createServerFn({ method:"POST" })
-  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid()}).parse(input))
+  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid(),statusToken:z.string().uuid()}).parse(input))
   .handler(async ({data})=>{
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const db=supabaseAdmin as any;
-    const {data:order,error}=await db.from("print_orders").select("status,order_number").eq("id",data.orderId).maybeSingle();
-    if(error || !order) throw new Error("Order status is unavailable.");
+    const {data:order,error}=await db.from("print_orders").select("status,order_number,status_token_hash").eq("id",data.orderId).maybeSingle();
+    if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order status is unavailable.");
     return {status:order.status,orderNumber:order.order_number};
   });
 
