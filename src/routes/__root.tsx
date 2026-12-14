@@ -168,8 +168,9 @@ function RootComponent() {
       <CookieConsentProvider>
       <PrintCartProvider>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <a href="#main-content" className="skip-to-content">Skip to main content</a>
       {!isStandaloneWorkspace && <SiteHeader />}
-      <main className={isAdminRoute ? "admin-root-main" : isClientPortalRoute ? "client-portal-root-main" : undefined}>
+      <main id="main-content" tabIndex={-1} className={isAdminRoute ? "admin-root-main" : isClientPortalRoute ? "client-portal-root-main" : undefined}>
         <Outlet />
       </main>
       {!isStandaloneWorkspace && <SiteFooter />}

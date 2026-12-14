@@ -5,13 +5,6 @@ import { CookieSettingsLink } from "./CookieConsent";
 import { Logo } from "./Logo";
 import { PaymentMethods } from "./PaymentMethods";
 
-const socials = [
-  { label: "Instagram", href: "https://instagram.com" },
-  { label: "Behance", href: "https://behance.net" },
-  { label: "LinkedIn", href: "https://linkedin.com" },
-  { label: "YouTube", href: "https://youtube.com" },
-];
-
 export function SiteFooter() {
   return (
     <footer className="site-footer">
@@ -24,34 +17,25 @@ export function SiteFooter() {
             <div className="site-footer-payments mt-6"><PaymentMethods /></div>
           </div>
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:col-span-7">
-            <FooterCol title="Studio">
-              {navLinks.map((l) => (
-                <Link key={l.to} to={l.to} className="site-footer-link transition-colors">{l.label}</Link>
-              ))}
-            </FooterCol>
-            <FooterCol title="Services">
-              {services.map((s) => (
-                <Link key={s.slug} to={s.to} className="site-footer-link transition-colors">{s.short}</Link>
-              ))}
-            </FooterCol>
+            <FooterCol title="Studio">{navLinks.map((l) => <Link key={l.to} to={l.to} className="site-footer-link transition-colors">{l.label}</Link>)}</FooterCol>
+            <FooterCol title="Services">{services.map((s) => <Link key={s.slug} to={s.to} className="site-footer-link transition-colors">{s.short}</Link>)}</FooterCol>
             <FooterCol title="Contact">
               <a href={`mailto:${contact.email}`} className="site-footer-link break-all">{contact.email}</a>
               <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="site-footer-link">{contact.phone}</a>
               <span className="site-footer-link">{contact.location}</span>
-              <a href={contact.whatsapp} target="_blank" rel="noreferrer" className="site-footer-link">Message Muchera on WhatsApp <ArrowUpRight className="inline h-3.5 w-3.5" /></a>
+              <a href={contact.whatsapp} target="_blank" rel="noopener noreferrer" className="site-footer-link">Message Muchera on WhatsApp <ArrowUpRight className="inline h-3.5 w-3.5" /></a>
             </FooterCol>
           </div>
         </div>
         <div className="site-footer-bottom mt-20 flex flex-col gap-6 border-t pt-8 sm:flex-row sm:items-center sm:justify-between">
-          <div className="site-footer-meta flex flex-wrap gap-x-6 gap-y-2">
+          <nav aria-label="Legal and privacy" className="site-footer-meta flex flex-wrap gap-x-6 gap-y-3">
             <span className="site-footer-meta-link"><CookieSettingsLink /></span>
-            <Link to="/privacy" className="site-footer-meta-link text-sm">Privacy policy</Link>
-            {socials.map((s) => (
-              <a key={s.label} href={s.href} target="_blank" rel="noreferrer" className="site-footer-meta-link group inline-flex items-center gap-1 text-sm">
-                {s.label} <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              </a>
-            ))}
-          </div>
+            <Link to="/privacy" className="site-footer-meta-link text-sm">Privacy</Link>
+            <Link to="/terms" className="site-footer-meta-link text-sm">Terms</Link>
+            <Link to="/refunds" className="site-footer-meta-link text-sm">Refunds</Link>
+            <Link to="/cookies" className="site-footer-meta-link text-sm">Cookies</Link>
+            <Link to="/data-request" className="site-footer-meta-link text-sm">Data requests</Link>
+          </nav>
           <p className="site-footer-copyright text-xs">© {new Date().getFullYear()} MUCHERA ORIGIN. All rights reserved.</p>
         </div>
       </div>
@@ -60,10 +44,5 @@ export function SiteFooter() {
 }
 
 function FooterCol({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-3 text-sm">
-      <span className="site-footer-heading text-eyebrow mb-2">{title}</span>
-      {children}
-    </div>
-  );
+  return <div className="flex min-w-0 flex-col gap-3 text-sm"><span className="site-footer-heading text-eyebrow mb-2">{title}</span>{children}</div>;
 }

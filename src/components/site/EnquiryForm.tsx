@@ -1,4 +1,5 @@
 import { useState, type ReactNode, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRight, Check, Loader2, MessageCircle, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -36,12 +37,15 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
     const form = new FormData(event.currentTarget);
     const read = (name: string) => String(form.get(name) ?? "");
     const details = d === "printing" ? { product: read("product"), quantity: read("quantity"), size: read("size"), finishing: accessory ? "Not applicable" : read("finishing"), instructions: read("instructions"), fulfilment, deliveryAddress: read("deliveryAddress") } : d === "design" ? { category: read("category"), description: read("description"), style: read("style"), deadline: read("deadline"), references: read("references") } : { videoType: read("videoType"), duration: read("duration"), platform, requirements: read("requirements"), references: read("references"), deadline: read("deadline") };
+    const consentError = !form.get("privacyAcknowledged") || !form.get("ageConfirmation");
     const parsed = enquirySchema.safeParse({ department: d, serviceSlug: service.slug, name: read("name"), email: read("email"), phone: read("phone"), details });
     const fileError = validateFiles(files);
-    if (!parsed.success || fileError) {
+    if (!parsed.success || fileError || consentError) {
       const next: Record<string, string> = {};
       if (!parsed.success) for (const issue of parsed.error.issues) { const field = String(issue.path.at(-1)); if (!next[field]) next[field] = issue.message; }
       if (fileError) next['files'] = fileError;
+      if (!form.get('privacyAcknowledged')) next['privacyAcknowledged'] = 'Please confirm the privacy notice.';
+      if (!form.get('ageConfirmation')) next['ageConfirmation'] = 'Please confirm the age/guardian statement.';
       setErrors(next);
       const first = Object.keys(next)[0];
       if (first) document.getElementById(first)?.focus();
@@ -71,6 +75,19 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
       </div></div>
       <div className="border-t border-line pt-8"><Label htmlFor="files">{d === "printing" ? "Artwork files" : d === "design" ? "Reference images & project files" : "Footage & relevant files"} (optional)</Label><div className="mt-3 border border-dashed border-line bg-paper p-5"><Upload className="mb-3 h-5 w-5 text-muted-foreground" /><Input id="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.mp4,.mov,.mp3,.wav" className="h-auto border-0 px-0 shadow-none" aria-invalid={!!errors['files']} onChange={event => { const next = [...files, ...Array.from(event.target.files ?? [])]; const error = validateFiles(next); setErrors(prev => ({ ...prev, files: error ?? "" })); if (!error) setFiles(next); event.target.value = ""; }} /><p className="mt-3 text-xs leading-relaxed text-muted-foreground">Up to 3 files · 10 MB each · 20 MB total. JPG, PNG, WebP, PDF, MP4, MOV, MP3 or WAV. For larger footage, include a shared-file link above.</p></div>{errors['files'] && <p className="mt-2 text-sm" role="alert">{errors['files']}</p>}<ul className="mt-3 space-y-2">{files.map((file, i) => <li key={`${file.name}-${i}`} className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0 break-all">{file.name} <span className="text-muted-foreground">({(file.size / 1024 / 1024).toFixed(1)} MB)</span></span><Button type="button" variant="ghost" size="icon" aria-label={`Remove ${file.name}`} title="Remove attachment" onClick={() => setFiles(prev => prev.filter((_, index) => index !== i))}><X /></Button></li>)}</ul></div>
     </fieldset>
+
+    <div className="space-y-4 border-t border-line pt-6">
+      <label className="flex items-start gap-3 text-sm leading-relaxed">
+        <input type="checkbox" name="privacyAcknowledged" required className="mt-1 h-4 w-4 accent-current" />
+        <span>I have read the <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> and understand how my enquiry information and files will be used to respond to this request. <span className="text-muted-foreground">(Required acknowledgement)</span></span>
+      </label>
+      {errors.privacyAcknowledged && <p className="text-sm" role="alert">{errors.privacyAcknowledged}</p>}
+      <label className="flex items-start gap-3 text-sm leading-relaxed">
+        <input type="checkbox" name="ageConfirmation" required className="mt-1 h-4 w-4 accent-current" />
+        <span>I am 18 or older, or I am a parent/legal guardian submitting or authorising this request on behalf of a person under 18. <span className="text-muted-foreground">(Required)</span></span>
+      </label>
+      {errors.ageConfirmation && <p className="text-sm" role="alert">{errors.ageConfirmation}</p>}
+    </div>
     {failure && <div role="alert" className="border border-line p-4 text-sm">{failure}</div>}
     <p className="text-sm leading-relaxed text-muted-foreground">A quotation request, not a payment or confirmed order. Scope, pricing and {d === "printing" ? "collection or delivery" : "timing"} are agreed with Muchera. Your contact details and files are shared privately with the studio.</p>
     <Button type="submit" variant="brand" size="xl" disabled={busy} className={`w-full sm:w-auto ${compact ? "service-action" : ""}`}>{busy ? <><Loader2 className="animate-spin" />Saving enquiry…</> : <>Request a Quote <ArrowUpRight /></>}</Button>

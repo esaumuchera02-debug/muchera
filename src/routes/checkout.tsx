@@ -216,6 +216,17 @@ function CheckoutPage() {
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="checkout-phone" className={labelClass}>Phone *</Label><Input id="checkout-phone" type="tel" required autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="+254 7XX XXX XXX" className={fieldClass} /></div>
                   <div className="space-y-2 sm:col-span-2"><Label htmlFor="checkout-mpesa-phone" className={labelClass}>M-Pesa phone number *</Label><Input id="checkout-mpesa-phone" type="tel" required autoComplete="tel" value={mpesaPhone} onChange={event => setMpesaPhone(event.target.value)} placeholder="07XX XXX XXX" className={fieldClass} /><p className="text-[11px] text-muted-foreground">We’ll send an STK Push payment prompt to this number.</p></div>
                 </div>
+
+                <div className="mt-5 space-y-3 rounded-xl border border-line p-4">
+                  <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
+                    <input type="checkbox" name="privacyAcknowledged" required className="mt-1 h-4 w-4 accent-current" />
+                    <span>I have read the <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> and <Link to="/terms" className="underline underline-offset-4">Terms of Service</Link>. <span className="text-muted-foreground">(Required)</span></span>
+                  </label>
+                  <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
+                    <input type="checkbox" name="ageConfirmation" required className="mt-1 h-4 w-4 accent-current" />
+                    <span>I am 18 or older, or I am a parent/legal guardian submitting or authorising this order for a person under 18. <span className="text-muted-foreground">(Required)</span></span>
+                  </label>
+                </div>
                 <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4">
                   <Checkbox checked={offers} onCheckedChange={value => setOffers(value === true)} className="mt-0.5" />
                   <span><span className="block text-sm font-semibold">Send me offers via WhatsApp & email</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Order updates plus occasional exclusive offers. Opt out anytime.</span></span>
