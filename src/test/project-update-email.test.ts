@@ -55,9 +55,12 @@ describe("Emails for saved studio replies", () => {
     expect(await run()).toEqual({ id, emailStatus: "suppressed" });
     expect(sendTemplateEmail).toHaveBeenCalledOnce();
   });
-  it("does not email an empty progress note", async () => {
+  it("sends a clear status-only update when the progress note is empty", async () => {
     single.mockResolvedValue({ data: { ...saved, progress_note: "" }, error: null });
-    expect(await run()).toEqual({ id, emailStatus: "not_needed" });
-    expect(sendTemplateEmail).not.toHaveBeenCalled();
+    expect(await run()).toEqual({ id, emailStatus: "sent" });
+    expect(sendTemplateEmail).toHaveBeenCalledOnce();
+    expect(sendTemplateEmail).toHaveBeenCalledWith("project-update", "client@example.com", expect.objectContaining({
+      templateData: expect.objectContaining({ note: "Project progress has been updated to Client review. Sign in to your project portal to review the latest details." }),
+    }));
   });
 });
