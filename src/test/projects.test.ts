@@ -4,8 +4,8 @@ import { projectInput, projectUpdateInput, projectStatuses } from "@/lib/project
 const id = "141d14ee-aa83-4ed5-826e-2e767be8d6e0";
 describe("Private project workflow", () => {
   it("accepts a real catalogue service brief", () => {
-    expect(projectInput.safeParse({ title: "Juice bar branding", description: "A logo for a new juice bar in Nairobi.", service_slug: "logo-design", contact_name: "Test Client", contact_email: "client@example.com" }).success).toBe(true);
-    expect(projectInput.safeParse({ title: "Juice bar branding", description: "A logo for a new juice bar in Nairobi.", service_slug: "phone-accessories", contact_name: "Test Client", contact_email: "client@example.com" }).success).toBe(false);
+    expect(projectInput.safeParse({ title: "Juice bar branding", description: "A logo for a new juice bar in Nairobi.", service_slug: "logo-design", contact_name: "Test Client", contact_email: "client@example.com", contact_phone: "+254700000000" }).success).toBe(true);
+    expect(projectInput.safeParse({ title: "Juice bar branding", description: "A logo for a new juice bar in Nairobi.", service_slug: "phone-accessories", contact_name: "Test Client", contact_email: "client@example.com", contact_phone: "+254700000000" }).success).toBe(false);
   });
   it("tracks the five stages through delivery", () => {
     expect(projectStatuses).toEqual(["submitted", "reviewing", "in_progress", "client_review", "delivered"]);
