@@ -129,7 +129,7 @@ function CheckoutPage() {
       let orderId = createdOrderId;
       if (!orderId) {
         const created = await createPrintOrder({data:{
-          name,email,phone,company,kraPin,etims:needEtims,fulfilment,address,zone,deliveryNotes,
+          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,fulfilment,address,zone,deliveryNotes,
           speed,preferredDate:preferredDate || undefined,
           items,
           artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
