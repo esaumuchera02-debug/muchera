@@ -126,9 +126,9 @@ function CheckoutPage() {
     }
     setSubmitting(true);
     setPaymentMessage("");
+    let orderStatusToken = createdOrderToken;
     try {
       let orderId = createdOrderId;
-      let orderStatusToken = createdOrderToken;
       if (!orderId) {
         const created = await createPrintOrder({data:{
           privacyAcknowledged:true,ageConfirmation:true,
