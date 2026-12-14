@@ -2325,3 +2325,18 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
 @media (max-width:640px) {
   .client-project-dialog { position:fixed!important; left:0!important; top:0!important; width:100vw!important; height:100dvh!important; max-width:none!important; max-height:none!important; transform:none!important; border:0; border-radius:0!important; }
 }
+
+/* Accessibility baseline: visible keyboard focus and a skip link for every route. */
+@layer base {
+  :where(a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid var(--service-accent);
+    outline-offset: 3px;
+  }
+}
+.skip-to-content {
+  position: fixed; z-index: 100; top: 0.75rem; left: 0.75rem;
+  transform: translateY(-180%); border-radius: 0.5rem;
+  background: var(--ink); color: var(--paper); padding: 0.75rem 1rem;
+  font-size: 0.875rem; font-weight: 700;
+}
+.skip-to-content:focus { transform: translateY(0); }
