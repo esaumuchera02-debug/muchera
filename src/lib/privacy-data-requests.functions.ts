@@ -8,7 +8,7 @@ export const privacyDataRequestSchema = z.object({
   phone: z.string().trim().max(30).optional().or(z.literal("")),
   recordReference: z.string().trim().max(160).optional().or(z.literal("")),
   details: z.string().trim().min(10).max(2000),
-  website: z.string().max(0).optional().default(""),
+  website: z.string().max(200).optional().default(""),
 });
 
 export const submitPrivacyDataRequest = createServerFn({ method: "POST" })
