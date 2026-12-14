@@ -57,6 +57,13 @@ describe("cookie banner", () => {
     expect(screen.queryByRole("complementary", { name: "Privacy choices" })).not.toBeInTheDocument();
   });
 
+  it("records rejection when a visitor closes the first-visit banner", async () => {
+    await renderApp();
+    fireEvent.click(await screen.findByRole("button", { name: "Reject optional and close" }));
+    expect(JSON.parse(localStorage.getItem("cookie_consent_analytics")!).choice).toBe("denied");
+    expect(screen.queryByRole("button", { name: "Accept optional" })).not.toBeInTheDocument();
+  });
+
   it("reopens settings from the footer showing the saved choice", async () => {
     await renderApp();
     fireEvent.click(await screen.findByRole("button", { name: "Accept optional" }));
