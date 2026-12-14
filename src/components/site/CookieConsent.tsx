@@ -62,7 +62,7 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
       <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="privacy-choice-title" onKeyDown={trapFocus} className="outline-none">
         <div className="flex items-start justify-between gap-4">
           <h2 id="privacy-choice-title" className="flex items-center gap-2 font-display text-xl"><ShieldCheck className="h-5 w-5 shrink-0" />{view === "settings" ? "Cookie settings" : "Your privacy matters"}</h2>
-          <Button variant="ghost" size="icon" className="shrink-0" aria-label="Close privacy choices" onClick={close}><X /></Button>
+          <Button variant="ghost" size="icon" className="shrink-0" aria-label={view === "banner" ? "Reject optional and close" : "Close cookie settings"} onClick={view === "banner" ? () => save(false) : close}><X /></Button>
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Essential browser storage supports the website and your preferences. Optional analytics measures interactions such as clicks. You can accept, reject or customise it without affecting access to our services.</p>
         <div className="mt-2 flex flex-wrap gap-4 text-sm"><Link to="/privacy" className="underline underline-offset-4">Privacy policy</Link><Link to="/cookies" className="underline underline-offset-4">Cookie policy</Link></div>
