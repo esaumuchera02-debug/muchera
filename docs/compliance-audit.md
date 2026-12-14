@@ -20,6 +20,8 @@ This register distinguishes repository changes from production and operational w
 
 ## Remaining release gates — do not mark complete until evidence is recorded
 
+A repository-level third-party service inventory has been added at `docs/third-party-data-inventory.md`. It is a static-code inventory only; production scripts, vendor contracts, regions, retention and transfer safeguards remain unverified.
+
 ### 1. Legal identity and notices
 - Confirm the legal person operating as MUCHERA ORIGIN (individual/sole proprietor or registered company), official service address, controller contact and any legally required registration details.
 - Have privacy, terms, refunds and cookies wording reviewed by a Kenya-qualified data-protection/legal professional.
