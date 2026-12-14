@@ -118,6 +118,11 @@ function CheckoutPage() {
 
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const submittedForm = new FormData(event.currentTarget);
+    if (submittedForm.get("privacyAcknowledged") !== "on" || submittedForm.get("ageConfirmation") !== "on") {
+      setPaymentMessage("Please acknowledge the Privacy Policy, Terms of Service and age/guardian statement before continuing.");
+      return;
+    }
     if (submitting || paymentStatus === "payment_pending" || paymentStatus === "paid") return;
     if (!createdOrderId && !items.length) return;
     if (!createdOrderId && fulfilment === "delivery" && !deliveryQuote) {
@@ -131,6 +136,7 @@ function CheckoutPage() {
       if (!orderId) {
         const created = await createPrintOrder({data:{
           name,email,phone,offers,company,kraPin,etims:needEtims,fulfilment,address,zone,deliveryNotes,
+          privacyAcknowledged: true, termsAccepted: true, ageGuardianConfirmed: true,
           speed,preferredDate:preferredDate || undefined,
           items,
           artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
@@ -229,7 +235,7 @@ function CheckoutPage() {
                 </div>
                 <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4">
                   <Checkbox checked={offers} onCheckedChange={value => setOffers(value === true)} className="mt-0.5" />
-                  <span><span className="block text-sm font-semibold">Send me offers via WhatsApp & email</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Order updates plus occasional exclusive offers. Opt out anytime.</span></span>
+                  <span><span className="block text-sm font-semibold">Send me offers via WhatsApp & email</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Optional promotional messages by WhatsApp and email. You can withdraw this permission at any time by contacting Muchera.</span></span>
                 </label>
               </section>
 

@@ -14,6 +14,7 @@ const itemSchema = z.object({
 const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(254),
   phone: z.string().min(9).max(20), offers: z.boolean().default(false),
+  privacyAcknowledged: z.literal(true), termsAccepted: z.literal(true), ageGuardianConfirmed: z.literal(true),
   company: z.string().max(160).optional(), kraPin: z.string().max(20).optional(), etims: z.boolean().default(false),
   fulfilment: z.enum(["delivery","pickup"]), address: z.string().max(500).optional(),
   zone: z.string().max(160).optional(), deliveryNotes: z.string().max(1000).optional(),
@@ -102,7 +103,9 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const orderNumber = "MOR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
     const {data:row,error} = await db.from("print_orders").insert({
       order_number:orderNumber, customer_name:data.name, customer_email:data.email, customer_phone:phone,
-      offers_opt_in:data.offers, company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
+      offers_opt_in:data.offers, offers_opt_in_at:data.offers ? new Date().toISOString() : null, offers_opt_in_channels:data.offers ? ["whatsapp","email"] : [],
+      privacy_acknowledged_at:new Date().toISOString(), terms_accepted_at:new Date().toISOString(), age_or_guardian_confirmed_at:new Date().toISOString(), privacy_notice_version:"2026-12-14", terms_version:"2026-12-14",
+      company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
       fulfilment_method:data.fulfilment, delivery_address:data.fulfilment==="delivery"?data.address:null,
       delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null, delivery_distance_km:data.fulfilment==="delivery"?deliveryQuote.distanceKm:null,
       turnaround:data.speed, preferred_date:data.preferredDate || null, items:normalizedItems, artwork_files:data.artworkFiles,
