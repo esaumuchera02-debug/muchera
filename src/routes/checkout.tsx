@@ -43,7 +43,6 @@ function CheckoutPage() {
   const [completedItems, setCompletedItems] = useState<typeof items>([]);
   const [completedAmount, setCompletedAmount] = useState(0);
   const [paymentStatus, setPaymentStatus] = useState("");
-  const [offers, setOffers] = useState(false);
   const [company, setCompany] = useState("");
   const [kraPin, setKraPin] = useState("");
   const [needEtims, setNeedEtims] = useState(false);
@@ -130,7 +129,7 @@ function CheckoutPage() {
       let orderId = createdOrderId;
       if (!orderId) {
         const created = await createPrintOrder({data:{
-          name,email,phone,offers,company,kraPin,etims:needEtims,fulfilment,address,zone,deliveryNotes,
+          name,email,phone,company,kraPin,etims:needEtims,fulfilment,address,zone,deliveryNotes,
           speed,preferredDate:preferredDate || undefined,
           items,
           artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
@@ -227,10 +226,6 @@ function CheckoutPage() {
                     <span>I am 18 or older, or I am a parent/legal guardian submitting or authorising this order for a person under 18. <span className="text-muted-foreground">(Required)</span></span>
                   </label>
                 </div>
-                <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4">
-                  <Checkbox checked={offers} onCheckedChange={value => setOffers(value === true)} className="mt-0.5" />
-                  <span><span className="block text-sm font-semibold">Send me offers via WhatsApp & email</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Order updates plus occasional exclusive offers. Opt out anytime.</span></span>
-                </label>
               </section>
 
               <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
