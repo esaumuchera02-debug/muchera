@@ -13,6 +13,7 @@ const itemSchema = z.object({
 });
 const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(254),
+  privacyAcknowledged: z.literal(true), ageConfirmation: z.literal(true),
   phone: z.string().min(9).max(20), offers: z.boolean().default(false),
   company: z.string().max(160).optional(), kraPin: z.string().max(20).optional(), etims: z.boolean().default(false),
   fulfilment: z.enum(["delivery","pickup"]), address: z.string().max(500).optional(),

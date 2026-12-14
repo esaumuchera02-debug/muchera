@@ -56,6 +56,8 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
     try {
       const payload = new FormData();
       payload.set("enquiry", JSON.stringify(parsed.data));
+      payload.set("privacyAcknowledged", "true");
+      payload.set("ageConfirmation", "true");
       for (const file of files) payload.append("files", file);
       const saved = await submit({ data: payload });
       setResult({ id: saved.id, whatsapp: whatsappEnquiry(parsed.data as Enquiry, saved.filenames, saved.id) });
