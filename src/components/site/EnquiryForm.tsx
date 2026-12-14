@@ -78,15 +78,15 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
 
     <div className="space-y-4 border-t border-line pt-6">
       <label className="flex items-start gap-3 text-sm leading-relaxed">
-        <input type="checkbox" name="privacyAcknowledged" required className="mt-1 h-4 w-4 accent-current" />
+        <input id="privacyAcknowledged" type="checkbox" name="privacyAcknowledged" required aria-describedby="privacyAcknowledged-error" className="mt-1 h-4 w-4 accent-current" />
         <span>I have read the <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> and understand how my enquiry information and files will be used to respond to this request. <span className="text-muted-foreground">(Required acknowledgement)</span></span>
       </label>
-      {errors.privacyAcknowledged && <p className="text-sm" role="alert">{errors.privacyAcknowledged}</p>}
+      {errors.privacyAcknowledged && <p id="privacyAcknowledged-error" className="text-sm" role="alert">{errors.privacyAcknowledged}</p>}
       <label className="flex items-start gap-3 text-sm leading-relaxed">
-        <input type="checkbox" name="ageConfirmation" required className="mt-1 h-4 w-4 accent-current" />
+        <input id="ageConfirmation" type="checkbox" name="ageConfirmation" required aria-describedby="ageConfirmation-error" className="mt-1 h-4 w-4 accent-current" />
         <span>I am 18 or older, or I am a parent/legal guardian submitting or authorising this request on behalf of a person under 18. <span className="text-muted-foreground">(Required)</span></span>
       </label>
-      {errors.ageConfirmation && <p className="text-sm" role="alert">{errors.ageConfirmation}</p>}
+      {errors.ageConfirmation && <p id="ageConfirmation-error" className="text-sm" role="alert">{errors.ageConfirmation}</p>}
     </div>
     {failure && <div role="alert" className="border border-line p-4 text-sm">{failure}</div>}
     <p className="text-sm leading-relaxed text-muted-foreground">A quotation request, not a payment or confirmed order. Scope, pricing and {d === "printing" ? "collection or delivery" : "timing"} are agreed with Muchera. Your contact details and files are shared privately with the studio.</p>

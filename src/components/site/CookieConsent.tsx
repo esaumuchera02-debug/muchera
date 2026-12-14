@@ -67,12 +67,12 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Essential browser storage supports the website and your preferences. Optional analytics measures interactions such as clicks. You can accept, reject or customise it without affecting access to our services.</p>
         <div className="mt-2 flex flex-wrap gap-4 text-sm"><Link to="/privacy" className="underline underline-offset-4">Privacy policy</Link><Link to="/cookies" className="underline underline-offset-4">Cookie policy</Link></div>
         {view === "settings" ? <>
-          <div className="mt-5 flex justify-between gap-4 border-t border-line py-4"><div><h3 className="text-sm font-semibold">Necessary</h3><p className="mt-1 text-sm text-muted-foreground">Remember your choices, unsent basket and sign-in.</p></div><span className="shrink-0 text-xs text-muted-foreground">Always on</span></div>
+          <div className="mt-5 flex justify-between gap-4 border-t border-line py-4"><div><h3 className="text-sm font-semibold">Essential storage</h3><p className="mt-1 text-sm text-muted-foreground">Remember your choices, unsent basket and sign-in.</p></div><span className="shrink-0 text-xs text-muted-foreground">Always active</span></div>
           <div className="flex items-center justify-between gap-4 border-t border-line py-4"><div><label htmlFor="consent-analytics" className="text-sm font-semibold">Optional analytics</label><p className="mt-1 text-sm text-muted-foreground">Measures interactions such as clicks to improve the website.</p></div><Switch id="consent-analytics" checked={analytics && !privacySignal} onCheckedChange={setAnalytics} disabled={privacySignal} /></div>
           {privacySignal && <p className="mb-4 text-sm text-muted-foreground">Your browser’s privacy signal applies. Optional tracking stays off.</p>}
           <div className="flex flex-col gap-3 sm:flex-row"><Button variant="brand-outline" className="min-h-11 flex-1" onClick={() => save(false)}>Reject optional</Button><Button variant="brand-outline" className="min-h-11 flex-1" onClick={() => save(analytics && !privacySignal)}>Save preferences</Button></div>
         </> : <div className="mt-5 flex flex-wrap gap-3">
-          <Button variant="brand-outline" className="min-h-11 flex-1" onClick={() => save(true)}>Accept all</Button>
+          <Button variant="brand-outline" className="min-h-11 flex-1" onClick={() => save(true)}>Accept optional</Button>
           <Button variant="brand-outline" className="min-h-11 flex-1" onClick={() => save(false)}>Reject optional</Button>
           <Button variant="brand-outline" className="min-h-11 flex-1" onClick={open}>Customise</Button>
         </div>}
