@@ -40,6 +40,7 @@ function CheckoutPage() {
   const [paymentMessage, setPaymentMessage] = useState("");
   const [createdOrderNumber, setCreatedOrderNumber] = useState("");
   const [createdOrderId, setCreatedOrderId] = useState("");
+  const [createdOrderToken, setCreatedOrderToken] = useState("");
   const [completedItems, setCompletedItems] = useState<typeof items>([]);
   const [completedAmount, setCompletedAmount] = useState(0);
   const [paymentStatus, setPaymentStatus] = useState("");
@@ -75,7 +76,7 @@ function CheckoutPage() {
     let active = true;
     const poll = async () => {
       try {
-        const result = await getPrintOrderPaymentStatus({ data: { orderId: createdOrderId } });
+        const result = await getPrintOrderPaymentStatus({ data: { orderId: createdOrderId, statusToken: createdOrderToken } });
         if (!active) return;
         setPaymentStatus(result.status);
         if (result.status === "paid") {
@@ -137,19 +138,20 @@ function CheckoutPage() {
         }});
         orderId = created.orderId;
         setCreatedOrderId(created.orderId);
+        setCreatedOrderToken(created.statusToken);
         setCreatedOrderNumber(created.orderNumber);
         setCompletedItems(items);
         setCompletedAmount(created.amount);
         if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.deliveryFee});
       }
-      await requestPrintOrderPayment({data:{orderId,phone:mpesaPhone || phone}});
+      await requestPrintOrderPayment({data:{orderId,statusToken:createdOrderToken || (await Promise.resolve("")).toString(),phone:mpesaPhone || phone}});
       setPaymentStatus("payment_pending");
       setPaymentMessage(`M-Pesa prompt sent to ${mpesaPhone || phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
     } catch(error) {
       setPaymentMessage(error instanceof Error ? error.message : "We couldn't start your payment. Please check your details and try again.");
       if (createdOrderId) {
         try {
-          const status = await getPrintOrderPaymentStatus({data:{orderId:createdOrderId}});
+          const status = await getPrintOrderPaymentStatus({data:{orderId:createdOrderId,statusToken:createdOrderToken}});
           if (status.status === "payment_pending") {
             setPaymentStatus("payment_pending");
             setPaymentMessage("An M-Pesa request is already pending for this order. Check your phone and wait for Safaricom's confirmation before trying again.");
