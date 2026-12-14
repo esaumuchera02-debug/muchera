@@ -12,7 +12,8 @@ This register distinguishes code changes from operational/legal work that cannot
 - Updated the cookie panel so optional analytics can be accepted, rejected or customised with equally weighted actions; added policy links, dialog semantics, keyboard focus handling and Global Privacy Control disclosure.
 - Added privacy/terms acknowledgement and age/parent-or-guardian confirmation to enquiry and print checkout forms, validated again by the server and timestamped with the notice/terms version in the order/enquiry records.
 - Added a separate timestamp and channel record for optional WhatsApp/email promotional opt-in. Historical opt-in flags without a verifiable timestamp are suppressed by the migration rather than treated as current permission.
-- Added a GitHub Actions workflow for production build, Vitest and ESLint on pull requests and pushes to main.
+- Added a GitHub Actions workflow for the production build and Vitest suite on pull requests and pushes to main.
+- A repository-wide ESLint run was attempted: it currently reports 8,259 issues (mostly existing Prettier formatting violations plus legacy lint errors across unrelated files). It is documented as a separate technical-debt task rather than making this compliance PR fail on unrelated baseline issues.
 - The age/guardian field is a self-attestation only. It is not independent age verification or proof of parental authority; a proportionate verification process and child-specific safeguards still require legal/operational review.
 - Added a site-wide skip link and visible keyboard focus styling.
 - Kept the existing analytics consent module and essential basket/authentication flows intact.
@@ -55,6 +56,7 @@ The global keyboard focus and skip link are implemented. Run automated and manua
 - [ ] Confirm asset licensing for every production image, font and media asset.
 - [ ] Review every testimonial, portfolio item, statistic and marketing claim.
 - [ ] Run production build, unit tests, checkout/M-Pesa regression tests and mobile/keyboard tests.
+- [ ] Triage and reduce the existing repository-wide ESLint/Prettier backlog; do not treat the current lint baseline as clean.
 
 ## Legal references
 
