@@ -15,7 +15,7 @@ This register distinguishes repository changes from production and operational w
 - Checkout no longer displays a promotional opt-in promising an opt-out path that has not yet been implemented. Promotional campaigns must remain disabled until a separate opt-in, signed unsubscribe and suppression workflow is implemented and tested.
 - Checkout submits company name and KRA PIN only when the customer requests an eTIMS invoice; server validation requires both fields for that request.
 - Guest print-order payment status and payment retry require a random per-order capability token. Only its SHA-256 hash is stored; order IDs alone cannot retrieve status or trigger payment prompts.
-- The personal data request page provides an email contact route and advises identity verification; it does not automatically delete records.
+- The personal data request page now submits to a server-side intake function and records a minimal request in a private `privacy_data_requests` table. Direct anon/authenticated table access is revoked by RLS; public intake is validated, uses a honeypot and limits each email to three submissions per rolling 24 hours. Each request receives a reference. This is intake and tracking only: identity verification, decisions, fulfilment, customer notifications and deletion remain manual/not yet implemented.
 - GitHub Actions now runs TypeScript type-checking, unit tests and a production build for pull requests and `main` pushes. The latest recorded run passed all three stages. Repository-wide lint remains a separate known issue: the initial lint run reported 8,232 errors and 17 warnings, predominantly existing Prettier violations.
 
 ## Remaining release gates — do not mark complete until evidence is recorded
@@ -46,7 +46,7 @@ A repository-level third-party service inventory has been added at `docs/third-p
 ### 5. Retention, access and deletion
 - Define retention periods by data class (enquiries, projects, orders, payment references, invoices/tax records, uploaded artwork, logs and account data).
 - Implement and test an authorised operational procedure covering Supabase rows, Storage objects, email provider copies, backups and connected subprocessors. Preserve records that must lawfully be retained and document the reason.
-- The current /data-request page is an email-based request channel only. Assign a responsible operator, identity-verification steps, request log, response deadline tracking and completion evidence. Do not claim automated deletion.
+- The /data-request page now logs submissions in `privacy_data_requests`; authorised studio staff must review the table in Supabase. Define the responsible operator, verify requester identity/authority before disclosure or action, record decisions and reasons, track applicable response deadlines, and retain completion evidence. The intake does not itself verify identity, send an acknowledgement email, delete records, or propagate deletion to storage, email providers, backups or subprocessors. Do not claim automated fulfilment.
 
 ### 6. Marketing communications
 - Promotional messaging must remain disabled until a separate, unticked-by-default opt-in is stored with timestamp, channel, notice/version and source.
