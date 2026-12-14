@@ -1,6 +1,6 @@
 # Muchera Origin — website compliance implementation register
 
-Last reviewed: 14 December 2026
+Last reviewed: 15 December 2026
 
 This register distinguishes repository changes from production and operational work. It is not a legal certification or legal opinion.
 
@@ -16,6 +16,7 @@ This register distinguishes repository changes from production and operational w
 - Checkout submits company name and KRA PIN only when the customer requests an eTIMS invoice; server validation requires both fields for that request.
 - Guest print-order payment status and payment retry require a random per-order capability token. Only its SHA-256 hash is stored; order IDs alone cannot retrieve status or trigger payment prompts.
 - The personal data request page now submits to a server-side intake function and records a minimal request in a private `privacy_data_requests` table. Direct anon/authenticated table access is revoked by RLS; public intake is validated, uses a honeypot and limits each email to three submissions per rolling 24 hours. Each request receives a reference. This is intake and tracking only: identity verification, decisions, fulfilment, customer notifications and deletion remain manual/not yet implemented.
+- A proposed data-retention and disposal schedule is documented in `docs/data-retention-and-disposal.md`. A private append-only `data_retention_actions` ledger records authorised review/disposal evidence. No automatic deletion is enabled; retention periods and provider backup settings require owner/accountant/legal review.
 - GitHub Actions now runs TypeScript type-checking, unit tests and a production build for pull requests and `main` pushes. The latest recorded run passed all three stages. Repository-wide lint remains a separate known issue: the initial lint run reported 8,232 errors and 17 warnings, predominantly existing Prettier violations.
 
 ## Remaining release gates — do not mark complete until evidence is recorded
@@ -44,9 +45,10 @@ A repository-level third-party service inventory has been added at `docs/third-p
 - Confirm guardian declarations are appropriate for actual services and do not imply age verification that is not performed.
 
 ### 5. Retention, access and deletion
-- Define retention periods by data class (enquiries, projects, orders, payment references, invoices/tax records, uploaded artwork, logs and account data).
-- Implement and test an authorised operational procedure covering Supabase rows, Storage objects, email provider copies, backups and connected subprocessors. Preserve records that must lawfully be retained and document the reason.
-- The /data-request page now logs submissions in `privacy_data_requests`; authorised studio staff must review the table in Supabase. Define the responsible operator, verify requester identity/authority before disclosure or action, record decisions and reasons, track applicable response deadlines, and retain completion evidence. The intake does not itself verify identity, send an acknowledgement email, delete records, or propagate deletion to storage, email providers, backups or subprocessors. Do not claim automated fulfilment.
+- A proposed schedule and disposal runbook now exist at `docs/data-retention-and-disposal.md`; it separates operational customer details from minimum tax/payment evidence and records legal-hold and provider-copy requirements.
+- An append-only `data_retention_actions` table is available to authenticated studio admins for review and disposal evidence. It does not delete data or provide an automatic purge.
+- Owner, accountant and Kenya-qualified legal review must approve the proposed periods before destructive automation. Verify the actual Supabase/Lovable backup and PITR settings, Storage objects, email provider copies, payment/AI/Google subprocessors and restore process before claiming end-to-end deletion.
+- The /data-request page logs submissions in `privacy_data_requests`; authorised studio staff must review the table, verify identity/authority, record decisions and reasons, track applicable deadlines and retain completion evidence. The intake does not itself verify identity, send an acknowledgement email, delete records or propagate deletion to Storage, email providers, backups or subprocessors. Do not claim automated fulfilment.
 
 ### 6. Marketing communications
 - Promotional messaging must remain disabled until a separate, unticked-by-default opt-in is stored with timestamp, channel, notice/version and source.
