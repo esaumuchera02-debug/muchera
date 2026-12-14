@@ -1,31 +1,87 @@
+import { useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { pageHead } from "@/lib/seo";
 import { contact } from "@/lib/site";
 import { Button } from "@/components/ui/button";
-import { Mail } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Mail, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { submitPrivacyDataRequest } from "@/lib/privacy-data-requests.functions";
 
 export const Route = createFileRoute("/data-request")({
   staticData: { sitemap: true },
-  head: () => pageHead("/data-request", "Personal Data Request | MUCHERA ORIGIN", "Contact Muchera Origin to request access, correction, restriction or deletion of personal information."),
+  head: () => pageHead("/data-request", "Personal Data Request | MUCHERA ORIGIN", "Submit a request to access, correct, restrict or delete personal information held by Muchera Origin."),
   component: DataRequestPage,
 });
 
 function DataRequestPage() {
-  const subject = encodeURIComponent("Personal data rights request");
-  const body = encodeURIComponent("Hello Muchera Origin,\n\nI would like to make the following personal data request (access, correction, objection, restriction or deletion):\n\nName used with Muchera:\nEmail or phone associated with the record:\nOrder/enquiry reference (if available):\nRequest details:\n\nI understand Muchera may contact me to verify my identity before acting.\n");
+  const submit = useServerFn(submitPrivacyDataRequest);
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState("");
+  const [reference, setReference] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setFailure("");
+    const form = new FormData(event.currentTarget);
+    const value = (key: string) => String(form.get(key) ?? "");
+    try {
+      const result = await submit({ data: {
+        requestType: value("requestType") as "access" | "correction" | "deletion" | "objection" | "restriction" | "withdrawal" | "other",
+        name: value("name"),
+        email: value("email"),
+        phone: value("phone"),
+        recordReference: value("recordReference"),
+        details: value("details"),
+        website: value("website"),
+      } });
+      setReference(result.reference);
+      event.currentTarget.reset();
+    } catch (error) {
+      setFailure(error instanceof Error ? error.message : "Your request could not be submitted. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (reference) return <section className="container-x section-y"><div className="max-w-2xl rounded-2xl border border-line bg-paper-2 p-6 sm:p-8" role="status">
+    <CheckCircle2 className="h-8 w-8" /><h1 className="mt-5 font-display text-3xl">Request received</h1>
+    <p className="mt-3 leading-relaxed text-muted-foreground">Your privacy request has been recorded. Keep this reference for follow-up. We may contact you using the email address provided to verify your identity before disclosing or changing personal information.</p>
+    <p className="mt-4 break-all text-sm font-semibold">Reference: {reference}</p>
+    <p className="mt-4 text-sm text-muted-foreground">Receipt of a request does not mean it has been approved or that information has been deleted. We will assess the request and explain any lawful limits.</p>
+    <Button className="mt-6" variant="brand-outline" onClick={() => setReference(null)}>Submit another request</Button>
+  </div></section>;
+
   return <section className="container-x section-y"><div className="max-w-2xl">
     <p className="text-eyebrow text-muted-foreground">MUCHERA ORIGIN / PRIVACY</p>
     <h1 className="mt-6 font-display text-4xl sm:text-5xl">Your personal data rights</h1>
-    <p className="mt-5 text-muted-foreground leading-relaxed">You can ask us to explain how we use your personal information, provide access, correct inaccurate details, object to or restrict certain processing, withdraw consent where consent is the basis, or delete information where the law allows.</p>
-    <div className="mt-8 space-y-4 rounded-2xl border border-line bg-paper-2 p-5 sm:p-7">
-      <h2 className="font-display text-xl text-foreground">Make a request</h2>
-      <p className="text-sm leading-relaxed text-muted-foreground">Email us using the button below. Include only enough information for us to locate the relevant record. Please do not send passwords, M-Pesa PINs or one-time codes. We may ask for proportionate identity verification before disclosing or changing personal information.</p>
-      <Button asChild variant="brand" size="lg"><a href={`mailto:${contact.email}?subject=${subject}&body=${body}`}><Mail className="mr-2 h-4 w-4" />Email a data request</a></Button>
+    <p className="mt-5 leading-relaxed text-muted-foreground">Use this form to ask about personal information held by Muchera Origin, including a request for access, correction, deletion where permitted, objection, restriction or withdrawal of consent.</p>
+    <div className="mt-8 rounded-2xl border border-line bg-paper-2 p-5 sm:p-7">
+      <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5" /><h2 className="font-display text-xl">Submit a privacy request</h2></div>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Provide only enough information to help us locate the record. Do not submit passwords, M-Pesa PINs, one-time codes or copies of identity documents in this form. We will request proportionate verification separately if needed.</p>
+      <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
+        <div className="space-y-2"><Label htmlFor="requestType">What would you like to do?</Label><select id="requestType" name="requestType" required className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="access">Access my personal information</option><option value="correction">Correct inaccurate information</option><option value="deletion">Request deletion where permitted</option><option value="objection">Object to processing</option><option value="restriction">Restrict processing</option><option value="withdrawal">Withdraw consent</option><option value="other">Other privacy request</option></select></div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div className="space-y-2"><Label htmlFor="name">Your name</Label><Input id="name" name="name" autoComplete="name" minLength={2} maxLength={160} required /></div>
+          <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>
+        </div>
+        <div className="space-y-2"><Label htmlFor="phone">Phone number (optional)</Label><Input id="phone" name="phone" type="tel" autoComplete="tel" maxLength={30} /></div>
+        <div className="space-y-2"><Label htmlFor="recordReference">Order or enquiry reference (optional)</Label><Input id="recordReference" name="recordReference" maxLength={160} /></div>
+        <div className="space-y-2"><Label htmlFor="details">Tell us what you are requesting</Label><Textarea id="details" name="details" minLength={10} maxLength={2000} rows={5} required placeholder="Describe the information or record and the action you are requesting." /></div>
+        <div className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true"><Label htmlFor="website">Leave this field empty</Label><Input id="website" name="website" tabIndex={-1} autoComplete="off" /></div>
+        {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
+        <Button type="submit" variant="brand" size="lg" disabled={busy}>{busy ? "Submitting…" : "Submit privacy request"}</Button>
+      </form>
     </div>
     <div className="mt-8 space-y-4 text-sm leading-relaxed text-muted-foreground">
-      <p>We will assess each request under Kenya’s Data Protection Act, 2019. Some information may need to be retained for tax, accounting, payment reconciliation, fraud prevention, legal claims or other legal obligations. If we cannot comply fully, we will explain why and consider whether use can be restricted.</p>
-      <p>For more information, read our <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> or contact {contact.email}.</p>
-      <p>You may also raise a complaint with the <a href="https://www.odpc.go.ke/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Office of the Data Protection Commissioner</a>.</p>
+      <p>We assess requests under Kenya’s Data Protection Act, 2019. Some information may need to be retained for tax, accounting, payment reconciliation, fraud prevention, legal claims or other legal obligations. Where we cannot comply fully, we will explain why and consider whether use can be restricted.</p>
+      <p>We may contact you to verify your identity and authority to act for another person. Please do not email identity documents unless we specifically request them through an appropriate channel.</p>
+      <p>For more information, read our <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> or contact <a href={`mailto:${contact.email}`} className="underline underline-offset-4">{contact.email}</a>. You may also raise a complaint with the <a href="https://www.odpc.go.ke/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Office of the Data Protection Commissioner</a>.</p>
+      <p className="flex items-center gap-2"><Mail className="h-4 w-4" />Requests are logged for authorised studio review; submission alone does not trigger deletion.</p>
     </div>
   </div></section>;
 }
