@@ -5,6 +5,9 @@ import { findService } from "./service-catalog";
 export const submitEnquiry = createServerFn({ method: "POST" })
   .inputValidator((input: FormData) => {
     if (!(input instanceof FormData)) throw new Error("Invalid submission.");
+    if (input.get("privacyAcknowledged") !== "true" || input.get("ageConfirmation") !== "true") {
+      throw new Error("Confirm the privacy notice and age/guardian declaration before submitting.");
+    }
     const raw = input.get("enquiry");
     if (typeof raw !== "string" || raw.length > 15000) throw new Error("Invalid enquiry details.");
     const enquiry = enquirySchema.parse(JSON.parse(raw));
