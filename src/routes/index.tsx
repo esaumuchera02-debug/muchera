@@ -123,6 +123,11 @@ function Home() {
               <Button asChild size="xl" className="origin-primary-btn"><Link to="/services">Explore our services <ArrowRight /></Link></Button>
               <Button asChild size="xl" variant="outline" className="origin-ghost-btn"><Link to="/work">View our work <ArrowRight /></Link></Button>
             </Reveal>
+            <Reveal delay={0.16} className="mt-4">
+              <Link to="/projects" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-current/80 underline-offset-4 transition-colors hover:text-current hover:underline">
+                Already placed an order? Track it here <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Reveal>
             <Reveal delay={0.18} className="origin-chips">
               <div className="origin-chip"><span><Palette /></span><div><b>Design with purpose</b><small>Identity, layout & creative</small></div></div>
               <div className="origin-chip"><span><Printer /></span><div><b>Print that delivers</b><small>Business, bulk & large format</small></div></div>
