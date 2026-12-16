@@ -64,9 +64,11 @@ export function ProfilePanel() {
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [deliveryZone, setDeliveryZone] = useState("");
   const [since, setSince] = useState("");
   const [saving, setSaving] = useState(false);
-  useEffect(() => { void supabase.auth.getUser().then(({ data }) => { const u = data.user; if (!u) return; setEmail(u.email ?? ""); setName(String(u.user_metadata?.["full_name"] ?? u.user_metadata?.["name"] ?? "")); setPhone(String(u.user_metadata?.["phone"] ?? "")); setSince(u.created_at); }); }, []);
+  useEffect(() => { void supabase.auth.getUser().then(({ data }) => { const u = data.user; if (!u) return; setEmail(u.email ?? ""); setName(String(u.user_metadata?.["full_name"] ?? u.user_metadata?.["name"] ?? "")); setPhone(String(u.user_metadata?.["phone"] ?? "")); setDeliveryAddress(String(u.user_metadata?.["delivery_address"] ?? "")); setDeliveryZone(String(u.user_metadata?.["delivery_zone"] ?? "")); setSince(u.created_at); }); }, []);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const cleanName = name.trim().slice(0, 100);
@@ -74,7 +76,7 @@ export function ProfilePanel() {
     if (!cleanName) { toast.error("Please enter your full name."); return; }
     if (cleanPhone && !/^\+?[0-9 ]{9,20}$/.test(cleanPhone)) { toast.error("Please enter a valid phone number."); return; }
     setSaving(true);
-    const { error } = await supabase.auth.updateUser({ data: { full_name: cleanName, phone: cleanPhone } });
+    const { error } = await supabase.auth.updateUser({ data: { full_name: cleanName, phone: cleanPhone, delivery_address: deliveryAddress.trim().slice(0,500), delivery_zone: deliveryZone.trim().slice(0,160) } });
     setSaving(false);
     if (error) toast.error("Your changes could not be saved."); else toast.success("Profile saved.");
   }
@@ -84,6 +86,8 @@ export function ProfilePanel() {
       <div className="grid gap-1.5"><Label htmlFor="pf-email">Email</Label><div className="relative"><Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input id="pf-email" value={email} disabled className="pl-9" /></div><p className="text-xs text-muted-foreground">Email cannot be changed</p></div>
       <div className="grid gap-1.5"><Label htmlFor="pf-name">Full name</Label><div className="relative"><UserRound className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input id="pf-name" value={name} maxLength={100} onChange={e => setName(e.target.value)} className="pl-9" /></div></div>
       <div className="grid gap-1.5"><Label htmlFor="pf-phone">Phone number</Label><div className="relative"><Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input id="pf-phone" type="tel" value={phone} maxLength={20} placeholder="+254…" onChange={e => setPhone(e.target.value)} className="pl-9" /></div><p className="text-xs text-muted-foreground">So the studio can reach you about your projects</p></div>
+      <div className="grid gap-1.5"><Label htmlFor="pf-delivery-address">Saved delivery address</Label><Input id="pf-delivery-address" value={deliveryAddress} maxLength={500} placeholder="Building, street, estate or landmark" onChange={e => setDeliveryAddress(e.target.value)} /><p className="text-xs text-muted-foreground">Used to prefill online print checkout. You can change it for each order.</p></div>
+      <div className="grid gap-1.5"><Label htmlFor="pf-delivery-zone">Area / neighbourhood</Label><Input id="pf-delivery-zone" value={deliveryZone} maxLength={160} placeholder="e.g. Parklands, Westlands" onChange={e => setDeliveryZone(e.target.value)} /></div>
       <Button type="submit" variant="brand" disabled={saving}><Save className="h-4 w-4" />{saving ? "Saving…" : "Save changes"}</Button>
     </form>
     {since && <p className="mt-6 flex items-center gap-2 border-t border-line pt-5 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4" />Member since {day(since)}</p>}
