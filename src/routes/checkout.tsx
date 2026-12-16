@@ -83,7 +83,7 @@ function CheckoutPage() {
           setPaymentMessage("Payment confirmed by Safaricom. Your order is now confirmed.");
           clear();
         }
-        if (result.status === "payment_failed") setPaymentMessage("The M-Pesa payment was not completed. Contact Muchera before trying again.");
+        if (result.status === "payment_failed") setPaymentMessage("The M-Pesa prompt was not completed. You can retry payment on this same order; you do not need to create another order.");
       } catch { /* Keep waiting if the status endpoint is briefly unavailable. */ }
     };
     void poll();
@@ -127,8 +127,8 @@ function CheckoutPage() {
     setSubmitting(true);
     setPaymentMessage("");
     let orderStatusToken = createdOrderToken;
+    let orderId = createdOrderId;
     try {
-      let orderId = createdOrderId;
       if (!orderId) {
         const created = await createPrintOrder({data:{
           privacyAcknowledged:true,ageConfirmation:true,
@@ -151,16 +151,19 @@ function CheckoutPage() {
       setPaymentMessage(`M-Pesa prompt sent to ${mpesaPhone || phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
     } catch(error) {
       setPaymentMessage(error instanceof Error ? error.message : "We couldn't start your payment. Please check your details and try again.");
-      if (createdOrderId) {
+      if (orderId) {
         try {
-          const status = await getPrintOrderPaymentStatus({data:{orderId:createdOrderId,statusToken:orderStatusToken}});
+          // Use the local order ID: React state may not have updated yet when
+          // the first STK request fails immediately after order creation.
+          const status = await getPrintOrderPaymentStatus({data:{orderId,statusToken:orderStatusToken}});
+          setPaymentStatus(status.status);
           if (status.status === "payment_pending") {
-            setPaymentStatus("payment_pending");
             setPaymentMessage("An M-Pesa request is already pending for this order. Check your phone and wait for Safaricom's confirmation before trying again.");
           } else if (status.status === "paid") {
-            setPaymentStatus("paid");
             setPaymentMessage("Payment confirmed by Safaricom. Your order is now confirmed.");
             clear();
+          } else if (status.status === "payment_failed") {
+            setPaymentMessage("The M-Pesa prompt failed. The payment lock has been released. Select Retry payment on this order to send a fresh prompt.");
           }
         } catch { /* Keep the original payment error visible. */ }
       }
