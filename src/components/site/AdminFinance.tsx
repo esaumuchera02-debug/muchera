@@ -28,19 +28,20 @@ export function AdminFinance() {
   const projects = useQuery({ queryKey:["studio-finance-projects"], queryFn:async()=>{const {data,error}=await supabase.from("client_projects").select("id,title,service_slug");if(error)throw error;return data as Project[];} });
   const printOrders = useQuery({ queryKey:["studio-finance-print-order-options"], queryFn:async()=>{const {data,error}=await db.from("print_orders").select("id,order_number").order("created_at",{ascending:false}).limit(200);if(error)throw error;return (data??[]) as PrintOrderOption[];} });
   const revenue = useQuery({ queryKey:["studio-collected-revenue"], queryFn:async()=>{
-    const [projectPayments,printPayments,offerPayments,walkInPayments]=await Promise.all([
+    const [projectPayments,printPayments,offerPayments,walkInPayments,walkInCashSales]=await Promise.all([
       db.from("project_payments").select("amount,project_id,paid_at").eq("status","paid"),
       db.from("print_order_payments").select("amount,paid_at").eq("status","paid"),
       db.from("custom_offer_payments").select("amount,paid_at").eq("status","paid"),
       db.from("custom_offer_sale_payments").select("amount,paid_at").eq("status","paid"),
+      db.from("custom_offer_sales").select("amount_kes,paid_at").eq("status","paid").in("payment_method",["cash","direct_till"]),
     ]);
-    for(const result of [projectPayments,printPayments,offerPayments,walkInPayments]) if(result.error) throw result.error;
-    return { projectPayments:(projectPayments.data??[]) as Payment[], printPayments:(printPayments.data??[]) as Payment[], offerPayments:(offerPayments.data??[]) as Payment[], walkInPayments:(walkInPayments.data??[]) as Payment[] };
+    for(const result of [projectPayments,printPayments,offerPayments,walkInPayments,walkInCashSales]) if(result.error) throw result.error;
+    return { projectPayments:(projectPayments.data??[]) as Payment[], printPayments:(printPayments.data??[]) as Payment[], offerPayments:(offerPayments.data??[]) as Payment[], walkInPayments:(walkInPayments.data??[]) as Payment[], walkInCashSales:(walkInCashSales.data??[]) as { amount_kes: number; paid_at: string | null }[] };
   },refetchInterval:60000});
   const supplierRows = suppliers.data ?? [];
   const expenseRows = expenses.data ?? [];
   const totalExpenses = expenseRows.reduce((sum,row)=>sum+Number(row.amount_kes),0);
-  const totalRevenue = revenue.data ? [...revenue.data.projectPayments,...revenue.data.printPayments,...revenue.data.offerPayments,...revenue.data.walkInPayments].reduce((sum,row)=>sum+Number(row.amount),0) : 0;
+  const totalRevenue = revenue.data ? [...revenue.data.projectPayments,...revenue.data.printPayments,...revenue.data.offerPayments,...revenue.data.walkInPayments].concat(revenue.data.walkInCashSales.map(row=>({amount:row.amount_kes}))).reduce((sum,row)=>sum+Number(row.amount),0) : 0;
   const printRevenue = (revenue.data?.printPayments ?? []).reduce((sum,row)=>sum+Number(row.amount),0);
   const printCosts = expenseRows.filter(row=>!!row.print_order_id).reduce((sum,row)=>sum+Number(row.amount_kes),0);
   const netTracked = totalRevenue-totalExpenses;
