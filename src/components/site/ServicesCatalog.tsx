@@ -48,7 +48,7 @@ export function ServicesCatalog() {
         <div className="grid gap-4 md:grid-cols-3">
           {([
             { key: "design", label: "01 / DESIGN STUDIO", to: "/services/design" as const, detail: "Identity, graphic design & digital experiences." },
-            { key: "printing", label: "02 / PRINT STUDIO", to: "/services/printing" as const, detail: "Business printing, documents & finishing." },
+            { key: "printing", label: "02 / PRINT STUDIO", to: "/services" as const, detail: "Business printing, documents & finishing." },
             { key: "motion", label: "03 / MOTION STUDIO", to: "/services/motion" as const, detail: "Video editing, short-form & motion." },
           ] as const).map((studio, index) => {
             const department = departments[studio.key];
