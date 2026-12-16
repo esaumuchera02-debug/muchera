@@ -204,21 +204,24 @@ export const updatePrintOrderStatus = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: order, error } = await db.from("print_orders")
-      .select("id,order_number,status,customer_name,customer_email")
+      .select("id,order_number,status,customer_name,customer_email,status_email_status")
       .eq("id", data.orderId).maybeSingle();
     if (error || !order) throw new Error("Print order not found.");
     const transitions: Record<string, string[]> = {
       awaiting_payment: ["cancelled"], payment_pending: [], payment_failed: ["cancelled"],
       paid: ["processing"], processing: ["ready"], ready: ["completed"], completed: [], cancelled: [],
     };
-    if (order.status === data.status) return { status: data.status, emailStatus: "unchanged" };
-    if (!(transitions[order.status] ?? []).includes(data.status)) {
+    const sameStatus = order.status === data.status;
+    if (sameStatus && ["sent", "suppressed"].includes(order.status_email_status)) return { status: data.status, emailStatus: "unchanged" };
+    if (!sameStatus && !(transitions[order.status] ?? []).includes(data.status)) {
       throw new Error("That status change is not allowed. Complete the payment or production steps in order.");
     }
-    const { error: updateError } = await db.from("print_orders").update({
-      status: data.status, updated_at: new Date().toISOString(), status_email_status: "pending", status_email_error: null,
-    }).eq("id", order.id);
-    if (updateError) throw new Error("The order status could not be updated.");
+    if (!sameStatus) {
+      const { error: updateError } = await db.from("print_orders").update({
+        status: data.status, updated_at: new Date().toISOString(), status_email_status: "pending", status_email_error: null,
+      }).eq("id", order.id);
+      if (updateError) throw new Error("The order status could not be updated.");
+    }
     const messages: Record<string, string> = {
       processing: "Your payment has been confirmed and your print order is now being prepared.",
       ready: "Your print order is ready. The studio will coordinate collection or delivery with you.",
