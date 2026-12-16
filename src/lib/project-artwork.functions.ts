@@ -1,0 +1,44 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const createInput = z.object({
+  projectId: z.string().uuid(),
+  filePath: z.string().min(1).max(300),
+  fileName: z.string().trim().min(1).max(180),
+  version: z.number().int().positive().max(1000),
+}).superRefine((value, ctx) => {
+  if (!value.filePath.startsWith(`${value.projectId}/`) || !/^[a-f0-9-]+\/[a-f0-9-]+\.(pdf|jpg|png|webp)$/i.test(value.filePath)) {
+    ctx.addIssue({ code: "custom", path: ["filePath"], message: "Invalid project artwork file path." });
+  }
+});
+const responseInput = z.object({
+  id: z.string().uuid(),
+  status: z.enum(["approved", "changes_requested"]),
+  comment: z.string().trim().max(2000).default(""),
+});
+export const createArtworkReview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => createInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (role.error || role.data !== true) throw new Error("Only the studio can share artwork for approval.");
+    const project = await context.supabase.from("client_projects").select("id").eq("id", data.projectId).maybeSingle();
+    if (project.error || !project.data) throw new Error("Project not found.");
+    const result = await (context.supabase as any).from("project_artwork_reviews").insert({
+      project_id: data.projectId, version: data.version, file_path: data.filePath,
+      file_name: data.fileName, created_by: context.userId,
+    }).select("id,version,status").single();
+    if (result.error || !result.data) throw new Error("Artwork could not be added. Refresh and try again.");
+    return result.data;
+  });
+export const respondToArtworkReview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => responseInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const result = await context.supabase.rpc("respond_to_project_artwork", {
+      p_review_id: data.id, p_status: data.status, p_comment: data.comment,
+    });
+    if (result.error) throw new Error("Your artwork response could not be recorded. It may already have been answered.");
+    return { success: true };
+  });
