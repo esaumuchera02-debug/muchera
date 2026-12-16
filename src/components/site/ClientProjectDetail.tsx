@@ -7,6 +7,7 @@ import { projectQuery, studioAccessQuery, projectStatuses, projectUpdateInput, s
 import { updateProject } from "@/lib/projects.functions";
 import { ProjectQuotes } from "@/components/site/ProjectQuotes";
 import { ProjectPayments } from "@/components/site/ProjectPayments";
+import { ProjectArtworkReview } from "@/components/site/ProjectArtworkReview";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { contact } from "@/lib/site";
 import { studioProfileQuery } from "@/lib/studio-profile";
@@ -69,6 +70,8 @@ export function ClientProjectDetail({ id }: { id: string }) {
     </header>
 
     {project.status === "client_review" && <section className="client-review-banner mt-4 rounded-2xl border p-5" aria-label="Your turn to review"><p className="font-semibold">Your turn — please review the work</p><p className="mt-1 text-sm text-muted-foreground">Let us know if everything looks good or if you’d like any changes.</p><div className="mt-4 flex flex-wrap gap-2"><Button asChild variant="brand" size="pill"><a href={`${studioWhatsApp}?text=${encodeURIComponent(`Hello Muchera, I have reviewed ${project.title} and it looks good to me.`)}`} target="_blank" rel="noopener noreferrer"><Check className="h-4 w-4"/>Looks good</a></Button><Button asChild variant="outline" size="pill"><a href={`${studioWhatsApp}?text=${encodeURIComponent(`Hello Muchera, I have some change requests for ${project.title}: `)}`} target="_blank" rel="noopener noreferrer">Request changes</a></Button></div></section>}
+    <ProjectArtworkReview projectId={id} studio={studio} />
+
     <section aria-label="Payment arrangement" className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl border border-line bg-card p-5"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Payment preference</p><p className="mt-2 font-display text-xl">{paymentPreferenceLabel(project.payment_preference)}</p></div><div className="rounded-2xl border border-line bg-card p-5"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Payment stage</p><p className="mt-2"><span className={`admin-payment-chip ${project.payment_stage === "not_agreed" ? "is-warning" : "is-agreed"}`}>{project.payment_stage === "not_agreed" ? "! " : "✓ "}{paymentStageLabel(project.payment_stage)}</span></p></div><p className="text-xs leading-relaxed text-muted-foreground sm:col-span-2">Payment stages are recorded by the studio and are not automatic payment confirmations. External platform payments remain subject to that platform's own records and terms.</p></section>
 
     <ProjectQuotes projectId={id} studio={studio} project={{ title: project.title, contact_name: project.contact_name, contact_email: project.contact_email }} />
