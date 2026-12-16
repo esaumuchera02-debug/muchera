@@ -23,6 +23,23 @@ describe("Approved reference rates", () => {
       expect(priceFor("printing", slug)?.options.map(option => option.amount)).toEqual([3, 2.5, 7, 6]);
     }
   });
+  it("publishes market-aligned starting prices for Design Studio services", () => {
+    const rates: Record<string, number> = {
+      "logo-design": 3500, "brand-identity": 12000, "flyers-and-posters": 1500,
+      "business-cards": 1000, "wedding-invitations": 2000, menus: 2500,
+      "company-profiles": 5000, "social-media-graphics": 800,
+      "website-design-development": 25000, "roll-up-banners": 2000,
+    };
+    for (const [slug, amount] of Object.entries(rates)) expect(priceFor("design", slug)?.options[0]?.amount).toBe(amount);
+  });
+  it("publishes market-aligned starting prices for Motion Studio services", () => {
+    const rates: Record<string, number> = {
+      "reels-editing": 2500, "tiktok-video-editing": 2500, "youtube-editing": 6000,
+      "promotional-videos": 8000, "b-roll-editing": 5000,
+      "video-advertisements": 6000, "short-form-content-editing": 2500,
+    };
+    for (const [slug, amount] of Object.entries(rates)) expect(priceFor("motion", slug)?.options[0]?.amount).toBe(amount);
+  });
   it("uses the reference turnaround terms without inventing rush amounts", () => {
     expect(turnaround).toEqual([{ name: "Rush", duration: "24 hrs", extra: true }, { name: "Express", duration: "2 days", extra: true }, { name: "Standard", duration: "3 days", extra: false }]);
   });
