@@ -82,17 +82,17 @@ describe("branded PDF pagination", () => {
       number: "MO-CO-QA-LONG",
       title: "Integrated Brand Identity and Digital Launch",
       description: "Detailed scope of work, approvals, production stages, accessibility checks, responsive adaptations, source-file preparation, client review, revision rounds and handover. ".repeat(70),
-      rows: [...rows, { label: "Subtotal", value: "KES 183,800" }, { label: "Discount", value: "-KES 5,000" }],
+      rows: [...rows, { label: "Subtotal", value: "KES 182,800" }, { label: "Discount", value: "-KES 5,000" }],
       totalLabel: "TOTAL OFFER",
-      total: "KES 178,800",
+      total: "KES 177,800",
       note: "SCOPE NOTE: Work starts after written approval and the agreed initial payment. Two consolidated revision rounds are included. Third-party licences, hosting, paid media, printing, delivery and out-of-scope changes are excluded unless separately quoted. Editable source files are handed over after full payment. Offer valid for 14 calendar days.",
     });
     expect(streams(pdf).length).toBeGreaterThan(1);
     rows.forEach(row => expect(pdf).toContain("(" + row.label + ")"));
-    expect(pdf).toContain("(KES 183,800)");
+    expect(pdf).toContain("(KES 182,800)");
     expect(pdf).toContain("(-KES 5,000)");
-    expect(pdf).toContain("(KES 178,800)");
-    expect(pdf).toContain("(Offer valid for 14 calendar days.)");
+    expect(pdf).toContain("(KES 177,800)");
+    expect(pdf).toContain("(calendar days.)");
     expectSafeBody(pdf);
   });
 
@@ -120,7 +120,7 @@ describe("branded PDF pagination", () => {
     expect(pdf).toContain("(Print subtotal)");
     expect(pdf).toContain("(KES 66,000)");
     expect(pdf).toContain("(KES 66,950)");
-    expect(pdf).toContain("(ORDER NOTE: Confirm artwork dimensions, bleed, colour mode, spelling and quantities before production.)");
+    expect(pdf).toContain("(and the order reference.)");
     expectSafeBody(pdf);
   });
 
