@@ -7,7 +7,7 @@ import { cartEstimate, printCartKey, readPrintCart } from "@/lib/print-cart";
 import { orderEstimate, type PrintOrder } from "@/lib/print-order";
 import { SavedPrintConfigurations } from "@/components/site/SavedPrintConfigurations";
 
-type CartContext = { items: PrintOrder[]; ready: boolean; add: (order: PrintOrder) => void; clear: () => void; open: () => void };
+type CartContext = { items: PrintOrder[]; ready: boolean; add: (order: PrintOrder) => void; clear: () => void; replace: (items: PrintOrder[]) => void; open: () => void };
 const PrintCartContext = createContext<CartContext | null>(null);
 export function usePrintCart() {
   const value = useContext(PrintCartContext);
@@ -59,6 +59,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
       ready,
       add: order => { setItems(previous => [...previous, order]); setOpen(true); },
       clear,
+      replace: nextItems => setItems(nextItems),
       open: () => setOpen(true),
     }}>
       {children}
