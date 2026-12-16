@@ -28,8 +28,8 @@ export function ProjectFileVault() {
       if (!projectIds.length) return { files, artworkUnavailable: false };
       const artworkResult = await db.from("project_artwork_reviews").select("id,project_id,version,file_path,file_name,status,created_at").in("project_id", projectIds).order("created_at", { ascending: false });
       if (artworkResult.error) return { files, artworkUnavailable: true };
-      const titles = new Map((projectRows ?? []).map((project: any) => [project.id, project.title]));
-      for (const item of artworkResult.data ?? []) files.push({ key: `artwork-${item.id}`, projectId: item.project_id, projectTitle: titles.get(item.project_id) ?? "Project", path: item.file_path, name: `Version ${item.version} · ${item.file_name}`, kind: "artwork", date: item.created_at, status: item.status });
+      const titles = new Map<string, string>((projectRows ?? []).map((project: any) => [String(project.id), String(project.title)] as [string, string]));
+      for (const item of artworkResult.data ?? []) files.push({ key: `artwork-${item.id}`, projectId: item.project_id, projectTitle: titles.get(String(item.project_id)) ?? "Project", path: item.file_path, name: `Version ${item.version} · ${item.file_name}`, kind: "artwork", date: item.created_at, status: item.status });
       return { files: files.sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime()), artworkUnavailable: false };
     },
   });
