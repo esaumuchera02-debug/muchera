@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Download, FileImage, FileText, FolderOpen, RefreshCw } from "lucide-react";
@@ -13,8 +13,6 @@ export function ProjectFileVault() {
   const projects = useQuery(projectsQuery());
   const [urls, setUrls] = useState<Record<string,string>>({});
   const [filter, setFilter] = useState<"all" | "delivery" | "artwork">("all");
-  const rows = useMemo(async () => [], []);
-  void rows;
   const filesQuery = useQuery({
     queryKey: ["client-file-vault"],
     queryFn: async (): Promise<{ files: VaultFile[]; artworkUnavailable: boolean }> => {
