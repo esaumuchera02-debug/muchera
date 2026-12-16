@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, ChevronDown, Menu, Moon, Sun, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -16,6 +16,7 @@ export function SiteHeader() {
   const [drop, setDrop] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
+  const isCheckoutRoute = useRouterState({ select: (state) => state.location.pathname === "/checkout" });
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
@@ -100,11 +101,11 @@ export function SiteHeader() {
           )}
         </nav>
         <div className="flex items-center gap-2">
-          <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="hidden h-10 w-10 items-center justify-center rounded-full border-line p-0 xl:inline-flex">
+          <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className={`hidden h-10 w-10 items-center justify-center rounded-full border-line p-0 xl:inline-flex ${isCheckoutRoute ? "xl:hidden" : ""}`}>
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             
           </Button>
-          <Button variant="outline" size="icon" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="grid h-10 w-10 place-items-center rounded-full border-line xl:hidden">
+          <Button variant="outline" size="icon" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className={`grid h-10 w-10 place-items-center rounded-full border-line xl:hidden ${isCheckoutRoute ? "hidden" : ""}`}>
             {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </Button>
           <ServiceSearch compact className="hidden xl:inline-flex" />
