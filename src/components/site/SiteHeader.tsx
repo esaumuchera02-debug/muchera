@@ -55,6 +55,18 @@ export function SiteHeader() {
 
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
   return (
@@ -114,7 +126,7 @@ export function SiteHeader() {
           <Button asChild variant="brand" size="pill" className="header-start-project hidden sm:inline-flex">
             <Link to="/contact">Start a Project</Link>
           </Button>
-          <Button variant="outline" size="icon" type="button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-full border border-line xl:hidden">
+          <Button variant="outline" size="icon" type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="muchera-mobile-navigation" onClick={() => setOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-full border border-line xl:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
         </div>
@@ -126,7 +138,7 @@ export function SiteHeader() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="surface-dark fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto xl:hidden"
+            id="muchera-mobile-navigation" className="surface-dark fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto xl:hidden"
           >
             <nav className="container-x flex flex-col py-6" aria-label="Mobile">\n              <ServiceSearch onNavigate={() => setOpen(false)} className="mb-5 w-full justify-center" />
               <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="mb-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-line-dark text-paper hover:bg-paper/10 hover:text-paper">
