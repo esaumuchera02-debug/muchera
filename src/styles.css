@@ -2455,9 +2455,10 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
 }
 
 
-/* Checkout payment shortcut sits above the persistent mobile tab bar. */
+/* Checkout hides the persistent mobile tab bar, so its payment action
+   sits directly above the device safe area. */
 @media (width < 640px) {
   .checkout-mobile-pay {
-    bottom: calc(88px + env(safe-area-inset-bottom));
+    bottom: env(safe-area-inset-bottom);
   }
 }
