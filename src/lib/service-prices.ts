@@ -48,6 +48,24 @@ export const servicePrices: Record<string, ServicePrice> = {
 };
 export const turnaround = [{ name: "Rush", duration: "24 hrs", extra: true }, { name: "Express", duration: "2 days", extra: true }, { name: "Standard", duration: "3 days", extra: false }] as const;
 export const bannerTerms = { designFee: 1500, includesStand: true, includesPrintedMaterial: true, includesCarryBag: true, sameDayPrinting: true, rushFee: null } as const;
-export function priceFor(department: string, slug: string) { return ["printing", "design", "motion"].includes(department) ? servicePrices[slug] : undefined; }
+const designServiceSlugs = new Set([
+  "logo-design", "brand-identity", "flyers-and-posters", "business-cards",
+  "wedding-invitations", "menus", "company-profiles", "social-media-graphics",
+  "website-design-development", "roll-up-banners",
+]);
+const motionServiceSlugs = new Set([
+  "reels-editing", "tiktok-video-editing", "youtube-editing", "promotional-videos",
+  "b-roll-editing", "video-advertisements", "short-form-content-editing",
+]);
+
+export function priceFor(department: string, slug: string) {
+  const belongsToDepartment =
+    department === "design" ? designServiceSlugs.has(slug) :
+    department === "motion" ? motionServiceSlugs.has(slug) :
+    department === "printing" ? !designServiceSlugs.has(slug) && !motionServiceSlugs.has(slug) :
+    false;
+
+  return belongsToDepartment ? servicePrices[slug] : undefined;
+}
 export const referenceServiceOrder = ["bulk-printing", "bulk-photocopying", "photocopying", "document-printing", "a3-printing", "photo-printing", "lamination", "business-card-printing", "envelopes", "certificates", "letterheads", "flyer-printing", "brochures", "campaign-printing", "corporate-branding", "stickers-labels", "phone-accessories"];
 export const referenceNames: Record<string, string> = { "business-card-printing": "Business Cards", "flyer-printing": "Posters & Flyers", lamination: "Lamination" };
