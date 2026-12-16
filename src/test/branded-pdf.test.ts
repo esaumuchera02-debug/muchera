@@ -27,6 +27,12 @@ function expectSafeBody(pdf: string) {
 }
 
 describe("branded PDF pagination", () => {
+  it("renders the official transparent black Muchera icon and wordmark", () => {
+    const pdf = decode(base);
+    expect(pdf).toContain("470 691 m 537 730 l");
+    expect(pdf).toContain("717 1100 m 717 1038 l");
+    expect(pdf).not.toContain("rect(48, 756, 48, 48");
+  });
   it("keeps a short document on one page", () => {
     const pdf = decode({ ...base, rows: [{ label: "Design", value: "KES 12,345" }] });
     expect(streams(pdf)).toHaveLength(1);
