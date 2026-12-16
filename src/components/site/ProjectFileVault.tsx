@@ -4,13 +4,12 @@ import { Link } from "@tanstack/react-router";
 import { Download, FileImage, FileText, FolderOpen, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { deliveryFiles, projectsQuery } from "@/lib/projects";
+import { deliveryFiles } from "@/lib/projects";
 
 type VaultFile = { key: string; projectId: string; projectTitle: string; path: string; name: string; kind: "delivery" | "artwork"; date: string; status?: string };
 const db = supabase as unknown as { from: (table: string) => any };
 
 export function ProjectFileVault() {
-  const projects = useQuery(projectsQuery());
   const [urls, setUrls] = useState<Record<string,string>>({});
   const [filter, setFilter] = useState<"all" | "delivery" | "artwork">("all");
   const filesQuery = useQuery({
@@ -48,7 +47,7 @@ export function ProjectFileVault() {
   }, [allFiles, urls]);
   const shown = allFiles.filter(file => filter === "all" || file.kind === filter);
   return <section>
-    <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="font-display text-3xl sm:text-4xl">My files</h1><p className="mt-2 text-sm text-muted-foreground">Artwork versions and completed files shared in your projects, all in one place.</p></div><Button variant="outline" size="sm" onClick={() => { void projects.refetch(); void filesQuery.refetch(); }}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button></div>
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="font-display text-3xl sm:text-4xl">My files</h1><p className="mt-2 text-sm text-muted-foreground">Artwork versions and completed files shared in your projects, all in one place.</p></div><Button variant="outline" size="sm" onClick={() => { void filesQuery.refetch(); }}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button></div>
     <div className="mt-5 grid grid-cols-3 gap-3">{[{label:"All files",value:allFiles.length},{label:"Final files",value:allFiles.filter(file => file.kind === "delivery").length},{label:"Artwork versions",value:allFiles.filter(file => file.kind === "artwork").length}].map(item => <div key={item.label} className="rounded-2xl border border-line bg-card p-4"><p className="font-display text-2xl">{item.value}</p><p className="mt-1 text-xs text-muted-foreground">{item.label}</p></div>)}</div>
     <div className="mt-5 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter files">{([{id:"all",label:"All files"},{id:"delivery",label:"Completed files"},{id:"artwork",label:"Artwork"}] as const).map(item => <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)} className={`min-h-10 shrink-0 rounded-full border px-4 text-xs font-semibold ${filter === item.id ? "border-foreground bg-foreground text-background" : "border-line bg-card text-muted-foreground"}`}>{item.label}</button>)}</div>
     {filesQuery.isLoading && <p className="mt-6 text-sm text-muted-foreground">Gathering your files…</p>}
