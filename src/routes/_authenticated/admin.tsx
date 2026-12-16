@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock3, LayoutDashboard, LogOut, Mail, Moon, Search, Settings2, Sparkles, Sun, Printer, FileText, ListTodo, Banknote } from "lucide-react";
+import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock3, LayoutDashboard, LogOut, Mail, Moon, Search, Settings2, Sparkles, Sun, Printer, FileText, ListTodo, Banknote, MessageSquareText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,13 +12,14 @@ import { AdminPrintOrders } from "@/components/site/AdminPrintOrders";
 import { AdminCustomOffers } from "@/components/site/AdminCustomOffers";
 import { AdminTasks } from "@/components/site/AdminTasks";
 import { AdminFinance } from "@/components/site/AdminFinance";
+import { AdminSupportTickets } from "@/components/site/AdminSupportTickets";
 import { Logo } from "@/components/site/Logo";
 import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
-    tab: ["overview", "projects", "enquiries", "print-orders", "custom-offers", "tasks", "finance", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
+    tab: ["overview", "projects", "enquiries", "print-orders", "custom-offers", "tasks", "finance", "support", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
   }),
   head: () => ({ meta: [
     { title: "Studio workspace — MUCHERA ORIGIN" },
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "settings";
+type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "support" | "settings";
 const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "projects", label: "Projects", icon: BriefcaseBusiness },
@@ -41,6 +42,7 @@ const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "custom-offers", label: "Custom Offers", icon: FileText },
   { id: "tasks", label: "Tasks", icon: ListTodo },
   { id: "finance", label: "Finance", icon: Banknote },
+  { id: "support", label: "Support inbox", icon: MessageSquareText },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
 
@@ -301,6 +303,7 @@ function AdminPage() {
           {tab === "custom-offers" && <AdminCustomOffers />}
           {tab === "tasks" && <AdminTasks />}
           {tab === "finance" && <AdminFinance />}
+          {tab === "support" && <AdminSupportTickets />}
           {tab === "settings" && <StudioProfileForm onDirtyChange={setHasUnsavedChanges} />}
         </div>
       </>}
