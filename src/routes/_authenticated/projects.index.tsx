@@ -6,15 +6,16 @@ import { BriefAssistant } from "@/components/site/BriefAssistant";
 import { ProjectSubmission } from "@/components/site/ProjectSubmission";
 import { ProjectsList } from "@/components/site/ProjectsList";
 import { ProjectFileVault } from "@/components/site/ProjectFileVault";
+import { PrintOrderHistoryPanel } from "@/components/site/PrintOrderHistoryPanel";
 import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/seo";
 import { supabase } from "@/integrations/supabase/client";
 import { studioProfileQuery } from "@/lib/studio-profile";
 import { projectsQuery } from "@/lib/projects";
-import { ArrowRight, CheckCircle2, CircleHelp, Clock3, FileText, FolderOpen, LogOut, Plus, Sparkles, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, CircleHelp, Clock3, FileText, FolderOpen, LogOut, Plus, Sparkles, UserRound, ShoppingBag } from "lucide-react";
 import { InvoicesPanel, ProfilePanel } from "@/components/site/ClientAccountPanels";
 
-const searchSchema = z.object({ tab: z.enum(["projects", "invoices", "files", "profile", "new", "help"]).catch("projects") }).catch({ tab: "projects" });
+const searchSchema = z.object({ tab: z.enum(["projects", "invoices", "print-orders", "files", "profile", "new", "help"]).catch("projects") }).catch({ tab: "projects" });
 export const Route = createFileRoute("/_authenticated/projects/")({
   staticData: { sitemap: false },
   validateSearch: searchSchema,
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/projects/")({
   errorComponent: () => <section className="container-x py-16"><div className="mx-auto max-w-lg rounded-3xl border border-line bg-card p-8 text-center"><h1 className="font-display text-3xl">Your projects could not load</h1><p className="mt-3 text-sm text-muted-foreground">Please try again. Your account and submitted briefs are safe.</p><Button asChild variant="brand" className="mt-6"><Link to="/auth">Sign in again</Link></Button></div></section>,
 });
 
-const tabs = [{ id: "projects", label: "My projects", icon: FolderOpen }, { id: "invoices", label: "Invoices", icon: FileText }, { id: "files", label: "My files", icon: FolderOpen }, { id: "profile", label: "Profile", icon: UserRound }, { id: "new", label: "New project", icon: Plus }, { id: "help", label: "Help", icon: CircleHelp }] as const;
+const tabs = [{ id: "projects", label: "My projects", icon: FolderOpen }, { id: "invoices", label: "Invoices", icon: FileText }, { id: "print-orders", label: "Print orders", icon: ShoppingBag }, { id: "files", label: "My files", icon: FolderOpen }, { id: "profile", label: "Profile", icon: UserRound }, { id: "new", label: "New project", icon: Plus }, { id: "help", label: "Help", icon: CircleHelp }] as const;
 function greeting(timestamp = Date.now()) { const hour = Number(new Intl.DateTimeFormat("en-KE", { timeZone: "Africa/Nairobi", hour: "2-digit", hourCycle: "h23" }).format(new Date(timestamp))); return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"; }
 function studioIsOpen(hours: string | undefined, timestamp: number): boolean | null {
   if (!hours) return null;
@@ -99,6 +100,7 @@ function ClientWorkspace() {
         {needsReview.length > 0 && <aside className="mt-5 rounded-2xl border border-[var(--admin-accent)]/30 bg-[var(--admin-accent-soft)] p-4 sm:p-5"><div className="flex items-center justify-between gap-3"><div><p className="text-sm font-semibold">{needsReview.length} project{needsReview.length === 1 ? "" : "s"} ready for your review</p><p className="mt-1 text-xs text-muted-foreground">Open a project to review the latest work and send your feedback.</p></div><Sparkles className="h-5 w-5 shrink-0 text-[var(--admin-accent)]" /></div><div className="mt-3 flex flex-wrap gap-2">{needsReview.slice(0, 3).map(project => <Link key={project.id} to="/projects/$project" params={{project:project.id}} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-background px-4 text-xs font-semibold hover:border-[var(--admin-accent)]">{project.title}<ArrowRight className="h-3.5 w-3.5" /></Link>)}</div></aside>}
         <div className="mt-7"><ProjectsList /></div></section>}
       {activeTab === "invoices" && <InvoicesPanel projectTitles={Object.fromEntries((projects.data ?? []).map(p => [p.id, p.title]))} />}
+      {activeTab === "print-orders" && <PrintOrderHistoryPanel />}
       {activeTab === "files" && <ProjectFileVault />}
       {activeTab === "profile" && <ProfilePanel />}
       {activeTab === "new" && <section><div className="mb-6"><p className="client-kicker">LET’S MAKE SOMETHING</p><h2 className="mt-2 font-display text-2xl sm:text-3xl">Start a new project</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">No payment is taken when you submit. We’ll confirm the scope, pricing and timing with you before work starts.</p></div><div className="client-form-layout"><div className="min-w-0 rounded-3xl border border-line bg-card p-5 sm:p-8"><ProjectSubmission /></div><aside className="client-next-panel hidden rounded-3xl border border-line bg-card p-6 lg:block"><p className="client-kicker">WHAT HAPPENS NEXT</p><ol className="mt-5 space-y-5">{["You send your brief","We review what you need","We confirm scope, pricing and timing with you","Work begins"].map((step, i) => <li key={step} className="flex gap-3"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line text-xs font-semibold">{i + 1}</span><span className="pt-1 text-sm">{step}</span></li>)}</ol><p className="mt-6 border-t border-line pt-4 text-xs text-muted-foreground">Your brief is private to you and the studio.</p></aside></div></section>}
