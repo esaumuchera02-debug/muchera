@@ -67,6 +67,11 @@ function CheckoutPage() {
       setEmail(user.email ?? "");
       const metadataName = user.user_metadata?.["full_name"] ?? user.user_metadata?.["name"] ?? "";
       setName(typeof metadataName === "string" ? metadataName : "");
+      const metadataPhone = String(user.user_metadata?.["phone"] ?? "");
+      setPhone(metadataPhone);
+      setMpesaPhone(metadataPhone);
+      setAddress(String(user.user_metadata?.["delivery_address"] ?? ""));
+      setZone(String(user.user_metadata?.["delivery_zone"] ?? ""));
     });
     return () => { active = false; };
   }, []);
