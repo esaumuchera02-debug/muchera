@@ -240,11 +240,11 @@ function CheckoutPage() {
 
                 <div className="mt-5 space-y-3 rounded-xl border border-line p-4">
                   <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
-                    <input type="checkbox" name="privacyAcknowledged" required checked={privacyAcknowledged} onChange={event => setPrivacyAcknowledged(event.target.checked)} className="mt-1 h-4 w-4 accent-current" />
+                    <input type="checkbox" id="checkout-privacy" name="privacyAcknowledged" required checked={privacyAcknowledged} onChange={event => setPrivacyAcknowledged(event.target.checked)} className="mt-1 h-4 w-4 accent-current" />
                     <span>I have read the <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> and <Link to="/terms" className="underline underline-offset-4">Terms of Service</Link>. <span className="text-muted-foreground">(Required)</span></span>
                   </label>
                   <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
-                    <input type="checkbox" name="ageConfirmation" required checked={ageConfirmation} onChange={event => setAgeConfirmation(event.target.checked)} className="mt-1 h-4 w-4 accent-current" />
+                    <input type="checkbox" id="checkout-age" name="ageConfirmation" required checked={ageConfirmation} onChange={event => setAgeConfirmation(event.target.checked)} className="mt-1 h-4 w-4 accent-current" />
                     <span>I am 18 or older, or I am a parent/legal guardian submitting or authorising this order for a person under 18. <span className="text-muted-foreground">(Required)</span></span>
                   </label>
                 </div>
@@ -260,10 +260,33 @@ function CheckoutPage() {
                   <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 sm:col-span-2"><Checkbox checked={needEtims} onCheckedChange={value => setNeedEtims(value === true)} className="mt-0.5" /><span><span className="block text-sm font-semibold">I need an eTIMS receipt</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Request a KRA-compliant electronic tax invoice for this order. We’ll confirm availability before processing.</span></span></label>
                 </div>}
               </section>
-                <div className="flex justify-end"><Button type="button" variant="brand" className="h-12 w-full rounded-full sm:w-auto sm:px-8" onClick={()=>{const ids=["checkout-name","checkout-email","checkout-phone","checkout-mpesa-phone"];for(const id of ids){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!privacyAcknowledged||!ageConfirmation){const consent=document.querySelector('input[name="privacyAcknowledged"]') as HTMLInputElement|null;consent?.reportValidity();if(!privacyAcknowledged)consent?.focus();return;}setActiveStep(1);window.scrollTo({top:0,behavior:"smooth"});}}>Continue to fulfilment <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+                <div className="flex justify-end"><Button type="button" variant="brand" className="h-12 w-full rounded-full sm:w-auto sm:px-8" onClick={()=>{const ids=["checkout-name","checkout-email","checkout-phone","checkout-mpesa-phone"];for(const id of ids){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!privacyAcknowledged||!ageConfirmation){const privacy=document.getElementById("checkout-privacy") as HTMLInputElement|null;const age=document.getElementById("checkout-age") as HTMLInputElement|null;privacy?.reportValidity();age?.reportValidity();return;}setActiveStep(1);window.scrollTo({top:0,behavior:"smooth"});}}>Continue to fulfilment <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
               </>}
               {activeStep === 1 && <>
-              <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
+              <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
+                <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">03 / Fulfilment</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Delivery method</h2></div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => {setFulfilment("delivery");setDeliveryQuote(null);setDeliveryQuoteError("");}} className={`rounded-xl border p-4 text-left transition ${fulfilment === "delivery" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
+                    <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Delivery</span><span className="mt-1 block text-lg font-bold">{deliveryQuote ? money(deliveryQuote.deliveryFee) : "Calculate fee"}</span><span className="mt-1 block text-[11px] text-muted-foreground">Based on driving distance</span>
+                  </button>
+                  <button type="button" aria-pressed={fulfilment === "pickup"} onClick={() => setFulfilment("pickup")} className={`rounded-xl border p-4 text-left transition ${fulfilment === "pickup" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
+                    <Store className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Pickup</span><span className="mt-1 block text-lg font-bold text-emerald-700">No charge</span><span className="mt-1 block text-[11px] text-muted-foreground">Collect from our Ngara studio</span>
+                  </button>
+                </div>
+                {fulfilment === "delivery" ? <div className="mt-5 grid gap-4">
+                  <div className="space-y-2"><Label htmlFor="checkout-address" className={labelClass}>Delivery address *</Label><Input id="checkout-address" required value={address} onChange={event => {setAddress(event.target.value);setDeliveryQuote(null);setDeliveryQuoteError("");}} placeholder="Street, building, apartment" className={fieldClass} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-zone" className={labelClass}>Delivery zone / area *</Label><Input id="checkout-zone" required value={zone} onChange={event => {setZone(event.target.value);setDeliveryQuote(null);setDeliveryQuoteError("");}} placeholder="e.g. Westlands, CBD, Kasarani" className={fieldClass} /></div>
+                  <div className="rounded-xl border border-line bg-paper-2/60 p-4 sm:col-span-2">
+                    <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold">Calculate delivery fee</p><p className="mt-1 text-xs text-muted-foreground">Calculated from our Ngara studio using Google Maps driving distance.</p></div><Button type="button" variant="outline" onClick={()=>void calculateDeliveryFee()} disabled={quotingDelivery || address.trim().length<5 || zone.trim().length<2}>{quotingDelivery ? "Calculating…" : "Calculate fee"}</Button></div>
+                    {deliveryQuote && <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-sm"><span>Road distance: {deliveryQuote.distanceKm.toFixed(1)} km</span><strong>{money(deliveryQuote.deliveryFee)}</strong></div>}
+                    {deliveryQuoteError && <p role="alert" className="mt-2 text-xs text-destructive">{deliveryQuoteError}</p>}
+                    <p className="mt-2 text-[11px] text-muted-foreground">KES 150 base fee + KES 30 per kilometre (rounded up). Minimum delivery fee KES 180 for routes of up to 1 km.</p>
+                  </div>
+                  <div className="space-y-2"><Label htmlFor="checkout-notes" className={labelClass}>Delivery notes (optional)</Label><textarea id="checkout-notes" rows={3} value={deliveryNotes} onChange={event => setDeliveryNotes(event.target.value)} placeholder="Any special delivery instructions…" className="w-full resize-y rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15" /></div>
+                </div> : <div className="mt-5 flex gap-3 rounded-xl bg-paper-2/70 p-4 text-sm"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span><strong>MUCHERA ORIGIN — Ngara, Nairobi</strong><span className="mt-1 block text-xs text-muted-foreground">We’ll message you when your order is ready for collection.</span></span></div>}
+              </section>
+
+              <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
                 <div className="mb-5"><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">04 / Timing</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Select turnaround time</h2></div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   {([{value:"Standard",time:"3 days",fee:0},{value:"Express",time:"2 days",fee:500},{value:"Rush",time:"24 hours",fee:1500}] as const).map(option => <button key={option.value} type="button" aria-pressed={speed === option.value} onClick={() => setSpeed(option.value)} className={`rounded-xl border p-4 text-left transition ${speed === option.value ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}><span className="flex items-center justify-between gap-2 text-sm font-semibold">{option.value}{speed === option.value && <Check className="h-4 w-4" />}</span><span className="mt-2 block text-xs text-muted-foreground">{option.time}</span><span className="mt-2 block text-sm font-semibold">{option.fee ? `+${money(option.fee)}` : "No extra"}</span></button>)}
@@ -271,7 +294,8 @@ function CheckoutPage() {
                 <p className="mt-3 text-[11px] leading-5 text-muted-foreground">Turnaround begins after artwork approval and payment confirmation. Rush availability is subject to confirmation.</p>
                 <div className="mt-5 space-y-2"><Label htmlFor="checkout-date" className={labelClass}>Preferred delivery / pickup date (optional)</Label><Input id="checkout-date" type="date" min={minimumDate} value={preferredDate} onChange={event => setPreferredDate(event.target.value)} className={fieldClass} /><p className="text-[11px] text-muted-foreground">We’ll confirm the earliest available date based on your selected turnaround.</p></div>
               </section>
-      
+
+
                 <div className="flex gap-3"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={()=>{setActiveStep(0);window.scrollTo({top:0,behavior:"smooth"});}}>Back</Button><Button type="button" variant="brand" className="h-12 flex-1 rounded-full" onClick={()=>{if(fulfilment==="delivery"){for(const id of ["checkout-address","checkout-zone"]){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!deliveryQuote){setDeliveryQuoteError("Calculate your delivery fee before continuing.");return;}}setActiveStep(2);window.scrollTo({top:0,behavior:"smooth"});}}>Review order <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
               </>}
               {activeStep === 2 && <>
