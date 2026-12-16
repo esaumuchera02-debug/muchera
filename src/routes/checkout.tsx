@@ -210,27 +210,22 @@ function CheckoutPage() {
   );
 
   return (
-    <section className="min-h-screen bg-paper px-4 pb-44 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
+    <section className="min-h-screen bg-paper px-4 pb-28 pt-4 sm:px-6 sm:pb-16 sm:pt-8">
       <div className="mx-auto max-w-6xl">
         <Link to="/services/printing" className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground transition hover:text-ink"><ArrowLeft className="h-4 w-4" /> Continue shopping</Link>
         <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-12">
           <div className="min-w-0">
-            <div className="mb-8">
-              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Almost there</p>
-              <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.045em] sm:text-5xl">Checkout</h1>
-              <p className="mt-2 max-w-xl text-xs leading-5 text-muted-foreground sm:mt-3 sm:text-sm sm:leading-6">Complete your details and pay securely using an M-Pesa STK Push. Your order is confirmed once Safaricom verifies payment.</p>
-            </div>
+            <div className="mb-4"><h1 className="font-display text-3xl font-medium tracking-[-0.045em] sm:text-4xl">Checkout</h1></div>
 
             <form id="checkout-form" onSubmit={submitOrder} className="space-y-4">
               <div className="mb-5 grid grid-cols-3 gap-2" aria-label="Checkout progress">
-                {["Contact","Fulfilment","Review & pay"].map((label,index)=><button key={label} type="button" onClick={()=>{if(index<activeStep)setActiveStep(index);}} disabled={index>activeStep} className={`min-w-0 rounded-xl border px-2 py-3 text-left transition ${activeStep===index?"border-ink bg-ink text-white":"border-line bg-paper text-muted-foreground"}`}>
+                {["Contact","Fulfilment","Review & pay"].map((label,index)=><button key={label} type="button" onClick={()=>{if(index<activeStep)setActiveStep(index);}} disabled={index>=activeStep} className={`min-w-0 rounded-xl border px-2 py-3 text-left transition ${activeStep===index?"border-ink bg-ink text-white":"border-line bg-paper text-muted-foreground"}`}>
                   <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide"><span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${activeStep===index?"bg-white text-ink":"bg-paper-2 text-ink"}`}>{index+1}</span>{label}</span>
                 </button>)}
               </div>
               {activeStep === 0 && <>
               <section className="rounded-2xl border border-line bg-paper p-4 shadow-[0_8px_30px_-28px_rgba(0,0,0,0.25)] sm:p-7">
-                <div className="mb-6 flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">01 / Your details</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Contact information</h2></div><span className="rounded-full bg-paper-2 px-3 py-1 text-[10px] font-semibold text-muted-foreground">Required</span></div>
-                <div className="mb-5 rounded-xl bg-paper-2/70 px-4 py-3 text-xs text-muted-foreground">Signed-in details are filled automatically when you’re logged in. You can still checkout as a guest.</div>
+                <div className="mb-4"><h2 className="text-lg font-semibold tracking-tight">Contact information</h2><p className="mt-1 text-xs text-muted-foreground">Have an account? <Link to="/projects" className="font-semibold text-ink underline underline-offset-4">Sign in</Link></p></div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2"><Label htmlFor="checkout-name" className={labelClass}>Name *</Label><Input id="checkout-name" required autoComplete="name" value={name} onChange={event => setName(event.target.value)} placeholder="Your full name" className={fieldClass} /></div>
                   <div className="space-y-2"><Label htmlFor="checkout-email" className={labelClass}>Email *</Label><Input id="checkout-email" type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" className={fieldClass} /></div>
@@ -264,7 +259,7 @@ function CheckoutPage() {
               </>}
               {activeStep === 1 && <>
               <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
-                <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">03 / Fulfilment</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Delivery method</h2></div>
+                <div className="mb-4"><h2 className="text-lg font-semibold tracking-tight">Delivery & timing</h2></div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => {setFulfilment("delivery");setDeliveryQuote(null);setDeliveryQuoteError("");}} className={`rounded-xl border p-4 text-left transition ${fulfilment === "delivery" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
                     <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Delivery</span><span className="mt-1 block text-lg font-bold">{deliveryQuote ? money(deliveryQuote.deliveryFee) : "Calculate fee"}</span><span className="mt-1 block text-[11px] text-muted-foreground">Based on driving distance</span>
@@ -287,9 +282,9 @@ function CheckoutPage() {
               </section>
 
               <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
-                <div className="mb-5"><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">04 / Timing</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Select turnaround time</h2></div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {([{value:"Standard",time:"3 days",fee:0},{value:"Express",time:"2 days",fee:500},{value:"Rush",time:"24 hours",fee:1500}] as const).map(option => <button key={option.value} type="button" aria-pressed={speed === option.value} onClick={() => setSpeed(option.value)} className={`rounded-xl border p-4 text-left transition ${speed === option.value ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}><span className="flex items-center justify-between gap-2 text-sm font-semibold">{option.value}{speed === option.value && <Check className="h-4 w-4" />}</span><span className="mt-2 block text-xs text-muted-foreground">{option.time}</span><span className="mt-2 block text-sm font-semibold">{option.fee ? `+${money(option.fee)}` : "No extra"}</span></button>)}
+                <div className="mb-3"><h3 className="text-sm font-semibold tracking-tight">Turnaround time</h3></div>
+                <div className="grid gap-2">
+                  {([{value:"Standard",time:"3 days",fee:0},{value:"Express",time:"2 days",fee:500},{value:"Rush",time:"24 hours",fee:1500}] as const).map(option => <button key={option.value} type="button" aria-pressed={speed === option.value} onClick={() => setSpeed(option.value)} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${speed === option.value ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}><span className="flex min-w-0 items-center gap-2 text-sm font-semibold">{speed === option.value && <Check className="h-4 w-4 shrink-0" />}{option.value}<span className="font-normal text-muted-foreground">· {option.time}</span></span><span className="shrink-0 text-sm font-semibold tabular-nums">{option.fee ? `+${money(option.fee)}` : "Free"}</span></button>)}
                 </div>
                 <p className="mt-3 text-[11px] leading-5 text-muted-foreground">Turnaround begins after artwork approval and payment confirmation. Rush availability is subject to confirmation.</p>
                 <div className="mt-5 space-y-2"><Label htmlFor="checkout-date" className={labelClass}>Preferred delivery / pickup date (optional)</Label><Input id="checkout-date" type="date" min={minimumDate} value={preferredDate} onChange={event => setPreferredDate(event.target.value)} className={fieldClass} /><p className="text-[11px] text-muted-foreground">We’ll confirm the earliest available date based on your selected turnaround.</p></div>
@@ -355,16 +350,13 @@ function CheckoutPage() {
           </aside>
         </div>
       </div>
-      {/* Mobile-first payment access: stays above the persistent bottom navigation. */}
-      <div className="checkout-mobile-pay fixed inset-x-0 z-50 border-t border-line bg-paper/95 px-4 pb-3 pt-3 shadow-[0_-12px_32px_-24px_rgba(0,0,0,0.4)] backdrop-blur-xl sm:hidden" role="region" aria-label="Checkout progress and payment">
+      <div className="checkout-mobile-pay fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 shadow-[0_-12px_32px_-24px_rgba(0,0,0,0.4)] backdrop-blur-xl sm:hidden" role="region" aria-label="Checkout action">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <div className="min-w-0 flex-1"><span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{activeStep===2?"Estimated total":`Step ${activeStep+1} of 3`}</span><strong className="mt-0.5 block truncate text-xl font-bold tabular-nums">{activeStep===2?money(total):activeStep===0?"Contact details":"Fulfilment"}</strong></div>
-          <Button type="button" variant="brand" className="h-12 min-w-[148px] shrink-0 rounded-full px-4 text-sm font-semibold" disabled={activeStep===2&&(submitting||paymentStatus==="payment_pending"||paymentStatus==="paid"||!items.length||estimate.needsQuote||(fulfilment==="delivery"&&!deliveryQuote))} onClick={()=>{if(activeStep===0){const ids=["checkout-name","checkout-email","checkout-phone","checkout-mpesa-phone"];for(const id of ids){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!privacyAcknowledged||!ageConfirmation){const consent=document.querySelector('input[name="privacyAcknowledged"]') as HTMLInputElement|null;consent?.reportValidity();if(!privacyAcknowledged)consent?.focus();return;}setActiveStep(1);}else if(activeStep===1){if(fulfilment==="delivery"){for(const id of ["checkout-address","checkout-zone"]){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!deliveryQuote){setDeliveryQuoteError("Calculate your delivery fee before continuing.");return;}}setActiveStep(2);}else{(document.getElementById("checkout-form") as HTMLFormElement|null)?.requestSubmit();}window.scrollTo({top:0,behavior:"smooth"});}}>
-            {activeStep===0?"Continue":activeStep===1?"Review order":submitting?"Preparing…":createdOrderId?"Retry M-Pesa":"Pay with M-Pesa"} <ArrowRight className="ml-1 h-4 w-4"/>
+          <div className="min-w-0 shrink-0"><strong className="block text-sm font-bold tabular-nums">{money(total)}</strong><span className="text-[10px] text-muted-foreground">{items.reduce((sum,item)=>sum+item.quantity,0)} {items.reduce((sum,item)=>sum+item.quantity,0)===1?"item":"items"}</span></div>
+          <Button type="button" variant="brand" className="h-12 min-w-0 flex-1 rounded-full px-4 text-sm font-semibold" disabled={activeStep===2&&(submitting||paymentStatus==="payment_pending"||paymentStatus==="paid"||!items.length||estimate.needsQuote||(fulfilment==="delivery"&&!deliveryQuote))} onClick={()=>{if(activeStep===0){const ids=["checkout-name","checkout-email","checkout-phone","checkout-mpesa-phone"];for(const id of ids){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!privacyAcknowledged||!ageConfirmation){const consent=document.querySelector('input[name="privacyAcknowledged"]') as HTMLInputElement|null;consent?.reportValidity();if(!privacyAcknowledged)consent?.focus();return;}setActiveStep(1);}else if(activeStep===1){if(fulfilment==="delivery"){for(const id of ["checkout-address","checkout-zone"]){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!deliveryQuote){setDeliveryQuoteError("Calculate your delivery fee before continuing.");return;}}setActiveStep(2);}else{(document.getElementById("checkout-form") as HTMLFormElement|null)?.requestSubmit();}window.scrollTo({top:0,behavior:"smooth"});}}>
+            {activeStep===2?(submitting?"Preparing…":paymentStatus==="payment_pending"?"Safaricom processing…":createdOrderId?"Retry payment":`Pay ${money(total)} with M-Pesa`):"Continue"} <ArrowRight className="ml-1 h-4 w-4"/>
           </Button>
         </div>
-        {activeStep===2&&estimate.needsQuote&&<p className="mx-auto mt-2 max-w-6xl text-[10px] text-muted-foreground">A custom quote is required before online payment.</p>}
-        {activeStep===2&&paymentMessage&&<p role="status" className="mx-auto mt-2 max-w-6xl text-[10px] leading-4 text-muted-foreground">{paymentMessage}</p>}
       </div>
     </section>
   );
