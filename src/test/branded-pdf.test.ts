@@ -92,7 +92,7 @@ describe("branded PDF pagination", () => {
     expect(pdf).toContain("(KES 182,800)");
     expect(pdf).toContain("(-KES 5,000)");
     expect(pdf).toContain("(KES 177,800)");
-    expect(pdf).toContain("(calendar days.)");
+    expect(pdf).toContain("(source files are handed over after full payment. Offer valid for 14 calendar days.)");
     expectSafeBody(pdf);
   });
 
@@ -120,7 +120,7 @@ describe("branded PDF pagination", () => {
     expect(pdf).toContain("(Print subtotal)");
     expect(pdf).toContain("(KES 66,000)");
     expect(pdf).toContain("(KES 66,950)");
-    expect(pdf).toContain("(and the order reference.)");
+    expect(pdf).toContain("(defects within 48 hours with photographs and the order reference.)");
     expectSafeBody(pdf);
   });
 
