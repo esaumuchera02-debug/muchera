@@ -11,17 +11,16 @@ as $$
 declare v_order_number text;
 begin
   if tg_table_name = 'print_orders' and tg_op = 'INSERT' then
-    for v_order_number in select new.order_number loop
-      perform public.create_user_notification(
-        admin.user_id,
-        'New online print order',
-        'Order ' || v_order_number || ' has been placed and is awaiting payment.',
-        '/admin?tab=print-orders',
-        'print_order',
-        new.id
-      )
-      from public.user_roles admin where admin.role = 'admin';
-    end loop;
+    v_order_number := new.order_number;
+    perform public.create_user_notification(
+      admin.user_id,
+      'New online print order',
+      'Order ' || v_order_number || ' has been placed and is awaiting payment.',
+      '/admin?tab=print-orders',
+      'print_order',
+      new.id
+    )
+    from public.user_roles admin where admin.role = 'admin';
     return new;
   end if;
   if tg_table_name = 'print_order_payments' and tg_op = 'UPDATE'
