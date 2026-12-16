@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="265 603.5 562 560" width="562" height="560" role="img" aria-labelledby="title">
   <title id="title">Muchera</title>
-  <rect id="background" x="265" y="603.5" width="562" height="560" fill="#000"/>
-  <g fill="none" stroke="#fff" stroke-width="10" stroke-linejoin="miter" stroke-linecap="butt">
+  <g fill="none" stroke="#000" stroke-width="10" stroke-linejoin="miter" stroke-linecap="butt">
     <g id="icon">
       <path d="M470 691 L537 730 V807 L470 845.5 L403 807 V730 Z"/>
       <path d="M537 807 L604 845.5 L671 807 V730 L619.5 701.6"/>
