@@ -36,7 +36,7 @@ export const respondToArtworkReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => responseInput.parse(input))
   .handler(async ({ data, context }) => {
-    const result = await context.supabase.rpc("respond_to_project_artwork", {
+    const result = await (context.supabase as any).rpc("respond_to_project_artwork", {
       p_review_id: data.id, p_status: data.status, p_comment: data.comment,
     });
     if (result.error) throw new Error("Your artwork response could not be recorded. It may already have been answered.");
