@@ -218,7 +218,7 @@ function CheckoutPage() {
             <div className="mb-8">
               <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-muted-foreground">Almost there</p>
               <h1 className="mt-2 font-display text-4xl font-medium tracking-[-0.045em] sm:text-5xl">Checkout</h1>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Complete your details and pay securely using an M-Pesa STK Push. Your order is confirmed once Safaricom verifies payment.</p>
+              <p className="mt-2 max-w-xl text-xs leading-5 text-muted-foreground sm:mt-3 sm:text-sm sm:leading-6">Complete your details and pay securely using an M-Pesa STK Push. Your order is confirmed once Safaricom verifies payment.</p>
             </div>
 
             <form id="checkout-form" onSubmit={submitOrder} className="space-y-4">
@@ -263,7 +263,7 @@ function CheckoutPage() {
                 <div className="flex justify-end"><Button type="button" variant="brand" className="h-12 w-full rounded-full sm:w-auto sm:px-8" onClick={()=>{const ids=["checkout-name","checkout-email","checkout-phone","checkout-mpesa-phone"];for(const id of ids){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!privacyAcknowledged||!ageConfirmation){const privacy=document.getElementById("checkout-privacy") as HTMLInputElement|null;const age=document.getElementById("checkout-age") as HTMLInputElement|null;privacy?.reportValidity();age?.reportValidity();return;}setActiveStep(1);window.scrollTo({top:0,behavior:"smooth"});}}>Continue to fulfilment <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
               </>}
               {activeStep === 1 && <>
-              <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
+              <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
                 <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">03 / Fulfilment</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Delivery method</h2></div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => {setFulfilment("delivery");setDeliveryQuote(null);setDeliveryQuoteError("");}} className={`rounded-xl border p-4 text-left transition ${fulfilment === "delivery" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
@@ -324,7 +324,7 @@ function CheckoutPage() {
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(total)}</span></div>
               {estimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
-              <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
+              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
               {estimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
               {paymentMessage && <div role="status" className="mt-4 rounded-xl border border-line bg-paper-2 p-3 text-xs leading-5"><strong className="block">{createdOrderNumber ? `Order ${createdOrderNumber}` : "Payment update"}</strong>{paymentMessage}</div>}
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
