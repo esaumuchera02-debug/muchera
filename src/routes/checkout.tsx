@@ -207,7 +207,7 @@ function CheckoutPage() {
   );
 
   return (
-    <section className="min-h-screen bg-paper px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
+    <section className="min-h-screen bg-paper px-4 pb-44 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
       <div className="mx-auto max-w-6xl">
         <Link to="/services/printing" className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground transition hover:text-ink"><ArrowLeft className="h-4 w-4" /> Continue shopping</Link>
         <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-12">
@@ -330,6 +330,22 @@ function CheckoutPage() {
             <p className="mt-4 text-center text-[11px] text-muted-foreground">Need help? <a className="font-semibold text-ink underline underline-offset-4" href={contact.whatsapp} target="_blank" rel="noreferrer">Chat with Muchera</a></p>
           </aside>
         </div>
+      </div>
+      {/* Mobile-first payment access: stays above the persistent bottom navigation. */}
+      <div className="checkout-mobile-pay fixed inset-x-0 z-50 border-t border-line bg-paper/95 px-4 pb-3 pt-3 shadow-[0_-12px_32px_-24px_rgba(0,0,0,0.4)] backdrop-blur-xl sm:hidden" role="region" aria-label="Checkout payment">
+        <div className="mx-auto flex max-w-6xl items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Estimated total</span>
+            <strong className="mt-0.5 block truncate text-xl font-bold tabular-nums">{money(total)}</strong>
+            <span className="block truncate text-[10px] text-muted-foreground">{fulfilment === "delivery" ? deliveryQuote ? "Delivery included" : "Delivery fee needed" : "Free studio pickup"} · {speed}</span>
+          </div>
+          <Button type="submit" form="checkout-form" variant="brand" disabled={submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="h-12 min-w-[150px] shrink-0 rounded-full px-4 text-sm font-semibold">
+            {submitting ? "Preparing…" : paymentStatus === "payment_pending" ? "Processing…" : paymentStatus === "paid" ? "Paid" : createdOrderId ? "Retry payment" : <>Pay with M-Pesa <ArrowRight className="ml-1 h-4 w-4" /></>}
+          </Button>
+        </div>
+        {estimate.needsQuote && <p className="mx-auto mt-2 max-w-6xl text-[10px] text-muted-foreground">A custom quote is required before online payment.</p>}
+        {fulfilment === "delivery" && !deliveryQuote && !estimate.needsQuote && <p className="mx-auto mt-2 max-w-6xl text-[10px] text-muted-foreground">Calculate your delivery fee or choose free pickup to continue.</p>}
+        {paymentMessage && <p role="status" className="mx-auto mt-2 max-w-6xl text-[10px] leading-4 text-muted-foreground">{paymentMessage}</p>}
       </div>
     </section>
   );
