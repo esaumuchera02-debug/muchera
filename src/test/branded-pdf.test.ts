@@ -56,4 +56,72 @@ describe("branded PDF pagination", () => {
     expect(pdf).toContain("NOTE-END");
     expectSafeBody(pdf);
   });
+
+  it("keeps a long custom offer scope, all priced services, total and note visible across pages", () => {
+    const rows = [
+      { label: "Discovery and research", value: "KES 12,000" },
+      { label: "Brand strategy and positioning", value: "KES 8,500" },
+      { label: "Primary logo concepts and refinement", value: "KES 18,000" },
+      { label: "Secondary logo suite", value: "KES 9,500" },
+      { label: "Colour and typography system", value: "KES 11,000" },
+      { label: "Brand guidelines document", value: "KES 14,500" },
+      { label: "Business card and letterhead artwork", value: "KES 5,500" },
+      { label: "Social media templates", value: "KES 10,800" },
+      { label: "Campaign key visual and adaptations", value: "KES 9,000" },
+      { label: "Website UI design", value: "KES 42,000" },
+      { label: "Responsive layouts", value: "KES 12,500" },
+      { label: "Content formatting and optimisation", value: "KES 8,500" },
+      { label: "SEO metadata setup", value: "KES 6,500" },
+      { label: "Source files and handover", value: "KES 7,500" },
+      { label: "Production support", value: "KES 4,000" },
+      { label: "Post-delivery support", value: "KES 3,000" },
+    ];
+    const pdf = decode({
+      ...base,
+      kind: "QUOTE",
+      number: "MO-CO-QA-LONG",
+      title: "Integrated Brand Identity and Digital Launch",
+      description: "Detailed scope of work, approvals, production stages, accessibility checks, responsive adaptations, source-file preparation, client review, revision rounds and handover. ".repeat(70),
+      rows: [...rows, { label: "Subtotal", value: "KES 183,800" }, { label: "Discount", value: "-KES 5,000" }],
+      totalLabel: "TOTAL OFFER",
+      total: "KES 178,800",
+      note: "SCOPE NOTE: Work starts after written approval and the agreed initial payment. Two consolidated revision rounds are included. Third-party licences, hosting, paid media, printing, delivery and out-of-scope changes are excluded unless separately quoted. Editable source files are handed over after full payment. Offer valid for 14 calendar days.",
+    });
+    expect(streams(pdf).length).toBeGreaterThan(1);
+    rows.forEach(row => expect(pdf).toContain("(" + row.label + ")"));
+    expect(pdf).toContain("(KES 183,800)");
+    expect(pdf).toContain("(-KES 5,000)");
+    expect(pdf).toContain("(KES 178,800)");
+    expect(pdf).toContain("(Offer valid for 14 calendar days.)");
+    expectSafeBody(pdf);
+  });
+
+  it("keeps all 32 print-order items, charges, grand total and production note visible", () => {
+    const rows = Array.from({ length: 32 }, (_, index) => ({
+      label: "Print item " + String(index + 1).padStart(2, "0") + ": " + [
+        "A4 full-colour flyers", "A5 double-sided brochures", "A3 event posters", "Business cards",
+        "Certificate prints", "Letterhead sheets", "Product labels", "Presentation folders",
+      ][index % 8],
+      value: "KES " + ((index + 1) * 125).toLocaleString("en-KE"),
+    }));
+    const pdf = decode({
+      ...base,
+      kind: "INVOICE",
+      number: "MOR-QA-PRINT-32",
+      title: "Multi-item Print Production Order",
+      description: "32 line items covering flyers, brochures, posters, business cards, certificates, stationery, labels and folders.",
+      rows: [...rows, { label: "Print subtotal", value: "KES 66,000" }, { label: "Delivery", value: "KES 450" }, { label: "Express turnaround", value: "KES 500" }],
+      totalLabel: "TOTAL DUE",
+      total: "KES 66,950",
+      note: "ORDER NOTE: Confirm artwork dimensions, bleed, colour mode, spelling and quantities before production. Customer-supplied artwork is printed as approved. Report shortages or print defects within 48 hours with photographs and the order reference.",
+    });
+    expect(streams(pdf).length).toBeGreaterThan(1);
+    rows.forEach(row => expect(pdf).toContain("(" + row.label + ")"));
+    expect(pdf).toContain("(Print subtotal)");
+    expect(pdf).toContain("(KES 66,000)");
+    expect(pdf).toContain("(KES 66,950)");
+    expect(pdf).toContain("(ORDER NOTE: Confirm artwork dimensions, bleed, colour mode, spelling and quantities before production.)");
+    expectSafeBody(pdf);
+  });
+
 });
