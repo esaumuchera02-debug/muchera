@@ -9,6 +9,27 @@ export const bulkCalculatorRates = {
   bindings: { none: { name: "No binding", fee: 0, maxSheets: null }, tape: { name: "Tape binding", fee: 50, maxSheets: 200 }, thread: { name: "Thread binding", fee: 300, maxSheets: null }, spiral: { name: "Spiral comb binding", fee: 150, maxSheets: null } },
 } as const;
 export const servicePrices: Record<string, ServicePrice> = {
+
+  // Design Studio — market-aligned starting prices (KES; printing excluded).
+  "logo-design": { options: [{ label: "Logo design", amount: 3500, unit: "project" }], note: "Starting price for a focused logo brief. Multiple concepts, complex illustration and full brand systems are quoted separately." },
+  "brand-identity": { options: [{ label: "Starter brand identity", amount: 12000, unit: "package" }], note: "Starting scope: logo direction, colour palette, typography and a concise brand guide. Applications and extended guidelines are quoted separately." },
+  "flyers-and-posters": { options: [{ label: "Flyer or poster design", amount: 1500, unit: "design" }], note: "One design direction with print-ready artwork. Printing, extensive retouching and multiple versions are separate." },
+  "business-cards": { options: [{ label: "Business card design", amount: 1000, unit: "design" }], note: "Design only; printing and additional variants are charged separately." },
+  "wedding-invitations": { options: [{ label: "Wedding invitation design", amount: 2000, unit: "design" }], note: "Digital or print-ready invitation artwork. RSVP suites, maps and matching stationery are quoted separately." },
+  "menus": { options: [{ label: "Menu design", amount: 2500, unit: "menu" }], note: "Starting price for a simple menu layout. Multi-page menus and extensive item retouching are quoted separately." },
+  "company-profiles": { options: [{ label: "Company profile design", amount: 5000, unit: "project" }], note: "Starting price for a concise profile. Copywriting, content development and longer multi-page profiles are quoted by page count and scope." },
+  "social-media-graphics": { options: [{ label: "Social media graphic", amount: 800, unit: "graphic" }], note: "Single static branded graphic. Monthly batches and campaign sets receive package pricing." },
+  "website-design-development": { options: [{ label: "Business website", amount: 25000, unit: "project" }], note: "Starting price for a small responsive website. Final quote depends on page count, content, integrations and functionality." },
+  "roll-up-banners": { options: [{ label: "Roll-up banner artwork", amount: 2000, unit: "design" }], note: "Artwork design only; banner printing and stand are separate." },
+  // Motion Studio — client-supplied footage, unless a production brief says otherwise.
+  "reels-editing": { options: [{ label: "Instagram Reel edit", amount: 2500, unit: "video" }], note: "Starting price for a short edit from supplied footage with clean cuts, basic captions and music. Complex motion graphics are extra." },
+  "tiktok-video-editing": { options: [{ label: "TikTok video edit", amount: 2500, unit: "video" }], note: "Starting price for a short vertical edit from supplied footage. Advanced effects, heavy animation and multiple versions are quoted separately." },
+  "youtube-editing": { options: [{ label: "YouTube edit up to 10 minutes", amount: 6000, unit: "video" }], note: "Starting price for a straightforward edit from organised footage. Longer videos, multi-camera edits and extensive graphics cost more." },
+  "promotional-videos": { options: [{ label: "Promotional video edit", amount: 8000, unit: "video" }], note: "Starting price using client-supplied footage. Filming, scripting, voice-over and advanced animation are additional." },
+  "b-roll-editing": { options: [{ label: "B-roll edit", amount: 5000, unit: "video" }], note: "Starting price for selecting and assembling supplied supporting footage into a polished sequence." },
+  "video-advertisements": { options: [{ label: "Video advertisement edit", amount: 6000, unit: "video" }], note: "Starting price for a short ad using supplied footage and a clear brief. Multiple cut-downs and advanced motion graphics are quoted separately." },
+  "short-form-content-editing": { options: [{ label: "Short-form video edit", amount: 2500, unit: "video" }], note: "Starting price for one short vertical video. Batch and monthly packages are available." },
+
   "roll-up-banner-printing": { options: [{ label: "Roll-Up Banner Printing", amount: 8000, unit: "banner" }], note: "Includes stand, printed material and carry bag" },
   "bulk-printing": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
   "bulk-photocopying": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
@@ -27,6 +48,24 @@ export const servicePrices: Record<string, ServicePrice> = {
 };
 export const turnaround = [{ name: "Rush", duration: "24 hrs", extra: true }, { name: "Express", duration: "2 days", extra: true }, { name: "Standard", duration: "3 days", extra: false }] as const;
 export const bannerTerms = { designFee: 1500, includesStand: true, includesPrintedMaterial: true, includesCarryBag: true, sameDayPrinting: true, rushFee: null } as const;
-export function priceFor(department: string, slug: string) { return department === "printing" ? servicePrices[slug] : undefined; }
+const designServiceSlugs = new Set([
+  "logo-design", "brand-identity", "flyers-and-posters", "business-cards",
+  "wedding-invitations", "menus", "company-profiles", "social-media-graphics",
+  "website-design-development", "roll-up-banners",
+]);
+const motionServiceSlugs = new Set([
+  "reels-editing", "tiktok-video-editing", "youtube-editing", "promotional-videos",
+  "b-roll-editing", "video-advertisements", "short-form-content-editing",
+]);
+
+export function priceFor(department: string, slug: string) {
+  const belongsToDepartment =
+    department === "design" ? designServiceSlugs.has(slug) :
+    department === "motion" ? motionServiceSlugs.has(slug) :
+    department === "printing" ? !designServiceSlugs.has(slug) && !motionServiceSlugs.has(slug) :
+    false;
+
+  return belongsToDepartment ? servicePrices[slug] : undefined;
+}
 export const referenceServiceOrder = ["bulk-printing", "bulk-photocopying", "photocopying", "document-printing", "a3-printing", "photo-printing", "lamination", "business-card-printing", "envelopes", "certificates", "letterheads", "flyer-printing", "brochures", "campaign-printing", "corporate-branding", "stickers-labels", "phone-accessories"];
 export const referenceNames: Record<string, string> = { "business-card-printing": "Business Cards", "flyer-printing": "Posters & Flyers", lamination: "Lamination" };
