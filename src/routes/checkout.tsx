@@ -308,7 +308,7 @@ function CheckoutPage() {
                 <div className="flex gap-3"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={()=>{setActiveStep(1);window.scrollTo({top:0,behavior:"smooth"});}}>Back</Button><Button type="submit" variant="brand" disabled={submitting||paymentStatus==="payment_pending"||paymentStatus==="paid"||!items.length||estimate.needsQuote||(fulfilment==="delivery"&&!deliveryQuote)} className="h-12 flex-1 rounded-full">{submitting?"Preparing payment…":paymentStatus==="payment_pending"?"Safaricom processing…":createdOrderId?"Retry M-Pesa":"Pay with M-Pesa"} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
                 {paymentMessage&&<p role="status" className="rounded-xl bg-paper-2 p-3 text-xs leading-5">{paymentMessage}</p>}
               </>}
-            </form>     </form>
+            </form>
           </div>
 
           <aside className="hidden lg:sticky lg:top-6 lg:block">
