@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Download, FileImage, FileText, FolderOpen, RefreshCw } from "lucide-react";
@@ -11,6 +11,7 @@ const db = supabase as unknown as { from: (table: string) => any };
 
 export function ProjectFileVault() {
   const [urls, setUrls] = useState<Record<string,string>>({});
+  const attemptedUrls = useRef(new Set<string>());
   const [filter, setFilter] = useState<"all" | "delivery" | "artwork">("all");
   const filesQuery = useQuery({
     queryKey: ["client-file-vault"],
@@ -35,7 +36,8 @@ export function ProjectFileVault() {
   const allFiles = filesQuery.data?.files ?? [];
   useEffect(() => {
     let active = true;
-    const missing = allFiles.filter(file => !urls[file.key]);
+    const missing = allFiles.filter(file => !urls[file.key] && !attemptedUrls.current.has(file.key));
+    missing.forEach(file => attemptedUrls.current.add(file.key));
     if (!missing.length) return;
     void Promise.all(missing.map(async file => {
       const { data } = await supabase.storage.from("project-deliveries").createSignedUrl(file.path, 900);
