@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cartEstimate, printCartKey, readPrintCart } from "@/lib/print-cart";
 import { orderEstimate, type PrintOrder } from "@/lib/print-order";
+import { SavedPrintConfigurations } from "@/components/site/SavedPrintConfigurations";
 
 type CartContext = { items: PrintOrder[]; ready: boolean; add: (order: PrintOrder) => void; clear: () => void; open: () => void };
 const PrintCartContext = createContext<CartContext | null>(null);
@@ -106,6 +107,8 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                   );
                 })}
               </div>
+
+              <div className="max-h-[22dvh] overflow-y-auto px-5"><SavedPrintConfigurations items={items} onRestore={restored => { setItems(restored); setOpen(false); }} /></div>
 
               <div className="border-t border-line bg-paper px-5 pb-5 pt-4">
                 <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{total.needsQuote ? "Priced items subtotal" : "Subtotal"}</span><span className="font-semibold tabular-nums">{money(total.knownTotal)}</span></div>
