@@ -188,3 +188,59 @@ export const createPrintArtworkDownload = createServerFn({ method:"POST" })
     if(signedError || !signed?.signedUrl) throw new Error("Could not create a secure artwork download link.");
     return {url:signed.signedUrl};
   });
+
+
+const updatePrintOrderStatusSchema = z.object({
+  orderId: z.string().uuid(),
+  status: z.enum(["processing", "ready", "completed", "cancelled"]),
+});
+
+export const updatePrintOrderStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => updatePrintOrderStatusSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (role.error || role.data !== true) throw new Error("Only studio admins can update print order status.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: order, error } = await db.from("print_orders")
+      .select("id,order_number,status,customer_name,customer_email,status_email_status")
+      .eq("id", data.orderId).maybeSingle();
+    if (error || !order) throw new Error("Print order not found.");
+    const transitions: Record<string, string[]> = {
+      awaiting_payment: ["cancelled"], payment_pending: [], payment_failed: ["cancelled"],
+      paid: ["processing"], processing: ["ready"], ready: ["completed"], completed: [], cancelled: [],
+    };
+    const sameStatus = order.status === data.status;
+    if (sameStatus && ["sent", "suppressed"].includes(order.status_email_status)) return { status: data.status, emailStatus: "unchanged" };
+    if (!sameStatus && !(transitions[order.status] ?? []).includes(data.status)) {
+      throw new Error("That status change is not allowed. Complete the payment or production steps in order.");
+    }
+    if (!sameStatus) {
+      const { error: updateError } = await db.from("print_orders").update({
+        status: data.status, updated_at: new Date().toISOString(), status_email_status: "pending", status_email_error: null,
+      }).eq("id", order.id);
+      if (updateError) throw new Error("The order status could not be updated.");
+    }
+    const messages: Record<string, string> = {
+      processing: "Your payment has been confirmed and your print order is now being prepared.",
+      ready: "Your print order is ready. The studio will coordinate collection or delivery with you.",
+      completed: "Your print order has been marked as completed. Thank you for choosing Muchera Origin.",
+      cancelled: "Your print order has been cancelled before production. Contact the studio if you need help.",
+    };
+    let emailStatus = "sent";
+    try {
+      const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+      const result = await sendTemplateEmail("print-order-status", order.customer_email, {
+        templateData: { name: order.customer_name, orderNumber: order.order_number, message: messages[data.status] },
+        idempotencyKey: `print-order-status:${order.id}:${data.status}`,
+      });
+      emailStatus = result.sent ? "sent" : "suppressed";
+      await db.from("print_orders").update({ status_email_status: emailStatus, status_email_sent_at: result.sent ? new Date().toISOString() : null, status_email_error: null }).eq("id", order.id);
+    } catch (emailError) {
+      emailStatus = "failed";
+      const message = emailError instanceof Error ? emailError.message.slice(0, 500) : "Email delivery failed";
+      await db.from("print_orders").update({ status_email_status: "failed", status_email_error: message }).eq("id", order.id);
+    }
+    return { status: data.status, emailStatus };
+  });
