@@ -2453,3 +2453,11 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
     box-shadow: 0 -12px 32px -24px rgb(0 0 0 / 35%);
   }
 }
+
+
+/* Checkout payment shortcut sits above the persistent mobile tab bar. */
+@media (width < 640px) {
+  .checkout-mobile-pay {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
