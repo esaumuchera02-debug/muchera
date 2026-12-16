@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 const db = supabase as unknown as { from: (table: string) => any };
 const money = (value: number) => `KES ${Math.round(value).toLocaleString("en-KE")}`;
 type Supplier = { id: string; name: string; category: string; phone: string | null; email: string | null; is_active: boolean };
-type Expense = { id: string; description: string; category: string; amount_kes: number; incurred_on: string; supplier_id: string | null; project_id: string | null; notes: string };
+type Expense = { id: string; description: string; category: string; amount_kes: number; incurred_on: string; supplier_id: string | null; project_id: string | null; print_order_id: string | null; notes: string };
 type Project = { id: string; title: string; service_slug: string };
 type PrintOrderOption = { id: string; order_number: string };
 type Payment = { amount: number; project_id?: string; paid_at?: string | null };
