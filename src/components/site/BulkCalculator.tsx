@@ -65,7 +65,7 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
         const visibleLayers = Math.min(14, Math.max(3, Math.ceil(Math.log2(physicalSheets + 1) * 2)));
         const paperTone = job.paper === "cream80" ? "#f2e6c9" : "#fff";
         const finishName = rates.bindings[job.binding].name;
-        return <div className="relative sm:sticky sm:top-16 z-30 -mx-1 rounded-2xl border border-service-accent/30 bg-paper/95 p-3 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-paper/90 sm:top-16 sm:mx-0 sm:p-5" aria-label="Live 3D print finish preview">
+        return <div className="sticky top-16 z-30 -mx-1 rounded-2xl border border-service-accent/30 bg-paper/95 p-3 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-paper/90 sm:mx-0 sm:p-5" aria-label="Live 3D print finish preview">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-service-accent">Live print finish preview</p><p className="mt-1 text-xs text-muted-foreground">Your paper stack changes as you configure the job.</p></div>
             <span className="rounded-full border border-line bg-paper-2 px-2.5 py-1 text-[10px] font-semibold">{job.size} · {job.colour === "bw" ? "B&W" : "Full colour"}</span>
