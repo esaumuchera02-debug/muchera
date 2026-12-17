@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { toast } from "sonner";
 
 type Task = { id: string; title: string; description: string; status: "todo" | "in_progress" | "done"; priority: "low" | "normal" | "high" | "urgent"; due_at: string | null; project_id: string | null; assigned_to: string | null; created_at: string };
 type Project = { id: string; title: string };
@@ -61,16 +62,22 @@ export function AdminTasks() {
     if (error) { setError("The task could not be saved. Please try again."); return; }
     setTitle(""); setDescription(""); setDueDate(""); setPriority("normal"); setProjectId(""); setShowForm(false);
     await qc.invalidateQueries({ queryKey: ["studio-tasks"] });
+    toast.success("Task created.");
   }
   async function updateTask(id: string, patch: Partial<Task>) {
     const { error } = await db.from("studio_tasks").update(patch).eq("id", id);
-    if (error) { setError("The task could not be updated."); return; }
+    if (error) { setError("The task could not be updated."); toast.error("The task could not be updated."); return; }
     await qc.invalidateQueries({ queryKey: ["studio-tasks"] });
+    setError("");
+    toast.success("Task updated.");
   }
-  async function deleteTask(id: string) {
+  async function deleteTask(id: string, taskTitle: string) {
+    if (!window.confirm(`Delete “${taskTitle}”? This cannot be undone.`)) return;
     const { error } = await db.from("studio_tasks").delete().eq("id", id);
-    if (error) { setError("The task could not be deleted."); return; }
+    if (error) { setError("The task could not be deleted."); toast.error("The task could not be deleted."); return; }
     await qc.invalidateQueries({ queryKey: ["studio-tasks"] });
+    setError("");
+    toast.success("Task deleted.");
   }
   return <section>
     <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">STUDIO OPERATIONS</p><h2 className="mt-1 font-display text-3xl">Tasks & deadlines</h2><p className="mt-1 text-sm text-muted-foreground">Keep follow-ups and delivery actions visible instead of relying on memory.</p></div><Button variant="brand" onClick={() => setShowForm(value => !value)}><Plus className="mr-1 h-4 w-4" />New task</Button></div>
@@ -81,7 +88,7 @@ export function AdminTasks() {
     {tasks.isLoading && <p className="mt-5 text-sm text-muted-foreground">Loading tasks…</p>}
     {tasks.isError && <p role="alert" className="mt-5 text-sm text-destructive">Tasks could not be loaded. Apply the studio task migration and refresh.</p>}
     {!tasks.isLoading && !tasks.isError && shown.length===0 && <p className="mt-5 rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">No tasks in this view.</p>}
-    <div className="mt-4 space-y-2">{shown.map(task=><article key={task.id} className="flex flex-wrap items-start gap-3 rounded-2xl border border-line bg-card p-4"><button type="button" aria-label={task.status==="done"?"Reopen task":"Mark task complete"} onClick={()=>void updateTask(task.id,{status:task.status==="done"?"todo":"done"})} className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line hover:bg-muted">{task.status==="done"?<Check className="h-4 w-4"/>:task.status==="in_progress"?<Clock3 className="h-4 w-4"/>:<Circle className="h-4 w-4"/>}</button><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className={`text-sm font-semibold ${task.status==="done"?"line-through text-muted-foreground":""}`}>{task.title}</h3><span className={`text-[10px] font-semibold uppercase tracking-wider ${priorityClass[task.priority]}`}>{task.priority}</span></div>{task.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">{task.description}</p>}<p className="mt-2 text-[11px] text-muted-foreground">{task.project_id ? projects.data?.find(project=>project.id===task.project_id)?.title ?? "Linked project" : "Studio task"} · {dueState(task.due_at,task.status)} · Assigned to you</p><div className="mt-2 flex gap-2"><select aria-label={`Status for ${task.title}`} value={task.status} onChange={event=>void updateTask(task.id,{status:event.target.value as Task["status"]})} className="h-8 rounded-md border border-input bg-background px-2 text-xs"><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select></div></div><Button type="button" variant="ghost" size="icon" aria-label={`Delete ${task.title}`} onClick={()=>void deleteTask(task.id)}><Trash2 className="h-4 w-4"/></Button></article>)}</div>
+    <div className="mt-4 space-y-2">{shown.map(task=><article key={task.id} className="flex flex-wrap items-start gap-3 rounded-2xl border border-line bg-card p-4"><button type="button" aria-label={task.status==="done"?"Reopen task":"Mark task complete"} onClick={()=>void updateTask(task.id,{status:task.status==="done"?"todo":"done"})} className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line hover:bg-muted">{task.status==="done"?<Check className="h-4 w-4"/>:task.status==="in_progress"?<Clock3 className="h-4 w-4"/>:<Circle className="h-4 w-4"/>}</button><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className={`text-sm font-semibold ${task.status==="done"?"line-through text-muted-foreground":""}`}>{task.title}</h3><span className={`text-[10px] font-semibold uppercase tracking-wider ${priorityClass[task.priority]}`}>{task.priority}</span></div>{task.description && <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">{task.description}</p>}<p className="mt-2 text-[11px] text-muted-foreground">{task.project_id ? projects.data?.find(project=>project.id===task.project_id)?.title ?? "Linked project" : "Studio task"} · {dueState(task.due_at,task.status)} · Assigned to you</p><div className="mt-2 flex gap-2"><select aria-label={`Status for ${task.title}`} value={task.status} onChange={event=>void updateTask(task.id,{status:event.target.value as Task["status"]})} className="h-8 rounded-md border border-input bg-background px-2 text-xs"><option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option></select></div></div><Button type="button" variant="ghost" size="icon" aria-label={`Delete ${task.title}`} onClick={()=>void deleteTask(task.id,task.title)}><Trash2 className="h-4 w-4"/></Button></article>)}</div>
     {error && !showForm && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
   </section>;
 }
