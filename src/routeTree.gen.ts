@@ -229,8 +229,6 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/track': typeof TrackRoute
-  '/track': typeof TrackRoute
-  '/track': typeof TrackRoute
   '/contact': typeof ContactRoute
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
@@ -266,6 +264,7 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
+  '/track': typeof TrackRoute
   '/contact': typeof ContactRoute
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
@@ -297,6 +296,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
+  '/track': typeof TrackRoute
   '/contact': typeof ContactRoute
   '/photocopy-prices': typeof PhotocopyPricesRoute
   '/privacy': typeof PrivacyRoute
@@ -370,6 +370,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/checkout'
+    | '/track'
     | '/contact'
     | '/photocopy-prices'
     | '/privacy'
@@ -400,6 +401,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/checkout'
+    | '/track'
     | '/contact'
     | '/photocopy-prices'
     | '/privacy'
