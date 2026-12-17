@@ -13,7 +13,7 @@ export function MobileBottomNav() {
   const { items, open, ready } = usePrintCart();
   const portalTo = access === "admin" ? "/admin" : "/projects";
   const portalLabel = access === "admin" ? "Studio" : "My orders";
-  const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
+  const quantity = items.length;
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Quick navigation">
@@ -41,7 +41,7 @@ export function MobileBottomNav() {
           type="button"
           className="mobile-bottom-nav__link"
           onClick={open}
-          aria-label={`Open cart, ${quantity} items`}
+          aria-label={`Open cart, ${quantity} ${quantity === 1 ? "item" : "items"}`}
           disabled={!ready}
         >
           <span className="mobile-bottom-nav__icon relative">

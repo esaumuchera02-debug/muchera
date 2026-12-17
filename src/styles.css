@@ -2455,9 +2455,13 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
 }
 
 
-/* Checkout payment shortcut sits above the persistent mobile tab bar. */
-@media (width < 640px) {
-  .checkout-mobile-pay {
-    bottom: calc(88px + env(safe-area-inset-bottom));
-  }
+/* The mobile tab bar is hidden on checkout, so the pay bar sits flush with the bottom of the screen. */
+
+/* Keep browser autofill from tinting checkout inputs blue. */
+#checkout-form input:-webkit-autofill,
+#checkout-form input:-webkit-autofill:hover,
+#checkout-form input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--paper) inset;
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
 }

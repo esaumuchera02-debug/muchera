@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, Check, MapPin, PackageCheck, Store, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, LoaderCircle, MapPin, PackageCheck, Store, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,6 +18,36 @@ type Speed = "Standard" | "Express" | "Rush";
 const money = (amount: number) => `KES ${amount.toLocaleString("en-KE")}`;
 const fieldClass = "h-12 rounded-xl border-line bg-paper px-4 text-sm shadow-none placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15";
 const labelClass = "text-xs font-semibold text-ink";
+const stepLabels = ["Contact", "Delivery", "Pay"] as const;
+
+/** Local part of a Kenyan mobile number: 9 digits, with +254, 254 and a leading 0 stripped. */
+function localPhone(value: string) {
+  let digits = value.replace(/\D/g, "");
+  if (digits.startsWith("254")) digits = digits.slice(3);
+  else if (digits.startsWith("0")) digits = digits.slice(1);
+  return digits.slice(0, 9);
+}
+const toKenyanPhone = (value: string) => { const local = localPhone(value); return local ? `+254${local}` : ""; };
+const phoneError = (value: string) => /^[71]\d{8}$/.test(localPhone(value)) ? "" : "Enter a valid number, e.g. 712 345 678";
+
+function FieldError({ id, message }: { id: string; message: string }) {
+  return message ? <p id={id} role="alert" className="text-xs font-medium text-destructive">{message}</p> : null;
+}
+
+function PhoneField({ id, label, value, onChange, onBlur, error }: { id: string; label: string; value: string; onChange: (value: string) => void; onBlur: () => void; error: string }) {
+  const local = localPhone(value);
+  const shown = [local.slice(0, 3), local.slice(3, 6), local.slice(6, 9)].filter(Boolean).join(" ");
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id} className={labelClass}>{label}</Label>
+      <div className={`flex h-12 items-center rounded-xl border bg-paper transition focus-within:ring-2 ${error ? "border-destructive focus-within:ring-destructive/15" : "border-line focus-within:border-service-accent focus-within:ring-service-accent/15"}`}>
+        <span aria-hidden="true" className="flex h-full select-none items-center border-r border-line px-3 text-sm font-medium text-muted-foreground">+254</span>
+        <input id={id} type="tel" inputMode="numeric" autoComplete="tel-national" value={shown} onChange={event => onChange(toKenyanPhone(event.target.value))} onBlur={onBlur} placeholder="712 345 678" aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} className="h-full min-w-0 flex-1 bg-transparent px-3 text-sm outline-none placeholder:text-muted-foreground/65" />
+      </div>
+      <FieldError id={`${id}-error`} message={error} />
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/checkout")({
   staticData: { sitemap: false },
@@ -62,6 +92,9 @@ function CheckoutPage() {
   const [privacyAcknowledged, setPrivacyAcknowledged] = useState(false);
   const [ageConfirmation, setAgeConfirmation] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [attemptedContact, setAttemptedContact] = useState(false);
+  const [slowPending, setSlowPending] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -71,7 +104,7 @@ function CheckoutPage() {
       setEmail(user.email ?? "");
       const metadataName = user.user_metadata?.["full_name"] ?? user.user_metadata?.["name"] ?? "";
       setName(typeof metadataName === "string" ? metadataName : "");
-      const metadataPhone = String(user.user_metadata?.["phone"] ?? "");
+      const metadataPhone = toKenyanPhone(String(user.user_metadata?.["phone"] ?? ""));
       setPhone(metadataPhone);
       setMpesaPhone(metadataPhone);
       setAddress(String(user.user_metadata?.["delivery_address"] ?? ""));
@@ -105,6 +138,74 @@ function CheckoutPage() {
   const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
   const total = estimate.knownTotal + deliveryFee + speedFee;
   const minimumDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const itemCount = items.length;
+  const itemCountLabel = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
+  const preferredDateLabel = preferredDate ? new Date(`${preferredDate}T00:00:00`).toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "";
+  const canPay = !(submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote));
+
+  const contactErrors = {
+    name: name.trim().length < 2 ? "Enter your full name" : "",
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? "" : "Enter a valid email address",
+    phone: phoneError(phone),
+    mpesa: useSameMpesaPhone ? "" : phoneError(mpesaPhone),
+    company: needEtims && !company.trim() ? "Enter the company name for the eTIMS invoice" : "",
+    kraPin: needEtims && !kraPin.trim() ? "Enter the KRA PIN for the eTIMS invoice" : "",
+    consent: privacyAcknowledged && ageConfirmation ? "" : "Please confirm both statements to continue",
+  };
+  const contactFieldIds = { name: "checkout-name", email: "checkout-email", phone: "checkout-phone", mpesa: "checkout-mpesa-phone", company: "checkout-company", kraPin: "checkout-kra", consent: "checkout-privacy" } as const;
+  const markTouched = (key: string) => setTouched(current => current[key] ? current : { ...current, [key]: true });
+  const fieldError = (key: keyof typeof contactErrors) => (attemptedContact || touched[key]) ? contactErrors[key] : "";
+
+  useEffect(() => {
+    if (paymentStatus !== "payment_pending") { setSlowPending(false); return; }
+    const timer = window.setTimeout(() => setSlowPending(true), 30000);
+    return () => window.clearTimeout(timer);
+  }, [paymentStatus]);
+
+  useEffect(() => {
+    if (paymentMessage) window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [paymentMessage]);
+
+  function goToStep(step: number) {
+    setActiveStep(step);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function continueFromContact() {
+    setAttemptedContact(true);
+    const firstInvalid = (Object.keys(contactFieldIds) as Array<keyof typeof contactFieldIds>).find(key => contactErrors[key]);
+    if (firstInvalid) {
+      if (firstInvalid === "company" || firstInvalid === "kraPin") setBusinessOpen(true);
+      window.setTimeout(() => {
+        const field = document.getElementById(firstInvalid === "consent" && privacyAcknowledged ? "checkout-age" : contactFieldIds[firstInvalid]);
+        field?.scrollIntoView({ block: "center", behavior: "smooth" });
+        field?.focus({ preventScroll: true });
+      }, 0);
+      return;
+    }
+    goToStep(1);
+  }
+
+  function continueFromFulfilment() {
+    if (fulfilment === "delivery") {
+      for (const id of ["checkout-address", "checkout-zone"]) {
+        const field = document.getElementById(id) as HTMLInputElement | null;
+        if (field && !field.reportValidity()) return;
+      }
+      if (!deliveryQuote) { setDeliveryQuoteError("Calculate your delivery fee before continuing."); return; }
+    }
+    goToStep(2);
+  }
+
+  function handleContinue() {
+    if (activeStep === 0) continueFromContact();
+    else if (activeStep === 1) continueFromFulfilment();
+    else (document.getElementById("checkout-form") as HTMLFormElement | null)?.requestSubmit();
+  }
+
+  function goBack() {
+    if (activeStep > 0) goToStep(activeStep - 1);
+  }
 
 
   async function calculateDeliveryFee() {
@@ -219,90 +320,124 @@ function CheckoutPage() {
             <div className="mb-4"><h1 className="font-display text-3xl font-medium tracking-[-0.045em] sm:text-4xl">Checkout</h1></div>
 
             <form id="checkout-form" onSubmit={submitOrder} className="space-y-4">
-              <div className="mb-5 grid grid-cols-3 gap-2" aria-label="Checkout progress">
-                {["Contact","Fulfilment","Review & pay"].map((label,index)=><button key={label} type="button" onClick={()=>{if(index<activeStep)setActiveStep(index);}} disabled={index>=activeStep} className={`min-w-0 rounded-xl border px-2 py-3 text-left transition ${activeStep===index?"border-ink bg-ink text-white":"border-line bg-paper text-muted-foreground"}`}>
-                  <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide"><span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${activeStep===index?"bg-white text-ink":"bg-paper-2 text-ink"}`}>{index+1}</span>{label}</span>
-                </button>)}
-              </div>
+              {paymentMessage && paymentStatus !== "paid" && (paymentStatus === "payment_pending" ? (
+                <div role="status" className="flex gap-3 rounded-xl border border-line bg-paper-2 p-4 text-sm">
+                  <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <p className="font-semibold">Waiting for M-Pesa</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">{paymentMessage}</p>
+                    {slowPending && <p className="mt-2 text-xs leading-5 text-muted-foreground">Still waiting? Make sure your phone has network and is unlocked. If the prompt expires you can retry here, no new order needed.</p>}
+                  </div>
+                </div>
+              ) : (
+                <div role="alert" className="flex gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+                  <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{createdOrderNumber ? `Payment not completed · Order ${createdOrderNumber}` : "We couldn't continue"}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">{paymentMessage}</p>
+                    {createdOrderId && <Button type="button" variant="outline" size="sm" className="mt-3 rounded-full" disabled={!canPay} onClick={() => (document.getElementById("checkout-form") as HTMLFormElement | null)?.requestSubmit()}>Retry payment</Button>}
+                  </div>
+                </div>
+              ))}
+              <nav aria-label="Checkout progress" className="mb-5">
+                <ol className="grid grid-cols-3 gap-2">
+                  {stepLabels.map((label, index) => {
+                    const state = index < activeStep ? "done" : index === activeStep ? "current" : "todo";
+                    return <li key={label}>
+                      <button type="button" disabled={index >= activeStep} onClick={() => goToStep(index)} aria-current={state === "current" ? "step" : undefined} className="block w-full text-left disabled:cursor-default">
+                        <span className={`block h-1 rounded-full transition-colors ${state === "todo" ? "bg-line" : "bg-ink"}`} />
+                        <span className={`mt-2 flex items-center gap-1.5 text-[11px] font-semibold ${state === "todo" ? "text-muted-foreground" : "text-ink"}`}>
+                          {state === "done" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <span className="tabular-nums">{index + 1}</span>}{label}
+                        </span>
+                      </button>
+                    </li>;
+                  })}
+                </ol>
+              </nav>
               {activeStep === 0 && <>
               <section className="rounded-2xl border border-line bg-paper p-4 shadow-[0_8px_30px_-28px_rgba(0,0,0,0.25)] sm:p-7">
-                <div className="mb-4"><h2 className="text-lg font-semibold tracking-tight">Contact information</h2><p className="mt-1 text-xs text-muted-foreground">Have an account? <Link to="/projects" className="font-semibold text-ink underline underline-offset-4">Sign in</Link></p></div>
+                <div className="mb-4"><h2 className="text-lg font-semibold tracking-tight">Contact information</h2><p className="mt-1 text-xs text-muted-foreground">Have an account? <Link to="/projects" className="font-semibold text-ink underline underline-offset-4">Sign in</Link> to fill this in for you.</p></div>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2"><Label htmlFor="checkout-name" className={labelClass}>Name *</Label><Input id="checkout-name" required autoComplete="name" value={name} onChange={event => setName(event.target.value)} placeholder="Your full name" className={fieldClass} /></div>
-                  <div className="space-y-2"><Label htmlFor="checkout-email" className={labelClass}>Email *</Label><Input id="checkout-email" type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@example.com" className={fieldClass} /></div>
-                  <div className="space-y-2 sm:col-span-2"><Label htmlFor="checkout-phone" className={labelClass}>Phone *</Label><Input id="checkout-phone" type="tel" required autoComplete="tel" value={phone} onChange={event => {setPhone(event.target.value);if(useSameMpesaPhone)setMpesaPhone(event.target.value);}} placeholder="+254 7XX XXX XXX" className={fieldClass} /><label className="flex items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={useSameMpesaPhone} onChange={event=>{setUseSameMpesaPhone(event.target.checked);if(event.target.checked)setMpesaPhone(phone);}} className="h-4 w-4 accent-current"/>Use the same number for M-Pesa</label></div>
-                  {!useSameMpesaPhone && <div className="space-y-2 sm:col-span-2"><Label htmlFor="checkout-mpesa-phone" className={labelClass}>M-Pesa phone number *</Label><Input id="checkout-mpesa-phone" type="tel" required autoComplete="tel" value={mpesaPhone} onChange={event => setMpesaPhone(event.target.value)} placeholder="07XX XXX XXX" className={fieldClass} /></div>}
+                  <div className="space-y-2"><Label htmlFor="checkout-name" className={labelClass}>Full name</Label><Input id="checkout-name" autoComplete="name" value={name} onChange={event => setName(event.target.value)} onBlur={() => markTouched("name")} aria-invalid={fieldError("name") ? true : undefined} aria-describedby={fieldError("name") ? "checkout-name-error" : undefined} placeholder="Your full name" className={`${fieldClass} ${fieldError("name") ? "border-destructive" : ""}`} /><FieldError id="checkout-name-error" message={fieldError("name")} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-email" className={labelClass}>Email</Label><Input id="checkout-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} onBlur={() => markTouched("email")} aria-invalid={fieldError("email") ? true : undefined} aria-describedby={fieldError("email") ? "checkout-email-error" : undefined} placeholder="you@example.com" className={`${fieldClass} ${fieldError("email") ? "border-destructive" : ""}`} /><FieldError id="checkout-email-error" message={fieldError("email")} /></div>
+                  <div className="sm:col-span-2">
+                    <PhoneField id="checkout-phone" label="Phone" value={phone} onChange={value => { setPhone(value); if (useSameMpesaPhone) setMpesaPhone(value); }} onBlur={() => markTouched("phone")} error={fieldError("phone")} />
+                    <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={useSameMpesaPhone} onChange={event => { setUseSameMpesaPhone(event.target.checked); if (event.target.checked) setMpesaPhone(phone); }} className="h-4 w-4 accent-current" />Use this number for M-Pesa payment</label>
+                  </div>
+                  {!useSameMpesaPhone && <div className="sm:col-span-2"><PhoneField id="checkout-mpesa-phone" label="M-Pesa phone number" value={mpesaPhone} onChange={setMpesaPhone} onBlur={() => markTouched("mpesa")} error={fieldError("mpesa")} /><p className="mt-2 text-xs text-muted-foreground">We’ll send the payment prompt to this number.</p></div>}
                 </div>
 
-                <div className="mt-5 space-y-3 rounded-xl border border-line p-4">
+                <div className={`mt-5 space-y-3 rounded-xl border p-4 ${fieldError("consent") ? "border-destructive" : "border-line"}`}>
                   <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
-                    <input type="checkbox" id="checkout-privacy" name="privacyAcknowledged" required checked={privacyAcknowledged} onChange={event => setPrivacyAcknowledged(event.target.checked)} className="mt-1 h-4 w-4 accent-current" />
-                    <span>I have read the <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> and <Link to="/terms" className="underline underline-offset-4">Terms of Service</Link>. <span className="text-muted-foreground">(Required)</span></span>
+                    <input type="checkbox" id="checkout-privacy" name="privacyAcknowledged" checked={privacyAcknowledged} onChange={event => setPrivacyAcknowledged(event.target.checked)} className="mt-1 h-4 w-4 accent-current" />
+                    <span>I have read the <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> and <Link to="/terms" className="underline underline-offset-4">Terms of Service</Link>.</span>
                   </label>
                   <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
-                    <input type="checkbox" id="checkout-age" name="ageConfirmation" required checked={ageConfirmation} onChange={event => setAgeConfirmation(event.target.checked)} className="mt-1 h-4 w-4 accent-current" />
-                    <span>I am 18 or older, or I am a parent/legal guardian submitting or authorising this order for a person under 18. <span className="text-muted-foreground">(Required)</span></span>
+                    <input type="checkbox" id="checkout-age" name="ageConfirmation" checked={ageConfirmation} onChange={event => setAgeConfirmation(event.target.checked)} className="mt-1 h-4 w-4 accent-current" />
+                    <span>I am 18 or older, or I am a parent/legal guardian submitting or authorising this order for a person under 18.</span>
                   </label>
+                  <FieldError id="checkout-consent-error" message={fieldError("consent")} />
                 </div>
               </section>
               <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
-                <button type="button" onClick={() => setBusinessOpen(value => !value)} className="flex w-full items-center justify-between gap-3 text-left">
-                  <span><span className="block text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">02 / Optional</span><span className="mt-1 block text-lg font-semibold tracking-tight">Business details</span><span className="mt-1 block text-xs text-muted-foreground">For companies that need an eTIMS tax invoice</span></span>
-                  <span className="text-xl text-muted-foreground">{businessOpen ? "−" : "+"}</span>
+                <button type="button" aria-expanded={businessOpen} aria-controls="checkout-business" onClick={() => setBusinessOpen(value => !value)} className="flex w-full items-center justify-between gap-3 text-left">
+                  <span><span className="block text-base font-semibold tracking-tight">Need a tax invoice? <span className="font-normal text-muted-foreground">(optional)</span></span><span className="mt-1 block text-xs text-muted-foreground">Add business details for an eTIMS invoice</span></span>
+                  <span aria-hidden="true" className="text-xl text-muted-foreground">{businessOpen ? "−" : "+"}</span>
                 </button>
-                {businessOpen && <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2"><Label htmlFor="checkout-company" className={labelClass}>Company name</Label><Input id="checkout-company" required={needEtims} value={company} onChange={event => setCompany(event.target.value)} placeholder="Your company" className={fieldClass} /></div>
-                  <div className="space-y-2"><Label htmlFor="checkout-kra" className={labelClass}>KRA PIN</Label><Input id="checkout-kra" required={needEtims} value={kraPin} onChange={event => setKraPin(event.target.value.toUpperCase())} placeholder="Your PIN" className={fieldClass} /></div>
+                {businessOpen && <div id="checkout-business" className="mt-5 grid gap-4 sm:grid-cols-2">
                   <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-4 sm:col-span-2"><Checkbox checked={needEtims} onCheckedChange={value => setNeedEtims(value === true)} className="mt-0.5" /><span><span className="block text-sm font-semibold">I need an eTIMS receipt</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Request a KRA-compliant electronic tax invoice for this order. We’ll confirm availability before processing.</span></span></label>
+                  {needEtims && <>
+                    <div className="space-y-2"><Label htmlFor="checkout-company" className={labelClass}>Company name</Label><Input id="checkout-company" autoComplete="organization" value={company} onChange={event => setCompany(event.target.value)} onBlur={() => markTouched("company")} aria-invalid={fieldError("company") ? true : undefined} aria-describedby={fieldError("company") ? "checkout-company-error" : undefined} placeholder="Your company" className={`${fieldClass} ${fieldError("company") ? "border-destructive" : ""}`} /><FieldError id="checkout-company-error" message={fieldError("company")} /></div>
+                    <div className="space-y-2"><Label htmlFor="checkout-kra" className={labelClass}>KRA PIN</Label><Input id="checkout-kra" autoCapitalize="characters" value={kraPin} onChange={event => setKraPin(event.target.value.toUpperCase())} onBlur={() => markTouched("kraPin")} aria-invalid={fieldError("kraPin") ? true : undefined} aria-describedby={fieldError("kraPin") ? "checkout-kra-error" : undefined} placeholder="Your PIN" className={`${fieldClass} ${fieldError("kraPin") ? "border-destructive" : ""}`} /><FieldError id="checkout-kra-error" message={fieldError("kraPin")} /></div>
+                  </>}
                 </div>}
               </section>
-                <div className="hidden justify-end sm:flex"><Button type="button" variant="brand" className="h-12 w-full rounded-full sm:w-auto sm:px-8" onClick={()=>{const ids=["checkout-name","checkout-email","checkout-phone",...(useSameMpesaPhone?[]:["checkout-mpesa-phone"])];for(const id of ids){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!privacyAcknowledged||!ageConfirmation){const privacy=document.getElementById("checkout-privacy") as HTMLInputElement|null;const age=document.getElementById("checkout-age") as HTMLInputElement|null;privacy?.reportValidity();age?.reportValidity();return;}setActiveStep(1);window.scrollTo({top:0,behavior:"smooth"});}}>Continue to fulfilment <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+                <div className="hidden justify-end sm:flex"><Button type="button" variant="brand" className="h-12 w-full rounded-full sm:w-auto sm:px-8" onClick={handleContinue}>Continue to delivery <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
               </>}
               {activeStep === 1 && <>
               <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
                 <div className="mb-4"><h2 className="text-lg font-semibold tracking-tight">Delivery & timing</h2></div>
-                <div className="grid grid-cols-2 gap-2 sm:gap-3">
-                  <button type="button" aria-pressed={fulfilment === "delivery"} onClick={() => {setFulfilment("delivery");setDeliveryQuote(null);setDeliveryQuoteError("");}} className={`rounded-xl border p-4 text-left transition ${fulfilment === "delivery" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
-                    <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Delivery</span><span className="mt-1 block text-lg font-bold">{deliveryQuote ? money(deliveryQuote.deliveryFee) : "Calculate fee"}</span><span className="mt-1 block text-[11px] text-muted-foreground">Based on driving distance</span>
+                <div role="radiogroup" aria-label="Fulfilment method" className="grid grid-cols-2 gap-2 sm:gap-3">
+                  <button type="button" role="radio" aria-checked={fulfilment === "delivery"} onClick={() => {setFulfilment("delivery");setDeliveryQuote(null);setDeliveryQuoteError("");}} className={`rounded-xl border p-4 text-left transition ${fulfilment === "delivery" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
+                    <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Delivery</span><span className="mt-1 block text-lg font-bold">{deliveryQuote ? money(deliveryQuote.deliveryFee) : "From KES 180"}</span><span className="mt-1 block text-[11px] text-muted-foreground">Based on driving distance</span>
                   </button>
-                  <button type="button" aria-pressed={fulfilment === "pickup"} onClick={() => setFulfilment("pickup")} className={`rounded-xl border p-4 text-left transition ${fulfilment === "pickup" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
+                  <button type="button" role="radio" aria-checked={fulfilment === "pickup"} onClick={() => setFulfilment("pickup")} className={`rounded-xl border p-4 text-left transition ${fulfilment === "pickup" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
                     <Store className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Pickup</span><span className="mt-1 block text-lg font-bold text-emerald-700">No charge</span><span className="mt-1 block text-[11px] text-muted-foreground">Collect from our Ngara studio</span>
                   </button>
                 </div>
                 {fulfilment === "delivery" ? <div className="mt-5 grid gap-4">
-                  <div className="space-y-2"><Label htmlFor="checkout-address" className={labelClass}>Delivery address *</Label><Input id="checkout-address" required value={address} onChange={event => {setAddress(event.target.value);setDeliveryQuote(null);setDeliveryQuoteError("");}} placeholder="Street, building, apartment" className={fieldClass} /></div>
-                  <div className="space-y-2"><Label htmlFor="checkout-zone" className={labelClass}>Delivery zone / area *</Label><Input id="checkout-zone" required value={zone} onChange={event => {setZone(event.target.value);setDeliveryQuote(null);setDeliveryQuoteError("");}} placeholder="e.g. Westlands, CBD, Kasarani" className={fieldClass} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-address" className={labelClass}>Delivery address</Label><Input id="checkout-address" required autoComplete="street-address" value={address} onChange={event => {setAddress(event.target.value);setDeliveryQuote(null);setDeliveryQuoteError("");}} placeholder="Street, building, apartment" className={fieldClass} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-zone" className={labelClass}>Delivery zone / area</Label><Input id="checkout-zone" required value={zone} onChange={event => {setZone(event.target.value);setDeliveryQuote(null);setDeliveryQuoteError("");}} placeholder="e.g. Westlands, CBD, Kasarani" className={fieldClass} /></div>
                   <div className="rounded-xl border border-line bg-paper-2/60 p-4 sm:col-span-2">
                     <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold">Calculate delivery fee</p><p className="mt-1 text-xs text-muted-foreground">Calculated from our Ngara studio using Google Maps driving distance.</p></div><Button type="button" variant="outline" onClick={()=>void calculateDeliveryFee()} disabled={quotingDelivery || address.trim().length<5 || zone.trim().length<2}>{quotingDelivery ? "Calculating…" : "Calculate fee"}</Button></div>
                     {deliveryQuote && <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-sm"><span>Road distance: {deliveryQuote.distanceKm.toFixed(1)} km</span><strong>{money(deliveryQuote.deliveryFee)}</strong></div>}
                     {deliveryQuoteError && <p role="alert" className="mt-2 text-xs text-destructive">{deliveryQuoteError}</p>}
                     <p className="mt-2 text-[11px] text-muted-foreground">KES 150 base fee + KES 30 per kilometre (rounded up). Minimum delivery fee KES 180 for routes of up to 1 km.</p>
                   </div>
-                  <div className="space-y-2"><Label htmlFor="checkout-notes" className={labelClass}>Delivery notes (optional)</Label><textarea id="checkout-notes" rows={3} value={deliveryNotes} onChange={event => setDeliveryNotes(event.target.value)} placeholder="Any special delivery instructions…" className="w-full resize-y rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15" /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-notes" className={labelClass}>Delivery notes <span className="font-normal text-muted-foreground">(optional)</span></Label><textarea id="checkout-notes" rows={3} value={deliveryNotes} onChange={event => setDeliveryNotes(event.target.value)} placeholder="Any special delivery instructions…" className="w-full resize-y rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15" /></div>
                 </div> : <div className="mt-5 flex gap-3 rounded-xl bg-paper-2/70 p-4 text-sm"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span><strong>MUCHERA ORIGIN — Ngara, Nairobi</strong><span className="mt-1 block text-xs text-muted-foreground">We’ll message you when your order is ready for collection.</span></span></div>}
               </section>
 
               <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
                 <div className="mb-3"><h3 className="text-sm font-semibold tracking-tight">Turnaround time</h3></div>
-                <div className="grid gap-2">
-                  {([{value:"Standard",time:"3 days",fee:0},{value:"Express",time:"2 days",fee:500},{value:"Rush",time:"24 hours",fee:1500}] as const).map(option => <button key={option.value} type="button" aria-pressed={speed === option.value} onClick={() => setSpeed(option.value)} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${speed === option.value ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}><span className="flex min-w-0 items-center gap-2 text-sm font-semibold">{speed === option.value && <Check className="h-4 w-4 shrink-0" />}{option.value}<span className="font-normal text-muted-foreground">· {option.time}</span></span><span className="shrink-0 text-sm font-semibold tabular-nums">{option.fee ? `+${money(option.fee)}` : "Free"}</span></button>)}
+                <div role="radiogroup" aria-label="Turnaround time" className="grid gap-2">
+                  {([{value:"Standard",time:"3 days",fee:0},{value:"Express",time:"2 days",fee:500},{value:"Rush",time:"24 hours",fee:1500}] as const).map(option => <button key={option.value} type="button" role="radio" aria-checked={speed === option.value} onClick={() => setSpeed(option.value)} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${speed === option.value ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}><span className="flex min-w-0 items-center gap-2 text-sm font-semibold">{speed === option.value && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}{option.value}<span className="font-normal text-muted-foreground">· {option.time}</span></span><span className="shrink-0 text-sm font-semibold tabular-nums">{option.fee ? `+${money(option.fee)}` : "Free"}</span></button>)}
                 </div>
                 <p className="mt-3 text-[11px] leading-5 text-muted-foreground">Turnaround begins after artwork approval and payment confirmation. Rush availability is subject to confirmation.</p>
-                <div className="mt-5 space-y-2"><Label htmlFor="checkout-date" className={labelClass}>Preferred delivery / pickup date (optional)</Label><Input id="checkout-date" type="date" min={minimumDate} value={preferredDate} onChange={event => setPreferredDate(event.target.value)} className={fieldClass} /><p className="text-[11px] text-muted-foreground">We’ll confirm the earliest available date based on your selected turnaround.</p></div>
+                <div className="mt-5 space-y-2"><Label htmlFor="checkout-date" className={labelClass}>Preferred {fulfilment === "delivery" ? "delivery" : "pickup"} date <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="checkout-date" type="date" min={minimumDate} value={preferredDate} onChange={event => setPreferredDate(event.target.value)} className={fieldClass} /><p className="text-[11px] text-muted-foreground">{preferredDateLabel ? `${preferredDateLabel}. We’ll confirm the earliest available date based on your turnaround.` : "We’ll confirm the earliest available date based on your selected turnaround."}</p></div>
               </section>
 
 
-                <div className="hidden gap-3 sm:flex"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={()=>{setActiveStep(0);window.scrollTo({top:0,behavior:"smooth"});}}>Back</Button><Button type="button" variant="brand" className="h-12 flex-1 rounded-full" onClick={()=>{if(fulfilment==="delivery"){for(const id of ["checkout-address","checkout-zone"]){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!deliveryQuote){setDeliveryQuoteError("Calculate your delivery fee before continuing.");return;}}setActiveStep(2);window.scrollTo({top:0,behavior:"smooth"});}}>Review order <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+                <div className="hidden gap-3 sm:flex"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={goBack}>Back</Button><Button type="button" variant="brand" className="h-12 flex-1 rounded-full" onClick={handleContinue}>Review order <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
               </>}
               {activeStep === 2 && <>
                 <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
-                  <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[0.16em] text-muted-foreground">03 / Review</p><h2 className="mt-1 text-lg font-semibold tracking-tight">Your order</h2><p className="mt-1 text-xs text-muted-foreground">Check your items, fulfilment and total before paying.</p></div><button type="button" className="text-xs font-semibold underline underline-offset-4" onClick={()=>setActiveStep(1)}>Edit fulfilment</button></div>
+                  <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold tracking-tight">Review your order</h2><p className="mt-1 text-xs text-muted-foreground">Check your items, fulfilment and total before paying.</p></div><button type="button" className="shrink-0 text-xs font-semibold underline underline-offset-4" onClick={()=>goToStep(1)}>Edit delivery</button></div>
                   <div className="mt-4 divide-y divide-line">{items.map((item,index)=><div key={item.slug+"-"+index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 font-semibold">{orderEstimate({...item,speed:"Standard"}).total===null?"Quote":money(orderEstimate({...item,speed:"Standard"}).total??0)}</span></div>)}</div>
                   <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><strong>{money(estimate.knownTotal)}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Delivery</span><strong>{fulfilment==="delivery"?money(deliveryFee):"Free pickup"}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">{speed} turnaround</span><strong>{speedFee?money(speedFee):"No extra"}</strong></div><div className="flex justify-between border-t border-line pt-3 text-base"><strong>Estimated total</strong><strong className="text-xl">{money(total)}</strong></div></div>
-                  <div className="mt-4 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-xs text-muted-foreground"><strong className="text-ink">Paying with M-Pesa</strong><p className="mt-1">We’ll send a secure STK Push to {mpesaPhone||phone}. Your order is confirmed only after Safaricom verifies payment.</p></div>
+                  <div className="mt-4 rounded-xl border border-line bg-paper-2/60 p-3 text-xs text-muted-foreground"><strong className="text-ink">Paying with M-Pesa</strong><p className="mt-1">We’ll send a secure STK Push to +254 {[localPhone(mpesaPhone||phone).slice(0,3),localPhone(mpesaPhone||phone).slice(3,6),localPhone(mpesaPhone||phone).slice(6,9)].filter(Boolean).join(" ")}. Your order is confirmed only after Safaricom verifies payment.</p></div>
                 </section>
-                <div className="hidden gap-3 sm:flex"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={()=>{setActiveStep(1);window.scrollTo({top:0,behavior:"smooth"});}}>Back</Button><Button type="submit" variant="brand" disabled={submitting||paymentStatus==="payment_pending"||paymentStatus==="paid"||!items.length||estimate.needsQuote||(fulfilment==="delivery"&&!deliveryQuote)} className="h-12 flex-1 rounded-full">{submitting?"Preparing payment…":paymentStatus==="payment_pending"?"Safaricom processing…":createdOrderId?"Retry M-Pesa":"Pay with M-Pesa"} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
-                {paymentMessage&&<p role="status" className="rounded-xl bg-paper-2 p-3 text-xs leading-5">{paymentMessage}</p>}
+                <div className="hidden gap-3 sm:flex"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={goBack}>Back</Button><Button type="submit" variant="brand" disabled={!canPay} className="h-12 flex-1 rounded-full">{submitting?"Preparing payment…":paymentStatus==="payment_pending"?"Safaricom processing…":createdOrderId?"Retry M-Pesa":"Pay with M-Pesa"} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
               </>}
             </form>
           </div>
@@ -322,7 +457,6 @@ function CheckoutPage() {
               {estimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
               <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
               {estimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
-              {paymentMessage && <div role="status" className="mt-4 rounded-xl border border-line bg-paper-2 p-3 text-xs leading-5"><strong className="block">{createdOrderNumber ? `Order ${createdOrderNumber}` : "Payment update"}</strong>{paymentMessage}</div>}
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
                 try {
                   downloadBrandedDocument({
@@ -353,9 +487,10 @@ function CheckoutPage() {
       </div>
       <div className="checkout-mobile-pay fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 shadow-[0_-12px_32px_-24px_rgba(0,0,0,0.4)] backdrop-blur-xl sm:hidden" role="region" aria-label="Checkout action">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
-          <div className="min-w-0 shrink-0"><strong className="block text-sm font-bold tabular-nums">{money(total)}</strong>{activeStep>0?<button type="button" onClick={()=>{setActiveStep(activeStep-1);window.scrollTo({top:0,behavior:"smooth"});}} className="text-[10px] font-semibold text-muted-foreground underline underline-offset-2">Back · {items.reduce((sum,item)=>sum+item.quantity,0)} {items.reduce((sum,item)=>sum+item.quantity,0)===1?"item":"items"}</button>:<span className="text-[10px] text-muted-foreground">{items.reduce((sum,item)=>sum+item.quantity,0)} {items.reduce((sum,item)=>sum+item.quantity,0)===1?"item":"items"}</span>}</div>
-          <Button type="button" variant="brand" className="h-12 min-w-0 flex-1 rounded-full px-4 text-sm font-semibold" disabled={activeStep===2&&(submitting||paymentStatus==="payment_pending"||paymentStatus==="paid"||!items.length||estimate.needsQuote||(fulfilment==="delivery"&&!deliveryQuote))} onClick={()=>{if(activeStep===0){const ids=["checkout-name","checkout-email","checkout-phone","checkout-mpesa-phone"];for(const id of ids){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!privacyAcknowledged||!ageConfirmation){const consent=document.querySelector('input[name="privacyAcknowledged"]') as HTMLInputElement|null;consent?.reportValidity();if(!privacyAcknowledged)consent?.focus();return;}setActiveStep(1);}else if(activeStep===1){if(fulfilment==="delivery"){for(const id of ["checkout-address","checkout-zone"]){const field=document.getElementById(id) as HTMLInputElement|null;if(field&&!field.reportValidity())return;}if(!deliveryQuote){setDeliveryQuoteError("Calculate your delivery fee before continuing.");return;}}setActiveStep(2);}else{(document.getElementById("checkout-form") as HTMLFormElement|null)?.requestSubmit();}window.scrollTo({top:0,behavior:"smooth"});}}>
-            {activeStep===2?(submitting?"Preparing…":paymentStatus==="payment_pending"?"Safaricom processing…":createdOrderId?"Retry payment":`Pay ${money(total)} with M-Pesa`):"Continue"} <ArrowRight className="ml-1 h-4 w-4"/>
+          {activeStep > 0 && <Button type="button" variant="outline" size="icon" aria-label="Back" onClick={goBack} className="h-12 w-12 shrink-0 rounded-full"><ArrowLeft className="h-4 w-4" /></Button>}
+          <div className="min-w-0 shrink-0"><strong className="block text-sm font-bold tabular-nums">{money(total)}</strong><span className="text-[10px] text-muted-foreground">{itemCountLabel}</span></div>
+          <Button type="button" variant="brand" className="h-12 min-w-0 flex-1 rounded-full px-4 text-sm font-semibold" disabled={activeStep === 2 && !canPay} onClick={handleContinue}>
+            {activeStep === 2 ? (submitting ? "Preparing…" : paymentStatus === "payment_pending" ? "Waiting for M-Pesa…" : createdOrderId ? "Retry payment" : "Pay with M-Pesa") : "Continue"} <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
         </div>
       </div>
