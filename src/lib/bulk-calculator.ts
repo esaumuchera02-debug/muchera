@@ -1,13 +1,23 @@
 import { bulkCalculatorRates as rates } from "./service-prices";
 import { contact } from "./site";
 
-export type BulkJob = { documents: { pages: number; copies: number }[]; colour: "bw" | "colour"; paper: keyof typeof rates.papers; binding: keyof typeof rates.bindings };
+export type BulkJob = {
+  documents: { pages: number; copies: number }[];
+  colour: "bw" | "colour";
+  paper: keyof typeof rates.papers;
+  binding: keyof typeof rates.bindings;
+  /** A3 is quote-only until an approved bulk A3 rate is configured. */
+  size?: "A4" | "A3";
+  notes?: string;
+};
 export function bulkPageCount(job: BulkJob) {
   if (!job.documents.length || job.documents.some(d => !Number.isSafeInteger(d.pages) || !Number.isSafeInteger(d.copies) || d.pages < 1 || d.copies < 1)) return null;
   const pages = job.documents.reduce((sum, d) => sum + d.pages * d.copies, 0);
   return Number.isSafeInteger(pages) ? pages : null;
 }
 export function bulkEstimate(job: BulkJob, sides: 1 | 2) {
+  // The approved bulk rates are for A4. Never apply them to A3 jobs.
+  if (job.size === "A3") return null;
   const pages = bulkPageCount(job);
   if (pages === null || pages < rates.minimumPages) return null;
   const index = sides - 1;
@@ -23,12 +33,35 @@ export function bulkEstimate(job: BulkJob, sides: 1 | 2) {
     sheets: job.documents.reduce((sum, d) => sum + Math.ceil(d.pages / sides) * d.copies, 0),
     bindingAllowed: max === null || job.documents.every(d => Math.ceil(d.pages / sides) <= max) };
 }
+function documentLines(job: BulkJob) {
+  return job.documents.map((d, i) => `Document ${i + 1}: ${d.pages} pages × ${d.copies} copies`);
+}
+export function bulkCustomQuote(job: BulkJob, sides: 1 | 2, service: string) {
+  const pages = bulkPageCount(job);
+  if (pages === null || pages < rates.minimumPages) return null;
+  return [
+    "Bulk print quotation request — MUCHERA ORIGIN",
+    `Service: ${service}`,
+    `Paper size: ${job.size ?? "A4"}`,
+    ...documentLines(job),
+    `Total printed pages: ${pages.toLocaleString("en-KE")}`,
+    `Print: ${job.colour === "colour" ? "Full colour" : "Black & white"}`,
+    `Paper: ${rates.papers[job.paper].name}`,
+    `Sides: ${sides === 1 ? "Single-sided" : "Double-sided"}`,
+    `Finishing: ${rates.bindings[job.binding].name}`,
+    job.notes?.trim() ? `Special instructions: ${job.notes.trim()}` : "",
+    "Please confirm the production price, finishing fee and turnaround before printing.",
+  ].filter(Boolean).join("\n");
+}
 export function bulkQuote(job: BulkJob, sides: 1 | 2, service: string) {
+  if (job.size === "A3") return bulkCustomQuote(job, sides, service);
   const result = bulkEstimate(job, sides);
   if (!result || !result.bindingAllowed) return null;
-  return ["Order — MUCHERA ORIGIN", `Service: ${service}`, ...job.documents.map((d, i) => `Document ${i + 1}: ${d.pages} pages × ${d.copies} copies`),
+  return ["Order — MUCHERA ORIGIN", `Service: ${service}`, `Paper size: ${job.size ?? "A4"}`, ...documentLines(job),
     `Colour: ${job.colour === "colour" ? "Colour" : "Black and white"}`, `Paper: ${rates.papers[job.paper].name}`, `Sides: ${sides === 1 ? "Single-sided" : "Double-sided"}`,
-    `Total printed pages: ${result.pages}`, `Sheets: ${result.sheets}`, `Binding: ${rates.bindings[job.binding].name}`, `Printing: KES ${result.printing}`, `Binding fee: KES ${result.binding}`, `Estimated total: KES ${result.total}`, "Please confirm final pricing, turnaround and any delivery fees before printing."].join("\n");
+    `Total printed pages: ${result.pages}`, `Sheets: ${result.sheets}`, `Binding: ${rates.bindings[job.binding].name}`, `Printing: KES ${result.printing}`, `Binding fee: KES ${result.binding}`,
+    `Estimated total: KES ${result.total}`, job.notes?.trim() ? `Special instructions: ${job.notes.trim()}` : "",
+    "Please confirm final pricing, turnaround and any delivery fees before printing."].filter(Boolean).join("\n");
 }
 export function bulkWhatsApp(job: BulkJob, sides: 1 | 2, service: string) {
   const quote = bulkQuote(job, sides, service);
