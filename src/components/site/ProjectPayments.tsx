@@ -53,7 +53,7 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
     },
   });
   if (quotes.isLoading || payments.isLoading) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><p className="text-sm text-muted-foreground">Loading payment status…</p></section>;
-  if (quotes.isError || payments.isError) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><h2 className="font-display text-xl">M-PESA payments</h2><p className="mt-2 text-sm text-destructive">Payment records could not be loaded. Confirm the payment database setup has been applied.</p></section>;
+  if (quotes.isError || payments.isError) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><h2 className="font-display text-xl">M-PESA payments</h2><p role="alert" className="mt-2 text-sm text-destructive">We couldn’t load your payment details right now. Your payment history has not been changed. Please try again or contact the studio if the problem continues.</p><Button type="button" variant="outline" className="mt-4" disabled={quotes.isFetching || payments.isFetching} onClick={() => { void quotes.refetch(); void payments.refetch(); }}>{quotes.isFetching || payments.isFetching ? "Checking…" : "Try again"}</Button></section>;
   if (!accepted) return null;
   const settled = accepted.payment_plan === "full_upfront" ? fullPaid : depositPaid && balancePaid;
   const label = (type: Payment["payment_type"]) => type === "full" ? "Full payment" : type === "deposit" ? "50% deposit" : "50% balance";
