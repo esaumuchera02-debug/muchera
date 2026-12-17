@@ -50,6 +50,7 @@ export function bulkCustomQuote(job: BulkJob, sides: 1 | 2, service: string) {
     `Sides: ${sides === 1 ? "Single-sided" : "Double-sided"}`,
     `Finishing: ${rates.bindings[job.binding].name}`,
     job.notes?.trim() ? `Special instructions: ${job.notes.trim()}` : "",
+    "Final price: Please quote",
     "Please confirm the production price, finishing fee and turnaround before printing.",
   ].filter(Boolean).join("\n");
 }
