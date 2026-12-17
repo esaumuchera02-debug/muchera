@@ -1,4 +1,4 @@
-import { bulkCalculatorRates as rates } from "./service-prices";
+import { bulkCalculatorRates as rates, bulkRate } from "./service-prices";
 import { contact } from "./site";
 
 export type BulkJob = {
@@ -21,15 +21,15 @@ export function bulkEstimate(job: BulkJob, sides: 1 | 2) {
   const pages = bulkPageCount(job);
   if (pages === null || pages < rates.minimumPages) return null;
   const index = sides - 1;
-  let raw = job.colour === "colour" ? pages * (sides === 1 ? rates.colour.single : rates.colour.double)
-    : pages * (sides === 1 ? rates.blackWhite.single : rates.blackWhite.double);
-  raw += pages * (rates.papers[job.paper].extra[index] ?? 0);
+  const unitRate = bulkRate(pages, job.colour, sides);
+  const paperExtra = rates.papers[job.paper].extra[index] ?? 0;
+  const raw = pages * (unitRate + paperExtra);
   const rounded = Math.ceil(raw - 1e-9);
   const printing = Math.max(rates.minimum, rounded);
   const copies = job.documents.reduce((sum, d) => sum + d.copies, 0);
   const binding = copies * rates.bindings[job.binding].fee;
   const max = rates.bindings[job.binding].maxSheets;
-  return { pages, copies, printing, binding, total: printing + binding, perPage: printing / pages, minimumApplied: rounded < rates.minimum,
+  return { pages, copies, unitRate, paperExtra, printing, binding, total: printing + binding, perPage: printing / pages, minimumApplied: rounded < rates.minimum,
     sheets: job.documents.reduce((sum, d) => sum + Math.ceil(d.pages / sides) * d.copies, 0),
     bindingAllowed: max === null || job.documents.every(d => Math.ceil(d.pages / sides) <= max) };
 }
