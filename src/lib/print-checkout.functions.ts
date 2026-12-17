@@ -116,7 +116,16 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       turnaround:data.speed, preferred_date:data.preferredDate || null, items:normalizedItems, artwork_files:data.artworkFiles,
       subtotal, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
     }).select("id,order_number,total_amount").single();
-    if(error || !row) throw new Error("Your order could not be saved. Please try again.");
+    if(error || !row) {
+      console.error("[PRINT ORDER] Database insert failed", {
+        orderNumber,
+        code: error?.code ?? null,
+        message: error?.message ?? "Insert returned no order row",
+        details: error?.details ?? null,
+        hint: error?.hint ?? null,
+      });
+      throw new Error("Your order could not be saved. Please try again. No payment has been requested. If this keeps happening, contact Muchera and share the time of your attempt.");
+    }
     const emailData = {name:data.name,email:data.email,phone,orderNumber:row.order_number,items:normalizedItems.map(item=>({name:item.name,quantity:item.quantity,unit:item.unit})),amount:Number(row.total_amount),trackingUrl:"https://muchera.co.ke/track?order="+encodeURIComponent(row.id)+"&token="+encodeURIComponent(statusToken)};
     const adminEmail = process.env["ADMIN_NOTIFICATION_EMAIL"] || "mucheramodani@outlook.com";
     const {sendTemplateEmail}=await import("@/lib/email-templates/send-email");
