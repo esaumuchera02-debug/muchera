@@ -162,6 +162,9 @@ export function SiteHeader() {
                   )}
                 </motion.div>
               ))}
+              <Link to="/track" search={{ order: "", token: "" }} onClick={() => setOpen(false)} className="mt-6 flex min-h-12 items-center justify-between rounded-xl border border-line-dark px-4 text-base font-semibold text-paper">
+                <span>Track an order</span><ArrowUpRight className="h-4 w-4" />
+              </Link>
               <HeaderAccount onNavigate={() => setOpen(false)} className="mt-8 self-start border-line-dark text-paper" />
               <Button asChild variant="brand-light" size="xl" className="mt-6">
                 <Link to="/contact" onClick={() => setOpen(false)}>Start a Project <ArrowUpRight /></Link>
