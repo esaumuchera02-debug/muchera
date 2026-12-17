@@ -1204,7 +1204,7 @@ html:not(.dark) .origin-cta .origin-eyebrow,
 html:not(.dark) .origin-cta-inner > div > p:not(.origin-eyebrow) {
   color:#172223 !important;
 }
-html:not(.dark) .origin-cta h2 span { color:#087f86 !important; }
+html:not(.dark) .origin-cta h2 span { color:#087c82 !important; }
 html:not(.dark) .origin-cta .studio-contact-details { color:#172223 !important; }
 html:not(.dark) .origin-cta .studio-contact-item {
   background:#ffffff !important;
