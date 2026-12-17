@@ -124,6 +124,6 @@ export function serviceHead(service: StudioService | undefined): ReturnType<type
   };
   return {
     ...pageHead(path, `${topic} in ${market} | MUCHERA ORIGIN`, description, "website", shareImages[service.slug]),
-    scripts: service.slug === "phone-accessories" ? schemaScript(studioSchema, trail, faqSchema) : schemaScript(studioSchema, trail, schema, faqSchema),
+    scripts: service.slug === "phone-accessories" ? schemaScript(studioSchema, trail) : schemaScript(studioSchema, trail, schema, faqSchema),
   };
 }
