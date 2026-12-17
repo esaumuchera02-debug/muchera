@@ -16,11 +16,11 @@ export function bulkOrderQuote(selection: BulkSelection, service: string, fulfil
   const result = bulkOrderEstimate(selection, fulfilment);
   const isQuoteOnly = selection.job.size === "A3";
   if (!result && !isQuoteOnly) return null;
-  const lines = quote.split("\n").filter(line => !line.startsWith("Estimated total:") && !line.startsWith("Please confirm"));
+  const lines = quote.split("\n").filter(line => !line.startsWith("Estimated total:") && !line.startsWith("Final price:") && !line.startsWith("Please confirm"));
   if (isQuoteOnly) {
     return `${lines.join("\n")}\nTurnaround: ${fulfilment.speed}\nDelivery: ${fulfilment.delivery}\nArtwork: ${fulfilment.artwork}\nFinal price: Please quote\nPlease confirm A3 production, finishing, turnaround and delivery charges before printing.`;
   }
-  return `${lines.join("\n")}\nTurnaround: ${fulfilment.speed}\nTurnaround fee: KES ${result!.rush}\nDelivery: ${fulfilment.delivery}\nArtwork: ${fulfilment.artwork}\nEstimated total: KES ${result!.total}\nPlease confirm final pricing and any delivery or design fees before printing.`;
+  return `${lines.join("\n")}\nTurnaround: ${fulfilment.speed}\nTurnaround fee: ${result!.rush > 0 ? `KES ${result!.rush}` : "No extra charge"}\nDelivery: ${fulfilment.delivery}\nArtwork: ${fulfilment.artwork}\nEstimated total: KES ${result!.total}\nPlease confirm final pricing and any delivery or design fees before printing.`;
 }
 export function bulkOrderWhatsApp(selection: BulkSelection, service: string, fulfilment: BulkFulfilment) {
   const quote = bulkOrderQuote(selection, service, fulfilment);

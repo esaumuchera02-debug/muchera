@@ -1,13 +1,27 @@
 export type PriceOption = { label: string; amount: number; unit: string };
 export type ServicePrice = { options: PriceOption[]; addOn?: number; note?: string };
 export const bulkCalculatorRates = {
-  colour: { single: 7, double: 6 },
-  blackWhite: { single: 3, double: 2.5 },
+  // Tiered rates ported from the owner-approved Ngara Tech Hub bulk-printing model.
+  // Quantity means total printed sides across all documents and copies.
+  tiers: [
+    { min: 200, max: 499, blackWhite: { single: 4, double: 3.5 }, colour: { single: 10, double: 9 } },
+    { min: 500, max: 999, blackWhite: { single: 3.5, double: 3 }, colour: { single: 8, double: 7 } },
+    { min: 1000, max: 2499, blackWhite: { single: 3, double: 2.5 }, colour: { single: 6, double: 5.5 } },
+    { min: 2500, max: Infinity, blackWhite: { single: 2.5, double: 2 }, colour: { single: 6, double: 5.5 } },
+  ],
+  // Starting rates are used in catalogue cards; the calculator resolves the exact tier.
+  colour: { single: 6, double: 5.5 },
+  blackWhite: { single: 2.5, double: 2 },
   minimumPages: 200,
   minimum: 200,
   papers: { white80: { name: "White 80gsm", extra: [0, 0] }, cream80: { name: "Cream 80gsm", extra: [0.6, 0.6] }, white100: { name: "White 100gsm", extra: [0.5, 0.5] }, glossy150: { name: "Glossy 150gsm", extra: [15, 8] } },
   bindings: { none: { name: "No binding", fee: 0, maxSheets: null }, tape: { name: "Tape binding", fee: 50, maxSheets: 200 }, thread: { name: "Thread binding", fee: 300, maxSheets: null }, spiral: { name: "Spiral comb binding", fee: 150, maxSheets: null } },
 } as const;
+export function bulkRate(quantity: number, colour: "bw" | "colour", sides: 1 | 2): number {
+  const tier = bulkCalculatorRates.tiers.find(item => quantity >= item.min && quantity <= item.max) ?? bulkCalculatorRates.tiers[0];
+  const selected = colour === "colour" ? tier.colour : tier.blackWhite;
+  return sides === 1 ? selected.single : selected.double;
+}
 export const servicePrices: Record<string, ServicePrice> = {
 
   // Design Studio — market-aligned starting prices (KES; printing excluded).
@@ -31,9 +45,9 @@ export const servicePrices: Record<string, ServicePrice> = {
   "short-form-content-editing": { options: [{ label: "Short-form video edit", amount: 2500, unit: "video" }], note: "Starting price for one short vertical video. Batch and monthly packages are available." },
 
   "roll-up-banner-printing": { options: [{ label: "Roll-Up Banner Printing", amount: 8000, unit: "banner" }], note: "Includes stand, printed material and carry bag" },
-  "bulk-printing": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
-  "bulk-photocopying": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
-  "bulk-photocopy-and-printing": { options: [{ label: "Black & white · Single-sided", amount: 3, unit: "page" }, { label: "Black & white · Double-sided", amount: 2.5, unit: "page" }, { label: "Colour · Single-sided", amount: 7, unit: "page" }, { label: "Colour · Double-sided", amount: 6, unit: "page" }] },
+  "bulk-printing": { options: [{ label: "Black & white · Single-sided", amount: 2.5, unit: "page" }, { label: "Black & white · Double-sided", amount: 2, unit: "page" }, { label: "Colour · Single-sided", amount: 6, unit: "page" }, { label: "Colour · Double-sided", amount: 5.5, unit: "page" }], note: "Tiered bulk rates start at 200 printed sides. Your exact rate is calculated from total volume; paper upgrades and binding are additional." },
+  "bulk-photocopying": { options: [{ label: "Black & white · Single-sided", amount: 2.5, unit: "page" }, { label: "Black & white · Double-sided", amount: 2, unit: "page" }, { label: "Colour · Single-sided", amount: 6, unit: "page" }, { label: "Colour · Double-sided", amount: 5.5, unit: "page" }], note: "Tiered bulk rates start at 200 printed sides. Your exact rate is calculated from total volume; paper upgrades and binding are additional." },
+  "bulk-photocopy-and-printing": { options: [{ label: "Black & white · Single-sided", amount: 2.5, unit: "page" }, { label: "Black & white · Double-sided", amount: 2, unit: "page" }, { label: "Colour · Single-sided", amount: 6, unit: "page" }, { label: "Colour · Double-sided", amount: 5.5, unit: "page" }], note: "Tiered bulk rates start at 200 printed sides. Your exact rate is calculated from total volume; paper upgrades and binding are additional." },
   photocopying: { options: [{ label: "Black & white", amount: 5, unit: "copy" }, { label: "Colour", amount: 10, unit: "copy" }] },
   "document-printing": { options: [{ label: "Black & white", amount: 10, unit: "page" }, { label: "Colour", amount: 20, unit: "page" }], addOn: 70 },
   "a3-printing": { options: [{ label: "Black & white", amount: 20, unit: "page" }, { label: "Colour", amount: 30, unit: "page" }], addOn: 100 },
