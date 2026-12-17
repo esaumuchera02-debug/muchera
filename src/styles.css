@@ -2830,3 +2830,103 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
     filter: none;
   }
 }
+
+/* Mobile featured-work carousel: show more of each project at a glance. */
+@media (max-width: 767px) {
+  .origin-products {
+    padding-block: 3.5rem 3.8rem;
+  }
+
+  .origin-products-head {
+    gap: 1.1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .origin-products-head h2 {
+    max-width: 15ch;
+    font-size: clamp(1.95rem, 8.5vw, 2.55rem);
+    line-height: 1.08;
+  }
+
+  .origin-products-head > div > p:last-child {
+    margin-top: .7rem;
+    font-size: .9rem;
+    line-height: 1.55;
+  }
+
+  .origin-products-all {
+    min-height: 2.7rem;
+    padding-inline: 1rem;
+  }
+
+  .origin-product-marquee {
+    padding-inline: 1rem;
+    scroll-padding-inline: 1rem;
+  }
+
+  .origin-product-track {
+    gap: .75rem;
+    padding-right: 1rem;
+  }
+
+  .origin-product-card {
+    width: min(78vw, 285px);
+    border-radius: 18px;
+    scroll-snap-stop: always;
+  }
+
+  .origin-product-image {
+    height: clamp(165px, 53vw, 195px);
+  }
+
+  .origin-product-tag {
+    top: 10px;
+    left: 10px;
+    padding: .35rem .6rem;
+    font-size: .6rem;
+  }
+
+  .origin-product-info {
+    padding: .95rem 1rem 1rem;
+  }
+
+  .origin-product-info small {
+    font-size: .6rem;
+  }
+
+  .origin-product-info h3 {
+    min-height: 0;
+    margin: .35rem 0 .75rem;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .origin-product-quote {
+    min-height: 2.65rem;
+    padding: .65rem .8rem;
+  }
+
+  .origin-product-actions {
+    inset: auto .55rem .55rem auto;
+    gap: .4rem;
+  }
+
+  .origin-product-action {
+    width: 2.4rem;
+    height: 2.4rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .origin-products-head h2 {
+    font-size: 1.9rem;
+  }
+
+  .origin-product-card {
+    width: 82vw;
+  }
+
+  .origin-product-image {
+    height: 165px;
+  }
+}
