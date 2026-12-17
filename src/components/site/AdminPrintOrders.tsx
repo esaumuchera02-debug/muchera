@@ -18,7 +18,7 @@ function nextStatuses(status:string):WorkflowStatus[]{
 export function AdminPrintOrders(){
   const qc=useQueryClient();
   async function changeStatus(orderId:string,status:WorkflowStatus){
-    if(status==="cancelled"&&!window.confirm("Cancel this print order? The customer will be notified by email if delivery succeeds."))return;
+    if(status==="cancelled"&&!window.confirm("Cancel this print order? A status email will be sent to the customer."))return;
     try{
       const result=await updatePrintOrderStatus({data:{orderId,status}});
       if(result.emailStatus==="failed")toast.error("Order updated, but the customer email failed. Use Resend status email to retry.");
