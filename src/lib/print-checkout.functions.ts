@@ -234,6 +234,28 @@ export const getPrintOrderTracking = createServerFn({ method: "POST" })
       throw new Error("We couldn't find an order for this secure tracking link. Check the link or contact Muchera for help.");
     }
 
+    const { data: latestPayment, error: paymentError } = await db.from("print_order_payments")
+      .select("status,result_code,result_description,created_at")
+      .eq("order_id", order.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (paymentError) throw new Error("Payment status is temporarily unavailable.");
+
+    type PrintTrackingStatus = "awaiting_payment" | "payment_pending" | "payment_failed" | "payment_cancelled" | "payment_timeout" | "paid" | "processing" | "ready" | "completed" | "cancelled";
+    let trackingStatus: PrintTrackingStatus = String(order.status) as PrintTrackingStatus;
+    if (["awaiting_payment", "payment_pending", "payment_failed"].includes(trackingStatus) && latestPayment) {
+      if (latestPayment.status === "paid") trackingStatus = "paid";
+      else if (latestPayment.status === "pending") trackingStatus = "payment_pending";
+      else if (latestPayment.status === "failed") {
+        const code = String(latestPayment.result_code ?? "");
+        const description = String(latestPayment.result_description ?? "").toLowerCase();
+        if (code === "1032" || description.includes("cancel")) trackingStatus = "payment_cancelled";
+        else if (code === "1037" || description.includes("timeout") || description.includes("timed out") || description.includes("expired")) trackingStatus = "payment_timeout";
+        else trackingStatus = "payment_failed";
+      }
+    }
+
     const files = Array.isArray(order.artwork_files) ? order.artwork_files : [];
     const items = Array.isArray(order.items) ? order.items.map((item: any) => ({
       name: String(item?.name ?? "Print item").slice(0, 180),
@@ -243,7 +265,7 @@ export const getPrintOrderTracking = createServerFn({ method: "POST" })
 
     return {
       orderNumber: order.order_number,
-      status: order.status,
+      status: trackingStatus,
       createdAt: order.created_at,
       totalAmount: Number(order.total_amount ?? 0),
       subtotal: Number(order.subtotal ?? 0),
