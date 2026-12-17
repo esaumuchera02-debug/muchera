@@ -53,7 +53,7 @@ describe("A3 bulk print quotation flow", () => {
     expect(quote).toContain("Turnaround: Standard");
     expect(quote).toContain("Delivery: Collection in Nairobi");
     expect(quote).toContain("Final price: Please quote");
-    expect(quote.match(/Final price: Please quote/g)).toHaveLength(1);
+    expect(quote?.match(/Final price: Please quote/g)).toHaveLength(1);
     expect(quote).not.toContain("Estimated total: KES");
   });
 });
