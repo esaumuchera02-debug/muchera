@@ -55,7 +55,7 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
     try { await navigator.clipboard.writeText(quote); setCopied(sides); setCopyError(""); }
     catch { setCopyError("Could not copy the quote. You can send it on WhatsApp instead."); }
   };
-  return <section id="pl-calculator" aria-label={isPhotocopy ? "Bulk photocopying price calculator" : "Bulk printing price calculator"} className="scroll-mt-24 border-t border-line bg-paper py-10 text-foreground">
+  return <section id="pl-calculator" aria-label={isPhotocopy ? "Bulk photocopying price calculator" : "Bulk printing price calculator"} className={`scroll-mt-24 border-t border-line bg-paper py-10 text-foreground ${selectedSides !== null ? "pb-28 md:pb-10" : ""}`}>
     <div className="mx-auto max-w-5xl space-y-6">
       <header><p className="text-[10px] font-bold uppercase tracking-[.18em] text-service-accent">Interactive print studio</p><h2 className="mt-2 text-2xl font-semibold">Build your bulk {isPhotocopy ? "photocopy" : "print"} job</h2><p className="mt-2 text-sm text-muted-foreground">Add each document separately. Your page count, print setup and estimate update as you go.</p><p className="mt-2 text-xs text-muted-foreground">{job.documents.length} {job.documents.length === 1 ? "document" : "documents"} · {pageCount?.toLocaleString("en-KE") ?? "—"} total {unitLabel}</p></header>
       {(() => {
@@ -71,7 +71,7 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
             <span className="rounded-full border border-line bg-paper-2 px-2.5 py-1 text-[10px] font-semibold">{job.size} · {job.colour === "bw" ? "B&W" : "Full colour"}</span>
           </div>
           <div className="mt-3 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(180px,0.9fr)] sm:gap-5">
-            <div className="relative flex h-44 items-center justify-center overflow-hidden rounded-xl border border-line bg-gradient-to-br from-paper-2 via-paper to-paper-2 sm:h-52" style={{ perspective: "800px" }}>
+            <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-line bg-gradient-to-br from-paper-2 via-paper to-paper-2 sm:h-52" style={{ perspective: "800px" }}>
               <div className="absolute bottom-4 left-1/2 h-5 w-40 -translate-x-1/2 rounded-[50%] bg-black/10 blur-md" />
               <div className="relative h-28 w-20 sm:h-36 sm:w-28" style={{ transformStyle: "preserve-3d", transform: "rotateY(-22deg) rotateX(7deg)" }}>
                 {Array.from({length: visibleLayers}, (_, index) => <div key={index} className="absolute inset-0 rounded-[2px] border border-black/10 shadow-sm" style={{ background: index === visibleLayers - 1 ? "#e7e7e7" : paperTone, transform: `translateZ(-${index * 1.35}px) translate(${index * 0.8}px, ${index * 0.8}px)`, boxShadow: "1px 2px 2px rgba(0,0,0,.08)" }} />)}
