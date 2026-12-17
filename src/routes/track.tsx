@@ -18,6 +18,7 @@ export const Route = createFileRoute("/track")({
       { title: "Track your print order — MUCHERA ORIGIN" },
       { name: "description", content: "Securely check payment and production progress for your Muchera Origin print order." },
       { name: "robots", content: "noindex,nofollow" },
+      { name: "referrer", content: "no-referrer" },
     ],
   }),
   component: PrintOrderTrackingPage,
