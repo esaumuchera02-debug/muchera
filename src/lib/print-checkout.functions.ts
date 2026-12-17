@@ -242,7 +242,8 @@ export const getPrintOrderTracking = createServerFn({ method: "POST" })
       .maybeSingle();
     if (paymentError) throw new Error("Payment status is temporarily unavailable.");
 
-    let trackingStatus = String(order.status);
+    type PrintTrackingStatus = "awaiting_payment" | "payment_pending" | "payment_failed" | "payment_cancelled" | "payment_timeout" | "paid" | "processing" | "ready" | "completed" | "cancelled";
+    let trackingStatus: PrintTrackingStatus = String(order.status) as PrintTrackingStatus;
     if (["awaiting_payment", "payment_pending", "payment_failed"].includes(trackingStatus) && latestPayment) {
       if (latestPayment.status === "paid") trackingStatus = "paid";
       else if (latestPayment.status === "pending") trackingStatus = "payment_pending";
