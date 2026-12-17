@@ -148,6 +148,7 @@ function RootComponent() {
   const isAdminRoute = useRouterState({ select: (state) => (state.location.pathname === "/admin" || state.location.pathname.startsWith("/admin/")) });
   const isClientPortalRoute = useRouterState({ select: (state) => state.location.pathname === "/projects" || state.location.pathname.startsWith("/projects/") });
   const isCheckoutRoute = useRouterState({ select: (state) => state.location.pathname === "/checkout" });
+  const isServiceOrderRoute = useRouterState({ select: (state) => /^\/services\/(printing|design|motion)\/[^/]+$/.test(state.location.pathname) });
   const isStandaloneWorkspace = isAdminRoute || isClientPortalRoute;
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(event => {
@@ -175,8 +176,8 @@ function RootComponent() {
         <Outlet />
       </main>
       {!isStandaloneWorkspace && <SiteFooter />}
-      {!isStandaloneWorkspace && <FloatingWhatsApp />}
-      {!isStandaloneWorkspace && !isCheckoutRoute && <MobileBottomNav />}
+      {!isStandaloneWorkspace && !isServiceOrderRoute && <FloatingWhatsApp />}
+      {!isStandaloneWorkspace && !isCheckoutRoute && !isServiceOrderRoute && <MobileBottomNav />}
       {!isStandaloneWorkspace && <ProjectLiveUpdates />}
       <NotificationCenter />
       <Toaster />
