@@ -13,7 +13,7 @@ const profiles: Record<BookKind, { intro: string; useCases: string[]; bindings: 
     bindings: ["Wire-O / spiral (opens flat)", "Perfect bound", "Saddle-stitched booklet", "Comb binding"],
     papers: ["80gsm white bond", "80gsm cream book paper", "100gsm premium paper"],
     colours: ["Black & white interior", "Full-colour interior", "Mixed colour pages"],
-    benchmark: "KES 8,300 per 50 sets",
+    benchmark: "KES 350–625 per manual",
     benchmarkNote: "Public competitor benchmark: Print Knight's 16-page training material configuration (about KES 166 per set). Not a MUCHERA selling price; final price depends on your specification and our production costing."
   },
   "church-hymn-books-printing": {
@@ -22,7 +22,7 @@ const profiles: Record<BookKind, { intro: string; useCases: string[]; bindings: 
     bindings: ["Perfect bound", "Thread-sewn perfect bound", "Wire-O / spiral", "Hardcover / case bound"],
     papers: ["80gsm white bond", "80gsm cream book paper", "100gsm premium paper"],
     colours: ["Black & white interior", "Full-colour cover + B&W interior", "Full-colour throughout"],
-    benchmark: "Custom quotation",
+    benchmark: "KES 160 comparable book benchmark",
     benchmarkNote: "Competitors publish no dependable fixed hymn-book price. Page count, paper, cover, binding durability and run size determine the price; we quote from the finished specification."
   },
   "coffee-table-books": {
@@ -31,7 +31,7 @@ const profiles: Record<BookKind, { intro: string; useCases: string[]; bindings: 
     bindings: ["Hardcover / case bound", "Thread-sewn hardcover", "Lay-flat premium binding (subject to feasibility)"],
     papers: ["150gsm gloss art paper", "170gsm silk art paper", "200gsm premium art paper", "Custom stock by quotation"],
     colours: ["Full-colour throughout", "Full-colour with selected special finishes"],
-    benchmark: "Custom quotation",
+    benchmark: "Premium custom quotation",
     benchmarkNote: "Competitors quote coffee-table books to specification rather than publishing a reliable fixed rate. Colour coverage, large-format stock, page count, cover wrap and binding make cost highly variable."
   }
 };
@@ -92,7 +92,7 @@ export function SpecialtyBookQuote({ service }: { service: StudioService }) {
         </section>
         <aside className="h-fit space-y-5 lg:sticky lg:top-24">
           <div className="rounded-2xl border border-line bg-paper p-5"><h2 className="font-semibold">Typical uses</h2><ul className="mt-3 space-y-2 text-sm text-muted-foreground">{profile.useCases.map(item=><li key={item}>• {item}</li>)}</ul></div>
-          <div className="rounded-2xl border border-line bg-paper p-5"><p className="text-xs font-bold uppercase tracking-wider text-service-accent">Kenya market pricing reference</p><h2 className="mt-2 text-xl font-bold">{profile.benchmark}</h2><p className="mt-2 text-xs leading-relaxed text-muted-foreground">{profile.benchmarkNote}</p><p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-muted-foreground">MUCHERA ORIGIN confirms your actual selling price after checking paper, print method, colour coverage, binding, setup, wastage and delivery. No unverified estimate is charged at checkout.</p></div>
+          <div className="rounded-2xl border border-line bg-paper p-5"><p className="text-xs font-bold uppercase tracking-wider text-service-accent">Kenya market pricing reference</p><h2 className="mt-2 text-xl font-bold">{profile.benchmark}</h2><p className="mt-2 text-xs leading-relaxed text-muted-foreground">{profile.benchmarkNote}</p><p className="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-muted-foreground">These figures are market-positioning guidance only. MUCHERA ORIGIN confirms the actual selling price after checking paper, print method, colour coverage, binding, setup, wastage, labour and delivery. No unverified estimate is charged at checkout.</p></div>
           <div className="rounded-2xl border border-line bg-paper p-5"><h2 className="font-semibold">Collection & delivery</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">Collect from the Ngara studio in Nairobi. Nairobi delivery can be arranged and quoted separately. Production starts after artwork and the final proof are approved.</p></div>
         </aside>
       </div>
