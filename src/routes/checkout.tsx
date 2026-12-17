@@ -295,6 +295,7 @@ function CheckoutPage() {
           try { downloadBrandedDocument({ kind: "RECEIPT", number: createdOrderNumber, date: new Date().toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }), recipient: name, email, title: "Online printing order", description: "Payment for your Muchera Origin online print order has been verified by Safaricom.", lines: completedItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })), totalLabel: "AMOUNT PAID", total: money(completedAmount), note: "This receipt confirms payment status recorded by Muchera Origin." }); } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }
         }}>Download payment receipt PDF</Button>
         {paymentMessage && <p role="status" className="mt-4 text-xs text-muted-foreground">{paymentMessage}</p>}
+        <a href={"/track?order="+encodeURIComponent(createdOrderId)+"&token="+encodeURIComponent(createdOrderToken)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-foreground px-5 text-sm font-semibold text-background">Track your order</a>
         <Button asChild variant="outline" className="mt-3 w-full rounded-full"><Link to="/services/printing">Continue shopping</Link></Button>
       </div>
     </section>
