@@ -24,6 +24,9 @@ const entries = {
   ],
   printing: [
     ["book-printing-and-binding", "Book Printing & Binding", "Custom book printing and binding for novels, workbooks, manuals, reports and self-published titles.", "Book size, page count and paper", "Interior printing and cover finish", "Binding method, quantity and delivery"],
+    ["training-manuals", "Training Manuals", "Branded training manuals, workbooks and facilitator guides for corporate, NGO, school and workshop programmes.", "Training content, size and page extent", "Branding, paper and binding", "Copies, proofing and delivery"],
+    ["church-hymn-books-printing", "Church Hymn Books", "Custom hymnals and church songbooks with your congregation name, song sequence and durable binding.", "Song order, size and page count", "Church-branded cover and binding", "Congregation quantity and delivery"],
+    ["coffee-table-books", "Coffee-Table Books", "Premium image-led books for photography, art, architecture, hospitality, heritage and corporate storytelling.", "Large-format size and page extent", "Full-colour image reproduction and premium stock", "Hardcover finish, proofing and delivery"],
     ["roll-up-banner-printing", "Roll-Up Banner Printing", "Make your brand stand out with professional roll-up banner printing for business promotions, corporate events, exhibitions and trade shows, product launches and marketing campaigns.", "Business promotions and marketing campaigns", "Corporate events, exhibitions and trade shows", "Product launches and branded displays"],
     ["bulk-photocopy-and-printing", "Bulk photocopy and printing", "Everyday copying and printing for larger document runs.", "Quantity and page count", "Colour or monochrome", "Paper size and finishing"],
     ["business-card-printing", "Business Card Printing", "Turn your business card artwork into polished physical stationery.", "Quantity and card dimensions", "Paper stock selection", "Single or double-sided printing"],
