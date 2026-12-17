@@ -49,6 +49,7 @@ import photo46 from "@/assets/sharing/services.jpg.asset.json";
 import photo47 from "@/assets/sharing/work.jpg.asset.json";
 
 export const shareImages: Record<string, string> = {
+  "book-printing-and-binding": photo40.url,
   "bulk-printing": photo0.url,
   "bulk-photocopying": photo1.url,
   "photocopying": photo2.url,

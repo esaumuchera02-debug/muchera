@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cartEstimate, printCartKey, readPrintCart } from "@/lib/print-cart";
+import { cartEstimate, cartWhatsApp, printCartKey, readPrintCart } from "@/lib/print-cart";
 import { orderEstimate, type PrintOrder } from "@/lib/print-order";
 import { SavedPrintConfigurations } from "@/components/site/SavedPrintConfigurations";
 
@@ -112,13 +112,13 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
               <div className="max-h-[22dvh] overflow-y-auto px-5"><SavedPrintConfigurations items={items} onRestore={restored => { setItems(restored); setOpen(false); }} /></div>
 
               <div className="border-t border-line bg-paper px-5 pb-5 pt-4">
-                <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{total.needsQuote ? "Priced items subtotal" : "Subtotal"}</span><span className="font-semibold tabular-nums">{money(total.knownTotal)}</span></div>
+                <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{total.needsQuote ? "Priced items subtotal" : "Subtotal"}</span><span className="font-semibold tabular-nums">{total.needsQuote && total.knownTotal === 0 ? "Quote required" : money(total.knownTotal)}</span></div>
                 <div className="mt-2 flex items-center justify-between text-sm"><span className="text-muted-foreground">Delivery</span><span className="text-xs text-muted-foreground">Calculated at checkout</span></div>
-                <div className="mt-3 flex items-center justify-between border-t border-line pt-3"><span className="font-semibold">Estimated total</span><span className="text-lg font-bold tracking-tight">{money(total.knownTotal)}</span></div>
+                <div className="mt-3 flex items-center justify-between border-t border-line pt-3"><span className="font-semibold">Estimated total</span><span className="text-lg font-bold tracking-tight">{total.needsQuote ? "Quote required" : money(total.knownTotal)}</span></div>
                 <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{total.needsQuote ? "Some items require a custom quote. " : ""}Final pricing and fulfilment fees are confirmed at checkout.</p>
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   <Button variant="outline" asChild className="h-11 rounded-full border-line"><Link to="/services/printing" onClick={() => setOpen(false)}>Continue shopping</Link></Button>
-                  <Button variant="brand" asChild className="h-11 rounded-full"><Link to="/checkout" onClick={() => setOpen(false)}>Checkout <ArrowRight className="ml-1 h-4 w-4" /></Link></Button>
+                  {total.needsQuote ? <Button variant="brand" asChild className="h-11 rounded-full"><a href={cartWhatsApp(items)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>Request quote <ArrowRight className="ml-1 h-4 w-4" /></a></Button> : <Button variant="brand" asChild className="h-11 rounded-full"><Link to="/checkout" onClick={() => setOpen(false)}>Checkout <ArrowRight className="ml-1 h-4 w-4" /></Link></Button>}
                 </div>
                 <p className="mt-3 text-center text-[11px] text-muted-foreground">Checkout · Payment instructions confirmed after order review</p>
               </div>

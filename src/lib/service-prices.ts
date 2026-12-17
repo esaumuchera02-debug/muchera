@@ -81,5 +81,5 @@ export function priceFor(department: string, slug: string) {
 
   return belongsToDepartment ? servicePrices[slug] : undefined;
 }
-export const referenceServiceOrder = ["bulk-printing", "bulk-photocopying", "photocopying", "document-printing", "a3-printing", "photo-printing", "lamination", "business-card-printing", "envelopes", "certificates", "letterheads", "flyer-printing", "brochures", "campaign-printing", "corporate-branding", "stickers-labels", "phone-accessories"];
-export const referenceNames: Record<string, string> = { "business-card-printing": "Business Cards", "flyer-printing": "Posters & Flyers", lamination: "Lamination" };
+export const referenceServiceOrder = ["book-printing-and-binding","bulk-printing", "bulk-photocopying", "photocopying", "document-printing", "a3-printing", "photo-printing", "lamination", "business-card-printing", "envelopes", "certificates", "letterheads", "flyer-printing", "brochures", "campaign-printing", "corporate-branding", "stickers-labels", "phone-accessories"];
+export const referenceNames: Record<string, string> = { "book-printing-and-binding": "Book Printing & Binding", "business-card-printing": "Business Cards", "flyer-printing": "Posters & Flyers", lamination: "Lamination" };
