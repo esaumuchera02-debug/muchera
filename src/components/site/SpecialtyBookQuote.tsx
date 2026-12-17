@@ -79,7 +79,7 @@ export function SpecialtyBookQuote({ service }: { service: StudioService }) {
         </div>
         <div className="group relative min-h-[280px] overflow-hidden rounded-2xl bg-neutral-900 sm:min-h-[360px]">
           <img
-            src={isTraining ? "https://lirp.cdn-website.com/d2d2a367/dms3rep/multi/opt/Tips%2Bfor%2BCreating%2BEffective%2BManuals%2Bwith%2Ba%2BTraining%2BManuals%2BPrinting%2BService-1-1280w.jpg" : isHymn ? "https://upload.wikimedia.org/wikipedia/commons/7/7e/Virsikirjat.jpg" : "https://a-frame.com.au/cdn/shop/files/Screen_Shot_2025-07-28_at_4.00.21_pm.png?v=1753842259"}
+            src={isTraining ? "https://images.unsplash.com/photo-1621763068889-b2730f1b6f61?auto=format&fit=crop&w=1400&q=80" : isHymn ? "https://images.unsplash.com/photo-1782003763005-d0d259a45340?auto=format&fit=crop&w=1400&q=80" : "https://a-frame.com.au/cdn/shop/files/Screen_Shot_2025-07-28_at_4.00.21_pm.png?v=1753842259"}
             alt={isTraining ? "Printed spiral-bound training manual and workbook displayed open on a desk" : isHymn ? "Hardcover hymn books arranged in a church pew" : "Premium hardcover photography coffee-table book"}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
             loading="eager"
@@ -90,7 +90,7 @@ export function SpecialtyBookQuote({ service }: { service: StudioService }) {
             <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/75">MUCHERA ORIGIN · PRINTED PUBLICATIONS</p>
             <p className="mt-2 max-w-sm font-serif text-2xl leading-tight text-white sm:text-3xl">{isTraining ? "Made to teach. Built to use." : isHymn ? "A collection to sing from, for years to come." : "Beautifully printed. Made to be kept."}</p>
           </div>
-          <span className="absolute right-4 top-4 rounded-full border border-white/40 bg-black/35 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur">Print inspiration</span>
+          <span className="absolute right-4 top-4 rounded-full border border-white/40 bg-black/35 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur">Print inspiration</span><span className="absolute bottom-1 right-3 text-[9px] text-white/65">Photo reference · Unsplash</span>
         </div>
       </header>
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
