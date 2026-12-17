@@ -2465,3 +2465,17 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
   -webkit-text-fill-color: var(--ink);
   caret-color: var(--ink);
 }
+
+
+/* Keep the creative-service action dock above the mobile tab bar. */
+@media (width < 768px) {
+  .creative-service-page { padding-bottom: calc(14rem + env(safe-area-inset-bottom)) !important; }
+  .creative-service-purchase-bar {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    box-shadow: 0 -12px 32px -24px rgb(0 0 0 / 35%);
+  }
+  .creative-enquiry-submit { display: none !important; }
+}
+@media (width >= 768px) {
+  .creative-enquiry-submit { display: none !important; }
+}
