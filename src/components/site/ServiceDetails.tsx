@@ -14,7 +14,7 @@ const serviceRoutes = {
 
 export function ServiceDetails({ service }: { service: StudioService }) {
   const entry = serviceEditorial[service.slug];
-  if (!entry) return null;
+  if (!entry) return <ServiceFaq service={service} />;
   const [topic, , , details, question, answer, relatedSlugs] = entry;
   const related = relatedSlugs.flatMap((slug) => serviceCatalog.filter((item) => item.slug === slug));
   const whatsapp = `${contact.whatsapp}?text=${encodeURIComponent(`Hi Muchera, I'd like a quote for ${service.name}.`)}`;
