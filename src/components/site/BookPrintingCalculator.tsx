@@ -12,7 +12,7 @@ const sizes = [{ name: "A5", detail: "14.8 × 21 cm", w: 14.8, h: 21 }, { name: 
 const papers = ["80gsm White Bond", "80gsm Cream Book Paper", "100gsm Heavy Bond", "150gsm Gloss Art Paper"];
 const bindings = ["Perfect Bound (Softcover)", "Thread-Sewn Perfect Bound", "Saddle-Stitched", "Wire-O Spiral", "Hardcover / Case Bound"];
 const money = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
-function Choice({ value, selected, detail, onClick }: { value: string; selected: boolean; detail?: string; onClick: () => void }) {
+function Choice({ value, selected, detail, onClick }: { value: string; selected: boolean; detail?: string | undefined; onClick: () => void }) {
   return <button type="button" aria-pressed={selected} onClick={onClick} className={`min-h-16 rounded-xl border p-3 text-left transition ${selected ? "border-service-accent bg-service-tint ring-1 ring-service-accent" : "border-line bg-paper hover:border-muted-foreground"}`}><span className="flex items-center justify-between gap-2 text-sm font-semibold">{value}{selected && <Check className="h-4 w-4 text-service-accent" />}</span>{detail && <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>}</button>;
 }
 export function BookPrintingCalculator({ service }: { service: StudioService }) {
@@ -22,8 +22,8 @@ export function BookPrintingCalculator({ service }: { service: StudioService }) 
   const [customH, setCustomH] = useState("21");
   const [pagesInput, setPagesInput] = useState("120");
   const [colour, setColour] = useState("Black & White");
-  const [paper, setPaper] = useState(papers[0]);
-  const [binding, setBinding] = useState(bindings[0]);
+  const [paper, setPaper] = useState(papers[0] ?? "80gsm White Bond");
+  const [binding, setBinding] = useState(bindings[0] ?? "Perfect Bound (Softcover)");
   const [copiesInput, setCopiesInput] = useState("50");
   const cart = usePrintCart();
   const pagesRequested = Math.max(4, Number(pagesInput) || 4);
