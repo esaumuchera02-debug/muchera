@@ -147,14 +147,14 @@ function Home() {
           </div>
 
           <Reveal delay={0.15} className="origin-hero-visual origin-hero-visual-desktop">
-            <div className="origin-float origin-float-top"><b><CountUp value={studioStats[2].value} suffix="+" /></b><small>Design, print & motion services</small></div>
+            <div className="origin-float origin-float-top"><b><CountUp value={studioStats[2]?.value ?? 0} suffix="+" /></b><small>Design, print & motion services</small></div>
             <div className="origin-tiles">
               {heroTiles.map((tile) => <div className="origin-tile" key={tile.label}><img src={tile.image} alt={tile.label} loading="lazy" /><span>{tile.label}</span></div>)}
             </div>
             <div className="origin-float origin-float-bottom"><b>MUCHERA ORIGIN</b><small>Design · Print · Motion</small></div>
           </Reveal>
           <div className="origin-mobile-showcase" aria-label="Featured Muchera Origin services">
-            <div className="origin-mobile-showcase-heading"><span>Selected services</span><b>{studioStats[2].value}+ services</b></div>
+            <div className="origin-mobile-showcase-heading"><span>Selected services</span><b>{studioStats[2]?.value ?? 0}+ services</b></div>
             <div className="origin-mobile-showcase-track">
               {featuredServices.map((service) => {
                 const price = priceFor(service.department, service.slug)?.options[0];
