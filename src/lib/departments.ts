@@ -29,7 +29,7 @@ export const departments = {
     intro: "Printing and photocopying in Ngara, Nairobi for assignments, CVs, office reports, study notes, business stationery and custom books. Print from digital files or copy paper originals, with black-and-white, colour, single- and double-sided options. Compare prices below and contact Muchera on WhatsApp to confirm your order, turnaround and collection or delivery arrangements.",
     serviceHeading: "Printing & photocopying in Ngara.",
     categories: [
-      { name: "Books & publishing", items: ["Book Printing & Binding"] },
+      { name: "Books & publishing", items: ["Book Printing & Binding", "Training Manuals", "Church Hymn Books", "Coffee-Table Books"] },
       { name: "Everyday printing", items: ["Bulk Printing", "Bulk Photocopying", "Photocopying", "Bulk photocopy and printing", "Colour Printing", "Document Printing", "A3 Printing", "Photo Printing"] },
       { name: "Business & occasions", items: ["Roll-Up Banner Printing", "Business Card Printing", "Flyer Printing", "Poster Printing", "Wedding Card Printing", "Envelopes", "Certificates", "Letterheads", "Brochures", "Election & Campaign Printing", "Corporate Printing & Branding"] },
       { name: "Finishing & custom", items: ["A3 and A4 Lamination", "Custom Printing", "Stickers & Product Labels", "Phone Accessories"] },
