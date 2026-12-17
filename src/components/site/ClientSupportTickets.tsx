@@ -24,7 +24,7 @@ export function ClientSupportTickets(){
   useEffect(()=>{let active=true;void supabase.auth.getUser().then(({data})=>{if(active){setUserId(data.user?.id??"");setEmail(data.user?.email?.toLowerCase()??"");}});return()=>{active=false;};},[]);
   const tickets=useQuery({queryKey:["client-support-tickets",userId],enabled:!!userId,queryFn:async()=>{const {data,error}=await db.from("client_support_tickets").select("id,subject,category,reference,message,status,admin_reply,created_at,responded_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(30);if(error)throw error;return (data??[]) as Ticket[];},refetchInterval:30000});
   async function submit(event:React.FormEvent){
-    event.preventDefault();setError("");setSuccess("");
+    event.preventDefault();setError("");setSuccess("");setSuccess("");
     if(!userId||!email){setError("Please sign in again before sending a support request.");return;}
     if(subject.trim().length<4||message.trim().length<10){setError("Add a subject and explain the issue in at least 10 characters.");return;}
     setSaving(true);
@@ -32,6 +32,7 @@ export function ClientSupportTickets(){
     setSaving(false);
     if(error){setError("Your request could not be sent. Please try again.");return;}
     setSubject("");setCategory("other");setReference("");setMessage("");
+    setSuccess("Your support request has been sent. You can follow replies in this section.");
     await qc.invalidateQueries({queryKey:["client-support-tickets",userId]});
   }
   return <section className="mt-6 grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
