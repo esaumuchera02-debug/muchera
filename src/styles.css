@@ -2691,3 +2691,142 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
 @media (prefers-reduced-motion: reduce) {
   .origin-product-track { animation: none !important; }
 }
+
+/* Mobile homepage service section: tighter rhythm and consistent image-led cards.
+   Desktop/tablet layouts above 620px are intentionally unchanged. */
+@media (max-width: 620px) {
+  .origin-services.origin-section {
+    padding-block: 3.65rem;
+  }
+
+  .origin-services-intro {
+    gap: 1.35rem;
+  }
+
+  .origin-services-intro .origin-section-heading {
+    max-width: 34rem;
+    text-align: left;
+  }
+
+  .origin-services-intro .origin-section-heading h2 {
+    font-size: clamp(2rem, 9vw, 2.65rem);
+    line-height: 1.06;
+  }
+
+  .origin-services-intro .origin-section-heading > p:last-child {
+    margin-top: .75rem;
+    font-size: .93rem;
+    line-height: 1.6;
+  }
+
+  .origin-services-photo-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 17px;
+  }
+
+  .origin-services-photo {
+    object-position: center 48%;
+  }
+
+  .origin-services-photo-caption {
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    padding: .45rem .7rem;
+    font-size: .68rem;
+  }
+
+  .origin-services .origin-service-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    margin-top: 1.85rem;
+  }
+
+  .origin-services .origin-service-card {
+    border-radius: 18px;
+    box-shadow: 0 8px 24px -19px rgb(0 0 0 / 35%);
+  }
+
+  .origin-services .origin-service-image {
+    height: clamp(148px, 43vw, 176px);
+  }
+
+  .origin-services .origin-service-image img {
+    object-position: center;
+  }
+
+  .origin-services .origin-service-content {
+    min-height: 0;
+    padding: 1rem 1.1rem 1.1rem;
+  }
+
+  .origin-services .origin-service-content .origin-service-icon {
+    width: 40px;
+    height: 40px;
+    margin-bottom: .75rem;
+    border-radius: 11px;
+  }
+
+  .origin-services .origin-service-content .origin-service-icon svg {
+    width: 19px;
+    height: 19px;
+  }
+
+  .origin-services .origin-service-content h3 {
+    margin-bottom: .45rem;
+    font-size: 1.06rem;
+    line-height: 1.25;
+  }
+
+  .origin-services .origin-service-content p {
+    margin-bottom: .85rem;
+    font-size: .84rem;
+    line-height: 1.55;
+  }
+
+  .origin-services .origin-service-content .origin-card-link {
+    min-height: 2rem;
+    font-size: .82rem;
+  }
+
+  .origin-services .origin-service-content .origin-price {
+    margin-top: .35rem;
+    font-size: .73rem;
+  }
+
+  .origin-services .origin-all-services {
+    margin-top: 1.65rem;
+  }
+
+  .origin-services .origin-all-services a {
+    width: 100%;
+    min-height: 2.9rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .origin-services .origin-service-image {
+    height: 148px;
+  }
+
+  .origin-services .origin-service-content {
+    padding: .9rem 1rem 1rem;
+  }
+}
+
+@media (hover: none) and (max-width: 620px) {
+  .origin-services .origin-service-card:hover {
+    transform: none;
+    box-shadow: 0 8px 24px -19px rgb(0 0 0 / 35%);
+  }
+
+  .origin-services .origin-service-card:active {
+    transform: scale(.992);
+  }
+
+  .origin-services .origin-service-card:hover .origin-service-image img {
+    transform: none;
+    filter: none;
+  }
+}
