@@ -1,18 +1,16 @@
 import { useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Book3DPreview } from "@/components/site/Book3DPreview";
-import { ArrowLeft, ArrowRight, BookOpen, Check, MessageCircle, ShoppingCart } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, MessageCircle, ShoppingCart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { orderWhatsApp, type PrintOrder } from "@/lib/print-order";
 import type { StudioService } from "@/lib/service-catalog";
-import { contact } from "@/lib/site";
 
 const sizes = [{ name: "A5", detail: "14.8 × 21 cm", w: 14.8, h: 21 }, { name: "A4", detail: "21 × 29.7 cm", w: 21, h: 29.7 }, { name: "B5", detail: "17.6 × 25 cm", w: 17.6, h: 25 }, { name: "A6", detail: "10.5 × 14.8 cm", w: 10.5, h: 14.8 }];
 const papers = ["80gsm White Bond", "80gsm Cream Book Paper", "100gsm Heavy Bond", "150gsm Gloss Art Paper"];
 const bindings = ["Perfect Bound (Softcover)", "Thread-Sewn Perfect Bound", "Saddle-Stitched", "Wire-O Spiral", "Hardcover / Case Bound"];
-const money = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
 function Choice({ value, selected, detail, onClick }: { value: string; selected: boolean; detail?: string | undefined; onClick: () => void }) {
   return <button type="button" aria-pressed={selected} onClick={onClick} className={`min-h-16 rounded-xl border p-3 text-left transition ${selected ? "border-service-accent bg-service-tint ring-1 ring-service-accent" : "border-line bg-paper hover:border-muted-foreground"}`}><span className="flex items-center justify-between gap-2 text-sm font-semibold">{value}{selected && <Check className="h-4 w-4 text-service-accent" />}</span>{detail && <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>}</button>;
 }
