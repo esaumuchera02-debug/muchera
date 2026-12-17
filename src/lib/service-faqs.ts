@@ -18,9 +18,9 @@ export function serviceFaqs(service: StudioService): ServiceFaq[] {
     : `MUCHERA ORIGIN is based in Ngara, Nairobi, and works with clients across Nairobi and beyond. Design and video projects can be handled remotely, so you do not need to be near the studio. For an in-person discussion, contact us first to arrange a visit. Directions: ${mapsUrl}.`;
 
   return [
-    ...specific,
     { question: `Where can I get ${service.name.toLowerCase()} near me in Nairobi?`, answer: locationAnswer },
     { question: `Do you serve customers outside Ngara?`, answer: `Yes. Nairobi is our service area, not just Ngara. Customers across Nairobi can request our services. Printing orders can be collected in Ngara or sent by arranged delivery; design and motion projects are coordinated digitally.` },
+    ...specific,
     { question: isPrint ? "How quickly can my printing order be ready?" : "How long does this project take?",
       answer: isPrint
         ? "Available production options are shown during the order process: Standard (about 3 days), Express (about 2 days) and Rush (about 24 hours for eligible Nairobi orders). Availability depends on the service, quantity and artwork. We confirm the production schedule before payment or production."
