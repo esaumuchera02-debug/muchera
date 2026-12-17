@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { getPrintOrderTracking } from "@/lib/print-checkout.functions";
 import { contact } from "@/lib/site";
 
-type TrackingStatus = "awaiting_payment" | "payment_pending" | "payment_failed" | "paid" | "processing" | "ready" | "completed" | "cancelled";
+type TrackingStatus = "awaiting_payment" | "payment_pending" | "payment_failed" | "payment_cancelled" | "payment_timeout" | "paid" | "processing" | "ready" | "completed" | "cancelled";
 type TrackingItem = { name: string; quantity: number; unit: string };
 type TrackingArtworkFile = { name: string };
 type PrintOrderTracking = {
@@ -49,6 +49,7 @@ function PrintOrderTrackingPage() {
   const data = tracking.data;
   const status = data?.status as TrackingStatus | undefined;
   const cancelled = status === "cancelled";
+  const paymentIssue = status === "payment_failed" || status === "payment_cancelled" || status === "payment_timeout";
   const paymentConfirmed = ["paid", "processing", "ready", "completed"].includes(status || "");
   const productionStarted = ["processing", "ready", "completed"].includes(status || "");
   const artworkReceived = (data?.artworkFiles.length || 0) > 0;
@@ -96,7 +97,7 @@ function PrintOrderTrackingPage() {
                   <p className="mt-2 text-xs text-muted-foreground">Placed {dateTime(data.createdAt)}</p>
                 </div>
                 <span className={"rounded-full px-3 py-1.5 text-xs font-semibold " + (cancelled ? "bg-destructive/10 text-destructive" : paymentConfirmed ? "bg-emerald-600/10 text-emerald-700" : "bg-muted text-foreground")}>
-                  {status === "awaiting_payment" ? "Awaiting payment" : status === "payment_pending" ? "Payment prompt sent" : status === "payment_failed" ? "Payment not completed" : status === "paid" ? "Payment confirmed" : status === "processing" ? "In production" : status === "ready" ? "Ready" : status === "completed" ? "Completed" : "Cancelled"}
+                  {status === "awaiting_payment" ? "Awaiting payment" : status === "payment_pending" ? "Payment prompt sent" : status === "payment_cancelled" ? "Payment cancelled" : status === "payment_timeout" ? "Payment timed out" : status === "payment_failed" ? "Payment not completed" : status === "paid" ? "Payment confirmed" : status === "processing" ? "In production" : status === "ready" ? "Ready" : status === "completed" ? "Completed" : "Cancelled"}
                 </span>
               </div>
 
@@ -113,7 +114,7 @@ function PrintOrderTrackingPage() {
                 </div>
                 <ol className="mt-5 space-y-5">
                   <li className="flex gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /><div><p className="text-sm font-semibold">Order received</p><p className="mt-1 text-xs text-muted-foreground">Your order has been saved by Muchera Origin.</p></div></li>
-                  <li className="flex gap-3">{paymentConfirmed ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : status === "payment_failed" ? <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" /> : <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">M-Pesa payment</p><p className="mt-1 text-xs text-muted-foreground">{paymentConfirmed ? "Safaricom has confirmed your payment." : status === "payment_failed" ? "The payment was not completed. Contact the studio if you need help retrying." : status === "payment_pending" ? "Safaricom is processing your payment prompt." : "Payment confirmation is still pending."}</p></div></li>
+                  <li className="flex gap-3">{paymentConfirmed ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : paymentIssue ? <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" /> : <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">M-Pesa payment</p><p className="mt-1 text-xs text-muted-foreground">{paymentConfirmed ? "Safaricom has confirmed your payment." : status === "payment_cancelled" ? "You cancelled the M-Pesa request. You can contact the studio to retry payment on this order." : status === "payment_timeout" ? "The M-Pesa request timed out. Contact the studio if you need a fresh payment prompt." : status === "payment_failed" ? "The payment was not completed. Contact the studio if you need help retrying." : status === "payment_pending" ? "Safaricom is processing your payment prompt." : "Payment confirmation is still pending."}</p></div></li>
                   <li className="flex gap-3">{artworkReceived ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">Artwork received</p><p className="mt-1 text-xs text-muted-foreground">{artworkReceived ? data.artworkFiles.length + " artwork file(s) attached to your order." : "No artwork file was attached at checkout. Contact the studio to supply artwork if needed."}</p></div></li>
                   <li className="flex gap-3">{productionStarted ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">Production</p><p className="mt-1 text-xs text-muted-foreground">{status === "processing" ? "Your order is being prepared." : status === "ready" || status === "completed" ? "Production is complete." : paymentConfirmed ? "Your order is awaiting production." : "Production starts after payment and artwork approval."}</p></div></li>
                   <li className="flex gap-3">{status === "ready" || status === "completed" ? <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : cancelled ? <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" /> : <Truck className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">Collection / delivery</p><p className="mt-1 text-xs text-muted-foreground">{status === "ready" ? "Your order is ready. The studio will coordinate collection or delivery." : status === "completed" ? "This order has been completed." : cancelled ? "This order was cancelled." : "You'll be notified when your order is ready."}</p></div></li>
