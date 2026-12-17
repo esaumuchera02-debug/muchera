@@ -21,7 +21,7 @@ describe("A3 bulk print quotation flow", () => {
   it("builds a custom quote request with all job specifications", () => {
     const quote = bulkCustomQuote(a3Job, 2, "Bulk Printing");
     expect(quote).toContain("Paper size: A3");
-    expect(quote).toContain("Total printed pages: 320");
+    expect(quote).toContain("Total printed sides: 320");
     expect(quote).toContain("Full colour");
     expect(quote).toContain("Double-sided");
     expect(quote).toContain("Keep each document in a separate set.");
