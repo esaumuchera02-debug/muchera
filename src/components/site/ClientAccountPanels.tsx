@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Clock3, FileText, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, CheckCircle2, Clock3, FileText, Mail, Phone, Save, ShieldCheck, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -38,24 +38,60 @@ export function InvoicesPanel({ projectTitles }: { projectTitles: Record<string,
     return { ...quote, total, paid, due: Math.max(0, total - paid), date: quote.sent_at ?? quote.created_at };
   }), [data.data]);
   const totals = rows.reduce((a, r) => ({ total: a.total + r.total, paid: a.paid + r.paid, due: a.due + r.due }), { total: 0, paid: 0, due: 0 });
-  const shown = rows.filter(r => (applied.status === "all" || (applied.status === "paid" ? r.due === 0 : r.due > 0))
+  const shown = rows.filter(r => (applied.status === "all" || (applied.status === "paid" ? r.status === "accepted" && r.due === 0 : r.status === "accepted" && r.due > 0))
     && (!applied.from || r.date.slice(0, 10) >= applied.from) && (!applied.to || r.date.slice(0, 10) <= applied.to));
+  const outstandingCount = rows.filter(r => r.status === "accepted" && r.due > 0).length;
   return <section>
     <h1 className="font-display text-3xl sm:text-4xl">Invoices</h1>
-    <p className="mt-2 text-sm text-muted-foreground">Every invoice for your projects, with what is paid and what is due.</p>
-    <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {[{ l: "Total invoices", v: String(rows.length) }, { l: "Total amount", v: money(totals.total) }, { l: "Paid", v: money(totals.paid), i: CheckCircle2 }, { l: "Pending", v: money(totals.due), i: Clock3 }].map(c => <div key={c.l} className="rounded-2xl border border-line bg-card p-4"><p className="flex items-center gap-1.5 text-xs text-muted-foreground">{c.i && <c.i className="h-3.5 w-3.5" />}{c.l}</p><p className="mt-1 font-display text-xl">{c.v}</p></div>)}
+    <p className="mt-2 text-sm text-muted-foreground">See what is due, track payments and open an invoice to pay securely with M-PESA.</p>
+    <div className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className="rounded-2xl border border-[var(--admin-accent)]/30 bg-[var(--admin-accent-soft)] p-4 sm:p-5">
+        <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Clock3 className="h-4 w-4" />Outstanding balance</p>
+        <p className="mt-2 font-display text-2xl font-semibold tabular-nums">{money(totals.due)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{outstandingCount} accepted {outstandingCount === 1 ? "invoice needs" : "invoices need"} payment</p>
+      </div>
+      <div className="rounded-2xl border border-line bg-card p-4 sm:p-5">
+        <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><CheckCircle2 className="h-4 w-4" />Paid so far</p>
+        <p className="mt-2 font-display text-2xl font-semibold tabular-nums">{money(totals.paid)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Across your project invoices</p>
+      </div>
+      <div className="rounded-2xl border border-line bg-card p-4 sm:p-5">
+        <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><FileText className="h-4 w-4" />Invoices</p>
+        <p className="mt-2 font-display text-2xl font-semibold tabular-nums">{rows.length}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Total agreed value: {money(totals.total)}</p>
+      </div>
     </div>
     <form onSubmit={e => { e.preventDefault(); setApplied({ status, from, to }); }} className="mt-5 flex flex-wrap items-end gap-3 rounded-2xl border border-line bg-card p-4">
-      <div className="grid gap-1.5"><Label htmlFor="inv-status">Payment status</Label><select id="inv-status" value={status} onChange={e => setStatus(e.target.value as typeof status)} className="h-10 rounded-md border border-input bg-background px-3 text-sm"><option value="all">All</option><option value="paid">Paid</option><option value="pending">Pending</option></select></div>
-      <div className="grid gap-1.5"><Label htmlFor="inv-from">From</Label><Input id="inv-from" type="date" value={from} onChange={e => setFrom(e.target.value)} className="w-40" /></div>
-      <div className="grid gap-1.5"><Label htmlFor="inv-to">To</Label><Input id="inv-to" type="date" value={to} onChange={e => setTo(e.target.value)} className="w-40" /></div>
-      <Button type="submit" variant="brand">Filter</Button>
+      <div className="grid min-w-0 flex-1 gap-1.5 sm:flex-none"><Label htmlFor="inv-status">Payment status</Label><select id="inv-status" value={status} onChange={e => setStatus(e.target.value as typeof status)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm sm:w-36"><option value="all">All invoices</option><option value="paid">Paid</option><option value="pending">Balance due</option></select></div>
+      <div className="grid min-w-0 flex-1 gap-1.5 sm:flex-none"><Label htmlFor="inv-from">From</Label><Input id="inv-from" type="date" value={from} onChange={e => setFrom(e.target.value)} className="w-full sm:w-40" /></div>
+      <div className="grid min-w-0 flex-1 gap-1.5 sm:flex-none"><Label htmlFor="inv-to">To</Label><Input id="inv-to" type="date" value={to} onChange={e => setTo(e.target.value)} className="w-full sm:w-40" /></div>
+      <Button type="submit" variant="brand">Apply filters</Button>
     </form>
     <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-card">
       <div className="flex items-center justify-between border-b border-line px-4 py-3 text-sm"><span className="flex items-center gap-2 font-medium"><FileText className="h-4 w-4" />Invoice history</span><span className="text-xs text-muted-foreground">{shown.length} {shown.length === 1 ? "invoice" : "invoices"}</span></div>
-      {data.isLoading ? <p className="p-8 text-center text-sm text-muted-foreground">Loading invoices…</p> : data.isError ? <p className="p-8 text-center text-sm text-muted-foreground">Invoices could not load. Please try again.</p> : shown.length === 0 ? <div className="px-4 py-12 text-center"><FileText className="mx-auto h-9 w-9 text-muted-foreground" /><p className="mt-3 text-sm font-medium">No invoices found</p><p className="mt-1 text-xs text-muted-foreground">Invoices appear here once the studio sends you a quote.</p></div> :
-        <ul className="divide-y divide-line">{shown.map(r => <li key={r.id}><Link to="/projects/$project" params={{ project: r.project_id }} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 px-4 py-3 hover:bg-muted/50"><span className="min-w-0"><span className="block truncate text-sm font-medium">{projectTitles[r.project_id] ?? "Project"}</span><span className="block text-xs text-muted-foreground">MUCH-INV-{r.id.slice(0, 8).toUpperCase()} · {day(r.date)}</span></span><span className="text-right"><span className="block text-sm font-semibold">{money(r.total)}</span><span className="block text-xs text-muted-foreground">{r.due === 0 ? "Paid" : `${money(r.due)} due`}</span></span></Link></li>)}</ul>}
+      {data.isLoading ? <p className="p-8 text-center text-sm text-muted-foreground">Loading invoices…</p> : data.isError ? <div className="p-8 text-center"><p className="text-sm text-muted-foreground">Invoices could not load. Please try again.</p><Button className="mt-3" variant="outline" size="sm" onClick={() => void data.refetch()}>Try again</Button></div> : shown.length === 0 ? <div className="px-4 py-12 text-center"><FileText className="mx-auto h-9 w-9 text-muted-foreground" /><p className="mt-3 text-sm font-medium">No invoices found</p><p className="mt-1 text-xs text-muted-foreground">{rows.length === 0 ? "Invoices appear here once the studio sends you a quote." : "Try changing your filters to see more invoices."}</p></div> :
+        <ul className="divide-y divide-line">{shown.map(r => {
+          const accepted = r.status === "accepted";
+          const paidInFull = accepted && r.due === 0;
+          const statusLabel = !accepted ? "Awaiting acceptance" : paidInFull ? "Paid in full" : r.paid > 0 ? "Part-paid" : "Payment due";
+          return <li key={r.id}>
+            <Link to="/projects/$project" params={{ project: r.project_id }} className="block p-4 transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--admin-accent)] sm:px-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{projectTitles[r.project_id] ?? "Project"}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">MUCH-INV-{r.id.slice(0, 8).toUpperCase()} · {day(r.date)}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${paidInFull ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300" : accepted ? "bg-amber-500/10 text-amber-700 dark:text-amber-300" : "bg-muted text-muted-foreground"}`}>{statusLabel}</span>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <div><p className="text-[11px] text-muted-foreground">Invoice total</p><p className="mt-0.5 text-sm font-semibold tabular-nums">{money(r.total)}</p></div>
+                <div><p className="text-[11px] text-muted-foreground">Paid</p><p className="mt-0.5 text-sm font-medium tabular-nums">{money(r.paid)}</p></div>
+                <div className="col-span-2 rounded-xl bg-muted/50 px-3 py-2 sm:col-span-1"><p className="text-[11px] text-muted-foreground">{accepted ? "Remaining balance" : "Next step"}</p><p className="mt-0.5 text-sm font-semibold tabular-nums">{accepted ? money(r.due) : "Review quote"}</p></div>
+              </div>
+              <div className="mt-3 flex items-center justify-end gap-1.5 text-sm font-semibold text-[var(--admin-accent)]">{accepted && !paidInFull ? "View invoice & pay" : accepted ? "View payment history" : "Review quote"}<ArrowRight className="h-4 w-4" /></div>
+            </Link>
+          </li>;
+        })}</ul>}
     </div>
   </section>;
 }
