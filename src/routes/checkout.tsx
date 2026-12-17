@@ -19,6 +19,7 @@ const money = (amount: number) => `KES ${amount.toLocaleString("en-KE")}`;
 const fieldClass = "h-12 rounded-xl border-line bg-paper px-4 text-sm shadow-none placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15";
 const labelClass = "text-xs font-semibold text-ink";
 const stepLabels = ["Contact", "Delivery", "Pay"] as const;
+const checkoutAttemptKey = "muchera-checkout-attempt";
 
 /** Local part of a Kenyan mobile number: 9 digits, with +254, 254 and a leading 0 stripped. */
 function localPhone(value: string) {
@@ -112,6 +113,66 @@ function CheckoutPage() {
     });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!ready || !items.length) return;
+    let active = true;
+    try {
+      const raw = sessionStorage.getItem(checkoutAttemptKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Record<string, unknown>;
+      const isUuid = (value: unknown) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+      if (!isUuid(saved["orderId"]) || !isUuid(saved["statusToken"]) || typeof saved["orderNumber"] !== "string") {
+        sessionStorage.removeItem(checkoutAttemptKey);
+        return;
+      }
+      const orderId = saved["orderId"] as string;
+      const statusToken = saved["statusToken"] as string;
+      setSubmitting(true);
+      setActiveStep(2);
+      setCreatedOrderId(orderId);
+      setCreatedOrderToken(statusToken);
+      setCreatedOrderNumber(saved["orderNumber"] as string);
+      if (typeof saved["name"] === "string") setName(saved["name"]);
+      if (typeof saved["email"] === "string") setEmail(saved["email"]);
+      if (typeof saved["phone"] === "string") setPhone(saved["phone"]);
+      if (typeof saved["mpesaPhone"] === "string") setMpesaPhone(saved["mpesaPhone"]);
+      if (typeof saved["phone"] === "string" && typeof saved["mpesaPhone"] === "string") setUseSameMpesaPhone(saved["phone"] === saved["mpesaPhone"]);
+      if (typeof saved["fulfilment"] === "string" && ["pickup", "delivery"].includes(saved["fulfilment"])) setFulfilment(saved["fulfilment"] as Fulfilment);
+      if (typeof saved["address"] === "string") setAddress(saved["address"]);
+      if (typeof saved["zone"] === "string") setZone(saved["zone"]);
+      if (typeof saved["speed"] === "string" && ["Standard", "Express", "Rush"].includes(saved["speed"])) setSpeed(saved["speed"] as Speed);
+      if (typeof saved["preferredDate"] === "string") setPreferredDate(saved["preferredDate"]);
+      if (Array.isArray(saved["completedItems"])) setCompletedItems(saved["completedItems"] as typeof items);
+      if (typeof saved["amount"] === "number" && Number.isFinite(saved["amount"])) setCompletedAmount(saved["amount"]);
+      if (saved["deliveryQuote"] && typeof saved["deliveryQuote"] === "object") setDeliveryQuote(saved["deliveryQuote"] as {distanceKm:number;deliveryFee:number});
+      void getPrintOrderPaymentStatus({data:{orderId,statusToken}}).then(result => {
+        if (!active) return;
+        setPaymentStatus(result.status);
+        if (result.status === "paid") {
+          setPaymentMessage("Payment confirmed by Safaricom. Your order is now confirmed.");
+          clear();
+        } else if (result.status === "payment_pending") {
+          setPaymentMessage("Your existing M-Pesa request is still being processed. Check your phone before retrying.");
+        } else if (result.status === "payment_failed") {
+          setPaymentMessage("Your previous M-Pesa request failed. You can retry payment on this same order.");
+        } else {
+          setPaymentMessage("Your order was saved. Continue to send or retry the M-Pesa payment.");
+        }
+      }).catch(() => {
+        if (active) setPaymentMessage("We found an earlier checkout attempt but couldn't verify its payment status. Please contact Muchera before placing another order.");
+      }).finally(() => { if (active) setSubmitting(false); });
+    } catch {
+      sessionStorage.removeItem(checkoutAttemptKey);
+    }
+    return () => { active = false; };
+  }, [ready, items.length, clear]);
+
+  useEffect(() => {
+    if (paymentStatus === "paid") {
+      try { sessionStorage.removeItem(checkoutAttemptKey); } catch { /* Storage may be unavailable. */ }
+    }
+  }, [paymentStatus]);
 
   useEffect(() => {
     if (!createdOrderId || paymentStatus !== "payment_pending") return;
@@ -255,6 +316,12 @@ function CheckoutPage() {
         setCreatedOrderNumber(created.orderNumber);
         setCompletedItems(items);
         setCompletedAmount(created.amount);
+        const orderSnapshot = {
+          orderId: created.orderId, statusToken: created.statusToken, orderNumber: created.orderNumber, amount: created.amount,
+          completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, fulfilment, address, zone, speed, preferredDate,
+          deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.deliveryFee} : null,
+        };
+        try { sessionStorage.setItem(checkoutAttemptKey, JSON.stringify(orderSnapshot)); } catch { /* Payment can proceed if session storage is unavailable. */ }
         if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.deliveryFee});
       }
       await requestPrintOrderPayment({data:{orderId,statusToken:orderStatusToken,phone:mpesaPhone || phone}});
