@@ -137,6 +137,7 @@ function CheckoutPage() {
       if (typeof saved["email"] === "string") setEmail(saved["email"]);
       if (typeof saved["phone"] === "string") setPhone(saved["phone"]);
       if (typeof saved["mpesaPhone"] === "string") setMpesaPhone(saved["mpesaPhone"]);
+      if (typeof saved["phone"] === "string" && typeof saved["mpesaPhone"] === "string") setUseSameMpesaPhone(saved["phone"] === saved["mpesaPhone"]);
       if (typeof saved["fulfilment"] === "string" && ["pickup", "delivery"].includes(saved["fulfilment"])) setFulfilment(saved["fulfilment"] as Fulfilment);
       if (typeof saved["address"] === "string") setAddress(saved["address"]);
       if (typeof saved["zone"] === "string") setZone(saved["zone"]);
