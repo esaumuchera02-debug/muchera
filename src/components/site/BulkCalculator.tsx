@@ -112,8 +112,8 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
             </div>)}
           </div>
           <p className="mt-3 text-[11px] text-muted-foreground">Minimum 200 printed sides. Standard A4 white 80gsm. Paper upgrades, binding, rush production and delivery are separate.</p>
-          </div>
         </section>
+          </div>
         </details>
       </div>}
       {step === 1 && <div className="min-w-0 space-y-6"><h3 className="text-lg font-semibold">{isPhotocopy ? "Copy setup" : "Print setup"}</h3>
