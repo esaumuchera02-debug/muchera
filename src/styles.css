@@ -2413,7 +2413,7 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
     overscroll-behavior: contain;
     padding: 0 !important;
   }
-  .client-project-dialog > main { width: 100%; min-width: 0; padding: 1rem 1rem calc(6rem + env(safe-area-inset-bottom)); }
+  .client-project-dialog > main { width: 100%; min-width: 0; padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom)); }
   .client-project-dialog :is(.grid, .flex) { min-width: 0; }
   .client-project-dialog :is(p, h1, h2, h3, span, a) { overflow-wrap: anywhere; }
   .client-project-dialog .grid.grid-cols-1 { grid-template-columns: minmax(0, 1fr); }
