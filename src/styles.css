@@ -2479,3 +2479,27 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
 @media (width >= 768px) {
   .creative-enquiry-submit { display: none !important; }
 }
+
+
+/* Quick quote action for general service pages. */
+.general-service-action-bar { display: none; }
+@media (width < 768px) {
+  .general-service-page { padding-bottom: calc(10rem + env(safe-area-inset-bottom)); }
+  .general-service-action-bar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    z-index: 40;
+    display: block;
+    padding: .75rem 1rem;
+    border-top: 1px solid var(--line);
+    background: color-mix(in oklab, var(--paper) 94%, transparent);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    box-shadow: 0 -12px 32px -24px rgb(0 0 0 / 35%);
+  }
+  .general-service-page #enquiry { scroll-margin-top: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .general-service-page { scroll-behavior: auto; }
+}
