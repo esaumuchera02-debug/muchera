@@ -124,8 +124,9 @@ function CheckoutPage() {
         if (result.status === "paid") {
           setPaymentMessage("Payment confirmed by Safaricom. Your order is now confirmed.");
           clear();
+        } else if (result.paymentMessage) {
+          setPaymentMessage(result.paymentMessage);
         }
-        if (result.status === "payment_failed") setPaymentMessage("The M-Pesa prompt was not completed. You can retry payment on this same order; you do not need to create another order.");
       } catch { /* Keep waiting if the status endpoint is briefly unavailable. */ }
     };
     void poll();
@@ -325,16 +326,16 @@ function CheckoutPage() {
                 <div role="status" className="flex gap-3 rounded-xl border border-line bg-paper-2 p-4 text-sm">
                   <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                   <div className="min-w-0">
-                    <p className="font-semibold">Waiting for M-Pesa</p>
+                    <p className="font-semibold">M-Pesa payment · Live status</p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">{paymentMessage}</p>
-                    {slowPending && <p className="mt-2 text-xs leading-5 text-muted-foreground">Still waiting? Make sure your phone has network and is unlocked. If the prompt expires you can retry here, no new order needed.</p>}
+                    {slowPending && <p className="mt-2 text-xs leading-5 text-muted-foreground">Still waiting? Make sure your phone has network and is unlocked. We will keep checking for Safaricom's callback. If it expires, the status below will update and you can retry without creating another order.</p>}
                   </div>
                 </div>
               ) : (
                 <div role="alert" className="flex gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
                   <CircleAlert className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <p className="font-semibold">{createdOrderNumber ? `Payment not completed · Order ${createdOrderNumber}` : "We couldn't continue"}</p>
+                    <p className="font-semibold">{paymentStatus === "payment_cancelled" ? "Payment cancelled" : paymentStatus === "payment_timeout" ? "Payment timed out" : createdOrderNumber ? `Payment not completed · Order ${createdOrderNumber}` : "We couldn't continue"}</p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">{paymentMessage}</p>
                     {createdOrderId && <Button type="button" variant="outline" size="sm" className="mt-3 rounded-full" disabled={!canPay} onClick={() => (document.getElementById("checkout-form") as HTMLFormElement | null)?.requestSubmit()}>Retry payment</Button>}
                   </div>

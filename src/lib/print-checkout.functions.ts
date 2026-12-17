@@ -181,7 +181,37 @@ export const getPrintOrderPaymentStatus = createServerFn({ method:"POST" })
     const db=supabaseAdmin as any;
     const {data:order,error}=await db.from("print_orders").select("status,order_number,status_token_hash").eq("id",data.orderId).maybeSingle();
     if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order status is unavailable.");
-    return {status:order.status,orderNumber:order.order_number};
+
+    const {data:payment,error:paymentError}=await db.from("print_order_payments")
+      .select("status,result_code,result_description,updated_at,created_at")
+      .eq("order_id",data.orderId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(paymentError) throw new Error("Payment status is temporarily unavailable.");
+
+    let status=String(order.status);
+    let message="";
+    if(status!=="paid" && status!=="processing" && status!=="ready" && status!=="completed" && payment){
+      if(payment.status==="pending"){
+        status="payment_pending";
+        message="Your M-Pesa request is active. Check your phone and enter your PIN. We are checking for Safaricom's confirmation.";
+      } else if(payment.status==="paid"){
+        status="paid";
+      } else if(payment.status==="failed"){
+        const code=String(payment.result_code ?? "");
+        const description=String(payment.result_description ?? "");
+        const normalized=description.toLowerCase();
+        if(code==="1032" || normalized.includes("cancel")){
+          status="payment_cancelled";
+          message="The M-Pesa request was cancelled. No new order is needed — you can try paying again below.";
+        } else if(code==="1037" || normalized.includes("timeout") || normalized.includes("timed out") || normalized.includes("expired")){
+          status="payment_timeout";
+          message="The M-Pesa request timed out before Safaricom received a response. You can send a new prompt for this same order.";
+        } else {
+          status="payment_failed";
+          message=description || "Safaricom could not complete the payment. You can retry on this same order.";
+        }
+      }
+    }
+    return {status,orderStatus:order.status,paymentStatus:payment?.status ?? null,paymentMessage:message,orderNumber:order.order_number,checkedAt:new Date().toISOString()};
   });
 
 
