@@ -92,6 +92,6 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
     </div>
     {failure && <div role="alert" className="border border-line p-4 text-sm">{failure}</div>}
     <p className="text-sm leading-relaxed text-muted-foreground">A quotation request, not a payment or confirmed order. Scope, pricing and {d === "printing" ? "collection or delivery" : "timing"} are agreed with Muchera. Your contact details and files are shared privately with the studio.</p>
-    <Button type="submit" variant="brand" size="xl" disabled={busy} className={`w-full sm:w-auto ${compact ? "service-action" : ""}`}>{busy ? <><Loader2 className="animate-spin" />Saving enquiry…</> : <>Request a Quote <ArrowUpRight /></>}</Button>
+    <Button type="submit" variant="brand" size="xl" disabled={busy} className={`w-full sm:w-auto ${compact ? "service-action creative-enquiry-submit" : ""}`}>{busy ? <><Loader2 className="animate-spin" />Saving enquiry…</> : <>Request a Quote <ArrowUpRight /></>}</Button>
   </form>;
 }
