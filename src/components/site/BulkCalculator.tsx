@@ -81,7 +81,6 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
                 {job.binding === "spiral" && <div className="absolute -left-2 top-1 bottom-1 z-20 flex flex-col justify-around" style={{transform:"translateZ(5px)"}}>{Array.from({length:9},(_,i)=><span key={i} className="h-2 w-3 rounded-full border-2 border-slate-500 bg-transparent shadow-sm" />)}</div>}
                 {job.binding === "tape" && <div className="absolute -left-1 top-0 bottom-0 z-20 w-3 border-r border-black/20 bg-gradient-to-r from-slate-700 to-slate-500 shadow-md" style={{transform:"translateZ(5px)"}} />}
                 {job.binding === "thread" && <div className="absolute -left-1 top-2 bottom-2 z-20 w-1 border-l-2 border-dashed border-amber-800" style={{transform:"translateZ(6px)"}} />}
-                {(job.binding === "staple" || job.binding === "stapled") && <div className="absolute left-2 top-2 z-20 h-1.5 w-4 -rotate-45 rounded-sm border border-slate-400 bg-slate-200 shadow" style={{transform:"translateZ(7px) rotate(-45deg)"}} />}
               </div>
               {artworkPreview?.type === "application/pdf" && <div className="absolute bottom-2 left-2 flex items-center gap-2 rounded-full bg-paper/95 px-2 py-1 shadow"><button type="button" aria-label="Previous PDF page" disabled={previewPage<=1} onClick={()=>setPreviewPage(page=>Math.max(1,page-1))} className="text-[10px] font-semibold disabled:opacity-40">‹</button><span className="text-[9px]">PDF · page {previewPage}</span><button type="button" aria-label="Next PDF page" onClick={()=>setPreviewPage(page=>page+1)} className="text-[10px] font-semibold">›</button></div>}
               {artworkPreview && !artworkPreview.type.startsWith("image/") && artworkPreview.type !== "application/pdf" && <span className="absolute bottom-2 right-2 rounded bg-paper/90 px-2 py-1 text-[9px] font-semibold">{artworkPreview.name.split(".").pop()?.toUpperCase()} artwork</span>}
@@ -112,8 +111,8 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
             </div>)}
           </div>
           <p className="mt-3 text-[11px] text-muted-foreground">Minimum 200 printed sides. Standard A4 white 80gsm. Paper upgrades, binding, rush production and delivery are separate.</p>
-          </div>
         </section>
+          </div>
         </details>
       </div>}
       {step === 1 && <div className="min-w-0 space-y-6"><h3 className="text-lg font-semibold">{isPhotocopy ? "Copy setup" : "Print setup"}</h3>
