@@ -116,14 +116,25 @@ function Home() {
         <div className="container-x origin-hero-grid">
           <div className="origin-hero-copy">
             <Reveal>
+              <div className="origin-mobile-trust"><span aria-hidden="true" />Nairobi-based creative services · Serving Kenya</div>
               <h1 className="origin-title"><span className="origin-title-line"><span>Ideas you</span> <em>can see.</em></span><span className="origin-title-line"><span>Brands you</span> <em>remember.</em></span></h1>
-              <p className="origin-lead">From thoughtful graphic design and professional printing to video editing and motion graphics, we turn your ideas into work people notice.</p>
+              <p className="origin-lead">Design, professional printing and video editing for brands and businesses that want to stand out.</p>
             </Reveal>
-            <Reveal delay={0.1} className="origin-actions">
+            <Reveal delay={0.1} className="origin-actions origin-actions-desktop">
               <Button asChild size="xl" className="origin-primary-btn"><Link to="/services">Explore our services <ArrowRight /></Link></Button>
               <Button asChild size="xl" variant="outline" className="origin-ghost-btn"><Link to="/work">View our work <ArrowRight /></Link></Button>
             </Reveal>
-            <Reveal delay={0.16} className="mt-4">
+            <Reveal delay={0.1} className="origin-actions origin-actions-mobile">
+              <Button asChild size="xl" className="origin-primary-btn"><Link to="/services">Explore services <ArrowRight /></Link></Button>
+              <Button asChild size="xl" variant="outline" className="origin-ghost-btn"><a href={`${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera Origin, I'd like a quote.")}`} target="_blank" rel="noopener noreferrer">WhatsApp quote <MessageCircle /></a></Button>
+            </Reveal>
+            <p className="origin-mobile-assurance">Fast turnaround <span>·</span> M-Pesa accepted <span>·</span> Delivery available</p>
+            <nav className="origin-mobile-departments" aria-label="Explore creative departments">
+              <Link to="/services/design"><Palette /><span>Graphic Design</span><ArrowUpRight /></Link>
+              <Link to="/services"><Printer /><span>Printing</span><ArrowUpRight /></Link>
+              <Link to="/services/motion"><Video /><span>Video & Motion</span><ArrowUpRight /></Link>
+            </nav>
+            <Reveal delay={0.16} className="mt-4 origin-track-desktop">
               <Link to="/track" search={{ order: "", token: "" }} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-current/80 underline-offset-4 transition-colors hover:text-current hover:underline">
                 Already placed an order? Track it here <ArrowRight className="h-4 w-4" />
               </Link>
@@ -135,13 +146,29 @@ function Home() {
             </Reveal>
           </div>
 
-          <Reveal delay={0.15} className="origin-hero-visual">
-            <div className="origin-float origin-float-top"><b><CountUp value={39} suffix="+" /></b><small>Design, print & motion services</small></div>
+          <Reveal delay={0.15} className="origin-hero-visual origin-hero-visual-desktop">
+            <div className="origin-float origin-float-top"><b><CountUp value={studioStats[2]?.value ?? 0} suffix="+" /></b><small>Design, print & motion services</small></div>
             <div className="origin-tiles">
-              {heroTiles.map((tile) => <div className="origin-tile" key={tile.label}><img src={tile.image} alt={tile.label} /><span>{tile.label}</span></div>)}
+              {heroTiles.map((tile) => <div className="origin-tile" key={tile.label}><img src={tile.image} alt={tile.label} loading="lazy" /><span>{tile.label}</span></div>)}
             </div>
             <div className="origin-float origin-float-bottom"><b>MUCHERA ORIGIN</b><small>Design · Print · Motion</small></div>
           </Reveal>
+          <div className="origin-mobile-showcase" aria-label="Featured Muchera Origin services">
+            <div className="origin-mobile-showcase-heading"><span>Selected services</span><b>{studioStats[2]?.value ?? 0}+ services</b></div>
+            <div className="origin-mobile-showcase-track">
+              {featuredServices.map((service) => {
+                const price = priceFor(service.department, service.slug)?.options[0];
+                return <article className="origin-mobile-showcase-card" key={service.slug}>
+                  <ServiceLink service={service} className="origin-mobile-showcase-link">
+                    <img src={service.image} alt={service.name} loading="lazy" />
+                    <span className="origin-mobile-showcase-copy"><b>{service.name}</b><small>{price ? `From KES ${price.amount.toLocaleString("en-KE")} / ${price.unit}` : "Request a quote"}</small></span>
+                    <ArrowUpRight aria-hidden="true" />
+                  </ServiceLink>
+                </article>;
+              })}
+            </div>
+            <p className="origin-mobile-swipe-hint">Swipe to explore <ArrowRight aria-hidden="true" /></p>
+          </div>
         </div>
         <a className="origin-scroll-cue" href="#trusted" aria-label="Scroll to explore"><span /></a>
       </section>
