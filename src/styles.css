@@ -2983,3 +2983,100 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
   .origin-cta .studio-contact-item > svg { grid-row: span 2; margin: .1rem 0 0; }
   .origin-cta .studio-contact-item h2 { margin-bottom: .2rem; }
 }
+
+
+/* Mobile footer: tighten the hand-off from the homepage and make links easier to scan. */
+@media (max-width: 620px) {
+  .site-footer > .container-x {
+    padding-top: 3.5rem;
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .site-footer .site-footer-tagline {
+    margin-top: 1.25rem;
+    max-width: 18rem;
+    font-size: clamp(1.8rem, 8vw, 2.35rem);
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  .site-footer .site-footer-description {
+    max-width: 20rem;
+    margin-top: .75rem;
+    font-size: .85rem;
+    line-height: 1.6;
+  }
+
+  .site-footer .site-footer-payments {
+    margin-top: 1rem;
+  }
+
+  .site-footer .container-x > .grid {
+    gap: 2.25rem;
+  }
+
+  .site-footer .container-x > .grid > .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem 1.25rem;
+  }
+
+  .site-footer .container-x > .grid > .grid > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .site-footer .container-x > .grid > .grid > :last-child > a,
+  .site-footer .container-x > .grid > .grid > :last-child > span {
+    width: fit-content;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .site-footer .container-x > .grid > .grid > :last-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: .75rem 1rem;
+  }
+
+  .site-footer .container-x > .grid > .grid > :last-child > .site-footer-heading {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+
+  .site-footer .site-footer-link {
+    font-size: .8rem;
+    line-height: 1.5;
+  }
+
+  .site-footer .site-footer-bottom {
+    gap: 1.5rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+  }
+
+  .site-footer .site-footer-meta {
+    gap: .75rem 1.1rem;
+  }
+
+  .site-footer .site-footer-meta-link,
+  .site-footer .site-footer-meta-link a,
+  .site-footer .site-footer-meta-link button {
+    font-size: .78rem;
+    line-height: 1.5;
+  }
+
+  .site-footer .site-footer-copyright {
+    font-size: .7rem;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 379px) {
+  .site-footer .container-x > .grid > .grid > :last-child {
+    grid-template-columns: 1fr;
+  }
+
+  .site-footer .container-x > .grid > .grid > :last-child > .site-footer-heading {
+    grid-column: auto;
+  }
+}
