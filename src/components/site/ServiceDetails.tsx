@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { serviceEditorial } from "@/lib/service-editorial";
 import { serviceCatalog, type StudioService } from "@/lib/service-catalog";
 import { contact } from "@/lib/site";
+import { ServiceFaq } from "./ServiceFaq";
 
 const serviceRoutes = {
   design: "/services/design/$service",
@@ -13,7 +14,7 @@ const serviceRoutes = {
 
 export function ServiceDetails({ service }: { service: StudioService }) {
   const entry = serviceEditorial[service.slug];
-  if (!entry) return null;
+  if (!entry) return <ServiceFaq service={service} />;
   const [topic, , , details, question, answer, relatedSlugs] = entry;
   const related = relatedSlugs.flatMap((slug) => serviceCatalog.filter((item) => item.slug === slug));
   const whatsapp = `${contact.whatsapp}?text=${encodeURIComponent(`Hi Muchera, I'd like a quote for ${service.name}.`)}`;
@@ -37,6 +38,7 @@ export function ServiceDetails({ service }: { service: StudioService }) {
           <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted-foreground">{answer}</p>
         </div>
       </div>
+      <ServiceFaq service={service} />
       <h2 className="mt-8 font-display text-xl">Related services</h2>
       <ul className="mt-3 grid gap-x-4 sm:grid-cols-3">
         {related.map((item) => (
