@@ -62,15 +62,15 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
         const visibleLayers = Math.min(14, Math.max(3, Math.ceil(Math.log2(physicalSheets + 1) * 2)));
         const paperTone = job.paper === "cream80" ? "#f2e6c9" : "#fff";
         const finishName = rates.bindings[job.binding].name;
-        return <div className="relative z-10 -mx-1 rounded-2xl border border-service-accent/30 bg-paper/95 p-3 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-paper/90 sm:mx-0 sm:p-5" aria-label="Live 3D print finish preview">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-service-accent">Live print finish preview</p><p className="mt-1 text-xs text-muted-foreground">Your paper stack changes as you configure the job.</p></div>
-            <span className="rounded-full border border-line bg-paper-2 px-2.5 py-1 text-[10px] font-semibold">{job.size} · {job.colour === "bw" ? "B&W" : "Full colour"}</span>
+        return <div className="sticky top-16 z-30 -mx-1 rounded-xl border border-service-accent/30 bg-paper/95 p-2 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-paper/90 sm:relative sm:top-auto sm:z-10 sm:mx-0 sm:rounded-2xl sm:p-5 lg:relative lg:top-auto lg:z-10" aria-label="Live 3D print finish preview">
+          <div className="flex items-center justify-between gap-2">
+            <div><p className="text-[9px] font-bold uppercase tracking-[.14em] text-service-accent sm:text-[10px] sm:tracking-[.18em]">Live 3D preview</p><p className="mt-1 hidden text-xs text-muted-foreground sm:block">Your paper stack changes as you configure the job.</p></div>
+            <span className="rounded-full border border-line bg-paper-2 px-2 py-1 text-[9px] font-semibold sm:px-2.5 sm:text-[10px]">{job.size} · {job.colour === "bw" ? "B&W" : "Full colour"}</span>
           </div>
-          <div className="mt-3 grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(180px,0.9fr)] sm:gap-5">
-            <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-line bg-gradient-to-br from-paper-2 via-paper to-paper-2 sm:h-52" style={{ perspective: "800px" }}>
+          <div className="mt-1.5 grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 sm:mt-3 sm:grid-cols-[minmax(0,1fr)_minmax(180px,0.9fr)] sm:gap-5">
+            <div className="relative flex h-[62px] items-center justify-center overflow-hidden rounded-lg border border-line bg-gradient-to-br from-paper-2 via-paper to-paper-2 sm:h-52 sm:rounded-xl" style={{ perspective: "800px" }}>
               <div className="absolute bottom-4 left-1/2 h-5 w-40 -translate-x-1/2 rounded-[50%] bg-black/10 blur-md" />
-              <div className="relative h-28 w-20 sm:h-36 sm:w-28" style={{ transformStyle: "preserve-3d", transform: "rotateY(-22deg) rotateX(7deg)" }}>
+              <div className="relative h-14 w-10 sm:h-36 sm:w-28" style={{ transformStyle: "preserve-3d", transform: "rotateY(-22deg) rotateX(7deg)" }}>
                 {Array.from({length: visibleLayers}, (_, index) => <div key={index} className="absolute inset-0 rounded-[2px] border border-black/10 shadow-sm" style={{ background: index === visibleLayers - 1 ? "#e7e7e7" : paperTone, transform: `translateZ(-${index * 1.35}px) translate(${index * 0.8}px, ${index * 0.8}px)`, boxShadow: "1px 2px 2px rgba(0,0,0,.08)" }} />)}
                 <div className="absolute inset-0 overflow-hidden rounded-[2px] border border-black/15 p-3 shadow-lg" style={{ background: job.paper === "glossy150" ? "linear-gradient(135deg,#fff 0%,#f8fafc 58%,#e0f2fe 100%)" : paperTone, transform: "translateZ(2px)" }}>
                   {artworkPreview?.type.startsWith("image/") ? <img src={artworkPreview.url} alt={artworkPreview.name} className="h-full w-full object-contain" /> : <><div className={`h-2 w-3/4 rounded-sm ${job.colour === "colour" ? "bg-gradient-to-r from-sky-500 via-fuchsia-500 to-amber-400" : "bg-neutral-800"}`} /><div className="mt-3 h-1 w-1/2 rounded bg-neutral-300" /><div className="mt-1 h-1 w-4/5 rounded bg-neutral-200" />{job.colour === "colour" ? <div className="mt-3 grid grid-cols-2 gap-1.5"><div className="h-7 rounded-sm bg-sky-100" /><div className="h-7 rounded-sm bg-amber-100" /></div> : <div className="mt-3 h-7 rounded-sm bg-neutral-100" />}<div className="mt-3 space-y-1.5">{[0,1,2,3,4].map(line=><div key={line} className="h-[2px] rounded-full bg-neutral-300" style={{width: line===2 ? "68%" : line===4 ? "55%" : "92%"}} />)}</div><span className="absolute bottom-2 right-2 text-[7px] font-semibold text-neutral-500">{job.size}</span></>}
@@ -83,9 +83,9 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
               {artworkPreview && !artworkPreview.type.startsWith("image/") && artworkPreview.type !== "application/pdf" && <span className="absolute bottom-2 right-2 rounded bg-paper/90 px-2 py-1 text-[9px] font-semibold">{artworkPreview.name.split(".").pop()?.toUpperCase()} artwork</span>}
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{artworkPreview?.name ?? (isPhotocopy ? "Your copy job" : "Your print job")}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{rates.papers[job.paper].name} · {finishName}</p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] leading-relaxed text-muted-foreground sm:mt-3 sm:gap-x-3 sm:text-xs"><span>{(pageCount ?? 0).toLocaleString("en-KE")} sides</span><span aria-hidden="true">·</span><span>{physicalSheets.toLocaleString("en-KE")} sheets</span><span aria-hidden="true">·</span><span>{thicknessMm.toFixed(1)} mm stack</span><span aria-hidden="true">·</span><span>{selectedSides === 2 ? "Double-sided" : "Single-sided"}</span></div></div></div>
+              <p className="truncate text-xs font-semibold sm:text-sm">{artworkPreview?.name ?? (isPhotocopy ? "Your copy job" : "Your print job")}</p>
+              <p className="truncate text-[10px] text-muted-foreground sm:mt-1 sm:text-xs">{rates.papers[job.paper].name} · {finishName}</p>
+              <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[9px] leading-tight text-muted-foreground sm:mt-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1 sm:text-xs"><span>{(pageCount ?? 0).toLocaleString("en-KE")} sides</span><span aria-hidden="true">·</span><span>{physicalSheets.toLocaleString("en-KE")} sheets</span><span aria-hidden="true">·</span><span>{thicknessMm.toFixed(1)} mm stack</span><span aria-hidden="true">·</span><span>{selectedSides === 2 ? "Double-sided" : "Single-sided"}</span></div></div></div>
         </div>;
       })();
   return <section id="pl-calculator" aria-label={isPhotocopy ? "Bulk photocopying price calculator" : "Bulk printing price calculator"} className={`scroll-mt-24 border-t border-line bg-paper py-10 text-foreground ${(selectedSides !== null || (step === 0 && volumeValid)) ? "pb-28 md:pb-10" : ""}`}>
