@@ -6,6 +6,13 @@ import { getPrintOrderTracking } from "@/lib/print-checkout.functions";
 import { contact } from "@/lib/site";
 
 type TrackingStatus = "awaiting_payment" | "payment_pending" | "payment_failed" | "paid" | "processing" | "ready" | "completed" | "cancelled";
+type TrackingItem = { name: string; quantity: number; unit: string };
+type TrackingArtworkFile = { name: string };
+type PrintOrderTracking = {
+  orderNumber: string; status: TrackingStatus; createdAt: string; totalAmount: number;
+  subtotal: number; deliveryFee: number; turnaround: string | null; preferredDate: string | null;
+  fulfilmentMethod: string; items: TrackingItem[]; artworkFiles: TrackingArtworkFile[];
+};
 
 export const Route = createFileRoute("/track")({
   staticData: { sitemap: false },
@@ -32,7 +39,7 @@ const dateTime = (value: string) => new Date(value).toLocaleString("en-KE", {
 function PrintOrderTrackingPage() {
   const { order, token } = Route.useSearch();
   const validLink = /^[0-9a-f-]{36}$/i.test(order) && /^[0-9a-f-]{36}$/i.test(token);
-  const tracking = useQuery({
+  const tracking = useQuery<PrintOrderTracking>({
     queryKey: ["public-print-order-tracking", order, token],
     queryFn: () => getPrintOrderTracking({ data: { orderId: order, statusToken: token } }),
     enabled: validLink,
