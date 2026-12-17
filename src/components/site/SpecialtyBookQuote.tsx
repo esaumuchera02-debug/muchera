@@ -14,7 +14,7 @@ const profiles: Record<BookKind, { intro: string; useCases: string[]; bindings: 
     papers: ["80gsm white bond", "80gsm cream book paper", "100gsm premium paper"],
     colours: ["Black & white interior", "Full-colour interior", "Mixed colour pages"],
     benchmark: "KES 350–625 per manual",
-    benchmarkNote: "Public competitor benchmark: Print Knight's 16-page training material configuration (about KES 166 per set). Not a MUCHERA selling price; final price depends on your specification and our production costing."
+    benchmarkNote: "Two public Nairobi benchmarks: Print Knight lists KES 8,300 per 50 sets for a 16-page training pack (KES 166/set); Professor's Cyber lists A4 spiral manuals at KES 350 for 50 pages and KES 625 for 100 pages. Provisional MUCHERA target positioning: about KES 190–200 for a 16-page set, KES 400 for a 50-page A4 spiral manual and KES 720 for a 100-page A4 spiral manual. These are proposed targets, not live checkout prices; validate paper, print, binding, labour and wastage costs first."
   },
   "church-hymn-books-printing": {
     intro: "Hymnals and church songbooks arranged in your preferred order, with a church-branded cover and durable binding for congregational use.",
@@ -23,7 +23,7 @@ const profiles: Record<BookKind, { intro: string; useCases: string[]; bindings: 
     papers: ["80gsm white bond", "80gsm cream book paper", "100gsm premium paper"],
     colours: ["Black & white interior", "Full-colour cover + B&W interior", "Full-colour throughout"],
     benchmark: "KES 160 comparable book benchmark",
-    benchmarkNote: "Competitors publish no dependable fixed hymn-book price. Page count, paper, cover, binding durability and run size determine the price; we quote from the finished specification."
+    benchmarkNote: "A Nairobi competitor lists an A5, 100-page black-and-white book at KES 160 per copy for 100 copies (not a hymn-book-specific rate). Suggested MUCHERA target for a similar basic specification: KES 185–200 per copy, subject to confirming actual costs. Church branding, thread sewing, hardcover and larger page counts must be quoted separately."
   },
   "coffee-table-books": {
     intro: "Premium, image-led books for photography, architecture, hospitality, art, heritage, corporate storytelling and special events.",
@@ -32,7 +32,7 @@ const profiles: Record<BookKind, { intro: string; useCases: string[]; bindings: 
     papers: ["150gsm gloss art paper", "170gsm silk art paper", "200gsm premium art paper", "Custom stock by quotation"],
     colours: ["Full-colour throughout", "Full-colour with selected special finishes"],
     benchmark: "Premium custom quotation",
-    benchmarkNote: "Competitors quote coffee-table books to specification rather than publishing a reliable fixed rate. Colour coverage, large-format stock, page count, cover wrap and binding make cost highly variable."
+    benchmarkNote: "No comparable Kenyan competitor publishes a dependable coffee-table-book unit price. Do not price these like ordinary B&W books: full-colour coverage, premium art paper, large format, image proofing and hardcover construction materially change the cost. Price each project after a sample/proof and supplier-cost review."
   }
 };
 const options = (items: string[]) => items.map(item => <option key={item} value={item}>{item}</option>);
