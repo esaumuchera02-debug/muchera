@@ -124,7 +124,7 @@ function Home() {
               <Button asChild size="xl" variant="outline" className="origin-ghost-btn"><Link to="/work">View our work <ArrowRight /></Link></Button>
             </Reveal>
             <Reveal delay={0.16} className="mt-4">
-              <Link to="/projects" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-current/80 underline-offset-4 transition-colors hover:text-current hover:underline">
+              <Link to="/track" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-current/80 underline-offset-4 transition-colors hover:text-current hover:underline">
                 Already placed an order? Track it here <ArrowRight className="h-4 w-4" />
               </Link>
             </Reveal>
