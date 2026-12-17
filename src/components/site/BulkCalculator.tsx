@@ -86,7 +86,7 @@ export function BulkCalculator({ service, onSelectionChange }: { service: string
       </div>}
       <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-5">{step > 0 ? <Button variant="outline" onClick={() => go(step - 1)}><ArrowLeft className="h-4 w-4" />Back</Button> : <span />}<Button variant="brand" className="h-auto min-h-12 whitespace-normal" disabled={!volumeValid} onClick={() => step === 3 ? (setJob(initialJob), setStep(0), setReached(0), setCopied(null), onSelectionChange?.(null)) : go(step + 1)}>{step === 3 ? <RotateCcw className="h-4 w-4" /> : null}{["Set up your print", "Choose finishing", "Review your quote", "Start over"][step]}{step < 3 && <ArrowRight className="h-4 w-4" />}</Button></div>
     </div>
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 p-3 shadow-lg backdrop-blur md:hidden" role="region" aria-label="Live bulk print estimate">
+    <div className="sticky bottom-0 z-40 mx-auto w-full max-w-5xl border-t border-line bg-paper/95 p-3 shadow-lg backdrop-blur md:hidden" role="region" aria-label={isPhotocopy ? "Live bulk photocopy estimate" : "Live bulk print estimate"}>
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Live estimate</p>
