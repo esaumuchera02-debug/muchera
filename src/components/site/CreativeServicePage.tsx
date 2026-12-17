@@ -18,7 +18,7 @@ export function CreativeServicePage({ service }: { service: StudioService }) {
   const price = priceFor(service.department, service.slug);
   const startingPrice = price?.options[0]?.amount;
   const priceLabel = startingPrice !== undefined ? `From KSh ${startingPrice.toLocaleString("en-KE")}` : "Custom quote";
-  return <div className="print-page bg-paper-2 pb-40">
+  return <div className="print-page creative-service-page bg-paper-2 pb-40">
     <div className="catalog-container pt-8">
       <nav className="flex flex-wrap gap-2 text-xs text-muted-foreground" aria-label="Breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/services">Services</Link><span>›</span><Link to={design ? "/services/design" : "/services/motion"}>{design ? "Design Studio" : "Motion Studio"}</Link><span>›</span><span className="text-foreground">{editorial?.[0] ?? service.name}</span></nav>
       <Link to="/services" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-service-accent"><ArrowLeft className="h-4 w-4" />Back to Services</Link>
@@ -44,6 +44,6 @@ export function CreativeServicePage({ service }: { service: StudioService }) {
       <ProtectedOrdering />
       <ServiceDetails service={service} />
     </div>
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper p-4"><div className="catalog-container flex flex-wrap items-center justify-between gap-3"><div className="flex w-full justify-between gap-3 sm:w-auto sm:flex-col sm:gap-1"><span className="text-xs text-muted-foreground">Project price</span><strong className="text-lg">{priceLabel}</strong></div><div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto"><Button type="submit" form="creative-enquiry" variant="brand" className="h-auto min-h-12 whitespace-normal">Request a Quote<ArrowUpRight className="h-4 w-4" /></Button><Button asChild variant="brand" className="service-action h-auto min-h-12 whitespace-normal"><a href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Enquire via WhatsApp</a></Button></div></div></div>
+    <div className="creative-service-purchase-bar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper p-4"><div className="catalog-container flex flex-wrap items-center justify-between gap-3"><div className="flex w-full justify-between gap-3 sm:w-auto sm:flex-col sm:gap-1"><span className="text-xs text-muted-foreground">Project price</span><strong className="text-lg">{priceLabel}</strong></div><div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto"><Button type="submit" form="creative-enquiry" variant="brand" className="h-auto min-h-12 whitespace-normal">Request a Quote<ArrowUpRight className="h-4 w-4" /></Button><Button asChild variant="brand" className="service-action h-auto min-h-12 whitespace-normal"><a href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Enquire via WhatsApp</a></Button></div></div></div>
   </div>;
 }
