@@ -9,7 +9,7 @@ export type CatalogGroup = typeof catalogGroups[number];
 export function serviceGroup(service: typeof serviceCatalog[number]): CatalogGroup {
   if (service.department === "design") return "Graphic Design";
   if (service.department === "motion") return "Video & Motion";
-  if (service.slug === "book-printing-and-binding") return "Books & Publishing";
+  if (["book-printing-and-binding", "training-manuals", "church-hymn-books-printing", "coffee-table-books"].includes(service.slug)) return "Books & Publishing";
   if (service.slug === "phone-accessories") return "Phone Accessories";
   if (service.slug === "stickers-labels") return "Stickers & Labels";
   if (["business-card-printing", "envelopes", "certificates", "letterheads", "wedding-card-printing"].includes(service.slug)) return "Stationery";
