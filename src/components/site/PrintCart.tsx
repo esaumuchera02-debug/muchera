@@ -132,8 +132,8 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
 
 export function HeaderCart() {
   const { items, open, ready } = usePrintCart();
-  const quantity = items.reduce((sum, item) => sum + item.quantity, 0);
-  return <Button variant="outline" size="icon" disabled={!ready} title="View cart" aria-label={`View cart, ${quantity} items`} onClick={open} className="relative h-11 w-11 shrink-0 rounded-full border-line">
+  const quantity = items.length;
+  return <Button variant="outline" size="icon" disabled={!ready} title="View cart" aria-label={`View cart, ${quantity} ${quantity === 1 ? "item" : "items"}`} onClick={open} className="relative h-11 w-11 shrink-0 rounded-full border-line">
     <ShoppingCart className="h-5 w-5" />
     <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold text-paper">{quantity > 99 ? "99+" : quantity}</span>
   </Button>;
