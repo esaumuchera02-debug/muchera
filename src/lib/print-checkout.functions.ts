@@ -57,7 +57,8 @@ async function calculatePrintDelivery(address: string, zone: string) {
   if (typeof meters !== "number" || !Number.isFinite(meters) || meters <= 0) {
     throw new Error("We couldn't find that delivery location. Enter a more specific building, road or estate.");
   }
-  const distanceKm = Math.round((meters / 1000) * 10) / 10;
+  // Preserve a positive route as at least 0.1 km; the database rejects 0.0 for delivery orders.
+  const distanceKm = Math.max(0.1, Math.round((meters / 1000) * 10) / 10);
   const deliveryFee = DELIVERY_BASE_FEE_KES + Math.ceil(distanceKm) * DELIVERY_PER_KM_KES;
   if (!Number.isSafeInteger(deliveryFee) || deliveryFee > 20000) {
     throw new Error("That delivery location is outside our current online delivery range. Please contact Muchera on WhatsApp.");
