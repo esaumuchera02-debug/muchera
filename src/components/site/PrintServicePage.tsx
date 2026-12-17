@@ -1,6 +1,6 @@
 import { serviceEditorial } from "@/lib/service-editorial";
 import { ServiceDetails } from "./ServiceDetails";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, Check, Minus, Plus, ShoppingCart, MessageCircle, Smartphone, Truck, Zap, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,8 @@ export function PrintServicePage({service}:{service:StudioService}) {
   const [quantityError,setQuantityError]=useState("");
   const [artworkUploading,setArtworkUploading]=useState(false);
   const [artworkError,setArtworkError]=useState("");
+  const [artworkPreview,setArtworkPreview]=useState<{url:string;name:string;type:string}|null>(null);
+  useEffect(()=>()=>{if(artworkPreview)URL.revokeObjectURL(artworkPreview.url);},[artworkPreview]);
   if(!config)return null;
   const estimate=orderEstimate(order);const media=referenceImages[service.slug];const price=servicePrices[service.slug];
   const update=(patch:Partial<PrintOrder>)=>setOrder(prev=>({...prev,...patch}));
@@ -42,7 +44,7 @@ export function PrintServicePage({service}:{service:StudioService}) {
   const hasUploadedArtwork=(order.artworkFiles?.length ?? 0)>0;
   const openOrder=()=>{if(!valid){setQuantityError('Enter a whole quantity from 1 to 100,000.');return;}if(hasUploadedArtwork){cart.add(order);return;}window.open(orderWhatsApp(order),'_blank','noopener,noreferrer');};
   return <div className="print-page bg-paper-2 pb-64 md:pb-40"><div className="catalog-container pt-8"><nav className="flex flex-wrap gap-2 text-xs text-muted-foreground" aria-label="Breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/services">Services</Link><span>›</span><Link to="/services/printing">Print Studio</Link><span>›</span><span className="text-foreground">{editorial?.[0] ?? service.name}</span></nav><Link to="/services" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-service-accent"><ArrowLeft className="h-4 w-4" />Back to Services</Link>
-    {isBulkService && <div className="mt-5"><BulkCalculator service={service.name} onSelectionChange={setBulkSelection} /></div>}
+    {isBulkService && <div className="mt-5"><BulkCalculator service={service.name} onSelectionChange={setBulkSelection} artworkPreview={artworkPreview} /></div>}
     <div className="mt-5 grid gap-8 bg-paper md:rounded-lg md:border md:border-line md:p-6 lg:grid-cols-[.44fr_.56fr]">
       <aside><img src={media?.image ?? service.image} alt={media?.alt ?? service.name} width={1000} height={1250} className="print-photo w-full rounded-lg object-cover" /><ul className="mt-5 hidden space-y-3 md:block">{config.highlights.map(h=><li key={h} className="flex gap-2 text-xs text-muted-foreground"><Check className="h-4 w-4 shrink-0 text-service-accent" />{h}</li>)}</ul></aside>
       <div className="min-w-0 space-y-7 pb-6"><header><p className="text-[10px] font-bold uppercase tracking-widest text-service-accent">MUCHERA ORIGIN</p><h1 className="mt-3 text-3xl font-bold leading-tight">{editorial?.[0] ?? service.name}</h1><div className="mt-3">{isBulkService && price?.options.length ? <p><strong className="text-3xl text-service-accent">{money(Math.min(...price.options.map(option=>option.amount)))}</strong><span className="ml-2 text-xs text-muted-foreground">starting rate · per printed side at 2,500+ pages</span></p> : price?.options[0] ? <p><strong className="text-3xl text-service-accent">{money(price.options[0].amount)}</strong><span className="ml-2 text-xs text-muted-foreground">starting price · per {price.options[0].unit}</span></p> : <span className="rounded-full bg-paper-2 px-3 py-2 text-xs">{service.slug.startsWith('bulk-') ? 'Price based on your pages & options' : 'Price confirmed on WhatsApp'}</span>}</div><p className="mt-4 text-sm leading-relaxed text-muted-foreground">{editorial?.[2] ?? config.description}</p>{isBulkService && price?.note && <p className="mt-3 rounded-lg border border-line bg-paper-2 p-3 text-xs leading-relaxed text-muted-foreground">{price.note}</p>}{!config.simple && <div className="mt-4 flex gap-3 rounded-lg border border-line bg-service-tint p-3 text-xs leading-relaxed"><Smartphone className="h-4 w-4 shrink-0 text-service-accent" /><p><strong>Printing from your phone?</strong> Choose your options, then {hasUploadedArtwork ? <>review your cart and continue to checkout so your uploaded artwork stays attached to the order.</> : <>tap <strong>Order via WhatsApp</strong> and send your file in the same chat.</>}</p></div>}</header>
@@ -73,12 +75,12 @@ export function PrintServicePage({service}:{service:StudioService}) {
               const prepared=await createPrintArtworkUpload({data:{fileName:file.name,contentType:file.type||"application/octet-stream",size:file.size}});
               const uploaded=await supabase.storage.from("print-artwork").uploadToSignedUrl(prepared.path,prepared.token,file);
               if(uploaded.error)throw uploaded.error;
-              update({artwork:"Your design",artworkFiles:[...(order.artworkFiles??[]),{path:prepared.path,name:file.name,size:file.size,type:file.type||"application/octet-stream"}]});
+              update({artwork:"Your design",artworkFiles:[...(order.artworkFiles??[]),{path:prepared.path,name:file.name,size:file.size,type:file.type||"application/octet-stream"}]});setArtworkPreview({url:URL.createObjectURL(file),name:file.name,type:file.type||"application/octet-stream"});
             }catch(error){setArtworkError(error instanceof Error?error.message:"The upload failed. Please try again or send your artwork later on WhatsApp.");}
             finally{setArtworkUploading(false);event.currentTarget.value="";}
           }} />
         </label>
-        {(order.artworkFiles??[]).map(file=><div key={file.path} className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-service-tint px-3 py-2 text-xs"><span className="min-w-0 truncate font-medium">{file.name}</span><button type="button" className="shrink-0 text-muted-foreground underline" onClick={()=>update({artworkFiles:(order.artworkFiles??[]).filter(item=>item.path!==file.path)})}>Remove</button></div>)}
+        {(order.artworkFiles??[]).map(file=><div key={file.path} className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-service-tint px-3 py-2 text-xs"><span className="min-w-0 truncate font-medium">{file.name}</span><button type="button" className="shrink-0 text-muted-foreground underline" onClick={()=>{update({artworkFiles:(order.artworkFiles??[]).filter(item=>item.path!==file.path)});if(artworkPreview?.name===file.name)setArtworkPreview(null);}}>Remove</button></div>)}
         {artworkError&&<p role="alert" className="mt-2 text-xs text-destructive">{artworkError}</p>}
         <button type="button" onClick={()=>update({artwork:"Send it later on WhatsApp"})} className="mt-3 text-xs font-medium text-service-accent underline underline-offset-4">I’ll send it later on WhatsApp</button>
       </section>
