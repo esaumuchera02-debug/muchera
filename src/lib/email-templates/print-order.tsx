@@ -12,6 +12,7 @@ type Props = {
   amount?: number;
   receipt?: string;
   message?: string;
+  trackingUrl?: string;
 };
 
 const ink = "#111111";
@@ -89,6 +90,14 @@ function PrintOrderEmail(p: Props) {
                 <Text style={{ color: "#D1D5DB", fontSize: "10px", fontWeight: 700, letterSpacing: "1.4px", margin: "0 0 7px" }}>{p.kind === "receipt" ? "AMOUNT PAID" : "ORDER TOTAL"}</Text>
                 <Heading style={{ color: "#FFFFFF", fontSize: "27px", lineHeight: "34px", margin: 0 }}>{money(p.amount)}</Heading>
                 {p.kind === "receipt" && <Text style={{ color: "#A7F3D0", fontSize: "11px", fontWeight: 700, letterSpacing: "1px", margin: "8px 0 0" }}>PAYMENT CONFIRMED</Text>}
+              </Section>
+            )}
+
+            {p.kind === "confirmation" && p.trackingUrl && (
+              <Section style={{ backgroundColor: "#F7F7F9", border: "1px solid " + line, borderRadius: "12px", padding: "18px 20px", margin: "0 0 20px" }}>
+                <Heading style={{ color: ink, fontSize: "17px", lineHeight: "23px", margin: "0 0 8px" }}>Track your order</Heading>
+                <Text style={{ color: muted, fontSize: "12px", lineHeight: "19px", margin: "0 0 13px" }}>Use your private tracking link to check payment and production progress at any time. No sign-in is required.</Text>
+                <Text style={{ margin: 0 }}><a href={p.trackingUrl} style={{ display: "inline-block", backgroundColor: "#111111", color: "#FFFFFF", borderRadius: "999px", padding: "12px 18px", fontSize: "13px", fontWeight: 700, textDecoration: "none" }}>View order status</a></Text>
               </Section>
             )}
 
