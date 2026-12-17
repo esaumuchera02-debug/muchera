@@ -70,7 +70,7 @@ function PrintOrderTrackingPage() {
           <section className="mt-7 rounded-2xl border border-line bg-card p-8 text-sm text-muted-foreground">Loading your secure order details…</section>
         )}
 
-        {validLink && tracking.isError && (
+        {validLink && tracking.isError && !data && (
           <section className="mt-7 rounded-2xl border border-line bg-card p-6 sm:p-8">
             <h2 className="text-lg font-semibold">We couldn't open this tracking link</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">The link may be incomplete or invalid. Reopen the original confirmation email or contact the studio for help.</p>
