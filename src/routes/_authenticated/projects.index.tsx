@@ -83,7 +83,7 @@ function ClientWorkspace() {
     <div className="grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
     <aside className="flex flex-col gap-3 lg:sticky lg:top-24 lg:self-start">
       <div className="flex items-center gap-3 rounded-2xl border border-line bg-card p-4"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--admin-accent-soft)] text-sm font-bold text-[var(--admin-accent)]">{(fullName || email).slice(0, 1).toUpperCase() || "U"}</span><span className="min-w-0"><span className="block truncate text-sm font-semibold">{fullName || "Your account"}</span><span className="block truncate text-xs text-muted-foreground">{email}</span></span></div>
-      <nav aria-label="Client space" className="flex gap-1 overflow-x-auto rounded-2xl border border-line bg-card p-1.5 lg:flex-col">
+      <nav aria-label="Client space" className="grid grid-cols-2 gap-1 rounded-2xl border border-line bg-card p-1.5 sm:grid-cols-4 lg:flex lg:flex-col">
         {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={activeTab === id ? "page" : undefined} onClick={() => changeTab(id)} className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm transition-colors ${activeTab === id ? "bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent)]" : "text-foreground hover:bg-muted"}`}><Icon className="h-4 w-4" />{label}</button>)}
         <button type="button" onClick={() => void supabase.auth.signOut()} className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm text-muted-foreground hover:bg-muted lg:mt-1 lg:border-t lg:border-line"><LogOut className="h-4 w-4" />Sign out</button>
       </nav>
