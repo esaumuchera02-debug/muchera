@@ -117,7 +117,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       subtotal, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
     }).select("id,order_number,total_amount").single();
     if(error || !row) throw new Error("Your order could not be saved. Please try again.");
-    const emailData = {name:data.name,email:data.email,phone,orderNumber:row.order_number,items:normalizedItems.map(item=>({name:item.name,quantity:item.quantity,unit:item.unit})),amount:Number(row.total_amount)};
+    const emailData = {name:data.name,email:data.email,phone,orderNumber:row.order_number,items:normalizedItems.map(item=>({name:item.name,quantity:item.quantity,unit:item.unit})),amount:Number(row.total_amount),trackingUrl:"https://muchera.co.ke/track?order="+encodeURIComponent(row.id)+"&token="+encodeURIComponent(statusToken)};
     const adminEmail = process.env["ADMIN_NOTIFICATION_EMAIL"] || "mucheramodani@outlook.com";
     const {sendTemplateEmail}=await import("@/lib/email-templates/send-email");
     const emailResults = await Promise.allSettled([
@@ -172,6 +172,48 @@ export const getPrintOrderPaymentStatus = createServerFn({ method:"POST" })
     const {data:order,error}=await db.from("print_orders").select("status,order_number,status_token_hash").eq("id",data.orderId).maybeSingle();
     if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order status is unavailable.");
     return {status:order.status,orderNumber:order.order_number};
+  });
+
+
+const printOrderTrackingSchema = z.object({
+  orderId: z.string().uuid(),
+  statusToken: z.string().uuid(),
+});
+
+export const getPrintOrderTracking = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => printOrderTrackingSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: order, error } = await db.from("print_orders")
+      .select("id,order_number,status,created_at,total_amount,subtotal,delivery_fee,turnaround,preferred_date,fulfilment_method,items,artwork_files,status_token_hash")
+      .eq("id", data.orderId)
+      .maybeSingle();
+
+    if (error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken, order.status_token_hash))) {
+      throw new Error("We couldn't find an order for this secure tracking link. Check the link or contact Muchera for help.");
+    }
+
+    const files = Array.isArray(order.artwork_files) ? order.artwork_files : [];
+    const items = Array.isArray(order.items) ? order.items.map((item: any) => ({
+      name: String(item?.name ?? "Print item").slice(0, 180),
+      quantity: Number(item?.quantity ?? 0),
+      unit: String(item?.unit ?? "items").slice(0, 40),
+    })) : [];
+
+    return {
+      orderNumber: order.order_number,
+      status: order.status,
+      createdAt: order.created_at,
+      totalAmount: Number(order.total_amount ?? 0),
+      subtotal: Number(order.subtotal ?? 0),
+      deliveryFee: Number(order.delivery_fee ?? 0),
+      turnaround: order.turnaround,
+      preferredDate: order.preferred_date,
+      fulfilmentMethod: order.fulfilment_method,
+      items,
+      artworkFiles: files.map((file: any) => ({ name: String(file?.name ?? "Artwork file").slice(0, 255) })),
+    };
   });
 
 export const createPrintArtworkDownload = createServerFn({ method:"POST" })
