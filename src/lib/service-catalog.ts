@@ -113,8 +113,17 @@ export function serviceHead(service: StudioService | undefined): ReturnType<type
     provider: { "@id": studioId },
     areaServed: market === "Kenya" ? { "@type": "Country", name: "Kenya" } : nairobi,
   };
+  const faqSchema = {
+    "@type": "FAQPage",
+    "@id": `${url}#faq`,
+    mainEntity: serviceFaqs(service).map(faq => ({
+      "@type": "Question",
+      name: faq.question,
+      acceptedAnswer: { "@type": "Answer", text: faq.answer },
+    })),
+  };
   return {
     ...pageHead(path, `${topic} in ${market} | MUCHERA ORIGIN`, description, "website", shareImages[service.slug]),
-    scripts: service.slug === "phone-accessories" ? schemaScript(studioSchema, trail) : schemaScript(studioSchema, trail, schema),
+    scripts: service.slug === "phone-accessories" ? schemaScript(studioSchema, trail, faqSchema) : schemaScript(studioSchema, trail, schema, faqSchema),
   };
 }
