@@ -77,19 +77,21 @@ export function SpecialtyBookQuote({ service }: { service: StudioService }) {
           <div className="mt-6 flex flex-wrap gap-2">{profile.useCases.slice(0,3).map(item=><span key={item} className="rounded-full border border-line bg-paper-2 px-3 py-1.5 text-xs font-medium">{item}</span>)}</div>
           <a href="#book-quote-builder" className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-ink px-6 text-sm font-semibold text-paper transition hover:opacity-85">Build your book quote <MessageCircle className="h-4 w-4"/></a>
         </div>
-        <div className="relative flex min-h-[260px] items-center justify-center overflow-hidden rounded-2xl bg-[#e9e7e1] p-6 sm:min-h-[330px]">
-          <div className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/60 blur-2xl"/>
-          <div className="absolute bottom-5 left-5 text-[10px] font-semibold uppercase tracking-[.2em] text-neutral-500">Print · Bind · Preserve</div>
-          <div className="relative" style={{perspective:"900px"}}>
-            <div className="relative flex h-[220px] w-[158px] flex-col items-center justify-center overflow-hidden rounded-r-md border border-black/20 bg-neutral-950 px-4 text-center text-white shadow-[18px_22px_28px_rgba(0,0,0,.28)] sm:h-[250px] sm:w-[180px]" style={{transform:"rotateY(-18deg) rotateZ(-3deg)",background:isTraining?"linear-gradient(145deg,#343434,#090909)":isHymn?"linear-gradient(145deg,#4b463d,#11100e)":"linear-gradient(145deg,#7b7468,#24221f)"}}>
-              <span className="text-[8px] font-semibold uppercase tracking-[.25em] text-white/65">MUCHERA ORIGIN</span>
-              <span className="mt-8 font-serif text-2xl leading-tight">{isTraining?"FIELD GUIDE":isHymn?"HYMNS & WORSHIP":"VISUAL STORIES"}</span>
-              <span className="mt-3 max-w-[115px] text-[8px] uppercase tracking-[.14em] text-white/65">{isTraining?"Learn · Practise · Apply":isHymn?"A collection for the congregation":"A curated visual edition"}</span>
-              <span className="absolute bottom-4 text-[7px] tracking-[.2em] text-white/50">NAIROBI · KENYA</span>
-            </div>
-            <div className="absolute -left-3 top-1 h-[218px] w-3 border-y border-l border-neutral-400 bg-neutral-300 sm:h-[248px]"/>
+        <div className="group relative min-h-[280px] overflow-hidden rounded-2xl bg-neutral-900 sm:min-h-[360px]">
+          <img
+            src={isTraining ? "https://images.unsplash.com/photo-1621763068889-b2730f1b6f61?auto=format&fit=crop&w=1400&q=80" : isHymn ? "https://images.unsplash.com/photo-1782003763005-d0d259a45340?auto=format&fit=crop&w=1400&q=80" : "https://images.unsplash.com/photo-1695774165691-8a01a6045952?auto=format&fit=crop&w=1400&q=80"}
+            alt={isTraining ? "Printed training books and learning materials arranged on a desk" : isHymn ? "Hymn books arranged in a church setting" : "Premium coffee-table books with editorial photography"}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+            loading="eager"
+            decoding="async"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-black/10"/>
+          <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+            <p className="text-[10px] font-bold uppercase tracking-[.2em] text-white/75">MUCHERA ORIGIN · PRINTED PUBLICATIONS</p>
+            <p className="mt-2 max-w-sm font-serif text-2xl leading-tight text-white sm:text-3xl">{isTraining ? "Made to teach. Built to use." : isHymn ? "A collection to sing from, for years to come." : "Beautifully printed. Made to be kept."}</p>
           </div>
-          <div className="absolute right-4 top-4 rounded-full border border-white/70 bg-white/75 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-700 backdrop-blur">Cover concept</div>
+          <span className="absolute right-4 top-4 rounded-full border border-white/40 bg-black/35 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur">Print inspiration</span>
+          <span className="absolute bottom-1 right-3 text-[9px] text-white/65">Photo reference · Unsplash</span>
         </div>
       </header>
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
