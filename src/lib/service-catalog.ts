@@ -1,5 +1,6 @@
 import { breadcrumbs, nairobi, pageHead, schemaScript, siteOrigin, studioId, studioSchema } from "./seo";
 import { serviceEditorial } from "./service-editorial";
+import { serviceFaqs } from "./service-faqs";
 import { departments, type DepartmentKey } from "./departments";
 import { referenceImages } from "./reference-images";
 import { shareImages } from "./share-images";
