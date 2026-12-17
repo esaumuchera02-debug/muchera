@@ -20,6 +20,7 @@ describe("Approved reference rates", () => {
   it("shows Bulk Printing and Bulk Photocopying from KES 2 per printed side at the highest tier", () => {
     for (const slug of ["bulk-printing", "bulk-photocopying", "bulk-photocopy-and-printing"]) {
       expect(priceFor("printing", slug)?.options[0]?.amount).toBe(2.5);
+      expect(Math.min(...(priceFor("printing", slug)?.options.map(option => option.amount) ?? []))).toBe(2);
       expect(priceFor("printing", slug)?.options.map(option => option.amount)).toEqual([2.5, 2, 6, 5.5]);
       expect(priceFor("printing", slug)?.note).toContain("Tiered bulk rates start at 200");
     }
