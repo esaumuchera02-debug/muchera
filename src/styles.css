@@ -1828,14 +1828,14 @@ body:has(.admin-shell) { padding-bottom: 0; }
     font-size: .68rem;
     font-weight: 650;
   }
-  .admin-mobile-tabs button[aria-current="page"] {
+  .admin-mobile-tabs button[aria-selected="true"] {
     color: var(--admin-accent);
     background: var(--admin-accent-soft);
   }
   .admin-tabs { display: none; }
   .admin-topbar-inner { min-height: 3.9rem; }
   .admin-logo .site-brand-logo { height: 1.9rem; }
-  .admin-shell > .mx-auto { padding-bottom: 5.5rem; }
+  .admin-shell > .mx-auto { padding-bottom: 12rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .admin-live-dot { animation: none; }
