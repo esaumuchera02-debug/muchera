@@ -5,9 +5,9 @@ const base = { name: "Client", email: "client@example.com", phone: "+25476993809
 const printing = { ...base, department: "printing", serviceSlug: "flyer-printing", details: { product: "Flyers", quantity: 200, size: "A5", finishing: "Matte", fulfilment: "collection" } };
 describe("Service enquiries", () => {
   it("keeps the original services and full reference catalogue uniquely accessible", () => {
-    expect(serviceCatalog).toHaveLength(41);
-    expect(new Set(serviceCatalog.map(s => `${s.department}/${s.slug}`)).size).toBe(41);
-    for (const slug of ["roll-up-banner-printing", "book-printing-and-binding", "bulk-printing", "bulk-photocopying", "photocopying", "a3-printing", "photo-printing", "envelopes", "certificates", "letterheads", "brochures", "campaign-printing", "corporate-branding", "stickers-labels", "phone-accessories"]) {
+    expect(serviceCatalog).toHaveLength(44);
+    expect(new Set(serviceCatalog.map(s => `${s.department}/${s.slug}`)).size).toBe(44);
+    for (const slug of ["roll-up-banner-printing", "book-printing-and-binding", "training-manuals", "church-hymn-books-printing", "coffee-table-books", "bulk-printing", "bulk-photocopying", "photocopying", "a3-printing", "photo-printing", "envelopes", "certificates", "letterheads", "brochures", "campaign-printing", "corporate-branding", "stickers-labels", "phone-accessories"]) {
       expect(serviceCatalog.some(s => s.department === "printing" && s.slug === slug)).toBe(true);
     }
   });
