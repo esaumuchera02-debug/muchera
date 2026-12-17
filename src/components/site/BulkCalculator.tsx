@@ -55,7 +55,7 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
     try { await navigator.clipboard.writeText(quote); setCopied(sides); setCopyError(""); }
     catch { setCopyError("Could not copy the quote. You can send it on WhatsApp instead."); }
   };
-  return <section id="pl-calculator" aria-label={isPhotocopy ? "Bulk photocopying price calculator" : "Bulk printing price calculator"} className={`scroll-mt-24 border-t border-line bg-paper py-10 text-foreground ${selectedSides !== null ? "pb-28 md:pb-10" : ""}`}>
+  return <section id="pl-calculator" aria-label={isPhotocopy ? "Bulk photocopying price calculator" : "Bulk printing price calculator"} className={`scroll-mt-24 border-t border-line bg-paper py-10 text-foreground ${(selectedSides !== null || (step === 0 && volumeValid)) ? "pb-28 md:pb-10" : ""}`}>
     <div className="mx-auto max-w-5xl space-y-6">
       <header><p className="text-[10px] font-bold uppercase tracking-[.18em] text-service-accent">Interactive print studio</p><h2 className="mt-2 text-2xl font-semibold">Build your bulk {isPhotocopy ? "photocopy" : "print"} job</h2><p className="mt-2 text-sm text-muted-foreground">Add each document separately. Your page count, print setup and estimate update as you go.</p><p className="mt-2 text-xs text-muted-foreground">{job.documents.length} {job.documents.length === 1 ? "document" : "documents"} · {pageCount?.toLocaleString("en-KE") ?? "—"} total {unitLabel}</p></header>
       {(() => {
