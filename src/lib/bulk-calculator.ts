@@ -60,7 +60,7 @@ export function bulkQuote(job: BulkJob, sides: 1 | 2, service: string) {
   if (!result || !result.bindingAllowed) return null;
   return ["Order — MUCHERA ORIGIN", `Service: ${service}`, `Paper size: ${job.size ?? "A4"}`, ...documentLines(job),
     `Colour: ${job.colour === "colour" ? "Colour" : "Black and white"}`, `Paper: ${rates.papers[job.paper].name}`, `Sides: ${sides === 1 ? "Single-sided" : "Double-sided"}`,
-    `Total printed pages: ${result.pages}`, `Sheets: ${result.sheets}`, `Binding: ${rates.bindings[job.binding].name}`, `Printing: KES ${result.printing}`, `Binding fee: KES ${result.binding}`,
+    `Total printed pages: ${result.pages}`, `Rate tier: ${result.pages.toLocaleString("en-KE")} printed sides`, `Rate per printed side: KES ${result.unitRate}`, `Paper upgrade per side: KES ${result.paperExtra}`, `Sheets: ${result.sheets}`, `Binding: ${rates.bindings[job.binding].name}`, `Printing: KES ${result.printing}`, `Binding fee: KES ${result.binding}`,
     `Estimated total: KES ${result.total}`, job.notes?.trim() ? `Special instructions: ${job.notes.trim()}` : "",
     "Please confirm final pricing, turnaround and any delivery fees before printing."].filter(Boolean).join("\n");
 }
