@@ -1,0 +1,70 @@
+import { useMemo, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { ArrowLeft, ArrowRight, BookOpen, Check, MessageCircle, ShoppingCart } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { usePrintCart } from "@/components/site/PrintCart";
+import { orderWhatsApp, type PrintOrder } from "@/lib/print-order";
+import type { StudioService } from "@/lib/service-catalog";
+import { contact } from "@/lib/site";
+
+const sizes = [{ name: "A5", detail: "14.8 × 21 cm", w: 14.8, h: 21 }, { name: "A4", detail: "21 × 29.7 cm", w: 21, h: 29.7 }, { name: "B5", detail: "17.6 × 25 cm", w: 17.6, h: 25 }, { name: "A6", detail: "10.5 × 14.8 cm", w: 10.5, h: 14.8 }];
+const papers = ["80gsm White Bond", "80gsm Cream Book Paper", "100gsm Heavy Bond", "150gsm Gloss Art Paper"];
+const bindings = ["Perfect Bound (Softcover)", "Thread-Sewn Perfect Bound", "Saddle-Stitched", "Wire-O Spiral", "Hardcover / Case Bound"];
+const money = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
+function Choice({ value, selected, detail, onClick }: { value: string; selected: boolean; detail?: string; onClick: () => void }) {
+  return <button type="button" aria-pressed={selected} onClick={onClick} className={`min-h-16 rounded-xl border p-3 text-left transition ${selected ? "border-service-accent bg-service-tint ring-1 ring-service-accent" : "border-line bg-paper hover:border-muted-foreground"}`}><span className="flex items-center justify-between gap-2 text-sm font-semibold">{value}{selected && <Check className="h-4 w-4 text-service-accent" />}</span>{detail && <span className="mt-1 block text-xs text-muted-foreground">{detail}</span>}</button>;
+}
+export function BookPrintingCalculator({ service }: { service: StudioService }) {
+  const [step, setStep] = useState(0);
+  const [size, setSize] = useState("A5");
+  const [customW, setCustomW] = useState("14.8");
+  const [customH, setCustomH] = useState("21");
+  const [pagesInput, setPagesInput] = useState("120");
+  const [colour, setColour] = useState("Black & White");
+  const [paper, setPaper] = useState(papers[0]);
+  const [binding, setBinding] = useState(bindings[0]);
+  const [copiesInput, setCopiesInput] = useState("50");
+  const cart = usePrintCart();
+  const pagesRequested = Math.max(4, Number(pagesInput) || 4);
+  const pages = Math.ceil(pagesRequested / 4) * 4;
+  const copies = Math.max(1, Math.min(2500, Math.floor(Number(copiesInput) || 1)));
+  const selectedSize = sizes.find(s => s.name === size);
+  const width = size === "Custom" ? Number(customW) : selectedSize?.w ?? 0;
+  const height = size === "Custom" ? Number(customH) : selectedSize?.h ?? 0;
+  const rules = useMemo(() => {
+    if (binding === "Perfect Bound (Softcover)" && pages < 60) return "Perfect binding requires at least 60 pages.";
+    if (binding === "Thread-Sewn Perfect Bound" && pages < 80) return "Thread-sewn binding requires at least 80 pages.";
+    if (binding === "Hardcover / Case Bound" && pages < 80) return "Hardcover case binding requires at least 80 pages.";
+    if (binding === "Saddle-Stitched" && pages > 80) return "Saddle-stitching is limited to 80 pages; choose another binding or reduce the page count.";
+    return "";
+  }, [binding, pages]);
+  const volume = copies >= 1000 ? "1,000+ copies" : copies >= 500 ? "500–999 copies" : copies >= 250 ? "250–499 copies" : copies >= 100 ? "100–249 copies" : copies >= 50 ? "50–99 copies" : "Short run";
+  const selections = { "Book size": size === "Custom" ? `Custom ${width} × ${height} cm` : `${size} (${selectedSize?.detail})`, "Interior pages": String(pages), "Page count entered": String(pagesRequested), "Interior colour": colour, "Interior paper": paper, "Cover & binding": binding, "Volume band": volume };
+  const order: PrintOrder = { slug: service.slug, name: service.name, quantity: copies, unit: "books", selections, laminate: false, speed: "Standard", delivery: "Collection in Ngara, Nairobi or arranged Nairobi delivery", artwork: "To be supplied", notes: "Book printing calculator enquiry. Please confirm production feasibility, final pricing and turnaround.", width: String(width), height: String(height) };
+  const whatsapp = orderWhatsApp(order);
+  const valid = Number.isFinite(width) && Number.isFinite(height) && width > 0 && height > 0 && width <= 100 && height <= 100 && !rules;
+  const steps = ["Size & pages", "Paper & colour", "Cover & binding", "Copies & estimate"];
+  const next = () => setStep(s => Math.min(3, s + 1));
+  return <main className="print-page bg-paper-2 pb-24">
+    <div className="catalog-container pt-7">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 text-xs text-muted-foreground"><Link to="/">Home</Link><span>›</span><Link to="/services">Services</Link><span>›</span><span>Book Printing & Binding</span></nav>
+      <Link to="/services" className="mt-4 inline-flex items-center gap-2 text-sm text-service-accent"><ArrowLeft className="h-4 w-4" />Back to services</Link>
+      <header className="mt-7 max-w-3xl"><p className="text-xs font-bold uppercase tracking-[.18em] text-service-accent">MUCHERA ORIGIN / PRINT STUDIO</p><h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">Book Printing & Binding</h1><p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">Configure books, manuals, workbooks and booklets. Build your specifications step by step, then request a confirmed production quote.</p><div className="mt-5 flex flex-wrap gap-3 text-xs text-muted-foreground"><span>Ngara studio collection</span><span>·</span><span>Nairobi-wide delivery by arrangement</span><span>·</span><span>Standard guide: 3–5 business days</span></div></header>
+      <section className="mt-8 overflow-hidden rounded-2xl border border-line bg-paper shadow-sm">
+        <div className="border-b border-line p-4 sm:p-6"><div className="flex items-center justify-between gap-3"><p className="text-sm font-semibold">Book specification builder</p><p className="text-xs tabular-nums text-muted-foreground">STEP {step + 1} OF 4</p></div><div className="mt-4 grid grid-cols-4 gap-2">{steps.map((label,i)=><button key={label} type="button" onClick={()=>setStep(i)} className="min-w-0 text-left"><span className={`block h-1.5 rounded-full ${i<=step ? "bg-service-accent" : "bg-paper-2"}`} /><span className={`mt-2 block truncate text-[10px] sm:text-xs ${i===step ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{label}</span></button>)}</div></div>
+        <div className="grid gap-6 p-4 sm:p-6 lg:grid-cols-[1fr_280px]">
+          <div className="min-w-0 space-y-6">
+            {step===0 && <><div><h2 className="text-xl font-bold">Choose your book size</h2><p className="mt-1 text-sm text-muted-foreground">Select a standard trim size or enter custom dimensions.</p></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{sizes.map(s=><Choice key={s.name} value={s.name} detail={s.detail} selected={size===s.name} onClick={()=>setSize(s.name)} />)}<Choice value="Custom" detail="Set width and height" selected={size==="Custom"} onClick={()=>setSize("Custom")} /></div>{size==="Custom" && <div className="grid max-w-sm grid-cols-2 gap-3"><label className="text-xs text-muted-foreground">Width (cm)<Input type="number" min="1" max="100" value={customW} onChange={e=>setCustomW(e.target.value)} className="mt-1" /></label><label className="text-xs text-muted-foreground">Height (cm)<Input type="number" min="1" max="100" value={customH} onChange={e=>setCustomH(e.target.value)} className="mt-1" /></label></div>}<div><label className="text-sm font-semibold" htmlFor="book-pages">Interior page count</label><Input id="book-pages" type="number" min="4" max="2000" value={pagesInput} onChange={e=>setPagesInput(e.target.value)} className="mt-2 max-w-xs" /><p className="mt-2 text-xs text-muted-foreground">Adjusted to the next multiple of four for signature planning: <strong>{pages} pages</strong> ({pages/4} folded sheets per copy).</p></div></>}
+            {step===1 && <><div><h2 className="text-xl font-bold">Paper & printing mode</h2><p className="mt-1 text-sm text-muted-foreground">Choose the interior print treatment and stock.</p></div><div><p className="mb-3 text-sm font-semibold">Interior printing</p><div className="grid grid-cols-2 gap-2"><Choice value="Black & White" detail="Text and novels" selected={colour==="Black & White"} onClick={()=>setColour("Black & White")} /><Choice value="Full Colour" detail="Illustrated and photo-heavy books" selected={colour==="Full Colour"} onClick={()=>setColour("Full Colour")} /></div></div><div><p className="mb-3 text-sm font-semibold">Interior paper</p><div className="grid gap-2 sm:grid-cols-2">{papers.map(p=><Choice key={p} value={p} selected={paper===p} onClick={()=>setPaper(p)} />)}</div></div></>}
+            {step===2 && <><div><h2 className="text-xl font-bold">Cover & binding</h2><p className="mt-1 text-sm text-muted-foreground">Choose a finish suited to how the book will be used.</p></div><div className="grid gap-2 sm:grid-cols-2">{bindings.map((b,i)=><Choice key={b} value={b} detail={["Softcover with laminated card cover · min. 60 pages","Stitched signatures and glued spine · min. 80 pages","Folded booklet format · up to 80 pages","Lay-flat double-loop wire binding","Rigid case cover · min. 80 pages"][i]} selected={binding===b} onClick={()=>setBinding(b)} />)}</div>{rules && <p role="alert" className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 text-sm">{rules}</p>}<p className="text-xs text-muted-foreground">Binding availability and spine suitability are confirmed after reviewing the final page count, paper and artwork.</p></>}
+            {step===3 && <><div><h2 className="text-xl font-bold">Copies & estimate</h2><p className="mt-1 text-sm text-muted-foreground">Set your print run and review the full production brief.</p></div><div className="max-w-xs"><label htmlFor="book-copies" className="text-sm font-semibold">Number of copies</label><Input id="book-copies" type="number" min="1" max="2500" value={copiesInput} onChange={e=>setCopiesInput(e.target.value)} className="mt-2" /><p className="mt-2 text-xs text-muted-foreground">Volume band: {volume}. Larger runs may qualify for lower per-book pricing.</p></div><div className="rounded-xl border border-line bg-paper-2 p-4"><div className="flex items-center justify-between"><span className="text-sm text-muted-foreground">Live production estimate</span><span className="text-xs font-semibold text-service-accent">QUOTE REQUIRED</span></div><p className="mt-2 text-2xl font-bold">Price confirmed after review</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">We are not displaying an unverified total. Paper, print coverage, cover stock, binding, finishing and quantity affect the final cost. We will confirm the itemised quote before production.</p></div><dl className="grid gap-2 text-sm sm:grid-cols-2">{Object.entries(selections).map(([k,v])=><div key={k} className="rounded-lg border border-line p-3"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="mt-1 font-medium">{v}</dd></div>)}</dl></>}
+          </div>
+          <aside className="h-fit rounded-xl border border-line bg-paper-2 p-4"><div className="flex items-center gap-2"><BookOpen className="h-5 w-5 text-service-accent" /><h3 className="font-semibold">Your book</h3></div><div className="mx-auto my-5 flex h-36 w-28 items-center justify-center rounded-r-lg border border-white/10 bg-neutral-900 p-3 text-center text-xs font-semibold text-white shadow-xl"><span>MUCHERA<br/>ORIGIN<br/><span className="mt-2 block text-[10px] font-normal text-white/60">{size} · {pages} PAGES</span></span></div><p className="text-sm font-semibold">{size==="Custom" ? `Custom ${width} × ${height} cm` : size} · {pages} pages</p><p className="mt-1 text-xs text-muted-foreground">{colour} · {paper}</p><p className="mt-1 text-xs text-muted-foreground">{binding}</p><div className="mt-4 border-t border-line pt-3 text-xs text-muted-foreground"><div className="flex justify-between"><span>Copies</span><strong className="text-foreground">{copies}</strong></div><div className="mt-2 flex justify-between"><span>Volume band</span><strong className="text-foreground">{volume}</strong></div></div></aside>
+        </div>
+        <div className="flex flex-col-reverse justify-between gap-3 border-t border-line p-4 sm:flex-row sm:p-6">{step>0 ? <Button type="button" variant="outline" onClick={()=>setStep(s=>s-1)}><ArrowLeft className="mr-2 h-4 w-4"/>Previous</Button> : <span/>}{step<3 ? <Button type="button" variant="brand" onClick={next} disabled={!valid}>Continue <ArrowRight className="ml-2 h-4 w-4"/></Button> : <div className="flex flex-col gap-2 sm:flex-row"><Button type="button" variant="outline" onClick={()=>window.open(whatsapp,"_blank","noopener,noreferrer")}><MessageCircle className="mr-2 h-4 w-4"/>Request on WhatsApp</Button><Button type="button" variant="brand" onClick={()=>cart.add(order)}><ShoppingCart className="mr-2 h-4 w-4"/>Add quote to cart</Button></div>}</div>
+      </section>
+      <section className="mt-8 grid gap-4 sm:grid-cols-3"><div className="rounded-xl border border-line bg-paper p-4"><p className="text-sm font-semibold">Collection in Ngara</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Collect completed orders from our Ngara studio.</p></div><div className="rounded-xl border border-line bg-paper p-4"><p className="text-sm font-semibold">Nairobi delivery</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Courier delivery can be arranged; the fee is confirmed with your quote.</p></div><div className="rounded-xl border border-line bg-paper p-4"><p className="text-sm font-semibold">Production timing</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">Standard guide is 3–5 business days. Rush options depend on run size and binding availability.</p></div></section>
+    </div>
+  </main>;
+}
