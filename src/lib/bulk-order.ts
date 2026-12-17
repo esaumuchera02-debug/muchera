@@ -20,7 +20,7 @@ export function bulkOrderQuote(selection: BulkSelection, service: string, fulfil
   if (isQuoteOnly) {
     return `${lines.join("\n")}\nTurnaround: ${fulfilment.speed}\nDelivery: ${fulfilment.delivery}\nArtwork: ${fulfilment.artwork}\nFinal price: Please quote\nPlease confirm A3 production, finishing, turnaround and delivery charges before printing.`;
   }
-  return `${lines.join("\n")}\nTurnaround: ${fulfilment.speed}\nTurnaround fee: KES ${result!.rush}\nDelivery: ${fulfilment.delivery}\nArtwork: ${fulfilment.artwork}\nEstimated total: KES ${result!.total}\nPlease confirm final pricing and any delivery or design fees before printing.`;
+  return `${lines.join("\n")}\nTurnaround: ${fulfilment.speed}\nTurnaround fee: ${result!.rush > 0 ? `KES ${result!.rush}` : "No extra charge"}\nDelivery: ${fulfilment.delivery}\nArtwork: ${fulfilment.artwork}\nEstimated total: KES ${result!.total}\nPlease confirm final pricing and any delivery or design fees before printing.`;
 }
 export function bulkOrderWhatsApp(selection: BulkSelection, service: string, fulfilment: BulkFulfilment) {
   const quote = bulkOrderQuote(selection, service, fulfilment);
