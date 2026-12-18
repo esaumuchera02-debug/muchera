@@ -55,7 +55,16 @@ describe("Public service search rules", () => {
     }
   });
 
-  it("provides a Nairobi near-me FAQ for every catalogue service", () => {\n    for (const service of serviceCatalog) {\n      const faqs = serviceFaqs(service);\n      expect(faqs.length).toBeGreaterThanOrEqual(5);\n      expect(faqs[0]?.question.toLowerCase()).toContain("near me in nairobi");\n      expect(faqs[0]?.answer).toContain("Ngara");\n    }\n  });\n\n  it("treats the legacy phone accessory enquiry as a listing, not a creative service", () => {
+  it("provides a Nairobi near-me FAQ for every catalogue service", () => {
+    for (const service of serviceCatalog) {
+      const faqs = serviceFaqs(service);
+      expect(faqs.length).toBeGreaterThanOrEqual(5);
+      expect(faqs[0]?.question.toLowerCase()).toContain("near me in nairobi");
+      expect(faqs[0]?.answer).toContain("Ngara");
+    }
+  });
+
+  it("treats the legacy phone accessory enquiry as a listing, not a creative service", () => {
     const head0 = serviceHead(bySlug.get("phone-accessories"));
     const scripts: { children: string }[] = "scripts" in head0 ? head0.scripts : [];
     expect(scripts.map((script: { children: string }) => JSON.parse(script.children)["@graph"].map((node: { "@type": string }) => node["@type"]))).toEqual([[["LocalBusiness", "Organization"], "BreadcrumbList"]]);
