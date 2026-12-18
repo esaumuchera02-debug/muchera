@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { serviceCatalog, serviceHead } from "@/lib/service-catalog";
 import { serviceEditorial } from "@/lib/service-editorial";
+import { serviceFaqs } from "@/lib/service-faqs";
 import { studioSchema } from "@/lib/seo";
 import { contact } from "@/lib/site";
 
@@ -51,6 +52,15 @@ describe("Public service search rules", () => {
       const related = info[6];
       expect(related.length).toBeGreaterThanOrEqual(2);
       expect(related.every((target) => target !== slug && bySlug.has(target))).toBe(true);
+    }
+  });
+
+  it("provides a Nairobi near-me FAQ for every catalogue service", () => {
+    for (const service of serviceCatalog) {
+      const faqs = serviceFaqs(service);
+      expect(faqs.length).toBeGreaterThanOrEqual(5);
+      expect(faqs[0]?.question.toLowerCase()).toContain("near me in nairobi");
+      expect(faqs[0]?.answer).toContain("Ngara");
     }
   });
 

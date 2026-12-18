@@ -1,5 +1,6 @@
 import { serviceEditorial } from "@/lib/service-editorial";
 import { ServiceDetails } from "./ServiceDetails";
+import { ServiceFaq } from "./ServiceFaq";
 import { BookPrintingCalculator } from "./BookPrintingCalculator";
 import { SpecialtyBookQuote } from "./SpecialtyBookQuote";
 import { PrintServicePage } from "./PrintServicePage";
@@ -28,9 +29,9 @@ export function ServiceLink({ service, children, className }: { service: StudioS
 }
 
 export function ServicePage({ service }: { service: StudioService }) {
-  if (service.department === "design" && service.slug === "website-design-development") return <WebsiteDevelopmentPage key={service.slug} service={service} />;
-  if (service.department === "printing" && service.slug === "book-printing-and-binding") return <BookPrintingCalculator key={service.slug} service={service} />;
-  if (service.department === "printing" && ["training-manuals", "church-hymn-books-printing", "coffee-table-books"].includes(service.slug)) return <SpecialtyBookQuote key={service.slug} service={service} />;
+  if (service.department === "design" && service.slug === "website-design-development") return <><WebsiteDevelopmentPage key={service.slug} service={service} /><div className="container-x"><ServiceFaq service={service} /></div></>;
+  if (service.department === "printing" && service.slug === "book-printing-and-binding") return <><BookPrintingCalculator key={service.slug} service={service} /><div className="container-x"><ServiceFaq service={service} /></div></>;
+  if (service.department === "printing" && ["training-manuals", "church-hymn-books-printing", "coffee-table-books"].includes(service.slug)) return <><SpecialtyBookQuote key={service.slug} service={service} /><div className="container-x"><ServiceFaq service={service} /></div></>;
   if (service.department === "printing" && service.slug === "roll-up-banner-printing") return <BannerPrintPage key={service.slug} service={service} />;
   if (service.department === "printing" && printConfigs[service.slug]) return <PrintServicePage key={service.slug} service={service} />;
   if (["design", "motion"].includes(service.department)) return <CreativeServicePage key={`${service.department}-${service.slug}`} service={service} />;
