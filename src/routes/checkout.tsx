@@ -341,6 +341,46 @@ function CheckoutPage() {
     }
   }
 
+  function downloadProformaInvoice() {
+    if (!name.trim() || !email.trim() || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)) {
+      setPaymentMessage("Complete your contact details, resolve any custom-quote items and calculate delivery before downloading a proforma invoice.");
+      return;
+    }
+    try {
+      const now = new Date();
+      const validUntil = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const documentNumber = "MOR-PF-" + now.toISOString().slice(2, 10).replace(/-/g, "") + "-" + crypto.randomUUID().slice(0, 6).toUpperCase();
+      const dateLabel = now.toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" });
+      const validUntilLabel = validUntil.toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" });
+      downloadBrandedDocument({
+        kind: "INVOICE",
+        number: documentNumber,
+        date: dateLabel,
+        recipient: company.trim() || name.trim(),
+        email,
+        title: "Proforma invoice",
+        description: "Preliminary order estimate prepared for internal approval. This document is not a tax invoice, payment receipt or confirmation that production has started.",
+        lines: [
+          ...displayItems.map(item => {
+            const estimate = orderEstimate({ ...item, speed: "Standard" });
+            return { label: item.name + " · " + item.quantity.toLocaleString("en-KE") + " " + item.unit, value: estimate.total === null ? "Quote required" : money(estimate.total) };
+          }),
+          { label: "Print subtotal", value: money(displayEstimate.knownTotal) },
+          { label: fulfilment === "delivery" ? "Delivery" : "Fulfilment", value: fulfilment === "delivery" ? money(deliveryFee) : "Free Ngara studio pickup" },
+          { label: speed + " turnaround", value: speedFee ? money(speedFee) : "No extra charge" },
+          { label: "Validity", value: "Until " + validUntilLabel },
+          { label: "Tax document status", value: "Proforma only · not an eTIMS tax invoice" },
+        ],
+        totalLabel: "ESTIMATED TOTAL",
+        total: money(displayTotal),
+        note: "Payment instructions and the business KRA PIN are not configured in this online proforma yet. Contact Muchera Origin on the verified website contact details to obtain the official bank-transfer instructions and tax details before making a payment. Final pricing, delivery and production availability remain subject to written confirmation.",
+      });
+      setPaymentMessage("Your proforma invoice has opened in a new tab. Use the browser print dialog to save it as a PDF. It is valid for 7 days and is not a tax invoice.");
+    } catch (error) {
+      setPaymentMessage(error instanceof Error ? error.message : "The proforma invoice could not be opened.");
+    }
+  }
+
   async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting || paymentStatus === "payment_pending" || paymentStatus === "paid") return;
@@ -558,6 +598,8 @@ function CheckoutPage() {
                   <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold tracking-tight">Review your order</h2><p className="mt-1 text-xs text-muted-foreground">{createdOrderId ? `Saved order ${createdOrderNumber} · this is the exact order being paid for.` : "Check your items, fulfilment and total before paying."}</p>{savedAttemptMismatch && <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-900">Your current cart has changed. This screen deliberately shows the saved order only, so the displayed items and amount always match the payment request. Once any pending M-Pesa request is resolved, discard this attempt to check out the current cart.</p>}</div><div className="flex shrink-0 flex-wrap justify-end gap-3">{createdOrderId && paymentStatus !== "payment_pending" && paymentStatus !== "paid" && !submitting && <button type="button" className="text-xs font-semibold text-destructive underline underline-offset-4" onClick={discardCheckoutAttempt}>Discard saved attempt</button>}{!createdOrderId && <button type="button" className="text-xs font-semibold underline underline-offset-4" onClick={()=>goToStep(1)}>Edit delivery</button>}</div></div>
                   <div className="mt-4 divide-y divide-line">{displayItems.map((item,index)=><div key={item.slug+"-"+index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 font-semibold">{orderEstimate({...item,speed:"Standard"}).total===null?"Quote":money(orderEstimate({...item,speed:"Standard"}).total??0)}</span></div>)}</div>
                   <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><strong>{money(displayEstimate.knownTotal)}</strong></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><strong className="text-right">{deliverySummary}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">{speed} turnaround</span><strong>{speedFee?money(speedFee):"No extra"}</strong></div><div className="flex justify-between border-t border-line pt-3 text-base"><strong>Estimated total</strong><strong className="text-xl">{money(displayTotal)}</strong></div></div>
+                  <Button type="button" variant="outline" className="mt-5 h-11 w-full rounded-full" disabled={displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} onClick={downloadProformaInvoice}>Download proforma invoice (PDF)</Button>
+                  <p className="mt-2 text-[11px] leading-5 text-muted-foreground">For procurement approval. Valid for 7 days; not a tax invoice. Verified bank details and Muchera KRA PIN must be supplied separately.</p>
                   <div className="mt-4 rounded-xl border border-line bg-paper-2/60 p-3 text-xs text-muted-foreground"><strong className="text-ink">Paying with M-Pesa</strong><p className="mt-1">We’ll send a secure STK Push to +254 {[localPhone(mpesaPhone||phone).slice(0,3),localPhone(mpesaPhone||phone).slice(3,6),localPhone(mpesaPhone||phone).slice(6,9)].filter(Boolean).join(" ")}. Your order is confirmed only after Safaricom verifies payment.</p></div>
                 </section>
                 <div className="hidden gap-3 sm:flex"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={goBack}>Back</Button><Button type="submit" variant="brand" disabled={!canPay} className="h-12 flex-1 rounded-full">{submitting?"Preparing payment…":paymentStatus==="payment_pending"?"Safaricom processing…":createdOrderId?"Retry M-Pesa":"Pay with M-Pesa"} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
