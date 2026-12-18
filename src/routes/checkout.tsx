@@ -114,18 +114,37 @@ function CheckoutPage() {
     return () => { active = false; };
   }, []);
 
+  const cartSnapshot = JSON.stringify(items);
+
   useEffect(() => {
-    if (!ready || !items.length) return;
+    if (!ready || createdOrderId) return;
     let active = true;
     try {
       const raw = sessionStorage.getItem(checkoutAttemptKey);
       if (!raw) return;
       const saved = JSON.parse(raw) as Record<string, unknown>;
       const isUuid = (value: unknown) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-      if (!isUuid(saved["orderId"]) || !isUuid(saved["statusToken"]) || typeof saved["orderNumber"] !== "string") {
+      const validAttempt =
+        isUuid(saved["orderId"]) &&
+        isUuid(saved["statusToken"]) &&
+        typeof saved["orderNumber"] === "string" &&
+        Array.isArray(saved["completedItems"]) &&
+        typeof saved["amount"] === "number" &&
+        Number.isFinite(saved["amount"]);
+      if (!validAttempt) {
         sessionStorage.removeItem(checkoutAttemptKey);
+        setPaymentMessage("An incomplete saved checkout was cleared. Review your current cart before paying.");
         return;
       }
+
+      // Never resume an order unless its saved item snapshot is exactly the cart
+      // currently shown to the customer. Otherwise a retry could charge a stale order.
+      if (JSON.stringify(saved["completedItems"]) !== cartSnapshot) {
+        sessionStorage.removeItem(checkoutAttemptKey);
+        setPaymentMessage("We found an earlier checkout for a different cart. It has not been resumed; your current cart will be used for a new order. If you already approved an M-Pesa prompt, check its status before trying again.");
+        return;
+      }
+
       const orderId = saved["orderId"] as string;
       const statusToken = saved["statusToken"] as string;
       setSubmitting(true);
@@ -133,6 +152,8 @@ function CheckoutPage() {
       setCreatedOrderId(orderId);
       setCreatedOrderToken(statusToken);
       setCreatedOrderNumber(saved["orderNumber"] as string);
+      setCompletedItems(saved["completedItems"] as typeof items);
+      setCompletedAmount(saved["amount"] as number);
       if (typeof saved["name"] === "string") setName(saved["name"]);
       if (typeof saved["email"] === "string") setEmail(saved["email"]);
       if (typeof saved["phone"] === "string") setPhone(saved["phone"]);
@@ -143,8 +164,6 @@ function CheckoutPage() {
       if (typeof saved["zone"] === "string") setZone(saved["zone"]);
       if (typeof saved["speed"] === "string" && ["Standard", "Express", "Rush"].includes(saved["speed"])) setSpeed(saved["speed"] as Speed);
       if (typeof saved["preferredDate"] === "string") setPreferredDate(saved["preferredDate"]);
-      if (Array.isArray(saved["completedItems"])) setCompletedItems(saved["completedItems"] as typeof items);
-      if (typeof saved["amount"] === "number" && Number.isFinite(saved["amount"])) setCompletedAmount(saved["amount"]);
       if (saved["deliveryQuote"] && typeof saved["deliveryQuote"] === "object") setDeliveryQuote(saved["deliveryQuote"] as {distanceKm:number;deliveryFee:number});
       void getPrintOrderPaymentStatus({data:{orderId,statusToken}}).then(result => {
         if (!active) return;
@@ -164,9 +183,10 @@ function CheckoutPage() {
       }).finally(() => { if (active) setSubmitting(false); });
     } catch {
       sessionStorage.removeItem(checkoutAttemptKey);
+      setPaymentMessage("The saved checkout could not be read and has been cleared. Review your current cart before paying.");
     }
     return () => { active = false; };
-  }, [ready, items.length, clear]);
+  }, [ready, cartSnapshot, clear, createdOrderId]);
 
   useEffect(() => {
     if (paymentStatus === "paid") {
@@ -199,11 +219,16 @@ function CheckoutPage() {
   const deliveryFee = fulfilment === "delivery" ? deliveryQuote?.deliveryFee ?? 0 : 0;
   const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
   const total = estimate.knownTotal + deliveryFee + speedFee;
+  // Once an order exists, render and charge against its immutable snapshot—not
+  // a cart that may have changed in another tab or during a resumed checkout.
+  const displayItems = createdOrderId ? completedItems : items;
+  const displayEstimate = useMemo(() => cartEstimate(displayItems.map(item => ({ ...item, speed: "Standard" }))), [displayItems]);
+  const displayTotal = createdOrderId ? completedAmount : total;
   const minimumDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const itemCount = items.length;
+  const itemCount = displayItems.length;
   const itemCountLabel = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
   const preferredDateLabel = preferredDate ? new Date(`${preferredDate}T00:00:00`).toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "";
-  const canPay = !(submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote));
+  const canPay = !(submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote));
 
   const contactErrors = {
     name: name.trim().length < 2 ? "Enter your full name" : "",
@@ -267,6 +292,21 @@ function CheckoutPage() {
 
   function goBack() {
     if (activeStep > 0) goToStep(activeStep - 1);
+  }
+
+  function discardCheckoutAttempt() {
+    if (!createdOrderId || paymentStatus === "payment_pending" || paymentStatus === "paid" || submitting) return;
+    try { sessionStorage.removeItem(checkoutAttemptKey); } catch { /* Storage may be unavailable. */ }
+    setCreatedOrderId("");
+    setCreatedOrderToken("");
+    setCreatedOrderNumber("");
+    setCompletedItems([]);
+    setCompletedAmount(0);
+    setPaymentStatus("");
+    setActiveStep(0);
+    setDeliveryQuote(null);
+    setDeliveryQuoteError("");
+    setPaymentMessage("Saved checkout attempt discarded. Your current cart is ready for a fresh checkout.");
   }
 
 
@@ -369,7 +409,7 @@ function CheckoutPage() {
     </section>
   );
 
-  if (!items.length) return (
+  if (!displayItems.length) return (
     <section className="min-h-[70svh] bg-paper px-5 py-16">
       <div className="mx-auto max-w-xl rounded-3xl border border-line bg-paper-2/60 p-8 text-center sm:p-12">
         <PackageCheck className="mx-auto h-10 w-10 text-muted-foreground" />
@@ -501,9 +541,9 @@ function CheckoutPage() {
               </>}
               {activeStep === 2 && <>
                 <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
-                  <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold tracking-tight">Review your order</h2><p className="mt-1 text-xs text-muted-foreground">Check your items, fulfilment and total before paying.</p></div><button type="button" className="shrink-0 text-xs font-semibold underline underline-offset-4" onClick={()=>goToStep(1)}>Edit delivery</button></div>
-                  <div className="mt-4 divide-y divide-line">{items.map((item,index)=><div key={item.slug+"-"+index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 font-semibold">{orderEstimate({...item,speed:"Standard"}).total===null?"Quote":money(orderEstimate({...item,speed:"Standard"}).total??0)}</span></div>)}</div>
-                  <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><strong>{money(estimate.knownTotal)}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Delivery</span><strong>{fulfilment==="delivery"?money(deliveryFee):"Free pickup"}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">{speed} turnaround</span><strong>{speedFee?money(speedFee):"No extra"}</strong></div><div className="flex justify-between border-t border-line pt-3 text-base"><strong>Estimated total</strong><strong className="text-xl">{money(total)}</strong></div></div>
+                  <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold tracking-tight">Review your order</h2><p className="mt-1 text-xs text-muted-foreground">{createdOrderId ? `Saved order ${createdOrderNumber} · this is the exact order being paid for.` : "Check your items, fulfilment and total before paying."}</p></div><div className="flex shrink-0 flex-wrap justify-end gap-3">{createdOrderId && paymentStatus !== "payment_pending" && paymentStatus !== "paid" && <button type="button" className="text-xs font-semibold text-destructive underline underline-offset-4" onClick={discardCheckoutAttempt}>Discard saved attempt</button>}{!createdOrderId && <button type="button" className="text-xs font-semibold underline underline-offset-4" onClick={()=>goToStep(1)}>Edit delivery</button>}</div></div>
+                  <div className="mt-4 divide-y divide-line">{displayItems.map((item,index)=><div key={item.slug+"-"+index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 font-semibold">{orderEstimate({...item,speed:"Standard"}).total===null?"Quote":money(orderEstimate({...item,speed:"Standard"}).total??0)}</span></div>)}</div>
+                  <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><strong>{money(displayEstimate.knownTotal)}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Delivery</span><strong>{fulfilment==="delivery"?money(deliveryFee):"Free pickup"}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">{speed} turnaround</span><strong>{speedFee?money(speedFee):"No extra"}</strong></div><div className="flex justify-between border-t border-line pt-3 text-base"><strong>Estimated total</strong><strong className="text-xl">{money(displayTotal)}</strong></div></div>
                   <div className="mt-4 rounded-xl border border-line bg-paper-2/60 p-3 text-xs text-muted-foreground"><strong className="text-ink">Paying with M-Pesa</strong><p className="mt-1">We’ll send a secure STK Push to +254 {[localPhone(mpesaPhone||phone).slice(0,3),localPhone(mpesaPhone||phone).slice(3,6),localPhone(mpesaPhone||phone).slice(6,9)].filter(Boolean).join(" ")}. Your order is confirmed only after Safaricom verifies payment.</p></div>
                 </section>
                 <div className="hidden gap-3 sm:flex"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={goBack}>Back</Button><Button type="submit" variant="brand" disabled={!canPay} className="h-12 flex-1 rounded-full">{submitting?"Preparing payment…":paymentStatus==="payment_pending"?"Safaricom processing…":createdOrderId?"Retry M-Pesa":"Pay with M-Pesa"} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
@@ -513,19 +553,19 @@ function CheckoutPage() {
 
           <aside className="hidden lg:sticky lg:top-6 lg:block">
             <div className="rounded-2xl border border-line bg-paper p-5 shadow-[0_14px_40px_-32px_rgba(0,0,0,0.35)] sm:p-6">
-              <div className="flex items-center justify-between"><h2 className="text-lg font-semibold tracking-tight">Order summary</h2><span className="rounded-full bg-paper-2 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground">{items.length} {items.length === 1 ? "item" : "items"}</span></div>
+              <div className="flex items-center justify-between"><h2 className="text-lg font-semibold tracking-tight">Order summary</h2><span className="rounded-full bg-paper-2 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground">{displayItems.length} {displayItems.length === 1 ? "item" : "items"}</span></div>
               <div className="mt-5 max-h-64 space-y-4 overflow-y-auto">
-                {items.map((item, index) => <div key={`${item.slug}-${index}`} className="flex justify-between gap-3 text-sm"><div className="min-w-0"><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 text-right text-xs font-semibold">{orderEstimate({ ...item, speed: "Standard" }).total === null ? "Quote" : money(orderEstimate({ ...item, speed: "Standard" }).total ?? 0)}</span></div>)}
+                {displayItems.map((item, index) => <div key={`${item.slug}-${index}`} className="flex justify-between gap-3 text-sm"><div className="min-w-0"><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 text-right text-xs font-semibold">{orderEstimate({ ...item, speed: "Standard" }).total === null ? "Quote" : money(orderEstimate({ ...item, speed: "Standard" }).total ?? 0)}</span></div>)}
               </div>
               <div className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
-                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Subtotal</span><span className="font-medium">{money(estimate.knownTotal)}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Subtotal</span><span className="font-medium">{money(displayEstimate.knownTotal)}</span></div>
                 <div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><span className="font-medium">{fulfilment === "delivery" ? deliveryQuote ? money(deliveryFee) : "Calculate first" : "Free"}</span></div>
                 <div className="flex justify-between gap-3"><span className="text-muted-foreground">{speed} turnaround</span><span className="font-medium">{speedFee ? `+${money(speedFee)}` : "Free"}</span></div>
               </div>
-              <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(total)}</span></div>
-              {estimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
-              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !items.length || estimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
-              {estimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
+              <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(displayTotal)}</span></div>
+              {displayEstimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
+              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
+              {displayEstimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
                 try {
                   downloadBrandedDocument({
@@ -537,13 +577,13 @@ function CheckoutPage() {
                     title: "Online printing order",
                     description: "Payment for your Muchera Origin online print order has been verified by Safaricom.",
                     lines: [
-                      ...items.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })),
+                      ...displayItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })),
                       { label: "Fulfilment", value: fulfilment === "delivery" ? "Delivery" : "Free studio pickup" },
                       { label: "Turnaround", value: speed },
                       { label: "Payment method", value: "M-Pesa STK Push · Verified" },
                     ],
                     totalLabel: "AMOUNT PAID",
-                    total: money(total),
+                    total: money(displayTotal),
                     note: "This receipt confirms payment status recorded by Muchera Origin. Keep it for your records.",
                   });
                 } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }
@@ -557,7 +597,7 @@ function CheckoutPage() {
       <div className="checkout-mobile-pay fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 shadow-[0_-12px_32px_-24px_rgba(0,0,0,0.4)] backdrop-blur-xl sm:hidden" role="region" aria-label="Checkout action">
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           {activeStep > 0 && <Button type="button" variant="outline" size="icon" aria-label="Back" onClick={goBack} className="h-12 w-12 shrink-0 rounded-full"><ArrowLeft className="h-4 w-4" /></Button>}
-          <div className="min-w-0 shrink-0"><strong className="block text-sm font-bold tabular-nums">{money(total)}</strong><span className="text-[10px] text-muted-foreground">{itemCountLabel}</span></div>
+          <div className="min-w-0 shrink-0"><strong className="block text-sm font-bold tabular-nums">{money(displayTotal)}</strong><span className="text-[10px] text-muted-foreground">{itemCountLabel}</span></div>
           <Button type="button" variant="brand" className="h-12 min-w-0 flex-1 rounded-full px-4 text-sm font-semibold" disabled={activeStep === 2 && !canPay} onClick={handleContinue}>
             {activeStep === 2 ? (submitting ? "Preparing…" : paymentStatus === "payment_pending" ? "Waiting for M-Pesa…" : createdOrderId ? "Retry payment" : "Pay with M-Pesa") : "Continue"} <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
