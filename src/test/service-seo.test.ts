@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { serviceCatalog, serviceHead } from "@/lib/service-catalog";
 import { serviceEditorial } from "@/lib/service-editorial";
+import { serviceFaqs } from "@/lib/service-faqs";
 import { studioSchema } from "@/lib/seo";
 import { contact } from "@/lib/site";
 
@@ -54,7 +55,7 @@ describe("Public service search rules", () => {
     }
   });
 
-  it("treats the legacy phone accessory enquiry as a listing, not a creative service", () => {
+  it("provides a Nairobi near-me FAQ for every catalogue service", () => {\n    for (const service of serviceCatalog) {\n      const faqs = serviceFaqs(service);\n      expect(faqs.length).toBeGreaterThanOrEqual(5);\n      expect(faqs[0]?.question.toLowerCase()).toContain("near me in nairobi");\n      expect(faqs[0]?.answer).toContain("Ngara");\n    }\n  });\n\n  it("treats the legacy phone accessory enquiry as a listing, not a creative service", () => {
     const head0 = serviceHead(bySlug.get("phone-accessories"));
     const scripts: { children: string }[] = "scripts" in head0 ? head0.scripts : [];
     expect(scripts.map((script: { children: string }) => JSON.parse(script.children)["@graph"].map((node: { "@type": string }) => node["@type"]))).toEqual([[["LocalBusiness", "Organization"], "BreadcrumbList"]]);
