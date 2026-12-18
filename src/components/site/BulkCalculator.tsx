@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { bulkEstimate, bulkPageCount, bulkQuote, bulkWhatsApp, type BulkJob } from "@/lib/bulk-calculator";
 import type { BulkSelection } from "@/lib/bulk-order";
 import { bulkCalculatorRates as rates, bulkRate } from "@/lib/service-prices";
+import { PaperStack3D } from "@/components/site/PaperStack3D";
 
 const initialJob: BulkJob = { documents: [{ pages: 200, copies: 1 }], colour: "bw", paper: "white80", binding: "none", size: "A4", notes: "" };
 const steps = ["Pages & copies", "Print setup", "Finishing", "Your price"];
@@ -55,31 +56,20 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
     try { await navigator.clipboard.writeText(quote); setCopied(sides); setCopyError(""); }
     catch { setCopyError("Could not copy the quote. You can send it on WhatsApp instead."); }
   };
-  const previewCard = (() => {
+  // `stacked` puts the preview above its details: the lg sidebar is only 280px wide, too narrow for the side-by-side layout.
+  const renderPreview = (stacked: boolean) => {
         const physicalSheets = Math.ceil((pageCount ?? 0) / (selectedSides ?? 1));
         const sheetThickness = job.paper === "glossy150" ? 0.18 : job.paper === "white100" ? 0.13 : 0.10;
         const thicknessMm = physicalSheets * sheetThickness;
-        const visibleLayers = Math.min(14, Math.max(3, Math.ceil(Math.log2(physicalSheets + 1) * 2)));
-        const paperTone = job.paper === "cream80" ? "#f2e6c9" : "#fff";
         const finishName = rates.bindings[job.binding].name;
-        return <div className="relative -mx-1 rounded-xl border border-service-accent/30 bg-paper/95 p-2 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-paper/90 sm:mx-0 sm:rounded-2xl sm:p-5" aria-label="Live 3D print finish preview">
+        return <div className={`relative rounded-xl border border-service-accent/30 bg-paper/95 shadow-xl backdrop-blur supports-[backdrop-filter]:bg-paper/90 sm:rounded-2xl ${stacked ? "p-4" : "-mx-1 p-2 sm:mx-0 sm:p-5"}`} aria-label="Live 3D print finish preview">
           <div className="flex items-center justify-between gap-2">
             <div><p className="text-[9px] font-bold uppercase tracking-[.14em] text-service-accent sm:text-[10px] sm:tracking-[.18em]">Live 3D preview</p><p className="mt-1 hidden text-xs text-muted-foreground sm:block">Your paper stack changes as you configure the job.</p></div>
             <span className="rounded-full border border-line bg-paper-2 px-2 py-1 text-[9px] font-semibold sm:px-2.5 sm:text-[10px]">{job.size} · {job.colour === "bw" ? "B&W" : "Full colour"}</span>
           </div>
-          <div className="mt-1.5 grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 sm:mt-3 sm:grid-cols-[minmax(0,1fr)_minmax(180px,0.9fr)] sm:gap-5">
-            <div className="relative flex h-[62px] items-center justify-center overflow-hidden rounded-lg border border-line bg-gradient-to-br from-paper-2 via-paper to-paper-2 sm:h-52 sm:rounded-xl" style={{ perspective: "800px" }}>
-              <div className="absolute bottom-4 left-1/2 h-5 w-40 -translate-x-1/2 rounded-[50%] bg-black/10 blur-md" />
-              {/* Flat thumbnail on phones: at 40×56px the 3D depth is invisible, so the tilt only applies from sm up. */}
-              <div className="relative h-14 w-10 sm:h-36 sm:w-28 sm:[transform:rotateY(-22deg)_rotateX(7deg)]" style={{ transformStyle: "preserve-3d" }}>
-                {Array.from({length: visibleLayers}, (_, index) => <div key={index} className="absolute inset-0 rounded-[2px] border border-black/10 shadow-sm" style={{ background: index === visibleLayers - 1 ? "#e7e7e7" : paperTone, transform: `translateZ(-${index * 1.35}px) translate(${index * 0.8}px, ${index * 0.8}px)`, boxShadow: "1px 2px 2px rgba(0,0,0,.08)" }} />)}
-                <div className="absolute inset-0 overflow-hidden rounded-[2px] border border-black/15 p-3 shadow-lg" style={{ background: job.paper === "glossy150" ? "linear-gradient(135deg,#fff 0%,#f8fafc 58%,#e0f2fe 100%)" : paperTone, transform: "translateZ(2px)" }}>
-                  {artworkPreview?.type.startsWith("image/") ? <img src={artworkPreview.url} alt={artworkPreview.name} className="h-full w-full object-contain" /> : <><div className={`h-2 w-3/4 rounded-sm ${job.colour === "colour" ? "bg-gradient-to-r from-sky-500 via-fuchsia-500 to-amber-400" : "bg-neutral-800"}`} /><div className="mt-3 h-1 w-1/2 rounded bg-neutral-300" /><div className="mt-1 h-1 w-4/5 rounded bg-neutral-200" />{job.colour === "colour" ? <div className="mt-3 grid grid-cols-2 gap-1.5"><div className="h-7 rounded-sm bg-sky-100" /><div className="h-7 rounded-sm bg-amber-100" /></div> : <div className="mt-3 h-7 rounded-sm bg-neutral-100" />}<div className="mt-3 space-y-1.5">{[0,1,2,3,4].map(line=><div key={line} className="h-[2px] rounded-full bg-neutral-300" style={{width: line===2 ? "68%" : line===4 ? "55%" : "92%"}} />)}</div><span className="absolute bottom-2 right-2 text-[7px] font-semibold text-neutral-500">{job.size}</span></>}
-                </div>
-                {job.binding === "spiral" && <div className="absolute -left-2 top-1 bottom-1 z-20 flex flex-col justify-around" style={{transform:"translateZ(5px)"}}>{Array.from({length:9},(_,i)=><span key={i} className="h-2 w-3 rounded-full border-2 border-slate-500 bg-transparent shadow-sm" />)}</div>}
-                {job.binding === "tape" && <div className="absolute -left-1 top-0 bottom-0 z-20 w-3 border-r border-black/20 bg-gradient-to-r from-slate-700 to-slate-500 shadow-md" style={{transform:"translateZ(5px)"}} />}
-                {job.binding === "thread" && <div className="absolute -left-1 top-2 bottom-2 z-20 w-1 border-l-2 border-dashed border-amber-800" style={{transform:"translateZ(6px)"}} />}
-              </div>
+          <div className={stacked ? "mt-3 grid grid-cols-1 gap-3" : "mt-1.5 grid grid-cols-[76px_minmax(0,1fr)] items-center gap-2 sm:mt-3 sm:grid-cols-[minmax(0,1fr)_minmax(180px,0.9fr)] sm:gap-5"}>
+            <div className={`relative flex items-center justify-center overflow-hidden rounded-lg border border-line bg-gradient-to-br from-paper-2 via-paper to-paper-2 sm:rounded-xl ${stacked ? "h-56" : "h-[62px] sm:h-52"}`}>
+              <PaperStack3D sheets={physicalSheets} paper={job.paper} colour={job.colour} binding={job.binding} size={job.size ?? "A4"} artwork={artworkPreview} />
               {artworkPreview?.type === "application/pdf" && <div className="absolute bottom-2 left-2 flex items-center gap-2 rounded-full bg-paper/95 px-2 py-1 shadow"><button type="button" aria-label="Previous PDF page" disabled={previewPage<=1} onClick={()=>setPreviewPage(page=>Math.max(1,page-1))} className="text-[10px] font-semibold disabled:opacity-40">‹</button><span className="text-[9px]">PDF · page {previewPage}</span><button type="button" aria-label="Next PDF page" onClick={()=>setPreviewPage(page=>page+1)} className="text-[10px] font-semibold">›</button></div>}
               {artworkPreview && !artworkPreview.type.startsWith("image/") && artworkPreview.type !== "application/pdf" && <span className="absolute bottom-2 right-2 rounded bg-paper/90 px-2 py-1 text-[9px] font-semibold">{artworkPreview.name.split(".").pop()?.toUpperCase()} artwork</span>}
             </div>
@@ -88,12 +78,12 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
               <p className="truncate text-[10px] text-muted-foreground sm:mt-1 sm:text-xs">{rates.papers[job.paper].name} · {finishName}</p>
               <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 text-[9px] leading-tight text-muted-foreground sm:mt-3 sm:flex sm:flex-wrap sm:items-center sm:gap-x-3 sm:gap-y-1 sm:text-xs"><span>{(pageCount ?? 0).toLocaleString("en-KE")} sides</span><span aria-hidden="true">·</span><span>{physicalSheets.toLocaleString("en-KE")} sheets</span><span aria-hidden="true">·</span><span>{thicknessMm.toFixed(1)} mm stack</span><span aria-hidden="true">·</span><span>{selectedSides === 2 ? "Double-sided" : "Single-sided"}</span></div></div></div>
         </div>;
-      })();
+      };
   return <section id="pl-calculator" aria-label={isPhotocopy ? "Bulk photocopying price calculator" : "Bulk printing price calculator"} className={`scroll-mt-24 border-t border-line bg-paper py-10 text-foreground ${(selectedSides !== null || (step === 0 && volumeValid)) ? "pb-28 md:pb-10" : ""}`}>
     <div className="mx-auto max-w-5xl space-y-6">
       <header><p className="text-[10px] font-bold uppercase tracking-[.18em] text-service-accent">Interactive print studio</p><h2 className="mt-2 text-2xl font-semibold">Build your bulk {isPhotocopy ? "photocopy" : "print"} job</h2><p className="mt-2 text-sm text-muted-foreground">Add each document separately. Your page count, print setup and estimate update as you go.</p><p className="mt-2 text-xs text-muted-foreground">{job.documents.length} {job.documents.length === 1 ? "document" : "documents"} · {pageCount?.toLocaleString("en-KE") ?? "—"} total {unitLabel}</p></header>
       {/* Sticky lives on this wrapper: it must be a direct child of the tall calculator column, otherwise it can never stick. */}
-      <div className="sticky top-16 z-30 sm:static sm:z-auto lg:hidden">{previewCard}</div>
+      <div className="sticky top-16 z-30 sm:static sm:z-auto lg:hidden">{renderPreview(false)}</div>
       <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_280px]"><div className="min-w-0 space-y-6"><nav aria-label="Calculator steps" className="grid grid-cols-2 gap-2 sm:grid-cols-4">{steps.map((label, index) => <Button key={label} type="button" variant="ghost" disabled={index > reached} aria-current={step === index ? "step" : undefined} onClick={() => go(index)} className={`h-auto min-h-12 justify-start whitespace-normal rounded-none border-b-2 text-xs ${step === index ? "border-service-accent text-service-accent" : "border-line text-muted-foreground"}`}>{index + 1}. {label}</Button>)}</nav>
       {step === 0 && <div className="space-y-5"><div><h3 className="text-lg font-semibold">Your documents</h3><p className="mt-1 text-sm text-muted-foreground">Bulk pricing starts at {rates.minimumPages.toLocaleString("en-KE")} total printed sides, including all document copies.</p></div>
         <div className="rounded-xl border border-line bg-paper-2 p-4"><div className="flex items-center justify-between gap-3"><label htmlFor="bulk-volume-slider" className="text-sm font-semibold">Quick volume adjustment · first document</label><span className="text-xs font-semibold text-service-accent">{pageCount?.toLocaleString("en-KE") ?? "—"} pages</span></div><input id="bulk-volume-slider" type="range" min={1} max={2000} step={1} value={job.documents[0]?.pages ?? 1} onChange={event => changeDocument(0, "pages", Number(event.target.value))} className="mt-3 w-full accent-current" /><p className="mt-1 text-[11px] text-muted-foreground">Adjust pages per copy. The total updates across every document and copy.</p></div>
@@ -134,7 +124,7 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview }: {
       <div className={`flex flex-wrap justify-between gap-3 border-t border-line pt-5 ${step === 0 ? "hidden" : ""}`}>{step > 0 ? <Button variant="outline" onClick={() => go(step - 1)}><ArrowLeft className="h-4 w-4" />Back</Button> : <span />}<Button variant="brand" className="h-auto min-h-12 whitespace-normal" disabled={!volumeValid} onClick={() => step === 3 ? (setJob(initialJob), setStep(0), setReached(0), setSelectedSides(null), setCopied(null), onSelectionChange?.(null)) : go(step + 1)}>{step === 3 ? <RotateCcw className="h-4 w-4" /> : null}{["Set up your print", "Choose finishing", "Review your quote", "Start over"][step]}{step < 3 && <ArrowRight className="h-4 w-4" />}</Button></div>
       </div>
       <aside className="hidden min-w-0 self-start lg:sticky lg:top-20 lg:block" aria-label="Sticky bulk order summary">
-        <div className="space-y-4 rounded-2xl border border-line bg-paper p-5 shadow-sm"><div>{previewCard}</div>
+        <div className="space-y-4 rounded-2xl border border-line bg-paper p-5 shadow-sm"><div>{renderPreview(true)}</div>
           <div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-service-accent">Order summary</p><h3 className="mt-1 text-lg font-semibold">Your estimate</h3><p className="mt-1 text-xs text-muted-foreground">{pageCount?.toLocaleString("en-KE") ?? "—"} {unitLabel} · {job.size} · {rates.papers[job.paper].name}</p></div>
           {isA3 ? <p className="text-sm font-semibold">A3 · Custom quotation</p> : <div className="space-y-3 text-sm"><div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Single-sided</span><strong>{singleEstimate?.bindingAllowed ? money(singleEstimate.total) : "Unavailable"}</strong></div><div className="flex items-center justify-between gap-3"><span className="text-muted-foreground">Double-sided</span><strong>{doubleEstimate?.bindingAllowed ? money(doubleEstimate.total) : "Unavailable"}</strong></div></div>}
           <p className="text-xs text-muted-foreground">{rates.bindings[job.binding].name} · {job.colour === "bw" ? "Black & white" : "Full colour"}</p>

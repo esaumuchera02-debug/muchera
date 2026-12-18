@@ -3087,3 +3087,12 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
     grid-column: auto;
   }
 }
+
+
+/* 3D previews (Book3DPreview, PaperStack3D): ease spec changes, but never while dragging, and never for reduced motion. */
+.book3d-world { transition: transform 420ms cubic-bezier(.22,1,.36,1); }
+.book3d-world.is-dragging { transition: none; }
+.book3d-part, .book3d-face { transition: transform 320ms ease, width 320ms ease, height 320ms ease, left 320ms ease, top 320ms ease; }
+@media (prefers-reduced-motion: reduce) {
+  .book3d-world, .book3d-part, .book3d-face { transition: none; }
+}
