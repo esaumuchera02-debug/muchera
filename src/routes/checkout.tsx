@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, CircleAlert, LoaderCircle, MapPin, PackageCheck, Store, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -114,10 +114,11 @@ function CheckoutPage() {
     return () => { active = false; };
   }, []);
 
-  const cartSnapshot = JSON.stringify(items);
+  const cartSnapshotRef = useRef(JSON.stringify(items));
+  cartSnapshotRef.current = JSON.stringify(items);
 
   useEffect(() => {
-    if (!ready || createdOrderId) return;
+    if (!ready) return;
     let active = true;
     try {
       const raw = sessionStorage.getItem(checkoutAttemptKey);
@@ -139,7 +140,7 @@ function CheckoutPage() {
 
       // Never resume an order unless its saved item snapshot is exactly the cart
       // currently shown to the customer. Otherwise a retry could charge a stale order.
-      if (JSON.stringify(saved["completedItems"]) !== cartSnapshot) {
+      if (JSON.stringify(saved["completedItems"]) !== cartSnapshotRef.current) {
         sessionStorage.removeItem(checkoutAttemptKey);
         setPaymentMessage("We found an earlier checkout for a different cart. It has not been resumed; your current cart will be used for a new order. If you already approved an M-Pesa prompt, check its status before trying again.");
         return;
@@ -186,7 +187,7 @@ function CheckoutPage() {
       setPaymentMessage("The saved checkout could not be read and has been cleared. Review your current cart before paying.");
     }
     return () => { active = false; };
-  }, [ready, cartSnapshot, clear, createdOrderId]);
+  }, [ready, clear]);
 
   useEffect(() => {
     if (paymentStatus === "paid") {
