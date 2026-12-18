@@ -89,8 +89,8 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
     }}>
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[min(86dvh,760px)] w-[calc(100%-1.25rem)] max-w-[440px] gap-0 overflow-hidden rounded-2xl border border-line bg-paper p-0 shadow-2xl [&>button:last-child]:hidden">
-          <DialogHeader className="flex flex-row items-center justify-between border-b border-line px-5 py-4 text-left">
+        <DialogContent className="flex max-h-[min(86dvh,760px)] min-h-0 w-[calc(100%-1.25rem)] max-w-[440px] flex-col gap-0 overflow-hidden rounded-2xl border border-line bg-paper p-0 shadow-2xl [&>button:last-child]:hidden">
+          <DialogHeader className="flex shrink-0 flex-row items-center justify-between border-b border-line px-5 py-4 text-left">
             <div>
               <DialogTitle className="text-xl font-semibold tracking-tight">Your cart <span className="text-muted-foreground">({items.length})</span></DialogTitle>
               <p className="mt-1 text-xs text-muted-foreground">Review your selections before checkout.</p>
@@ -98,8 +98,16 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
             <button type="button" aria-label="Close cart" onClick={() => setOpen(false)} className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition hover:bg-paper-2 hover:text-ink"><X className="h-4 w-4" /></button>
           </DialogHeader>
 
-          {items.length > 0 && (
-            <div className="px-5 pt-4">
+          {!items.length ? (
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-12 text-center">
+              <ShoppingCart className="mx-auto h-10 w-10 text-muted-foreground" />
+              <p className="mt-4 font-semibold">Your cart is empty</p>
+              <p className="mt-1 text-sm text-muted-foreground">Explore our print services and add a project to get started.</p>
+              <Button variant="brand" asChild className="mt-6 rounded-full"><Link to="/services/printing" onClick={() => setOpen(false)}>Browse printing</Link></Button>
+            </div>
+          ) : (
+            <>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
               {quoteOnlyCart ? (
                 <p className="rounded-xl border border-line bg-paper-2/60 px-3 py-3 text-xs leading-5 text-muted-foreground">
                   Items requiring a custom quote are reviewed separately and do not count toward free delivery.
@@ -179,16 +187,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
           )}
 
           {error && <p role="alert" className="px-5 pt-3 text-sm text-destructive">{error}</p>}
-          {!items.length ? (
-            <div className="px-6 py-12 text-center">
-              <ShoppingCart className="mx-auto h-10 w-10 text-muted-foreground" />
-              <p className="mt-4 font-semibold">Your cart is empty</p>
-              <p className="mt-1 text-sm text-muted-foreground">Explore our print services and add a project to get started.</p>
-              <Button variant="brand" asChild className="mt-6 rounded-full"><Link to="/services/printing" onClick={() => setOpen(false)}>Browse printing</Link></Button>
-            </div>
-          ) : (
-            <>
-              <div className="max-h-[48dvh] space-y-0 overflow-y-auto px-5">
+              <div className="space-y-0 px-5">
                 {items.map((item, index) => {
                   const estimate = orderEstimate(item);
                   return (
@@ -214,9 +213,10 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                 })}
               </div>
 
-              <div className="max-h-[22dvh] overflow-y-auto px-5"><SavedPrintConfigurations items={items} onRestore={restored => { setItems(restored); setOpen(false); }} /></div>
+              <div className="px-5"><SavedPrintConfigurations items={items} onRestore={restored => { setItems(restored); setOpen(false); }} /></div>
 
-              <div className="border-t border-line bg-paper px-5 pb-5 pt-4">
+              </div>
+              <div className="shrink-0 border-t border-line bg-paper px-5 pb-5 pt-4">
                 <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{total.needsQuote ? "Priced items subtotal" : "Subtotal"}</span><span className="font-semibold tabular-nums">{total.needsQuote && total.knownTotal === 0 ? "Quote required" : money(total.knownTotal)}</span></div>
                 <div className="mt-2 flex items-center justify-between text-sm"><span className="text-muted-foreground">Delivery</span><span className="text-xs text-muted-foreground">Calculated at checkout</span></div>
                 <div className="mt-3 flex items-center justify-between border-t border-line pt-3"><span className="font-semibold">Estimated total</span><span className="text-lg font-bold tracking-tight">{total.needsQuote ? "Quote required" : money(total.knownTotal)}</span></div>
