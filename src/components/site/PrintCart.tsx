@@ -17,22 +17,10 @@ export function usePrintCart() {
 }
 const money = (amount: number) => `KES ${amount.toLocaleString("en-KE")}`;
 
-const FREE_DELIVERY_ADD_ONS: PrintOrder[] = [
-  {
-    slug: "business-card-printing", name: "100 Business Cards", quantity: 100, unit: "cards",
-    selections: {}, laminate: false, speed: "Standard", delivery: "Delivery",
-    artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "",
-  },
-  {
-    slug: "flyer-printing", name: "50 Printed Flyers", quantity: 50, unit: "flyers",
-    selections: {}, laminate: false, speed: "Standard", delivery: "Delivery",
-    artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "",
-  },
-  {
-    slug: "envelopes", name: "50 Printed Envelopes", quantity: 50, unit: "envelopes",
-    selections: {}, laminate: false, speed: "Standard", delivery: "Delivery",
-    artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "",
-  },
+const FREE_DELIVERY_ADD_ON_BASES: PrintOrder[] = [
+  { slug: "business-card-printing", name: "Business Cards", quantity: 1, unit: "cards", selections: {}, laminate: false, speed: "Standard", delivery: "Delivery", artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "" },
+  { slug: "flyer-printing", name: "Printed Flyers", quantity: 1, unit: "flyers", selections: {}, laminate: false, speed: "Standard", delivery: "Delivery", artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "" },
+  { slug: "envelopes", name: "Printed Envelopes", quantity: 1, unit: "envelopes", selections: {}, laminate: false, speed: "Standard", delivery: "Delivery", artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "" },
 ];
 
 export function PrintCartProvider({ children }: { children: ReactNode }) {
@@ -70,6 +58,19 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
   const quoteOnlyCart = printSubtotal.needsQuote && printSubtotal.knownTotal === 0;
   const remainingForFreeDelivery = FREE_NAIROBI_DELIVERY_THRESHOLD - printSubtotal.knownTotal;
   const showQuickAddOns = items.length > 0 && remainingForFreeDelivery > 0 && remainingForFreeDelivery <= 2_000 && !quoteOnlyCart;
+  const recommendedAddOns = showQuickAddOns
+    ? FREE_DELIVERY_ADD_ON_BASES.flatMap(base => {
+        const unitEstimate = orderEstimate(base);
+        const unitPrice = unitEstimate.base;
+        if (!unitPrice || unitPrice <= 0) return [];
+        const quantity = Math.ceil(remainingForFreeDelivery / unitPrice);
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) return [];
+        const order = { ...base, quantity, name: `${quantity.toLocaleString("en-KE")} ${base.name}` };
+        const estimate = orderEstimate(order);
+        if (estimate.total === null || estimate.total < remainingForFreeDelivery) return [];
+        return [{ order, estimate }];
+      })
+    : [];
   const updateQuantity = (index: number, change: number) => {
     setItems(previous => previous.flatMap((item, i) => {
       if (i !== index) return [item];
@@ -142,36 +143,33 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                     <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-service-accent" />
                     <div className="min-w-0">
                       <p className="text-xs font-semibold">A little more unlocks free delivery</p>
-                      <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">Useful print add-ons, one tap to add. Prices use the current catalogue rates.</p>
+                      <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">Each option is priced from the live catalogue and sized to cover the remaining gap. No need to leave your cart.</p>
                     </div>
                   </div>
                   <div className="mt-3 grid gap-2">
-                    {FREE_DELIVERY_ADD_ONS.map((addOn) => {
-                      const estimate = orderEstimate(addOn);
-                      return (
-                        <div key={addOn.slug} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-paper px-3 py-2.5">
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold">{addOn.name}</p>
-                            <p className="mt-0.5 text-[11px] text-muted-foreground">{estimate.total === null ? "Price confirmed on request" : money(estimate.total)}</p>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-8 shrink-0 rounded-full px-3 text-xs"
-                            onClick={() => setItems(previous => {
-                              const existingIndex = previous.findIndex(item => item.slug === addOn.slug && item.speed === addOn.speed && item.artwork === addOn.artwork && Object.keys(item.selections).length === 0);
-                              if (existingIndex < 0) return [...previous, addOn];
-                              return previous.map((item, index) => index === existingIndex
-                                ? { ...item, quantity: Math.min(100000, item.quantity + addOn.quantity) }
-                                : item);
-                            })}
-                          >
-                            <Plus className="mr-1 h-3.5 w-3.5" /> Add
-                          </Button>
+                    {recommendedAddOns.map(({ order: addOn, estimate }) => (
+                      <div key={addOn.slug} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-paper px-3 py-2.5">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold">{addOn.name}</p>
+                          <p className="mt-0.5 text-[11px] text-muted-foreground">{money(estimate.total ?? 0)} · adds enough to reach free delivery</p>
                         </div>
-                      );
-                    })}
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-8 shrink-0 rounded-full px-3 text-xs"
+                          onClick={() => setItems(previous => {
+                            const existingIndex = previous.findIndex(item => item.slug === addOn.slug && item.speed === addOn.speed && item.artwork === addOn.artwork && JSON.stringify(item.selections) === JSON.stringify(addOn.selections) && item.laminate === addOn.laminate);
+                            if (existingIndex < 0) return [...previous, addOn];
+                            return previous.map((item, index) => index === existingIndex
+                              ? { ...item, quantity: Math.min(100000, item.quantity + addOn.quantity) }
+                              : item);
+                          })}
+                        >
+                          <Plus className="mr-1 h-3.5 w-3.5" /> Add
+                        </Button>
+                      </div>
+                    ))}
                   </div>
                 </section>
               )}
