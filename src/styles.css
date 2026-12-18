@@ -212,7 +212,8 @@
 .mobile-bottom-nav { display: none; }
 
 @media (width < 768px) {
-  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* Reserve room for the tab bar only where it is mounted (it is hidden on checkout and service order routes). */
+  body:has(.mobile-bottom-nav) { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .mobile-bottom-nav {
     position: fixed;
     inset-inline: 12px;
@@ -2448,9 +2449,15 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
 .print-purchase-bar { bottom: 0; }
 @media (width < 768px) {
   .print-purchase-bar {
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    box-shadow: 0 -12px 32px -24px rgb(0 0 0 / 35%);
+  }
+  /* The tab bar is hidden on /services/printing/*, so only lift the action bars when it is actually mounted
+     (for example /photocopy-prices); otherwise they sit flush with the bottom instead of floating over a gap. */
+  body:has(.mobile-bottom-nav) .print-purchase-bar,
+  body:has(.mobile-bottom-nav) .bulk-order-bar {
     bottom: calc(86px + env(safe-area-inset-bottom));
     padding-bottom: 12px;
-    box-shadow: 0 -12px 32px -24px rgb(0 0 0 / 35%);
   }
 }
 
