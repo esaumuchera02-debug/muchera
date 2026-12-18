@@ -3,7 +3,8 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cartEstimate, cartWhatsApp, printCartKey, readPrintCart } from "@/lib/print-cart";
+import { cartEstimate, cartPrintSubtotal, cartWhatsApp, printCartKey, readPrintCart } from "@/lib/print-cart";
+import { FREE_NAIROBI_DELIVERY_THRESHOLD } from "@/lib/print-delivery";
 import { orderEstimate, type PrintOrder } from "@/lib/print-order";
 import { SavedPrintConfigurations } from "@/components/site/SavedPrintConfigurations";
 
@@ -45,6 +46,10 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
   }, [items, ready]);
 
   const total = cartEstimate(items);
+  const printSubtotal = cartPrintSubtotal(items);
+  const deliveryProgress = Math.min(100, Math.round((printSubtotal.knownTotal / FREE_NAIROBI_DELIVERY_THRESHOLD) * 100));
+  const freeDeliveryQualified = printSubtotal.knownTotal >= FREE_NAIROBI_DELIVERY_THRESHOLD;
+  const quoteOnlyCart = printSubtotal.needsQuote && printSubtotal.knownTotal === 0;
   const updateQuantity = (index: number, change: number) => {
     setItems(previous => previous.flatMap((item, i) => {
       if (i !== index) return [item];
@@ -72,6 +77,47 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
             </div>
             <button type="button" aria-label="Close cart" onClick={() => setOpen(false)} className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition hover:bg-paper-2 hover:text-ink"><X className="h-4 w-4" /></button>
           </DialogHeader>
+
+          {items.length > 0 && (
+            <div className="px-5 pt-4">
+              {quoteOnlyCart ? (
+                <p className="rounded-xl border border-line bg-paper-2/60 px-3 py-3 text-xs leading-5 text-muted-foreground">
+                  Items requiring a custom quote are reviewed separately and do not count toward free delivery.
+                </p>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className={`text-xs font-semibold ${freeDeliveryQualified ? "text-emerald-700 dark:text-emerald-400" : "text-ink"}`}>
+                      {freeDeliveryQualified
+                        ? "You've qualified for free Nairobi delivery!"
+                        : `Add ${money(FREE_NAIROBI_DELIVERY_THRESHOLD - printSubtotal.knownTotal)} more for free Nairobi delivery`}
+                    </p>
+                    <span className={`shrink-0 text-[11px] font-bold tabular-nums ${freeDeliveryQualified ? "rounded-full bg-emerald-500/10 px-2 py-1 text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`}>
+                      {freeDeliveryQualified ? "Free delivery unlocked" : `${deliveryProgress}%`}
+                    </span>
+                  </div>
+                  <div
+                    className="mt-2 h-2 overflow-hidden rounded-full bg-paper-2"
+                    role="progressbar"
+                    aria-label="Progress towards free Nairobi delivery"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={deliveryProgress}
+                  >
+                    <div
+                      className={`h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none ${freeDeliveryQualified ? "bg-emerald-500" : "bg-service-accent"}`}
+                      style={{ width: `${deliveryProgress}%` }}
+                    />
+                  </div>
+                  {printSubtotal.needsQuote && (
+                    <p className="mt-2 text-[11px] leading-4 text-muted-foreground">
+                      Custom-quote items are reviewed separately and do not count toward the threshold.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
           {error && <p role="alert" className="px-5 pt-3 text-sm text-destructive">{error}</p>}
           {!items.length ? (

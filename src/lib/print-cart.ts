@@ -16,6 +16,15 @@ export function cartEstimate(items: PrintOrder[]) {
   const totals = items.map(item => orderEstimate(item).total);
   return { knownTotal: totals.reduce<number>((sum, value) => sum + (value ?? 0), 0), needsQuote: totals.some(value => value === null) };
 }
+/** Print-product subtotal used for the free-delivery threshold; excludes Express/Rush surcharges. */
+export function cartPrintSubtotal(items: PrintOrder[]) {
+  const subtotals = items.map(item => orderEstimate({ ...item, speed: "Standard" }).subtotal);
+  return {
+    knownTotal: subtotals.reduce<number>((sum, value) => sum + (value ?? 0), 0),
+    needsQuote: subtotals.some(value => value === null),
+  };
+}
+
 export function cartWhatsApp(items: PrintOrder[]) {
   if (!items.length) return undefined;
   return `${contact.whatsapp}?text=${encodeURIComponent(items.map(item => new URL(orderWhatsApp(item)).searchParams.get("text") ?? "").join("\n\n"))}`;
