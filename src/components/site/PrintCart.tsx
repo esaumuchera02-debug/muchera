@@ -92,8 +92,8 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                         ? "You've qualified for free Nairobi delivery!"
                         : `Add ${money(FREE_NAIROBI_DELIVERY_THRESHOLD - printSubtotal.knownTotal)} more for free Nairobi delivery`}
                     </p>
-                    <span className={`shrink-0 text-[11px] font-bold tabular-nums ${freeDeliveryQualified ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`}>
-                      {freeDeliveryQualified ? "Unlocked" : `${deliveryProgress}%`}
+                    <span className={`shrink-0 text-[11px] font-bold tabular-nums ${freeDeliveryQualified ? "rounded-full bg-emerald-500/10 px-2 py-1 text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}`}>
+                      {freeDeliveryQualified ? "Free delivery unlocked" : `${deliveryProgress}%`}
                     </span>
                   </div>
                   <div
