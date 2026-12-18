@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate } from "@/lib/print-cart";
+import { FREE_NAIROBI_DELIVERY_THRESHOLD, qualifiesForFreeNairobiDelivery } from "@/lib/print-delivery";
 import { orderEstimate } from "@/lib/print-order";
 import { downloadBrandedDocument } from "@/lib/branded-document";
 import { supabase } from "@/integrations/supabase/client";
@@ -217,13 +218,23 @@ function CheckoutPage() {
   }, [createdOrderId, createdOrderToken, paymentStatus, clear]);
 
   const estimate = useMemo(() => cartEstimate(items.map(item => ({ ...item, speed: "Standard" }))), [items]);
-  const deliveryFee = fulfilment === "delivery" ? deliveryQuote?.deliveryFee ?? 0 : 0;
-  const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
-  const total = estimate.knownTotal + deliveryFee + speedFee;
-  // Once an order exists, render and charge against its immutable snapshot—not
-  // a cart that may have changed in another tab or during a resumed checkout.
+  // Once an order exists, use its immutable item snapshot for eligibility too.
   const displayItems = createdOrderId ? completedItems : items;
   const displayEstimate = useMemo(() => cartEstimate(displayItems.map(item => ({ ...item, speed: "Standard" }))), [displayItems]);
+  const freeNairobiDelivery = fulfilment === "delivery" &&
+    qualifiesForFreeNairobiDelivery(displayEstimate.knownTotal, zone);
+  const deliveryFee = fulfilment === "delivery"
+    ? freeNairobiDelivery ? 0 : deliveryQuote?.deliveryFee ?? 0
+    : 0;
+  const deliverySummary = fulfilment !== "delivery"
+    ? "Free pickup"
+    : !deliveryQuote
+      ? "Calculate first"
+      : freeNairobiDelivery
+        ? <span className="inline-flex flex-wrap items-center justify-end gap-2"><s className="font-normal text-muted-foreground">{money(deliveryQuote.deliveryFee)}</s><strong className="text-emerald-700 dark:text-emerald-400">Free (Orders over KES {FREE_NAIROBI_DELIVERY_THRESHOLD.toLocaleString("en-KE")})</strong></span>
+        : money(deliveryFee);
+  const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
+  const total = estimate.knownTotal + deliveryFee + speedFee;
   const displayTotal = createdOrderId ? completedAmount : total;
   const minimumDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const itemCount = displayItems.length;
@@ -361,10 +372,10 @@ function CheckoutPage() {
         const orderSnapshot = {
           orderId: created.orderId, statusToken: created.statusToken, orderNumber: created.orderNumber, amount: created.amount,
           completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, fulfilment, address, zone, speed, preferredDate,
-          deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.deliveryFee} : null,
+          deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee} : null,
         };
         try { sessionStorage.setItem(checkoutAttemptKey, JSON.stringify(orderSnapshot)); } catch { /* Payment can proceed if session storage is unavailable. */ }
-        if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.deliveryFee});
+        if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee});
       }
       await requestPrintOrderPayment({data:{orderId,statusToken:orderStatusToken,phone:mpesaPhone || phone}});
       setPaymentStatus("payment_pending");
@@ -521,7 +532,8 @@ function CheckoutPage() {
                   <div className="space-y-2"><Label htmlFor="checkout-zone" className={labelClass}>Delivery zone / area</Label><Input id="checkout-zone" required value={zone} onChange={event => {setZone(event.target.value);setDeliveryQuote(null);setDeliveryQuoteError("");}} placeholder="e.g. Westlands, CBD, Kasarani" className={fieldClass} /></div>
                   <div className="rounded-xl border border-line bg-paper-2/60 p-4 sm:col-span-2">
                     <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm font-semibold">Calculate delivery fee</p><p className="mt-1 text-xs text-muted-foreground">Calculated from our Ngara studio using Google Maps driving distance.</p></div><Button type="button" variant="outline" onClick={()=>void calculateDeliveryFee()} disabled={quotingDelivery || address.trim().length<5 || zone.trim().length<2}>{quotingDelivery ? "Calculating…" : "Calculate fee"}</Button></div>
-                    {deliveryQuote && <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-sm"><span>Road distance: {deliveryQuote.distanceKm.toFixed(1)} km</span><strong>{money(deliveryQuote.deliveryFee)}</strong></div>}
+                    {deliveryQuote && <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-sm"><span>Road distance: {deliveryQuote.distanceKm.toFixed(1)} km</span>{freeNairobiDelivery ? <span className="inline-flex items-center gap-2"><s className="text-muted-foreground">{money(deliveryQuote.deliveryFee)}</s><strong className="text-emerald-700 dark:text-emerald-400">FREE</strong></span> : <strong>{money(deliveryQuote.deliveryFee)}</strong>}</div>}
+                    {freeNairobiDelivery && <p className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-400">Your print subtotal qualifies for free Nairobi delivery.</p>}
                     {deliveryQuoteError && <p role="alert" className="mt-2 text-xs text-destructive">{deliveryQuoteError}</p>}
                     <p className="mt-2 text-[11px] text-muted-foreground">KES 150 base fee + KES 30 per kilometre (rounded up). Minimum delivery fee KES 180 for routes of up to 1 km.</p>
                   </div>
@@ -545,7 +557,7 @@ function CheckoutPage() {
                 <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
                   <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold tracking-tight">Review your order</h2><p className="mt-1 text-xs text-muted-foreground">{createdOrderId ? `Saved order ${createdOrderNumber} · this is the exact order being paid for.` : "Check your items, fulfilment and total before paying."}</p>{savedAttemptMismatch && <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-900">Your current cart has changed. This screen deliberately shows the saved order only, so the displayed items and amount always match the payment request. Once any pending M-Pesa request is resolved, discard this attempt to check out the current cart.</p>}</div><div className="flex shrink-0 flex-wrap justify-end gap-3">{createdOrderId && paymentStatus !== "payment_pending" && paymentStatus !== "paid" && !submitting && <button type="button" className="text-xs font-semibold text-destructive underline underline-offset-4" onClick={discardCheckoutAttempt}>Discard saved attempt</button>}{!createdOrderId && <button type="button" className="text-xs font-semibold underline underline-offset-4" onClick={()=>goToStep(1)}>Edit delivery</button>}</div></div>
                   <div className="mt-4 divide-y divide-line">{displayItems.map((item,index)=><div key={item.slug+"-"+index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 font-semibold">{orderEstimate({...item,speed:"Standard"}).total===null?"Quote":money(orderEstimate({...item,speed:"Standard"}).total??0)}</span></div>)}</div>
-                  <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><strong>{money(displayEstimate.knownTotal)}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Delivery</span><strong>{fulfilment==="delivery"?money(deliveryFee):"Free pickup"}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">{speed} turnaround</span><strong>{speedFee?money(speedFee):"No extra"}</strong></div><div className="flex justify-between border-t border-line pt-3 text-base"><strong>Estimated total</strong><strong className="text-xl">{money(displayTotal)}</strong></div></div>
+                  <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><strong>{money(displayEstimate.knownTotal)}</strong></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><strong className="text-right">{deliverySummary}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">{speed} turnaround</span><strong>{speedFee?money(speedFee):"No extra"}</strong></div><div className="flex justify-between border-t border-line pt-3 text-base"><strong>Estimated total</strong><strong className="text-xl">{money(displayTotal)}</strong></div></div>
                   <div className="mt-4 rounded-xl border border-line bg-paper-2/60 p-3 text-xs text-muted-foreground"><strong className="text-ink">Paying with M-Pesa</strong><p className="mt-1">We’ll send a secure STK Push to +254 {[localPhone(mpesaPhone||phone).slice(0,3),localPhone(mpesaPhone||phone).slice(3,6),localPhone(mpesaPhone||phone).slice(6,9)].filter(Boolean).join(" ")}. Your order is confirmed only after Safaricom verifies payment.</p></div>
                 </section>
                 <div className="hidden gap-3 sm:flex"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={goBack}>Back</Button><Button type="submit" variant="brand" disabled={!canPay} className="h-12 flex-1 rounded-full">{submitting?"Preparing payment…":paymentStatus==="payment_pending"?"Safaricom processing…":createdOrderId?"Retry M-Pesa":"Pay with M-Pesa"} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
@@ -561,7 +573,7 @@ function CheckoutPage() {
               </div>
               <div className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
                 <div className="flex justify-between gap-3"><span className="text-muted-foreground">Subtotal</span><span className="font-medium">{money(displayEstimate.knownTotal)}</span></div>
-                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><span className="font-medium">{fulfilment === "delivery" ? deliveryQuote ? money(deliveryFee) : "Calculate first" : "Free"}</span></div>
+                <div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><span className="text-right font-medium">{deliverySummary}</span></div>
                 <div className="flex justify-between gap-3"><span className="text-muted-foreground">{speed} turnaround</span><span className="font-medium">{speedFee ? `+${money(speedFee)}` : "Free"}</span></div>
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(displayTotal)}</span></div>
