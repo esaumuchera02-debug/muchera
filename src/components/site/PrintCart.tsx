@@ -67,7 +67,9 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
   const printSubtotal = cartPrintSubtotal(items);
   const deliveryProgress = Math.min(100, Math.round((printSubtotal.knownTotal / FREE_NAIROBI_DELIVERY_THRESHOLD) * 100));
   const freeDeliveryQualified = printSubtotal.knownTotal >= FREE_NAIROBI_DELIVERY_THRESHOLD;
-  const quoteOnlyCart = printSubtotal.needsQuote && printSubtotal.knownTotal === 0;\n  const remainingForFreeDelivery = FREE_NAIROBI_DELIVERY_THRESHOLD - printSubtotal.knownTotal;\n  const showQuickAddOns = items.length > 0 && remainingForFreeDelivery > 0 && remainingForFreeDelivery <= 2_000 && !quoteOnlyCart;
+  const quoteOnlyCart = printSubtotal.needsQuote && printSubtotal.knownTotal === 0;
+  const remainingForFreeDelivery = FREE_NAIROBI_DELIVERY_THRESHOLD - printSubtotal.knownTotal;
+  const showQuickAddOns = items.length > 0 && remainingForFreeDelivery > 0 && remainingForFreeDelivery <= 2_000 && !quoteOnlyCart;
   const updateQuantity = (index: number, change: number) => {
     setItems(previous => previous.flatMap((item, i) => {
       if (i !== index) return [item];
