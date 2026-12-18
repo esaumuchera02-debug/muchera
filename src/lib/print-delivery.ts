@@ -1,7 +1,7 @@
 export const FREE_NAIROBI_DELIVERY_THRESHOLD = 10_000;
 
 const NAIROBI_DELIVERY_ZONES = [
-  "central business district", "city centre", "city center", "industrial area",
+  "central business district", "cbd", "city centre", "city center", "industrial area",
   "spring valley", "garden estate", "nyayo estate", "imara daima", "upper hill",
   "lower hill", "south b", "south c", "westlands", "parklands", "highridge",
   "kileleshwa", "lavington", "hurlingham", "kilimani", "ngara", "pangani",
