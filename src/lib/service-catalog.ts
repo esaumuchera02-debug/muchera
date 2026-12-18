@@ -37,6 +37,7 @@ const entries = {
     ["wedding-card-printing", "Wedding Card Printing", "Printed invitation cards for your wedding and related celebrations.", "Invitation dimensions", "Paper selection", "Quantity and finishing preferences"],
     ["lamination", "A3 and A4 Lamination", "Protect documents and printed pieces with A3 or A4 lamination.", "A3 or A4 size", "Number of pieces", "Collection or delivery preference"],
     ["custom-printing", "Custom Printing", "A printing request shaped around your own format and requirements.", "Product and dimensions", "Material and quantity", "Artwork and finishing requirements"],
+    ["print-bundles-and-packages", "Ready-Made Print Solutions & Business Bundles", "Curated Nairobi business print packages: Startup Identity & Launch Pack (KSh 14,500), Event & Expo Kit (KSh 11,800), and Corporate Stationery Refill (quoted). Compare inclusions and request a tailored bundle.", "Startup Identity & Launch Pack — logo, 200 matte business cards, digital letterhead and rubber stamp", "Event & Expo Kit — roll-up banner, 150 A5 flyers and 50 lanyard badges", "Corporate Stationery Refill — invoice/receipt books, 200 letterheads and 200 presentation folders"],
   ],
   motion: [
     ["reels-editing", "Reels Editing", "Short vertical edits built around your story and the pace of Instagram.", "Vertical composition", "Cuts, captions and audio", "Target duration and export"],

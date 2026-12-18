@@ -20,6 +20,7 @@ import { ServicePriceList } from "./ServicePriceList";
 import { EnquiryForm } from "./EnquiryForm";
 import { Reveal, ImageReveal } from "./Reveal";
 import { SectionLabel } from "./SectionLabel";
+import { ReadyMadePrintBundlesPage } from "./ReadyMadePrintBundlesPage";
 
 export function ServiceLink({ service, children, className }: { service: StudioService; children: React.ReactNode; className?: string }) {
   const params = { service: service.slug };
@@ -29,6 +30,7 @@ export function ServiceLink({ service, children, className }: { service: StudioS
 }
 
 export function ServicePage({ service }: { service: StudioService }) {
+  if (service.department === "printing" && service.slug === "print-bundles-and-packages") return <ReadyMadePrintBundlesPage service={service} />;
   if (service.department === "design" && service.slug === "website-design-development") return <><WebsiteDevelopmentPage key={service.slug} service={service} /><div className="container-x"><ServiceFaq service={service} /></div></>;
   if (service.department === "printing" && service.slug === "book-printing-and-binding") return <><BookPrintingCalculator key={service.slug} service={service} /><div className="container-x"><ServiceFaq service={service} /></div></>;
   if (service.department === "printing" && ["training-manuals", "church-hymn-books-printing", "coffee-table-books"].includes(service.slug)) return <><SpecialtyBookQuote key={service.slug} service={service} /><div className="container-x"><ServiceFaq service={service} /></div></>;

@@ -64,6 +64,14 @@ describe("Public service search rules", () => {
     }
   });
 
+  it("registers ready-made print bundles as a fully indexed printing service", () => {
+    const service = bySlug.get("print-bundles-and-packages");
+    expect(service?.department).toBe("printing");
+    expect(service?.features).toHaveLength(3);
+    expect(serviceHead(service).meta).toContainEqual({ property: "og:url", content: "https://muchera.co.ke/services/printing/print-bundles-and-packages" });
+    expect(serviceFaqs(service!).some(faq => faq.question.includes("bundles"))).toBe(true);
+  });
+
   it("treats the legacy phone accessory enquiry as a listing, not a creative service", () => {
     const head0 = serviceHead(bySlug.get("phone-accessories"));
     const scripts: { children: string }[] = "scripts" in head0 ? head0.scripts : [];

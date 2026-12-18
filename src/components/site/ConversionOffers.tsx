@@ -1,5 +1,6 @@
 import { ArrowUpRight, MessageCircle, PackageCheck } from "lucide-react";
 import { contact } from "@/lib/site";
+import { Link } from "@tanstack/react-router";
 
 const bundles = [
   {
@@ -43,7 +44,7 @@ export function ConversionOffers() {
             <h2 id="conversion-bundles-title" className="mt-3 font-display text-3xl tracking-tight sm:text-4xl">More done in <span className="text-service-accent">one order.</span></h2>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Curated combinations for launches, events and everyday business operations. Send a bundle enquiry and we'll confirm the exact specifications before production.</p>
           </div>
-          <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground"><PackageCheck className="h-4 w-4" /> Itemised before confirmation</span>
+          <div className="flex flex-wrap items-center gap-4"><span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground"><PackageCheck className="h-4 w-4" /> Itemised before confirmation</span><Link to="/services/printing/$service" params={{ service: "print-bundles-and-packages" }} className="text-sm font-semibold underline underline-offset-4">View all bundle details <ArrowUpRight className="inline h-4 w-4" /></Link></div>
         </div>
         <div className="grid gap-4 lg:grid-cols-3">
           {bundles.map((bundle, index) => (
