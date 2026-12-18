@@ -75,6 +75,7 @@ function CheckoutPage() {
   const [createdOrderToken, setCreatedOrderToken] = useState("");
   const [completedItems, setCompletedItems] = useState<typeof items>([]);
   const [completedAmount, setCompletedAmount] = useState(0);
+  const [savedAttemptMismatch, setSavedAttemptMismatch] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState("");
   const [company, setCompany] = useState("");
   const [kraPin, setKraPin] = useState("");
@@ -138,13 +139,11 @@ function CheckoutPage() {
         return;
       }
 
-      // Never resume an order unless its saved item snapshot is exactly the cart
-      // currently shown to the customer. Otherwise a retry could charge a stale order.
-      if (JSON.stringify(saved["completedItems"]) !== cartSnapshotRef.current) {
-        sessionStorage.removeItem(checkoutAttemptKey);
-        setPaymentMessage("We found an earlier checkout for a different cart. It has not been resumed; your current cart will be used for a new order. If you already approved an M-Pesa prompt, check its status before trying again.");
-        return;
-      }
+      // Keep the saved order attached to its own immutable snapshot. If the cart
+      // has changed, show the saved order (not the live cart) and require the
+      // customer to discard it before starting a new checkout.
+      const cartMatchesSavedOrder = JSON.stringify(saved["completedItems"]) === cartSnapshotRef.current;
+      setSavedAttemptMismatch(!cartMatchesSavedOrder);
 
       const orderId = saved["orderId"] as string;
       const statusToken = saved["statusToken"] as string;
@@ -179,8 +178,9 @@ function CheckoutPage() {
         } else {
           setPaymentMessage("Your order was saved. Continue to send or retry the M-Pesa payment.");
         }
+        if (!cartMatchesSavedOrder) setPaymentMessage(current => "Your current cart differs from this saved order. The items and amount shown below are the earlier order. " + current);
       }).catch(() => {
-        if (active) setPaymentMessage("We found an earlier checkout attempt but couldn't verify its payment status. Please contact Muchera before placing another order.");
+        if (active) setPaymentMessage((cartMatchesSavedOrder ? "" : "Your current cart differs from this saved order. The items and amount shown below are the earlier order. ") + "We found an earlier checkout attempt but couldn't verify its payment status. Please contact Muchera before placing another order.");
       }).finally(() => { if (active) setSubmitting(false); });
     } catch {
       sessionStorage.removeItem(checkoutAttemptKey);
@@ -303,6 +303,7 @@ function CheckoutPage() {
     setCreatedOrderNumber("");
     setCompletedItems([]);
     setCompletedAmount(0);
+    setSavedAttemptMismatch(false);
     setPaymentStatus("");
     setActiveStep(0);
     setDeliveryQuote(null);
@@ -542,7 +543,7 @@ function CheckoutPage() {
               </>}
               {activeStep === 2 && <>
                 <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
-                  <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold tracking-tight">Review your order</h2><p className="mt-1 text-xs text-muted-foreground">{createdOrderId ? `Saved order ${createdOrderNumber} · this is the exact order being paid for.` : "Check your items, fulfilment and total before paying."}</p></div><div className="flex shrink-0 flex-wrap justify-end gap-3">{createdOrderId && paymentStatus !== "payment_pending" && paymentStatus !== "paid" && <button type="button" className="text-xs font-semibold text-destructive underline underline-offset-4" onClick={discardCheckoutAttempt}>Discard saved attempt</button>}{!createdOrderId && <button type="button" className="text-xs font-semibold underline underline-offset-4" onClick={()=>goToStep(1)}>Edit delivery</button>}</div></div>
+                  <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold tracking-tight">Review your order</h2><p className="mt-1 text-xs text-muted-foreground">{createdOrderId ? `Saved order ${createdOrderNumber} · this is the exact order being paid for.` : "Check your items, fulfilment and total before paying."}</p>{savedAttemptMismatch && <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-900">Your current cart has changed. This screen deliberately shows the saved order only, so the displayed items and amount always match the payment request. Once any pending M-Pesa request is resolved, discard this attempt to check out the current cart.</p>}</div><div className="flex shrink-0 flex-wrap justify-end gap-3">{createdOrderId && paymentStatus !== "payment_pending" && paymentStatus !== "paid" && !submitting && <button type="button" className="text-xs font-semibold text-destructive underline underline-offset-4" onClick={discardCheckoutAttempt}>Discard saved attempt</button>}{!createdOrderId && <button type="button" className="text-xs font-semibold underline underline-offset-4" onClick={()=>goToStep(1)}>Edit delivery</button>}</div></div>
                   <div className="mt-4 divide-y divide-line">{displayItems.map((item,index)=><div key={item.slug+"-"+index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 font-semibold">{orderEstimate({...item,speed:"Standard"}).total===null?"Quote":money(orderEstimate({...item,speed:"Standard"}).total??0)}</span></div>)}</div>
                   <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><strong>{money(displayEstimate.knownTotal)}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">Delivery</span><strong>{fulfilment==="delivery"?money(deliveryFee):"Free pickup"}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">{speed} turnaround</span><strong>{speedFee?money(speedFee):"No extra"}</strong></div><div className="flex justify-between border-t border-line pt-3 text-base"><strong>Estimated total</strong><strong className="text-xl">{money(displayTotal)}</strong></div></div>
                   <div className="mt-4 rounded-xl border border-line bg-paper-2/60 p-3 text-xs text-muted-foreground"><strong className="text-ink">Paying with M-Pesa</strong><p className="mt-1">We’ll send a secure STK Push to +254 {[localPhone(mpesaPhone||phone).slice(0,3),localPhone(mpesaPhone||phone).slice(3,6),localPhone(mpesaPhone||phone).slice(6,9)].filter(Boolean).join(" ")}. Your order is confirmed only after Safaricom verifies payment.</p></div>
