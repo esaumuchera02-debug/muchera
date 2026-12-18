@@ -89,7 +89,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
     }}>
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex max-h-[min(86dvh,760px)] min-h-0 w-[calc(100%-1.25rem)] max-w-[440px] flex-col gap-0 overflow-hidden rounded-2xl border border-line bg-paper p-0 shadow-2xl [&>button:last-child]:hidden">
+        <DialogContent className="flex h-[min(86dvh,760px)] max-h-[min(86dvh,760px)] min-h-0 w-[calc(100%-1.25rem)] max-w-[440px] flex-col gap-0 overflow-hidden rounded-2xl border border-line bg-paper p-0 shadow-2xl [&>button:last-child]:hidden">
           <DialogHeader className="flex shrink-0 flex-row items-center justify-between border-b border-line px-5 py-4 text-left">
             <div>
               <DialogTitle className="text-xl font-semibold tracking-tight">Your cart <span className="text-muted-foreground">({items.length})</span></DialogTitle>
@@ -99,7 +99,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
           </DialogHeader>
 
           {items.length > 0 && (
-            <div className="px-5 pt-4">
+            <div className="shrink-0 px-5 pt-4">
               {quoteOnlyCart ? (
                 <p className="rounded-xl border border-line bg-paper-2/60 px-3 py-3 text-xs leading-5 text-muted-foreground">
                   Items requiring a custom quote are reviewed separately and do not count toward free delivery.
@@ -188,7 +188,8 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
             </div>
           ) : (
             <>
-              <div className="min-h-0 max-h-[min(38dvh,320px)] flex-1 space-y-0 overflow-y-auto overscroll-contain px-5">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">
+                <div className="space-y-0">
                 {items.map((item, index) => {
                   const estimate = orderEstimate(item);
                   return (
@@ -214,9 +215,10 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                 })}
               </div>
 
-              <div className="max-h-[12dvh] shrink-0 overflow-y-auto px-5"><SavedPrintConfigurations items={items} onRestore={restored => { setItems(restored); setOpen(false); }} /></div>
+              <SavedPrintConfigurations items={items} onRestore={restored => { setItems(restored); setOpen(false); }} />
+              </div>
 
-              <div className="sticky bottom-0 z-10 shrink-0 border-t border-line bg-paper px-5 pb-5 pt-4">
+              <div className="shrink-0 border-t border-line bg-paper px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4">
                 <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{total.needsQuote ? "Priced items subtotal" : "Subtotal"}</span><span className="font-semibold tabular-nums">{total.needsQuote && total.knownTotal === 0 ? "Quote required" : money(total.knownTotal)}</span></div>
                 <div className="mt-2 flex items-center justify-between text-sm"><span className="text-muted-foreground">Delivery</span><span className="text-xs text-muted-foreground">Calculated at checkout</span></div>
                 <div className="mt-3 flex items-center justify-between border-t border-line pt-3"><span className="font-semibold">Estimated total</span><span className="text-lg font-bold tracking-tight">{total.needsQuote ? "Quote required" : money(total.knownTotal)}</span></div>
