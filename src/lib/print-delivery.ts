@@ -15,7 +15,7 @@ const NAIROBI_DELIVERY_ZONES = [
 ] as const;
 
 function normalizeZone(zone: string) {
-  return zone.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().replace(/\\s+/g, " ");
+  return zone.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 }
 
 /** Only recognised Nairobi neighbourhoods qualify; other delivery destinations keep normal distance pricing. */
