@@ -18,6 +18,14 @@ export function serviceFaqs(service: StudioService): ServiceFaq[] {
     ? `MUCHERA ORIGIN serves customers across Nairobi, Kenya. Our physical studio and collection point is in Ngara, Nairobi. Check the location and plan your visit using Google Maps: ${mapsUrl}. Delivery within Nairobi can also be arranged; the fee is confirmed before you order.`
     : `MUCHERA ORIGIN is based in Ngara, Nairobi, and works with clients across Nairobi and beyond. Design and video projects can be handled remotely, so you do not need to be near the studio. For an in-person discussion, contact us first to arrange a visit. Directions: ${mapsUrl}.`;
 
+  if (isAccessory) return [
+    { question: `Where can I get ${service.name.toLowerCase()} near me in Nairobi?`, answer: `MUCHERA ORIGIN is based in Ngara, Nairobi. Send your exact phone model and the accessory you need so we can confirm compatibility, availability and the current price before you visit. Collection can be arranged in Ngara; Nairobi delivery is confirmed when you enquire. Directions: ${mapsUrl}.` },
+    { question: "Can I get phone accessories outside Ngara?", answer: "Yes. Enquire from anywhere in Nairobi using WhatsApp. Availability and compatibility are checked against your phone model first; collection in Ngara or arranged Nairobi delivery can then be discussed." },
+    { question: "How do I check whether an accessory fits my phone?", answer: "Send the exact phone brand and model, plus the accessory type you need. For chargers and cables, include the connector type where possible. We confirm compatibility before you order." },
+    { question: "Are phone accessories always in stock?", answer: "No. The catalogue is an enquiry listing, not a live stock feed. Ask us to confirm current availability and price before travelling or paying." },
+    { question: "How do I get the current price?", answer: "Send the accessory name, phone model and quantity on WhatsApp. We confirm the current price and any collection or delivery charge before you order." },
+  ];
+
   return [
     { question: `Where can I get ${service.name.toLowerCase()} near me in Nairobi?`, answer: locationAnswer },
     { question: `Do you serve customers outside Ngara?`, answer: `Yes. Nairobi is our service area, not just Ngara. Customers across Nairobi can request our services. Printing orders can be collected in Ngara or sent by arranged delivery; design and motion projects are coordinated digitally.` },
