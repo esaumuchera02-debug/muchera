@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
+import { qualifiesForFreeNairobiDelivery } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
@@ -101,8 +102,11 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const normalizedItems = data.items as PrintOrder[];
     const estimates = normalizedItems.map(item=>orderEstimate({...item,speed:"Standard"}));
     if(estimates.some(estimate=>estimate.total===null)) throw new Error("One or more items need a custom quote. Please contact the studio before online payment.");
-    const subtotal = estimates.reduce((sum,estimate)=>sum+(estimate.total ?? 0),0);
-    const deliveryFee = deliveryQuote.deliveryFee;
+    const subtotal = estimates.reduce((sum,estimate)=>sum+(estimate.subtotal ?? 0),0);
+    const originalDeliveryFee = deliveryQuote.deliveryFee;
+    const freeNairobiDelivery = data.fulfilment === "delivery" &&
+      qualifiesForFreeNairobiDelivery(subtotal, data.zone ?? "");
+    const deliveryFee = freeNairobiDelivery ? 0 : originalDeliveryFee;
     const turnaroundFee = data.speed==="Express" ? 500 : data.speed==="Rush" ? 1500 : 0;
     const total = subtotal+deliveryFee+turnaroundFee;
     if(!Number.isSafeInteger(total) || total<1 || total>250000) throw new Error("The order total is outside the supported online payment range. Please contact the studio.");
@@ -135,7 +139,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       sendTemplateEmail("print-order-admin",adminEmail,{templateData:emailData,idempotencyKey:"print-order-admin:"+row.id}),
     ]);
     emailResults.forEach((result,index)=>{if(result.status==="rejected")console.error("[PRINT ORDER EMAIL] Notification failed",{orderId:row.id,type:index===0?"customer_confirmation":"admin_notification",message:result.reason instanceof Error?result.reason.message:"Unknown error"});});
-    return {orderId:row.id,statusToken,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee:deliveryQuote.deliveryFee,distanceKm:deliveryQuote.distanceKm};
+    return {orderId:row.id,statusToken,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee,originalDeliveryFee,distanceKm:deliveryQuote.distanceKm};
   });
 
 export const requestPrintOrderPayment = createServerFn({ method:"POST" })
