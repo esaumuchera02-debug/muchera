@@ -13,6 +13,7 @@ import hero from "@/assets/team-workspace.webp.asset.json";
 import printImg from "@/assets/print-studio-color.webp";
 import { StudioContactDetails } from "@/components/site/StudioContactDetails";
 import { ProductMarquee } from "@/components/site/ProductMarquee";
+import { ConversionOffers } from "@/components/site/ConversionOffers";
 import { StatsBand } from "@/components/site/StatsBand";
 import { studioProfileQuery } from "@/lib/studio-profile";
 
@@ -147,6 +148,8 @@ function Home() {
       </section>
 
       <ProductMarquee />
+
+      <ConversionOffers />
 
       <section className="origin-section origin-services" id="services">
         <div className="container-x">
