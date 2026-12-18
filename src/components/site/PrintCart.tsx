@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowRight, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
+import { ArrowRight, Minus, Plus, ShoppingCart, Sparkles, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cartEstimate, cartPrintSubtotal, cartWhatsApp, printCartKey, readPrintCart } from "@/lib/print-cart";
@@ -16,6 +16,24 @@ export function usePrintCart() {
   return value;
 }
 const money = (amount: number) => `KES ${amount.toLocaleString("en-KE")}`;
+
+const FREE_DELIVERY_ADD_ONS: PrintOrder[] = [
+  {
+    slug: "business-card-printing", name: "100 Business Cards", quantity: 100, unit: "cards",
+    selections: {}, laminate: false, speed: "Standard", delivery: "Delivery",
+    artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "",
+  },
+  {
+    slug: "flyer-printing", name: "50 Printed Flyers", quantity: 50, unit: "flyers",
+    selections: {}, laminate: false, speed: "Standard", delivery: "Delivery",
+    artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "",
+  },
+  {
+    slug: "envelopes", name: "50 Printed Envelopes", quantity: 50, unit: "envelopes",
+    selections: {}, laminate: false, speed: "Standard", delivery: "Delivery",
+    artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "",
+  },
+];
 
 export function PrintCartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<PrintOrder[]>([]);
@@ -49,7 +67,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
   const printSubtotal = cartPrintSubtotal(items);
   const deliveryProgress = Math.min(100, Math.round((printSubtotal.knownTotal / FREE_NAIROBI_DELIVERY_THRESHOLD) * 100));
   const freeDeliveryQualified = printSubtotal.knownTotal >= FREE_NAIROBI_DELIVERY_THRESHOLD;
-  const quoteOnlyCart = printSubtotal.needsQuote && printSubtotal.knownTotal === 0;
+  const quoteOnlyCart = printSubtotal.needsQuote && printSubtotal.knownTotal === 0;\n  const remainingForFreeDelivery = FREE_NAIROBI_DELIVERY_THRESHOLD - printSubtotal.knownTotal;\n  const showQuickAddOns = items.length > 0 && remainingForFreeDelivery > 0 && remainingForFreeDelivery <= 2_000 && !quoteOnlyCart;
   const updateQuantity = (index: number, change: number) => {
     setItems(previous => previous.flatMap((item, i) => {
       if (i !== index) return [item];
@@ -115,6 +133,45 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                     </p>
                   )}
                 </>
+              )}
+              {showQuickAddOns && (
+                <section aria-label="Quick add-ons to reach free delivery" className="mt-4 rounded-2xl border border-line bg-paper-2/50 p-3">
+                  <div className="flex items-start gap-2">
+                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-service-accent" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold">A little more unlocks free delivery</p>
+                      <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">Useful print add-ons, one tap to add. Prices use the current catalogue rates.</p>
+                    </div>
+                  </div>
+                  <div className="mt-3 grid gap-2">
+                    {FREE_DELIVERY_ADD_ONS.map((addOn) => {
+                      const estimate = orderEstimate(addOn);
+                      return (
+                        <div key={addOn.slug} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-paper px-3 py-2.5">
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold">{addOn.name}</p>
+                            <p className="mt-0.5 text-[11px] text-muted-foreground">{estimate.total === null ? "Price confirmed on request" : money(estimate.total)}</p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 shrink-0 rounded-full px-3 text-xs"
+                            onClick={() => setItems(previous => {
+                              const existingIndex = previous.findIndex(item => item.slug === addOn.slug && item.speed === addOn.speed && item.artwork === addOn.artwork && Object.keys(item.selections).length === 0);
+                              if (existingIndex < 0) return [...previous, addOn];
+                              return previous.map((item, index) => index === existingIndex
+                                ? { ...item, quantity: Math.min(100000, item.quantity + addOn.quantity) }
+                                : item);
+                            })}
+                          >
+                            <Plus className="mr-1 h-3.5 w-3.5" /> Add
+                          </Button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
               )}
             </div>
           )}
