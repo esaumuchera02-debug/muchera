@@ -20,18 +20,21 @@ const money = (amount: number) => `KES ${amount.toLocaleString("en-KE")}`;
 const FREE_DELIVERY_ADD_ONS: PrintOrder[] = [
   {
     slug: "business-card-printing", name: "100 Business Cards", quantity: 100, unit: "cards",
-    selections: {}, laminate: false, speed: "Standard", delivery: "Delivery",
-    artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "",
+    selections: { "Print sides": "Single-sided", Paper: "Quality card stock", Finish: "Matte" },
+    laminate: false, speed: "Standard", delivery: "Collection in Nairobi",
+    artwork: "Send it on WhatsApp", notes: "Suggested cart add-on", width: "", height: "",
   },
   {
-    slug: "flyer-printing", name: "50 Printed Flyers", quantity: 50, unit: "flyers",
-    selections: {}, laminate: false, speed: "Standard", delivery: "Delivery",
-    artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "",
+    slug: "flyer-printing", name: "50 Printed Flyers", quantity: 50, unit: "pieces",
+    selections: { Type: "Flyers", Size: "A5", Paper: "Standard paper", "Print colour": "Colour" },
+    laminate: false, speed: "Standard", delivery: "Collection in Nairobi",
+    artwork: "Send it on WhatsApp", notes: "Suggested cart add-on", width: "", height: "",
   },
   {
     slug: "envelopes", name: "50 Printed Envelopes", quantity: 50, unit: "envelopes",
-    selections: {}, laminate: false, speed: "Standard", delivery: "Delivery",
-    artwork: "I have print-ready artwork", notes: "Suggested cart add-on", width: "", height: "",
+    selections: { Size: "DL (letter)", "Print colour": "Colour" },
+    laminate: false, speed: "Standard", delivery: "Collection in Nairobi",
+    artwork: "Send it on WhatsApp", notes: "Suggested cart add-on", width: "", height: "",
   },
 ];
 
