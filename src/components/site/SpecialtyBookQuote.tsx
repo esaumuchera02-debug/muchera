@@ -69,7 +69,7 @@ export function SpecialtyBookQuote({ service }: { service: StudioService }) {
     <div className="catalog-container pt-7">
       <nav aria-label="Breadcrumb" className="flex flex-wrap gap-2 text-xs text-muted-foreground"><Link to="/">Home</Link><span>›</span><Link to="/services">Services</Link><span>›</span><Link to="/services/printing">Print Studio</Link><span>›</span><span>{service.name}</span></nav>
       <Link to="/services/printing" className="mt-4 inline-flex items-center gap-2 text-sm text-service-accent"><ArrowLeft className="h-4 w-4"/>Back to Print Studio</Link>
-      <header className="mt-8 grid items-center gap-8 overflow-hidden rounded-3xl border border-line bg-paper p-5 sm:p-8 lg:grid-cols-[1.1fr_.9fr]">
+      <header className="mt-8 grid grid-cols-1 items-center gap-8 overflow-hidden rounded-3xl border border-line bg-paper p-5 sm:p-8 lg:grid-cols-[1.1fr_.9fr]">
         <div className="relative z-10">
           <p className="text-[11px] font-bold uppercase tracking-[.2em] text-service-accent">MUCHERA ORIGIN / BOOKS & PUBLISHING</p>
           <h1 className="mt-4 max-w-2xl text-4xl font-bold leading-[1.04] tracking-tight sm:text-5xl lg:text-6xl">{isTraining ? "Knowledge, made tangible." : isHymn ? "Every song. One lasting collection." : "A story worth displaying."}</h1>
@@ -97,10 +97,11 @@ export function SpecialtyBookQuote({ service }: { service: StudioService }) {
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         {(isTraining?[["01","Built for learning","Workbooks and guides that are easy to use during sessions."],["02","Made for your team","Add your organisation identity and course details."],["03","Ready to distribute","Choose practical binding and quantities for each cohort."]]:isHymn?[["01","Your church identity","A cover that carries your congregation or ministry name."],["02","Songs in your order","Arrange hymns, indexes and sections to suit worship."],["03","Made for regular use","Choose a binding that suits handling and storage."]]:[["01","Your visual direction","A considered format for photography, art and storytelling."],["02","Image-led production","Plan paper, colour reproduction and proofing carefully."],["03","A premium keepsake","Explore hardcover and finishing options for display."]]).map(([n,title,desc])=><div key={n} className="rounded-2xl border border-line bg-paper p-4"><span className="text-[10px] font-bold tracking-[.18em] text-service-accent">{n} / BENEFIT</span><h2 className="mt-2 text-sm font-semibold">{title}</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">{desc}</p></div>)}
       </div>
-      <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section id="book-quote-builder" className="scroll-mt-24 rounded-2xl border border-line bg-paper p-5 shadow-sm sm:p-7">
           <div className="mb-6 flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-ink text-paper"><BookOpen className="h-5 w-5"/></span><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-service-accent">Your project / 01</p><h2 className="font-semibold">Configure your book</h2><p className="text-xs text-muted-foreground">Choose your specifications. We will review them and send an itemised quote.</p></div></div>
-          <div className="grid gap-5 sm:grid-cols-2">
+          {/* Explicit single column + full-width controls: long <option> text (e.g. the turnaround choices) must not widen the column past the phone screen. */}
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 [&_input]:w-full [&_input]:min-w-0 [&_select]:w-full [&_select]:min-w-0 [&_textarea]:w-full [&_textarea]:min-w-0">
             <label className="grid gap-2 text-sm font-medium">Finished size<select className="h-11 rounded-lg border border-line bg-paper px-3" value={size} onChange={e=>setSize(e.target.value)}>{options(["A6","A5","B5","A4","A4 landscape","Custom size — confirm with studio"])}</select></label>
             <label className="grid gap-2 text-sm font-medium">Pages per copy<input className="h-11 rounded-lg border border-line bg-paper px-3" type="number" min="4" max="1200" step="4" value={pages} onChange={e=>setPages(e.target.value)}/><span className="text-xs text-muted-foreground">Estimated production extent: {safePages} pages (rounded up to a multiple of 4).</span></label>
             <label className="grid gap-2 text-sm font-medium">Interior paper<select className="h-11 rounded-lg border border-line bg-paper px-3" value={paper} onChange={e=>setPaper(e.target.value)}>{options(profile.papers)}</select></label>
@@ -114,7 +115,7 @@ export function SpecialtyBookQuote({ service }: { service: StudioService }) {
             <label className="grid gap-2 text-sm font-medium">Required turnaround<select className="h-11 rounded-lg border border-line bg-paper px-3" value={deadline} onChange={e=>setDeadline(e.target.value)}>{options(["Standard (3–5 business days after proof approval)","Express (subject to feasibility and surcharge)","Flexible / schedule with studio"])}</select></label>
             <label className="grid gap-2 text-sm font-medium sm:col-span-2">Additional instructions<textarea className="min-h-24 rounded-lg border border-line bg-paper p-3" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="For example: page numbering, song sequence, image handling, foil stamping or special cover requirements."/></label>
           </div>
-          <div className="mt-6 rounded-xl bg-paper-2 p-4"><h3 className="text-sm font-semibold">Your quote summary</h3><p className="mt-2 whitespace-pre-line text-xs leading-6 text-muted-foreground">{orderSummary}</p></div>
+          <div className="mt-6 rounded-xl bg-paper-2 p-4"><h3 className="text-sm font-semibold">Your quote summary</h3><p className="mt-2 whitespace-pre-line break-words text-xs leading-6 text-muted-foreground">{orderSummary}</p></div>
           <Button asChild variant="brand" size="xl" className="mt-6 w-full"><a href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle/>Request itemised quote on WhatsApp</a></Button>
         </section>
         <aside className="h-fit space-y-5 lg:sticky lg:top-24">
