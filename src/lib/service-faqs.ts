@@ -7,7 +7,8 @@ const mapsUrl = "https://maps.app.goo.gl/MT26hwy7cs2oDkgE9";
 
 export function serviceFaqs(service: StudioService): ServiceFaq[] {
   const editorial = serviceEditorial[service.slug];
-  const isPrint = service.department === "printing";
+  const isAccessory = service.slug === "phone-accessories";
+  const isPrint = service.department === "printing" && !isAccessory;
   const isCreative = service.department === "design" || service.department === "motion";
   const specific: ServiceFaq[] = editorial?.[4] && editorial?.[5]
     ? [{ question: editorial[4], answer: editorial[5] }]
