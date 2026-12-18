@@ -1,6 +1,9 @@
 import { ArrowUpRight, MessageCircle, PackageCheck } from "lucide-react";
 import { contact } from "@/lib/site";
 import { Link } from "@tanstack/react-router";
+import startupPhoto from "@/assets/sharing/identity-stationery-concept.jpg.asset.json";
+import eventPhoto from "@/assets/sharing/roll-up-display-printing.jpg.asset.json";
+import stationeryPhoto from "@/assets/sharing/letterheads.jpg.asset.json";
 
 const bundles = [
   {
@@ -8,18 +11,24 @@ const bundles = [
     price: "KES 14,500",
     items: ["Logo design", "200 matte-laminated business cards", "Digital letterhead", "Rubber stamp"],
     detail: "A coordinated starter set for a new business.",
+    image: startupPhoto.url,
+    imageAlt: "Business identity stationery mockup with branded paper goods and business cards",
   },
   {
     name: "Event & Expo Kit",
     price: "KES 11,800",
     items: ["1 roll-up banner", "150 A5 gloss event flyers", "50 lanyard badges"],
     detail: "Core printed materials for an exhibition, launch or event.",
+    image: eventPhoto.url,
+    imageAlt: "Printed roll-up display banner for an event or exhibition",
   },
   {
     name: "Corporate Stationery Refill",
     price: "Request a quote",
     items: ["2 carbonless receipt / invoice books", "200 letterheads", "200 presentation folders"],
     detail: "A practical stationery restock for an active office.",
+    image: stationeryPhoto.url,
+    imageAlt: "Corporate letterhead stationery arranged for a business",
   },
 ] as const;
 
@@ -49,6 +58,9 @@ export function ConversionOffers() {
         <div className="grid gap-4 lg:grid-cols-3">
           {bundles.map((bundle, index) => (
             <article key={bundle.name} className="flex min-w-0 flex-col rounded-2xl border border-line bg-paper p-5 shadow-sm sm:p-6">
+              <div className="-mx-5 -mt-5 mb-5 aspect-[16/10] overflow-hidden rounded-t-2xl bg-paper-2 sm:-mx-6 sm:-mt-6">
+                <img src={bundle.image} alt={bundle.imageAlt} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.03]" />
+              </div>
               <p className="text-[10px] font-bold uppercase tracking-[.16em] text-muted-foreground">0{index + 1} / BUSINESS BUNDLE</p>
               <h3 className="mt-4 text-xl font-semibold tracking-tight">{bundle.name}</h3>
               <p className="mt-2 text-sm text-muted-foreground">{bundle.detail}</p>
