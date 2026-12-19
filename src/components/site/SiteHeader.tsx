@@ -70,11 +70,12 @@ export function SiteHeader() {
   }, [open]);
 
   return (
-    <header className={`sticky top-0 z-50 transition-all duration-500 ${scrolled ? "border-b border-line bg-paper/80 backdrop-blur-xl" : "bg-paper/0"}`}>
+    <>
       <div className="flex min-h-9 items-center justify-center gap-2 bg-ink px-3 py-2 text-center text-[10px] font-medium leading-4 text-paper sm:text-xs">
         <Zap className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
         <p><strong>Same-day cutoff · 11:00 AM.</strong> Order before 11 for eligible Ngara studio pickup or CBD express courier. Confirm availability before production · M-Pesa accepted.</p>
       </div>
+      <header className={`sticky top-0 z-50 transition-all duration-500 ${scrolled ? "border-b border-line bg-paper/80 backdrop-blur-xl" : "bg-paper/0"}`}>
       <div className="container-x flex h-16 items-center justify-between gap-3 py-2 sm:h-[4.5rem]">
         <Logo />
         <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main">
@@ -142,7 +143,7 @@ export function SiteHeader() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            id="muchera-mobile-navigation" className="surface-dark fixed inset-x-0 bottom-0 top-24 z-40 overflow-y-auto xl:hidden"
+            id="muchera-mobile-navigation" className="surface-dark fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto xl:hidden"
           >
             <nav className="container-x flex flex-col py-6" aria-label="Mobile">\n              <ServiceSearch onNavigate={() => setOpen(false)} className="mb-5 w-full justify-center" />
               <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="mb-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-line-dark text-paper hover:bg-paper/10 hover:text-paper">
@@ -174,6 +175,7 @@ export function SiteHeader() {
           </motion.div>
         )}
       </AnimatePresence>
-    </header>
+      </header>
+    </>
   );
 }
