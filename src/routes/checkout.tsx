@@ -475,11 +475,11 @@ function CheckoutPage() {
 
   return (
     <section className="min-h-screen bg-paper px-4 pb-28 pt-4 sm:px-6 sm:pb-16 sm:pt-8">
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto max-w-5xl">
         <Link to="/services/printing" className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground transition hover:text-ink"><ArrowLeft className="h-4 w-4" /> Continue shopping</Link>
-        <div className="mt-7 grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-12">
+        <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-10">
           <div className="min-w-0">
-            <div className="mb-4"><h1 className="font-display text-3xl font-medium tracking-[-0.045em] sm:text-4xl">Checkout</h1></div>
+            <div className="mb-5"><h1 className="font-display text-3xl font-medium tracking-[-0.045em] sm:text-4xl">Checkout</h1><p className="mt-1 text-xs text-muted-foreground">Complete your order in three simple steps.</p></div>
 
             <form id="checkout-form" onSubmit={submitOrder} className="space-y-4">
               {paymentMessage && paymentStatus !== "paid" && (paymentStatus === "payment_pending" ? (
@@ -501,13 +501,13 @@ function CheckoutPage() {
                   </div>
                 </div>
               ))}
-              <nav aria-label="Checkout progress" className="mb-5">
+              <nav aria-label="Checkout progress" className="mb-6">
                 <ol className="grid grid-cols-3 gap-2">
                   {stepLabels.map((label, index) => {
                     const state = index < activeStep ? "done" : index === activeStep ? "current" : "todo";
                     return <li key={label}>
                       <button type="button" disabled={index >= activeStep} onClick={() => goToStep(index)} aria-current={state === "current" ? "step" : undefined} className="block w-full text-left disabled:cursor-default">
-                        <span className={`block h-1 rounded-full transition-colors ${state === "todo" ? "bg-line" : "bg-ink"}`} />
+                        <span className={`block h-[3px] rounded-full transition-colors ${state === "todo" ? "bg-line" : "bg-ink"}`} />
                         <span className={`mt-2 flex items-center gap-1.5 text-[11px] font-semibold ${state === "todo" ? "text-muted-foreground" : "text-ink"}`}>
                           {state === "done" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <span className="tabular-nums">{index + 1}</span>}{label}
                         </span>
@@ -608,7 +608,7 @@ function CheckoutPage() {
           </div>
 
           <aside className="hidden lg:sticky lg:top-6 lg:block">
-            <div className="rounded-2xl border border-line bg-paper p-5 shadow-[0_14px_40px_-32px_rgba(0,0,0,0.35)] sm:p-6">
+            <div className="rounded-3xl border border-line bg-paper p-5 shadow-[0_14px_40px_-32px_rgba(0,0,0,0.35)] sm:p-5">
               <div className="flex items-center justify-between"><h2 className="text-lg font-semibold tracking-tight">Order summary</h2><span className="rounded-full bg-paper-2 px-2.5 py-1 text-[10px] font-semibold text-muted-foreground">{displayItems.length} {displayItems.length === 1 ? "item" : "items"}</span></div>
               <div className="mt-5 max-h-64 space-y-4 overflow-y-auto">
                 {displayItems.map((item, index) => <div key={`${item.slug}-${index}`} className="flex justify-between gap-3 text-sm"><div className="min-w-0"><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 text-right text-xs font-semibold">{orderEstimate({ ...item, speed: "Standard" }).total === null ? "Quote" : money(orderEstimate({ ...item, speed: "Standard" }).total ?? 0)}</span></div>)}
@@ -618,7 +618,7 @@ function CheckoutPage() {
                 <div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><span className="text-right font-medium">{deliverySummary}</span></div>
                 <div className="flex justify-between gap-3"><span className="text-muted-foreground">{speed} turnaround</span><span className="font-medium">{speedFee ? `+${money(speedFee)}` : "Free"}</span></div>
               </div>
-              <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(displayTotal)}</span></div>
+              <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="text-sm font-semibold">Estimated total</span><span className="text-[1.35rem] font-bold tracking-tight tabular-nums">{money(displayTotal)}</span></div>
               {displayEstimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
               <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
               {displayEstimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
@@ -644,7 +644,7 @@ function CheckoutPage() {
                   });
                 } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }
               }}><ArrowRight className="mr-2 h-4 w-4" />Download payment receipt PDF</Button>}<p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Your order is marked paid only after Safaricom confirms the transaction.</p>
-              <div className="mt-5 border-t border-line pt-5"><p className="text-xs font-semibold">Payment method</p><div className="mt-3 flex items-center gap-3 rounded-xl border border-line p-3"><span className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-xs font-black text-emerald-700">M</span><span><strong className="block text-sm">M-Pesa STK Push</strong><span className="text-xs text-muted-foreground">Pay securely from your phone.</span></span></div></div>
+              <div className="mt-5 border-t border-line pt-5"><p className="text-xs font-semibold">Payment method</p><div className="mt-3 flex items-center gap-3 rounded-2xl border border-line p-3"><span className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-xs font-black text-emerald-700">M</span><span><strong className="block text-sm">M-Pesa STK Push</strong><span className="text-xs text-muted-foreground">Pay securely from your phone.</span></span></div></div>
             </div>
             <p className="mt-4 text-center text-[11px] text-muted-foreground">Need help? <a className="font-semibold text-ink underline underline-offset-4" href={contact.whatsapp} target="_blank" rel="noreferrer">Chat with Muchera</a></p>
           </aside>
