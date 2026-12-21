@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type UIEvent } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, BadgeCheck, Clapperboard, Eye, MessageCircle, Palette, Printer, Sparkles, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
@@ -16,6 +17,7 @@ import { ProductMarquee } from "@/components/site/ProductMarquee";
 import { ConversionOffers } from "@/components/site/ConversionOffers";
 import { StatsBand } from "@/components/site/StatsBand";
 import { studioProfileQuery } from "@/lib/studio-profile";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -110,6 +112,19 @@ function CountUp({ value, suffix = "", minDigits = 1 }: { value: number; suffix?
 }
 
 function Home() {
+  const { data: profile } = useSuspenseQuery(studioProfileQuery);
+  const isMobile = useIsMobile();
+  const [activeTile, setActiveTile] = useState(0);
+  // On phones the tiles are a swipeable strip; the colour bar under it shows which card is in view.
+  const onTilesScroll = (event: UIEvent<HTMLDivElement>) => {
+    const strip = event.currentTarget;
+    const first = strip.firstElementChild;
+    if (!(first instanceof HTMLElement)) return;
+    const gap = Number.parseFloat(getComputedStyle(strip).columnGap) || 0;
+    const atEnd = strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 4;
+    const index = atEnd ? heroTiles.length - 1 : Math.round(strip.scrollLeft / (first.offsetWidth + gap));
+    setActiveTile(Math.min(heroTiles.length - 1, Math.max(0, index)));
+  };
   return (
     <>
       <section className="origin-hero">
@@ -117,16 +132,19 @@ function Home() {
         <div className="container-x origin-hero-grid">
           <div className="origin-hero-copy">
             <Reveal>
+              <p className="origin-slug">
+                <svg className="origin-reg" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.6" /><path d="M8 0v16M0 8h16" /></svg>
+                Design, print and motion studio in {profile.location}
+              </p>
               <h1 className="origin-title"><span className="origin-title-line"><span>Ideas you</span> <em>can see.</em></span><span className="origin-title-line"><span>Brands you</span> <em>remember.</em></span></h1>
               <p className="origin-lead">From thoughtful graphic design and professional printing to video editing and motion graphics, we turn your ideas into work people notice.</p>
             </Reveal>
             <Reveal delay={0.1} className="origin-actions">
               <Button asChild size="xl" className="origin-primary-btn"><Link to="/services">Explore our services <ArrowRight /></Link></Button>
               <Button asChild size="xl" variant="outline" className="origin-ghost-btn"><Link to="/work">View our work <ArrowRight /></Link></Button>
-            </Reveal>
-            <Reveal delay={0.16} className="mt-4">
-              <Link to="/track" search={{ order: "", token: "" }} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-current/80 underline-offset-4 transition-colors hover:text-current hover:underline">
-                Already placed an order? Track it here <ArrowRight className="h-4 w-4" />
+              <span className="origin-actions-break" aria-hidden="true" />
+              <Link to="/track" search={{ order: "", token: "" }} className="origin-track inline-flex min-h-10 items-center gap-2 text-sm font-medium text-current/80 underline-offset-4 transition-colors hover:text-current hover:underline">
+                <span className="origin-track-full">Already placed an order? Track it here</span><span className="origin-track-short">Track an order</span> <ArrowRight className="h-4 w-4" />
               </Link>
             </Reveal>
             <Reveal delay={0.18} className="origin-chips">
@@ -138,9 +156,10 @@ function Home() {
 
           <Reveal delay={0.15} className="origin-hero-visual">
             <div className="origin-float origin-float-top"><b><CountUp value={39} suffix="+" /></b><small>Design, print & motion services</small></div>
-            <div className="origin-tiles">
+            <div className="origin-tiles" onScroll={onTilesScroll} {...(isMobile ? { role: "group", "aria-label": "Our disciplines, swipe to browse", tabIndex: 0 } : {})}>
               {heroTiles.map((tile) => <div className="origin-tile" key={tile.label}><img src={tile.image} alt={tile.label} /><span>{tile.label}</span></div>)}
             </div>
+            <div className="origin-proofbar" aria-hidden="true">{heroTiles.map((tile, index) => <i key={tile.label} data-active={index === activeTile} />)}</div>
             <div className="origin-float origin-float-bottom"><b>MUCHERA ORIGIN</b><small>Design · Print · Motion</small></div>
           </Reveal>
         </div>
