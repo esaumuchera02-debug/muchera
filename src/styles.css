@@ -3080,3 +3080,176 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
     grid-column: auto;
   }
 }
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Mobile home hero: a press sheet.
+   Print vocabulary is the structure: crop marks frame the message, a registration mark opens it,
+   the service cards are proofs on a swipeable strip, and the CMY colour bar under them shows which
+   proof is in view. Everything below is phone-only (<768px); desktop and tablet keep their layout.
+   ─────────────────────────────────────────────────────────────────────────── */
+.origin-slug, .origin-proofbar, .origin-track-short { display: none; }
+/* The track link now lives in the actions row; this forced break keeps it on its own line on desktop. */
+.origin-actions-break { flex-basis: 100%; height: 0; margin: 0; }
+/* Two row gaps (.85rem each) sit around the break; pull the link back so it lands 1rem under the buttons, as before. */
+.origin-track { margin-top: -.7rem; }
+
+@media (width < 768px) {
+  .origin-hero { display: block; min-height: 0; }
+  .origin-hero-bg { z-index: -3; }
+  .origin-hero-bg img { opacity: .22; object-position: 62% center; }
+  .origin-hero::after {
+    z-index: -2;
+    background: linear-gradient(180deg, rgb(8 11 11 / 72%) 0%, rgb(8 11 11 / 93%) 58%, #080b0b 100%);
+  }
+  /* Halftone corner: one screen of teal dots, fading out from the top right. */
+  .origin-hero::before {
+    z-index: -1;
+    inset: -14% -34% auto auto;
+    width: 125%;
+    height: 62%;
+    background-image: radial-gradient(circle, color-mix(in oklab, var(--service-accent) 80%, white) 1.1px, transparent 1.8px);
+    background-size: 9px 9px;
+    opacity: .8;
+    transform: rotate(-14deg);
+    -webkit-mask-image: radial-gradient(72% 82% at 100% 0%, #000 0%, transparent 74%);
+    mask-image: radial-gradient(72% 82% at 100% 0%, #000 0%, transparent 74%);
+  }
+  .origin-scroll-cue { display: none; }
+
+  .origin-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    padding-block: 2rem 2.25rem;
+  }
+  .origin-hero-copy { position: relative; max-width: none; }
+  /* Crop marks at the four corners of the message block. */
+  .origin-hero-copy::before {
+    content: "";
+    position: absolute;
+    inset: -1rem;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 38%) 0 0), linear-gradient(rgb(255 255 255 / 38%) 0 0),
+      linear-gradient(rgb(255 255 255 / 38%) 0 0), linear-gradient(rgb(255 255 255 / 38%) 0 0),
+      linear-gradient(rgb(255 255 255 / 38%) 0 0), linear-gradient(rgb(255 255 255 / 38%) 0 0),
+      linear-gradient(rgb(255 255 255 / 38%) 0 0), linear-gradient(rgb(255 255 255 / 38%) 0 0);
+    background-repeat: no-repeat;
+    background-size: 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px, 12px 1px, 1px 12px;
+    background-position:
+      left 0 top 1rem, left 1rem top 0,
+      right 0 top 1rem, right 1rem top 0,
+      left 0 bottom 1rem, left 1rem bottom 0,
+      right 0 bottom 1rem, right 1rem bottom 0;
+  }
+
+  .origin-slug { display: flex; align-items: flex-start; gap: .6rem; max-width: 24rem; margin: 0; color: #aab4b4; font-size: .8125rem; line-height: 1.45; text-wrap: balance; }
+  .origin-reg { flex: none; width: 14px; height: 14px; margin-top: 2px; fill: none; stroke: var(--service-accent); stroke-width: 1; }
+
+  .origin-title {
+    display: block;
+    max-width: none;
+    margin: 1.4rem 0 1.1rem;
+    font-size: clamp(2.7rem, 13.4vw, 3.7rem);
+    font-weight: 800;
+    line-height: .98;
+    letter-spacing: -.058em;
+  }
+  .origin-title-line { display: block; white-space: normal; }
+  .origin-hero .origin-title-line > span, .origin-hero .origin-title-line > em { display: block; color: var(--paper); }
+  /* The two promises are separate statements: a hairline sets them apart instead of an accent colour. */
+  .origin-title-line + .origin-title-line { margin-top: .2em; padding-top: .2em; border-top: 1px solid rgb(255 255 255 / 22%); }
+  .origin-lead { max-width: 30rem; margin: 0 0 1.6rem; color: #c3cbcb; font-size: .975rem; line-height: 1.6; }
+
+  .origin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .origin-actions-break { display: none; }
+  .origin-hero .origin-primary-btn {
+    grid-column: 1 / -1;
+    height: auto;
+    min-height: 3.4rem;
+    justify-content: space-between;
+    margin-bottom: .35rem;
+    border-radius: .7rem;
+    padding-inline: 1.2rem;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .origin-hero .origin-ghost-btn,
+  .origin-hero .origin-track {
+    display: flex;
+    height: auto;
+    min-height: 3.1rem;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    color: var(--paper) !important;
+    font-size: .9rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .origin-hero .origin-ghost-btn { border-top: 1px solid rgb(255 255 255 / 18%) !important; border-right: 1px solid rgb(255 255 255 / 18%) !important; }
+  .origin-hero .origin-track { border-top: 1px solid rgb(255 255 255 / 18%) !important; }
+  .origin-hero .origin-ghost-btn svg, .origin-hero .origin-track svg { display: none; }
+  .origin-track-full { display: none; }
+  .origin-track-short { display: inline; }
+
+  .origin-chips { display: none; }
+
+  /* Service proofs: full-bleed strip, one and a half cards in view so it reads as swipeable. */
+  .origin-hero-grid { --hg: 1rem; }
+  .origin-hero-visual { width: auto; max-width: none; justify-self: stretch; margin: .25rem calc(var(--hg) * -1) 0; border: 0; border-radius: 0; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .origin-float-bottom { display: none; }
+  .origin-hero .origin-float-top {
+    position: static;
+    display: flex;
+    align-items: baseline;
+    gap: .55rem;
+    margin: 0 var(--hg) .9rem;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--paper);
+    animation: none;
+  }
+  .origin-hero .origin-float-top b { display: inline; font-size: 1.2rem; }
+  .origin-hero .origin-float-top small { color: #aab4b4; font-size: .8125rem; }
+  .origin-tiles {
+    display: flex;
+    gap: .75rem;
+    overflow-x: auto;
+    padding-inline: var(--hg);
+    scroll-padding-inline: var(--hg);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+  .origin-tiles::-webkit-scrollbar { display: none; }
+  .origin-tiles:focus-visible { outline: 2px solid var(--service-accent); outline-offset: -2px; }
+  .origin-tile { flex: 0 0 72%; min-height: 0; aspect-ratio: 4 / 5; border-radius: .4rem; scroll-snap-align: start; }
+  .origin-tile:first-child { grid-row: auto; }
+  .origin-tile:hover { transform: none; box-shadow: none; }
+  .origin-tile:hover img { transform: none; filter: none; }
+  .origin-tile span { right: .9rem; bottom: .85rem; left: .9rem; font-size: 1rem; font-weight: 700; letter-spacing: -.01em; }
+
+  .origin-proofbar { display: flex; gap: 4px; margin: 1rem var(--hg) 0; }
+  .origin-proofbar i { display: block; flex: 1; height: 6px; border-radius: 1px; opacity: .36; transition: opacity .25s ease, flex-grow .25s ease; }
+  .origin-proofbar i:nth-child(1) { background: #00aeef; }
+  .origin-proofbar i:nth-child(2) { background: #ec008c; }
+  .origin-proofbar i:nth-child(3) { background: #ffd400; }
+  .origin-proofbar i:nth-child(4) { background: #f4f6f6; }
+  .origin-proofbar i[data-active="true"] { flex-grow: 2.4; opacity: 1; }
+}
+@media (640px <= width < 768px) {
+  .origin-hero-grid { --hg: 1.25rem; }
+}
+@media (width < 768px) and (prefers-reduced-motion: reduce) {
+  .origin-proofbar i { transition: none; }
+}
