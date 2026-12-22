@@ -97,6 +97,7 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     const personal = {
       ...printSummary,
       projects: projects.length,
+      fundedProjects: projects.filter(row => ["funded", "final_due", "settled"].includes(row.payment_stage)).length,
       offers: offers.length,
       activities: personalActivity.length,
       spentKes: printSummary.spentKes + offerPaidKes,
@@ -163,6 +164,7 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
         paidOrders: paid.length,
         pages: rows.reduce((sum, row) => sum + pageCount(row.items), 0),
         collectedKes,
+        collectionNote: "Collections include recorded print orders, paid custom offers and paid quick sales. Creative project records track payment stage, not payment amounts.",
         monthly: [...monthly.entries()],
         busiestMonth: [...monthly.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
         dataNote: rows.length >= 10000 || allProjects.length >= 5000 || allOffers.length >= 5000
