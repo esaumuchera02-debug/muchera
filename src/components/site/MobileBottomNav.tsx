@@ -1,19 +1,20 @@
 import { Link } from "@tanstack/react-router";
 import { ClipboardList, House, Layers3, MessageCircle, ShoppingCart } from "lucide-react";
 import { useAccess } from "@/components/site/HeaderAccount";
-import { usePrintCart } from "@/components/site/PrintCart";
+import { useOptionalPrintCart } from "@/components/site/PrintCart";
 
 /**
  * Persistent, thumb-friendly mobile navigation.
- * Prioritises the actions customers use most: discover services, open their cart,
- * and return to their orders. Admins get a direct route to the studio workspace.
+ * The cart action is only mounted when the shared cart provider is available.
+ * This keeps navigation usable on isolated route previews and during provider
+ * remounts instead of throwing and blanking the whole page.
  */
 export function MobileBottomNav() {
   const access = useAccess();
-  const { items, open, ready } = usePrintCart();
+  const cart = useOptionalPrintCart();
   const portalTo = access === "admin" ? "/admin" : "/projects";
   const portalLabel = access === "admin" ? "Studio" : "My orders";
-  const quantity = items.length;
+  const quantity = cart?.items.length ?? 0;
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Quick navigation">
@@ -37,23 +38,25 @@ export function MobileBottomNav() {
           <span className="mobile-bottom-nav__icon"><Layers3 aria-hidden="true" /></span>
           <span className="mobile-bottom-nav__label">Services</span>
         </Link>
-        <button
-          type="button"
-          className="mobile-bottom-nav__link"
-          onClick={open}
-          aria-label={`Open cart, ${quantity} ${quantity === 1 ? "item" : "items"}`}
-          disabled={!ready}
-        >
-          <span className="mobile-bottom-nav__icon relative">
-            <ShoppingCart aria-hidden="true" />
-            {quantity > 0 && (
-              <span className="absolute -right-2 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-[var(--ink)] px-1 text-[9px] font-bold leading-none text-[var(--paper)]">
-                {quantity > 99 ? "99+" : quantity}
-              </span>
-            )}
-          </span>
-          <span className="mobile-bottom-nav__label">Cart</span>
-        </button>
+        {cart && (
+          <button
+            type="button"
+            className="mobile-bottom-nav__link"
+            onClick={cart.open}
+            aria-label={`Open cart, ${quantity} ${quantity === 1 ? "item" : "items"}`}
+            disabled={!cart.ready}
+          >
+            <span className="mobile-bottom-nav__icon relative">
+              <ShoppingCart aria-hidden="true" />
+              {quantity > 0 && (
+                <span className="absolute -right-2 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-[var(--ink)] px-1 text-[9px] font-bold leading-none text-[var(--paper)]">
+                  {quantity > 99 ? "99+" : quantity}
+                </span>
+              )}
+            </span>
+            <span className="mobile-bottom-nav__label">Cart</span>
+          </button>
+        )}
         <Link
           to={portalTo}
           className="mobile-bottom-nav__link"
