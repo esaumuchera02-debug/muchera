@@ -191,15 +191,26 @@ export function ChatAssistant() {
 
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, open]);
+  }, [messages, open, isTyping]);
+
+  useEffect(() => () => {
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+  }, []);
 
   const send = (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
     const matchedService = findService(trimmed);
     if (matchedService) previousServiceRef.current = matchedService;
-    setMessages(current => [...current, { role: "user", text: trimmed }, answerQuestion(trimmed, previousServiceRef.current)]);
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    setMessages(current => [...current, { role: "user", text: trimmed }]);
+    setIsTyping(true);
     setDraft("");
+    typingTimerRef.current = setTimeout(() => {
+      setMessages(current => [...current, answerQuestion(trimmed, previousServiceRef.current)]);
+      setIsTyping(false);
+      typingTimerRef.current = undefined;
+    }, 850);
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
