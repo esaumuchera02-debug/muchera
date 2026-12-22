@@ -36,16 +36,16 @@ function cleanString(value: unknown): string | null {
 /** Parse only the named Daraja metadata fields; metadata is optional on callbacks. */
 export function parseStkCallback(payload: unknown): ParsedStkCallback | null {
   const root = asRecord(payload);
-  const body = asRecord(root?.Body);
-  const callback = asRecord(body?.stkCallback);
-  const checkoutRequestId = cleanString(callback?.CheckoutRequestID);
+  const body = asRecord(root?.["Body"]);
+  const callback = asRecord(body?.["stkCallback"]);
+  const checkoutRequestId = cleanString(callback?.["CheckoutRequestID"]);
   if (!checkoutRequestId || !checkoutRequestId.startsWith("ws_CO_")) return null;
 
-  const rawItems = asRecord(callback?.CallbackMetadata)?.Item;
+  const rawItems = asRecord(callback?.["CallbackMetadata"])?.["Item"];
   const items = Array.isArray(rawItems) ? rawItems : [];
   const value = (name: string): unknown => {
-    const item = items.map(asRecord).find(entry => entry?.Name === name);
-    return item?.Value;
+    const item = items.map(asRecord).find(entry => entry?.["Name"] === name);
+    return item?.["Value"];
   };
   const amountValue = value("Amount");
   const amountPresent = amountValue !== undefined && amountValue !== null;
@@ -61,15 +61,15 @@ export function parseStkCallback(payload: unknown): ParsedStkCallback | null {
   const receipt = cleanString(receiptValue);
   if (receiptValue !== undefined && receiptValue !== null && !receipt) metadataErrors.push("Safaricom callback receipt metadata was malformed.");
   const transactionDate = value("TransactionDate");
-  const rawResultCode = callback?.ResultCode;
+  const rawResultCode = callback?.["ResultCode"];
   const resultCode = cleanString(rawResultCode);
   if (rawResultCode !== undefined && rawResultCode !== null && (resultCode === null || !/^\d+$/.test(resultCode))) metadataErrors.push("Safaricom callback result code was malformed.");
 
   return {
     checkoutRequestId,
-    merchantRequestId: cleanString(callback?.MerchantRequestID),
+    merchantRequestId: cleanString(callback?.["MerchantRequestID"]),
     resultCode,
-    resultDescription: cleanString(callback?.ResultDesc),
+    resultDescription: cleanString(callback?.["ResultDesc"]),
     metadataErrors,
     metadata: {
       ...(amount !== undefined && Number.isFinite(amount) ? { amount } : {}),
@@ -132,8 +132,8 @@ export function normalizeStkQueryResponse(
   payload: unknown,
 ): StkQueryNormalization {
   const data = asRecord(payload);
-  const responseCode = cleanString(data?.errorCode) ?? cleanString(data?.ResponseCode) ?? undefined;
-  const description = cleanString(data?.errorMessage) ?? cleanString(data?.ResultDesc) ?? cleanString(data?.ResponseDescription) ?? "";
+  const responseCode = cleanString(data?.["errorCode"]) ?? cleanString(data?.["ResponseCode"]) ?? undefined;
+  const description = cleanString(data?.["errorMessage"]) ?? cleanString(data?.["ResultDesc"]) ?? cleanString(data?.["ResponseDescription"]) ?? "";
 
   const processing = responseCode === "500.001.1001" ||
     /transaction is being processed|still under processing|still being processed/i.test(description);
@@ -159,7 +159,7 @@ export function normalizeStkQueryResponse(
     };
   }
 
-  const returnedCheckoutId = cleanString(data?.CheckoutRequestID);
+  const returnedCheckoutId = cleanString(data?.["CheckoutRequestID"]);
   if (returnedCheckoutId !== checkoutRequestId) {
     return {
       kind: "retry",
@@ -170,11 +170,11 @@ export function normalizeStkQueryResponse(
       ...(responseCode ? { responseCode } : {}),
     };
   }
-  const darajaResponseCode = cleanString(data?.ResponseCode);
+  const darajaResponseCode = cleanString(data?.["ResponseCode"]);
   if (darajaResponseCode && darajaResponseCode !== "0") {
     return { kind: "retry", reason: description || "Daraja did not accept the STK Query request.", httpStatus, responseCode: darajaResponseCode };
   }
-  const resultCode = data?.ResultCode;
+  const resultCode = data?.["ResultCode"];
   if (typeof resultCode !== "string" && typeof resultCode !== "number") {
     return {
       kind: "retry",
@@ -183,7 +183,7 @@ export function normalizeStkQueryResponse(
       ...(responseCode ? { responseCode } : {}),
     };
   }
-  const merchantRequestId = cleanString(data?.MerchantRequestID);
+  const merchantRequestId = cleanString(data?.["MerchantRequestID"]);
   return {
     kind: "result",
     result: {
