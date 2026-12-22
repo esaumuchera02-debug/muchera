@@ -17,8 +17,10 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     let cancelled = false;
-    let loadingTask: { destroy: () => Promise<void> } | undefined;
-    let renderTask: { cancel: () => void } | undefined;
+    type PdfPage = { getViewport: (options: { scale: number }) => { width: number; height: number }; render: (options: { canvasContext: CanvasRenderingContext2D; viewport: unknown }) => { promise: Promise<void>; cancel: () => void } };
+    type PdfDocument = { getPage: (pageNumber: number) => Promise<PdfPage> };
+    let loadingTask: { promise: Promise<PdfDocument>; destroy: () => Promise<void> } | undefined;
+    let renderTask: { promise: Promise<void>; cancel: () => void } | undefined;
     setStatus("loading");
     const renderFirstPage = async () => {
       try {
@@ -30,7 +32,7 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
         if (!response.ok) throw new Error("The uploaded PDF could not be read.");
         const data = await response.arrayBuffer();
         if (cancelled) return;
-        loadingTask = pdfjs.getDocument({ data });
+        loadingTask = pdfjs.getDocument({ data }) as unknown as { promise: Promise<PdfDocument>; destroy: () => Promise<void> };
         const pdf = await loadingTask.promise;
         if (cancelled) return;
         const page = await pdf.getPage(1);
@@ -52,7 +54,7 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
         canvas.style.height = `${viewport.height}px`;
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
         renderTask = page.render({ canvasContext: context, viewport });
-        await (renderTask as { promise: Promise<void> }).promise;
+        await renderTask.promise;
         if (!cancelled) setStatus("ready");
       } catch (error) {
         if (!cancelled) {
