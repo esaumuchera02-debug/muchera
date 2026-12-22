@@ -92,7 +92,7 @@ export function CatalogCard({ service }: { service: typeof serviceCatalog[number
   const departmentLabel = service.department === "motion" ? "Motion" : service.department === "design" ? "Design" : "Printing";
   return (
     <article className="catalog-card group flex min-w-0 flex-col overflow-hidden text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]">
-      <ServiceLink service={service} className="relative block aspect-[4/3] overflow-hidden" aria-label={`Explore ${displayName}`}>
+      <ServiceLink service={service} className="relative block aspect-[4/3] overflow-hidden">
         <img src={media?.image ?? service.image} {...responsiveServiceImage(media?.image ?? service.image)} alt={media?.alt ?? service.name} width={1024} height={768} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
         {price && <span className="absolute left-3 top-3 rounded-md bg-paper/95 px-3 py-1.5 text-xs font-bold text-foreground shadow-sm backdrop-blur">From KSh {amount}</span>}
       </ServiceLink>
