@@ -11,7 +11,7 @@ const faqs = [
 
 export function StudioFaq() {
   return (
-    <section className="catalog-container py-12" aria-labelledby="faq-heading">
+    <section className="deferred-render-section catalog-container py-12" aria-labelledby="faq-heading">
       <h2 id="faq-heading" className="font-display text-3xl font-bold">Frequently asked questions</h2>
       <Accordion type="single" collapsible className="mt-6">
         {faqs.map((f) => (
