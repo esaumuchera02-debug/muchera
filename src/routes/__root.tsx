@@ -20,6 +20,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { FloatingWhatsApp } from "@/components/site/FloatingWhatsApp";
+import { ChatAssistant } from "@/components/site/ChatAssistant";
 import { MobileBottomNav } from "@/components/site/MobileBottomNav";
 import { ProjectLiveUpdates } from "@/components/site/ProjectLiveUpdates";
 import { NotificationCenter } from "@/components/site/NotificationCenter";
@@ -185,6 +186,7 @@ function RootComponent() {
       </main>
       {!isStandaloneWorkspace && <SiteFooter />}
       {!isStandaloneWorkspace && !isServiceOrderRoute && <FloatingWhatsApp />}
+      {!isStandaloneWorkspace && <ChatAssistant />}
       {!isStandaloneWorkspace && !isCheckoutRoute && !isServiceOrderRoute && <MobileBottomNav />}
       {!isStandaloneWorkspace && <ProjectLiveUpdates />}
       <NotificationCenter />
