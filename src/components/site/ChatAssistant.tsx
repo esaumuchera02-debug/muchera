@@ -97,6 +97,7 @@ const customWorkGuide: Guide = {
 function GuidePanel({ guide, onOpenCart }: { guide: Guide; onOpenCart: () => void }) {
   const [active, setActive] = useState(0);
   const step = guide.steps[active];
+  if (!step) return null;
   const StepIcon = step.icon;
   const progress = ((active + 1) / guide.steps.length) * 100;
   return (
