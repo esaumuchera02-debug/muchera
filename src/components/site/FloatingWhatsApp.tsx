@@ -12,7 +12,7 @@ export function FloatingWhatsApp() {
   const href = `${contact.whatsapp}?text=${encodeURIComponent("Hello Muchera, I'd like to ask about a project.")}`;
   return (
     <a href={href} target="_blank" rel="noreferrer" aria-label="Chat with Muchera on WhatsApp"
-      className="floating-whatsapp fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-3 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 md:bottom-6 md:right-6 md:h-14 md:w-14">
+      className="floating-whatsapp fixed bottom-[calc(10rem+env(safe-area-inset-bottom))] right-3 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105 md:bottom-24 md:right-6 md:h-14 md:w-14">
       <MessageCircle className="h-6 w-6" />
     </a>
   );
