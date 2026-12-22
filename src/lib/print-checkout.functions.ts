@@ -85,7 +85,7 @@ export const getPrintDeliveryQuote = createServerFn({ method:"POST" })
 
 
 const discountEmailSchema = z.object({ email: z.string().trim().email().max(254) });
-const discountVerifySchema = z.object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\\d{6}$/) });
+const discountVerifySchema = z.object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/) });
 
 async function hashPrintDiscountCode(email: string, code: string) {
   const secret = process.env["LOVABLE_API_KEY"];
