@@ -14,7 +14,7 @@ import { downloadBrandedDocument } from "@/lib/branded-document";
 import { supabase } from "@/integrations/supabase/client";
 import { contact } from "@/lib/site";
 
-type Fulfilment = "delivery" | "pickup";
+type Fulfilment = "delivery" | "pickup" | "matatu";
 type Speed = "Standard" | "Express" | "Rush";
 const money = (amount: number) => `KES ${amount.toLocaleString("en-KE")}`;
 const fieldClass = "h-12 rounded-xl border-line bg-paper px-4 text-sm shadow-none placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15";
@@ -88,6 +88,10 @@ function CheckoutPage() {
   const [quotingDelivery, setQuotingDelivery] = useState(false);
   const [deliveryQuoteError, setDeliveryQuoteError] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
+  const [matatuDestination, setMatatuDestination] = useState("");
+  const [matatuRoute, setMatatuRoute] = useState("");
+  const [matatuRecipient, setMatatuRecipient] = useState("");
+  const [matatuRecipientPhone, setMatatuRecipientPhone] = useState("");
   const [speed, setSpeed] = useState<Speed>("Standard");
   const [preferredDate, setPreferredDate] = useState("");
   const [businessOpen, setBusinessOpen] = useState(false);
@@ -160,9 +164,13 @@ function CheckoutPage() {
       if (typeof saved["phone"] === "string") setPhone(saved["phone"]);
       if (typeof saved["mpesaPhone"] === "string") setMpesaPhone(saved["mpesaPhone"]);
       if (typeof saved["phone"] === "string" && typeof saved["mpesaPhone"] === "string") setUseSameMpesaPhone(saved["phone"] === saved["mpesaPhone"]);
-      if (typeof saved["fulfilment"] === "string" && ["pickup", "delivery"].includes(saved["fulfilment"])) setFulfilment(saved["fulfilment"] as Fulfilment);
+      if (typeof saved["fulfilment"] === "string" && ["pickup", "delivery", "matatu"].includes(saved["fulfilment"])) setFulfilment(saved["fulfilment"] as Fulfilment);
       if (typeof saved["address"] === "string") setAddress(saved["address"]);
       if (typeof saved["zone"] === "string") setZone(saved["zone"]);
+      if (typeof saved["matatuDestination"] === "string") setMatatuDestination(saved["matatuDestination"]);
+      if (typeof saved["matatuRoute"] === "string") setMatatuRoute(saved["matatuRoute"]);
+      if (typeof saved["matatuRecipient"] === "string") setMatatuRecipient(saved["matatuRecipient"]);
+      if (typeof saved["matatuRecipientPhone"] === "string") setMatatuRecipientPhone(saved["matatuRecipientPhone"]);
       if (typeof saved["speed"] === "string" && ["Standard", "Express", "Rush"].includes(saved["speed"])) setSpeed(saved["speed"] as Speed);
       if (typeof saved["preferredDate"] === "string") setPreferredDate(saved["preferredDate"]);
       if (saved["deliveryQuote"] && typeof saved["deliveryQuote"] === "object") setDeliveryQuote(saved["deliveryQuote"] as {distanceKm:number;deliveryFee:number});
@@ -226,9 +234,11 @@ function CheckoutPage() {
   const deliveryFee = fulfilment === "delivery"
     ? freeNairobiDelivery ? 0 : deliveryQuote?.deliveryFee ?? 0
     : 0;
-  const deliverySummary = fulfilment !== "delivery"
+  const deliverySummary = fulfilment === "pickup"
     ? "Free pickup"
-    : !deliveryQuote
+    : fulfilment === "matatu"
+      ? "Matatu fare paid separately"
+      : !deliveryQuote
       ? "Calculate first"
       : freeNairobiDelivery
         ? <span className="inline-flex flex-wrap items-center justify-end gap-2"><s className="font-normal text-muted-foreground">{money(deliveryQuote.deliveryFee)}</s><strong className="text-emerald-700 dark:text-emerald-400">Free (Orders over KES {FREE_NAIROBI_DELIVERY_THRESHOLD.toLocaleString("en-KE")})</strong></span>
@@ -292,6 +302,17 @@ function CheckoutPage() {
         if (field && !field.reportValidity()) return;
       }
       if (!deliveryQuote) { setDeliveryQuoteError("Calculate your delivery fee before continuing."); return; }
+    }
+    if (fulfilment === "matatu") {
+      for (const id of ["checkout-matatu-destination", "checkout-matatu-route", "checkout-matatu-recipient", "checkout-matatu-phone"]) {
+        const field = document.getElementById(id) as HTMLInputElement | null;
+        if (field && !field.reportValidity()) return;
+      }
+      if (phoneError(matatuRecipientPhone)) {
+        setDeliveryQuoteError("Enter a valid Kenyan recipient phone number.");
+        return;
+      }
+      setDeliveryQuoteError("");
     }
     goToStep(2);
   }
@@ -389,6 +410,11 @@ function CheckoutPage() {
       setDeliveryQuoteError("Calculate your delivery fee before continuing to payment.");
       return;
     }
+    if (!createdOrderId && fulfilment === "matatu" && (!matatuDestination.trim() || !matatuRoute.trim() || !matatuRecipient.trim() || phoneError(matatuRecipientPhone))) {
+      setPaymentMessage("Complete the matatu destination and recipient details before paying.");
+      goToStep(1);
+      return;
+    }
     setSubmitting(true);
     setPaymentMessage("");
     let orderStatusToken = createdOrderToken;
@@ -398,6 +424,7 @@ function CheckoutPage() {
         const created = await createPrintOrder({data:{
           privacyAcknowledged:true,ageConfirmation:true,
           name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,fulfilment,address,zone,deliveryNotes,
+          matatuDestination,matatuRoute,matatuRecipient,matatuRecipientPhone,
           speed,preferredDate:preferredDate || undefined,
           items,
           artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
@@ -411,7 +438,7 @@ function CheckoutPage() {
         setCompletedAmount(created.amount);
         const orderSnapshot = {
           orderId: created.orderId, statusToken: created.statusToken, orderNumber: created.orderNumber, amount: created.amount,
-          completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, fulfilment, address, zone, speed, preferredDate,
+          completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
           deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee} : null,
         };
         try { sessionStorage.setItem(checkoutAttemptKey, JSON.stringify(orderSnapshot)); } catch { /* Payment can proceed if session storage is unavailable. */ }
@@ -559,12 +586,15 @@ function CheckoutPage() {
               {activeStep === 1 && <>
               <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
                 <div className="mb-4"><h2 className="text-lg font-semibold tracking-tight">Delivery & timing</h2></div>
-                <div role="radiogroup" aria-label="Fulfilment method" className="grid grid-cols-2 gap-2 sm:gap-3">
+                <div role="radiogroup" aria-label="Fulfilment method" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <button type="button" role="radio" aria-checked={fulfilment === "delivery"} onClick={() => {setFulfilment("delivery");setDeliveryQuote(null);setDeliveryQuoteError("");}} className={`rounded-xl border p-4 text-left transition ${fulfilment === "delivery" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
-                    <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Delivery</span><span className="mt-1 block text-lg font-bold">{freeNairobiDelivery ? "Free delivery" : deliveryQuote ? money(deliveryQuote.deliveryFee) : "From KES 180"}</span><span className="mt-1 block text-[11px] text-muted-foreground">Based on driving distance</span>
+                    <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Rider delivery</span><span className="mt-1 block text-lg font-bold">{freeNairobiDelivery ? "Free delivery" : deliveryQuote ? money(deliveryQuote.deliveryFee) : "From KES 180"}</span><span className="mt-1 block text-[11px] text-muted-foreground">Door-to-door · distance-based</span>
+                  </button>
+                  <button type="button" role="radio" aria-checked={fulfilment === "matatu"} onClick={() => {setFulfilment("matatu");setDeliveryQuote(null);setDeliveryQuoteError("");}} className={`rounded-xl border p-4 text-left transition ${fulfilment === "matatu" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
+                    <PackageCheck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Matatu parcel</span><span className="mt-1 block text-lg font-bold">Lower-cost option</span><span className="mt-1 block text-[11px] text-muted-foreground">Collect at the agreed stage / parcel office</span>
                   </button>
                   <button type="button" role="radio" aria-checked={fulfilment === "pickup"} onClick={() => setFulfilment("pickup")} className={`rounded-xl border p-4 text-left transition ${fulfilment === "pickup" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
-                    <Store className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Pickup</span><span className="mt-1 block text-lg font-bold text-emerald-700">No charge</span><span className="mt-1 block text-[11px] text-muted-foreground">Collect from our Ngara studio</span>
+                    <Store className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Studio collection</span><span className="mt-1 block text-lg font-bold text-emerald-700">No charge</span><span className="mt-1 block text-[11px] text-muted-foreground">Collect from our Ngara studio</span>
                   </button>
                 </div>
                 {fulfilment === "delivery" ? <div className="mt-5 grid gap-4">
@@ -578,7 +608,17 @@ function CheckoutPage() {
                     <p className="mt-2 text-[11px] text-muted-foreground">KES 150 base fee + KES 30 per kilometre (rounded up). Minimum delivery fee KES 180 for routes of up to 1 km.</p>
                   </div>
                   <div className="space-y-2"><Label htmlFor="checkout-notes" className={labelClass}>Delivery notes <span className="font-normal text-muted-foreground">(optional)</span></Label><textarea id="checkout-notes" rows={3} value={deliveryNotes} onChange={event => setDeliveryNotes(event.target.value)} placeholder="Any special delivery instructions…" className="w-full resize-y rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15" /></div>
-                </div> : <div className="mt-5 flex gap-3 rounded-xl bg-paper-2/70 p-4 text-sm"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span><strong>MUCHERA ORIGIN — Ngara, Nairobi</strong><span className="mt-1 block text-xs text-muted-foreground">We’ll message you when your order is ready for collection.</span></span></div>}
+                </div> : fulfilment === "matatu" ? <div className="mt-5 grid gap-4">
+                  <div className="rounded-xl border border-line bg-paper-2/60 p-4">
+                    <p className="text-sm font-semibold">Affordable parcel delivery by matatu</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">We’ll confirm the route, parcel office and dispatch arrangement with you before sending. The matatu/parcel fare is paid separately to the parcel operator on dispatch or collection; it is not included in your Muchera M-Pesa payment.</p>
+                  </div>
+                  <div className="space-y-2"><Label htmlFor="checkout-matatu-destination" className={labelClass}>Destination town / area</Label><Input id="checkout-matatu-destination" required value={matatuDestination} onChange={event=>setMatatuDestination(event.target.value)} placeholder="e.g. Nakuru, Thika, Nyeri" className={fieldClass}/></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-matatu-route" className={labelClass}>Preferred matatu route / parcel stage</Label><Input id="checkout-matatu-route" required value={matatuRoute} onChange={event=>setMatatuRoute(event.target.value)} placeholder="e.g. route, sacco or preferred parcel office" className={fieldClass}/></div>
+                  <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="checkout-matatu-recipient" className={labelClass}>Recipient full name</Label><Input id="checkout-matatu-recipient" required value={matatuRecipient} onChange={event=>setMatatuRecipient(event.target.value)} placeholder="Person collecting the parcel" className={fieldClass}/></div><div className="space-y-2"><Label htmlFor="checkout-matatu-phone" className={labelClass}>Recipient phone number</Label><Input id="checkout-matatu-phone" required type="tel" value={matatuRecipientPhone} onChange={event=>setMatatuRecipientPhone(event.target.value)} placeholder="+254 7xx xxx xxx" className={fieldClass}/></div></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-matatu-notes" className={labelClass}>Parcel instructions <span className="font-normal text-muted-foreground">(optional)</span></Label><textarea id="checkout-matatu-notes" rows={3} value={deliveryNotes} onChange={event=>setDeliveryNotes(event.target.value)} placeholder="Preferred departure time, parcel office, or other instructions…" className="w-full resize-y rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15"/></div>
+                  {deliveryQuoteError&&<p role="alert" className="text-xs text-destructive">{deliveryQuoteError}</p>}
+                </div> : <div className="mt-5 flex gap-3 rounded-xl bg-paper-2/70 p-4 text-sm">}
               </section>
 
               <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
