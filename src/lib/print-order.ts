@@ -7,7 +7,7 @@ export function orderEstimate(order: PrintOrder) {
   if (order.bulkDetails) {
     const bulk = bulkEstimate(order.bulkDetails.job, order.bulkDetails.sides);
     if (!bulk?.bindingAllowed) return { rate: undefined, base: null, laminate: 0, design: 0, subtotal: null, rush: null, total: null };
-    return { rate: { label: "Bulk print", amount: bulk.unitRate + bulk.paperExtra, unit: "printed side" }, base: bulk.printing, laminate: 0, design: 0, subtotal: bulk.total, rush: order.speed === "Rush" ? 300 : 0, total: bulk.total + (order.speed === "Rush" ? 300 : 0) };
+    return { rate: { label: "Bulk print", amount: bulk.unitRate + bulk.paperExtra, unit: "printed side" }, base: bulk.printing, laminate: 0, design: 0, subtotal: bulk.total, rush: order.speed === "Rush" ? 1500 : order.speed === "Express" ? 500 : 0, total: bulk.total + (order.speed === "Rush" ? 1500 : order.speed === "Express" ? 500 : 0) };
   }
   const price = servicePrices[order.slug];
   const rate = order.slug === "flyer-printing" && order.selections['Type'] === "Posters" ? undefined : price?.options.find(p => p.label === (order.selections['Print colour'] ?? order.selections['Copy colour'] ?? order.selections['Size'])) ?? price?.options[0];
