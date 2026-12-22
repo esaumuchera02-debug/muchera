@@ -429,11 +429,11 @@ export const printConfigs: Record<string, PrintConfig> = {
   },
   "bulk-photocopying": {
     "highlights": [
-      "Large runs of notes, handouts and forms",
-      "Single or double-sided",
-      "Students, offices, churches and schools"
+      "Bring your original physical document to our Ngara shop",
+      "Black & white or full-colour copies",
+      "Single or double-sided · large runs"
     ],
-    "description": "High-volume photocopying for notes, past papers, handouts, forms and office documents \u2014 large runs handled in one visit.",
+    "description": "Bulk photocopying is done from your physical original. Bring the document to our Ngara shop; we inspect it, confirm the page count and copying options, then produce your copies on site.",
     "options": [],
     "presets": [
       200,
