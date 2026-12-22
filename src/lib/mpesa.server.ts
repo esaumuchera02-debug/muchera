@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { canSettleFromQuery, isTerminalSafaricomFailure, shouldReconcilePendingPayment } from "./print-payment-status";
+import { normalizeStkQueryResponse, parseStkCallback, validateSuccessfulStkEvidence } from "./mpesa-verification";
 const db = supabaseAdmin as any;
 
 type DarajaToken = { access_token: string };
@@ -100,23 +101,55 @@ export async function sendStkPush(input: { phone: string; amount: number; accoun
   return data;
 }
 
-export async function verifyStkPayment(checkoutRequestId: string) {
+export async function verifyStkPayment(checkoutRequestId: string, expectedMerchantRequestId?: string | null) {
   const c = config();
   const token = await accessToken();
   const timestamp = darajaTimestamp();
-  const response = await fetch(`${c.root}/mpesa/stkpushquery/v1/query`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      BusinessShortCode: c.shortcode,
-      Password: password(c.shortcode, c.passkey, timestamp),
-      Timestamp: timestamp,
-      CheckoutRequestID: checkoutRequestId,
-    }),
-  });
-  const data = await response.json() as { ResultCode?: string | number; ResultDesc?: string; CheckoutRequestID?: string };
-  if (!response.ok || data.CheckoutRequestID !== checkoutRequestId || (typeof data.ResultCode !== "string" && typeof data.ResultCode !== "number")) throw new Error("M-PESA transaction status could not be verified.");
-  return data;
+  let response: Response;
+  try {
+    response = await fetch(`${c.root}/mpesa/stkpushquery/v1/query`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        BusinessShortCode: c.shortcode,
+        Password: password(c.shortcode, c.passkey, timestamp),
+        Timestamp: timestamp,
+        CheckoutRequestID: checkoutRequestId,
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new Error("Daraja STK Query network or timeout failure; the payment remains pending and will be retried.");
+  }
+
+  let raw: string;
+  try {
+    raw = await response.text();
+  } catch {
+    throw new Error(`Daraja STK Query response could not be read (HTTP ${response.status}); retry is required.`);
+  }
+  let payload: unknown = null;
+  if (raw) {
+    try {
+      payload = JSON.parse(raw) as unknown;
+    } catch {
+      throw new Error(`Daraja STK Query returned a non-JSON response (HTTP ${response.status}); retry is required.`);
+    }
+  }
+
+  const normalized = normalizeStkQueryResponse(checkoutRequestId, response.status, payload);
+  if (normalized.kind === "in_progress") {
+    return { CheckoutRequestID: checkoutRequestId, ResultCode: "4999", ResultDesc: normalized.description };
+  }
+  if (normalized.kind === "retry") {
+    const code = normalized.responseCode ? `, Safaricom code ${normalized.responseCode}` : "";
+    throw new Error(`${normalized.reason} (HTTP ${normalized.httpStatus}${code}).`);
+  }
+  if (expectedMerchantRequestId && normalized.result.MerchantRequestID &&
+      normalized.result.MerchantRequestID !== expectedMerchantRequestId) {
+    throw new Error("Daraja STK Query MerchantRequestID did not match the stored payment.");
+  }
+  return normalized.result;
 }
 
 async function sendVerifiedPaymentReceipt(payment: any) {
@@ -264,11 +297,15 @@ async function failPayment(ledger: PaymentLedger, payment: any, result: { Result
 
 /** A callback that arrives after the query already settled the payment still supplies the receipt code. */
 async function backfillReceipt(ledger: PaymentLedger, payment: any, callback: any) {
-  if (payment.mpesa_receipt || String(callback.MerchantRequestID ?? "") !== String(payment.merchant_request_id ?? "")) return;
-  const items = callback.CallbackMetadata?.Item ?? [];
-  const field = (name: string) => items.find((item: any) => item.Name === name)?.Value;
-  const receipt = String(field("MpesaReceiptNumber") ?? "");
-  if (!receipt || Number(field("Amount")) !== Number(payment.amount) || String(field("PhoneNumber") ?? "") !== payment.phone) return;
+  if (payment.mpesa_receipt) return;
+  const parsed = parseStkCallback({ Body: { stkCallback: callback } });
+  if (!parsed || parsed.checkoutRequestId !== payment.checkout_request_id) return;
+  if (parsed.merchantRequestId && payment.merchant_request_id && parsed.merchantRequestId !== payment.merchant_request_id) return;
+  if (parsed.metadataErrors.length) return;
+  if (parsed.metadata.amount !== undefined && parsed.metadata.amount !== Number(payment.amount)) return;
+  if (parsed.metadata.phone !== undefined && parsed.metadata.phone !== payment.phone) return;
+  const receipt = parsed.metadata.receipt;
+  if (!receipt) return;
   await db.from(LEDGER_TABLES[ledger]).update({ mpesa_receipt: receipt, updated_at: new Date().toISOString() }).eq("id", payment.id).is("mpesa_receipt", null);
 }
 
@@ -280,7 +317,7 @@ export async function reconcilePayment(ledger: PaymentLedger, paymentId: string)
   const touch = (extra: Record<string, unknown> = {}) =>
     db.from(table).update({ ...extra, updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
   try {
-    const result = await verifyStkPayment(String(payment.checkout_request_id));
+    const result = await verifyStkPayment(String(payment.checkout_request_id), payment.merchant_request_id);
     if (isTerminalSafaricomFailure(result.ResultCode)) await failPayment(ledger, payment, result);
     else if (canSettleFromQuery(payment, result.ResultCode)) await settlePayment(ledger, payment, null);
     else await touch();
@@ -292,9 +329,13 @@ export async function reconcilePayment(ledger: PaymentLedger, paymentId: string)
 }
 
 export async function handleStkCallback(payload: any) {
+  const parsedCallback = parseStkCallback(payload);
+  if (!parsedCallback) {
+    console.warn("[M-PESA callback] Ignored malformed callback envelope; no checkout request ID was available.");
+    return;
+  }
   const callback = payload?.Body?.stkCallback;
-  const checkoutId = callback?.CheckoutRequestID;
-  if (typeof checkoutId !== "string") return;
+  const checkoutId = parsedCallback.checkoutRequestId;
   const { data: quickOfferPayment, error: quickOfferError } = await db.from("custom_offer_sale_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
   if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger:", quickOfferError.message);
   if (quickOfferPayment) {
@@ -366,19 +407,45 @@ export async function handleStkCallback(payload: any) {
     }
     if (printPayment.status === "paid") return backfillReceipt("print", printPayment, callback);
     if (printPayment.status !== "pending") return;
-    if (String(callback.MerchantRequestID ?? "") !== String(printPayment.merchant_request_id ?? "")) return;
-    const verified = await verifyStkPayment(checkoutId);
+    if (parsedCallback.merchantRequestId && printPayment.merchant_request_id &&
+        parsedCallback.merchantRequestId !== printPayment.merchant_request_id) {
+      console.warn("[M-PESA callback] Merchant request ID mismatch; payment left pending.", { ledger: "print", paymentId: printPayment.id });
+      return;
+    }
+    let verified: Awaited<ReturnType<typeof verifyStkPayment>>;
+    try {
+      verified = await verifyStkPayment(checkoutId, printPayment.merchant_request_id);
+    } catch (verificationError) {
+      console.warn("[M-PESA callback] Independent Daraja verification unavailable; reconciliation remains responsible for this payment.", {
+        ledger: "print",
+        paymentId: printPayment.id,
+        reason: verificationError instanceof Error ? verificationError.message.slice(0, 240) : "Daraja query failed",
+      });
+      return;
+    }
     if (String(verified.ResultCode) !== "0") {
       if (isTerminalSafaricomFailure(verified.ResultCode)) await failPayment("print", printPayment, verified);
       return;
     }
-    const items = callback.CallbackMetadata?.Item ?? [];
-    const field = (name:string) => items.find((item:any)=>item.Name===name)?.Value;
-    const amount = Number(field("Amount"));
-    const phone = String(field("PhoneNumber") ?? "");
-    const receipt = String(field("MpesaReceiptNumber") ?? "");
-    if (!receipt || amount !== Number(printPayment.amount) || phone !== printPayment.phone) return;
-    await settlePayment("print", printPayment, receipt);
+    const evidence = validateSuccessfulStkEvidence({
+      checkoutRequestId: checkoutId,
+      merchantRequestId: printPayment.merchant_request_id,
+      amount: Number(printPayment.amount),
+      phone: printPayment.phone,
+    }, parsedCallback, verified);
+    if (!evidence.valid) {
+      console.warn("[M-PESA callback] Verified transaction metadata did not match the pending payment.", {
+        ledger: "print",
+        paymentId: printPayment.id,
+        reason: evidence.reason,
+      });
+      await db.from("print_order_payments").update({
+        result_description: evidence.reason,
+        updated_at: new Date().toISOString(),
+      }).eq("id", printPayment.id).eq("status", "pending");
+      return;
+    }
+    await settlePayment("print", printPayment, evidence.receipt);
     return;
   }
   if (payment.status === "paid") {
