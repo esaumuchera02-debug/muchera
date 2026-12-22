@@ -169,6 +169,34 @@ function RootComponent() {
     return () => data.subscription.unsubscribe();
   }, [queryClient, router]);
 
+  // Subtle tactile confirmation for touch interactions on devices that expose
+  // the Vibration API. Unsupported browsers (notably iOS Safari) safely no-op.
+  useEffect(() => {
+    if (typeof window === "undefined" || !("vibrate" in navigator)) return;
+
+    const handleTouchAction = (event: PointerEvent) => {
+      if (event.pointerType !== "touch" || event.button !== 0) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      const control = target.closest<HTMLElement>(
+        'button, a[href], [role="button"], [data-haptic="on"]',
+      );
+      if (!control || control.hasAttribute("disabled") || control.getAttribute("aria-disabled") === "true") return;
+      if (control.closest('[data-haptic="off"], [aria-hidden="true"]')) return;
+      if (control instanceof HTMLAnchorElement && control.getAttribute("href")?.startsWith("#")) return;
+
+      try {
+        navigator.vibrate(8);
+      } catch {
+        // Haptics are progressive enhancement; never interrupt the action.
+      }
+    };
+
+    document.addEventListener("pointerup", handleTouchAction, { passive: true });
+    return () => document.removeEventListener("pointerup", handleTouchAction);
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user" transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
     <QueryClientProvider client={queryClient}>
