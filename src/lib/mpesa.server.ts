@@ -190,11 +190,6 @@ export async function handleStkCallback(payload: any) {
   if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger:", quickOfferError.message);
   if (quickOfferPayment) {
     if (quickOfferPayment.status !== "pending" || String(callback.MerchantRequestID ?? "") !== String(quickOfferPayment.merchant_request_id ?? "")) return;
-    if (String(callback.ResultCode) !== "0") {
-      await db.from("custom_offer_sale_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
-      await db.from("custom_offer_sales").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment");
-      return;
-    }
     let verifiedQuickOffer: Awaited<ReturnType<typeof verifyStkPayment>>;
     try {
       verifiedQuickOffer = await verifyStkPayment(checkoutId);
