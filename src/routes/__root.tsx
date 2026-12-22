@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
-import { Truck } from "lucide-react";
+import { Snowflake, Truck } from "lucide-react";
 
 import consentDefaults from "@/lib/consent-defaults.js?raw";
 import { CookieConsentProvider } from "@/components/site/CookieConsent";
@@ -175,6 +175,14 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <a href="#main-content" className="skip-to-content">Skip to main content</a>
       {!isStandaloneWorkspace && <SiteHeader />}
+      {!isStandaloneWorkspace && (
+        <aside className="christmas-seasonal-banner" aria-label="Christmas season greeting">
+          <span className="christmas-banner-sparkle" aria-hidden="true">✦</span>
+          <Snowflake className="christmas-banner-icon" aria-hidden="true" />
+          <span><strong>Season’s greetings from Muchera Origin.</strong> Make the season memorable with thoughtful prints and creative work.</span>
+          <span className="christmas-banner-sparkle" aria-hidden="true">✦</span>
+        </aside>
+      )}
       {!isStandaloneWorkspace && isHomeRoute && (
         <div role="note" className="flex min-h-9 items-center justify-center gap-2 border-b border-line bg-paper-2/70 px-4 py-2 text-center text-[11px] font-medium text-muted-foreground sm:text-xs">
           <Truck className="h-3.5 w-3.5 shrink-0 text-service-accent" aria-hidden="true" />
