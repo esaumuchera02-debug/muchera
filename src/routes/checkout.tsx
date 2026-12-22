@@ -554,7 +554,7 @@ function CheckoutPage() {
                   </>}
                 </div>}
               </section>
-                <div className="hidden justify-end sm:flex"><Button type="button" variant="brand" className="h-12 w-full rounded-full sm:w-auto sm:px-8" onClick={handleContinue}>Continue to delivery <ArrowRight className="ml-2 h-4 w-4"/></Button></div><p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground"><span aria-hidden="true">🔒 </span>Safaricom M-Pesa STK Push · Free studio pickup or delivery fee confirmed before payment.</p>
+                <div className="hidden justify-end sm:flex"><Button type="button" variant="brand" className="h-12 w-full rounded-full sm:w-auto sm:px-8" onClick={handleContinue}>Continue to delivery <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
               </>}
               {activeStep === 1 && <>
               <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
@@ -620,7 +620,7 @@ function CheckoutPage() {
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(displayTotal)}</span></div>
               {displayEstimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
-              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button><p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Free studio pickup or delivery fee confirmed before payment.</p>
+              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>{activeStep === 2 && <p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Free studio pickup or delivery fee confirmed before payment.</p>}
               {displayEstimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
                 try {
@@ -651,13 +651,13 @@ function CheckoutPage() {
         </div>
       </div>
       <div className="checkout-mobile-pay fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3 shadow-[0_-12px_32px_-24px_rgba(0,0,0,0.4)] backdrop-blur-xl sm:hidden" role="region" aria-label="Checkout action">
-        <div className="mx-auto flex max-w-6xl items-center gap-3">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3">
           {activeStep > 0 && <Button type="button" variant="outline" size="icon" aria-label="Back" onClick={goBack} className="h-12 w-12 shrink-0 rounded-full"><ArrowLeft className="h-4 w-4" /></Button>}
           <div className="min-w-0 shrink-0"><strong className="block text-sm font-bold tabular-nums">{money(displayTotal)}</strong><span className="text-[10px] text-muted-foreground">{itemCountLabel}</span></div>
           <Button type="button" variant="brand" className="h-12 min-w-0 flex-1 rounded-full px-4 text-sm font-semibold" disabled={activeStep === 2 && !canPay} onClick={handleContinue}>
             {activeStep === 2 ? (submitting ? "Preparing…" : paymentStatus === "payment_pending" ? "Waiting for M-Pesa…" : createdOrderId ? "Retry payment" : "Pay with M-Pesa") : "Continue"} <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
-          {activeStep === 2 && <p className="mt-1 text-center text-[10px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Free studio pickup or delivery fee confirmed before payment.</p>}
+          {activeStep === 2 && <p className="mt-1 w-full text-center text-[10px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Free studio pickup or delivery fee confirmed before payment.</p>}
         </div>
       </div>
     </section>
