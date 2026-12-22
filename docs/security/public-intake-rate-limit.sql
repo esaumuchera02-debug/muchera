@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS public.public_intake_rate_limits (
   PRIMARY KEY (scope, client_key)
 );
 
+ALTER TABLE public.public_intake_rate_limits ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.public_intake_rate_limits
   FROM PUBLIC, anon, authenticated, service_role;
 
