@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CALLBACK_GRACE_MS, canSettleFromQuery, isTerminalSafaricomFailure, SAFARICOM_RECONCILIATION_INTERVAL_MS, shouldReconcilePendingPayment } from "@/lib/print-payment-status";
+import { CALLBACK_GRACE_MS, canSettleFromQuery, isTerminalSafaricomFailure, reconciliationIntervalForPayment, SAFARICOM_RECONCILIATION_INTERVAL_MS, SAFARICOM_RECONCILIATION_MAX_INTERVAL_MS, shouldReconcilePendingPayment } from "@/lib/print-payment-status";
 
 describe("M-Pesa live payment reconciliation", () => {
   const now = Date.parse("2026-12-22T18:00:00.000Z");
@@ -25,6 +25,24 @@ describe("M-Pesa live payment reconciliation", () => {
     expect(shouldReconcilePendingPayment({
       status: "pending", updated_at: new Date(now - 120_000).toISOString(),
     }, now)).toBe(false);
+  });
+
+
+  it("backs off from 30 seconds to 1, 5 and 15 minutes for older pending payments", () => {
+    const created = now - 20 * 60_000;
+    expect(reconciliationIntervalForPayment({ created_at: new Date(now - 60_000).toISOString() }, now)).toBe(30_000);
+    expect(reconciliationIntervalForPayment({ created_at: new Date(now - 5 * 60_000).toISOString() }, now)).toBe(60_000);
+    expect(reconciliationIntervalForPayment({ created_at: new Date(now - 20 * 60_000).toISOString() }, now)).toBe(5 * 60_000);
+    expect(reconciliationIntervalForPayment({ created_at: new Date(created).toISOString() }, now)).toBe(SAFARICOM_RECONCILIATION_MAX_INTERVAL_MS);
+  });
+
+  it("eventually retries old unresolved attempts even after updated_at has changed", () => {
+    expect(shouldReconcilePendingPayment({
+      status: "pending",
+      checkout_request_id: "ws_CO_123",
+      created_at: new Date(now - 2 * 60 * 60_000).toISOString(),
+      updated_at: new Date(now - 16 * 60_000).toISOString(),
+    }, now)).toBe(true);
   });
 
   it("releases retry locks only for a definite non-zero Safaricom result", () => {
