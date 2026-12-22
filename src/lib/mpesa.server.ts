@@ -240,12 +240,11 @@ export async function handleStkCallback(payload: any) {
       const { data: offerPayment, error: offerError } = await db.from("custom_offer_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
       if (offerError || !offerPayment || offerPayment.status !== "pending") return;
       if (String(callback.MerchantRequestID ?? "") !== String(offerPayment.merchant_request_id ?? "")) return;
-      if (String(callback.ResultCode) !== "0") {
-        await db.from("custom_offer_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", offerPayment.id).eq("status", "pending");
+      const verifiedOfferPayment = await verifyStkPayment(checkoutId);
+      if (String(verifiedOfferPayment.ResultCode) !== "0") {
+        await db.from("custom_offer_payments").update({ status: "failed", result_code: String(verifiedOfferPayment.ResultCode), result_description: String(verifiedOfferPayment.ResultDesc || "Safaricom did not confirm the payment."), updated_at: new Date().toISOString() }).eq("id", offerPayment.id).eq("status", "pending");
         return;
       }
-      const verifiedOfferPayment = await verifyStkPayment(checkoutId);
-      if (String(verifiedOfferPayment.ResultCode) !== "0") return;
       const offerItems = callback.CallbackMetadata?.Item ?? [];
       const offerField = (name: string) => offerItems.find((item: any) => item.Name === name)?.Value;
       const offerAmount = Number(offerField("Amount"));
