@@ -10,8 +10,10 @@ type TrackingItem = { name: string; quantity: number; unit: string };
 type TrackingArtworkFile = { name: string };
 type PrintOrderTracking = {
   orderNumber: string; status: TrackingStatus; createdAt: string; totalAmount: number;
-  subtotal: number; deliveryFee: number; turnaround: string | null; preferredDate: string | null;
-  fulfilmentMethod: string; items: TrackingItem[]; artworkFiles: TrackingArtworkFile[];
+  subtotal: number; discountAmount: number; deliveryFee: number; turnaround: string | null; preferredDate: string | null;
+  fulfilmentMethod: string; deliveryAddress: string | null; deliveryZone: string | null;
+  matatuDestination: string | null; matatuRoute: string | null; matatuRecipient: string | null; matatuRecipientPhone: string | null;
+  items: TrackingItem[]; artworkFiles: TrackingArtworkFile[];
 };
 
 export const Route = createFileRoute("/track")({
@@ -104,7 +106,7 @@ function PrintOrderTrackingPage() {
 
               <div className="grid gap-4 p-5 sm:grid-cols-3 sm:p-7">
                 <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Order total</p><p className="mt-1 text-xl font-bold tabular-nums">{money(data.totalAmount)}</p></div>
-                <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Fulfilment</p><p className="mt-1 text-sm font-semibold">{data.fulfilmentMethod === "delivery" ? "Delivery" : "Studio pickup"}</p></div>
+                <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Fulfilment</p><p className="mt-1 text-sm font-semibold">{data.fulfilmentMethod === "delivery" ? "Rider delivery" : data.fulfilmentMethod === "matatu" ? "Matatu parcel" : "Studio pickup"}</p></div>
                 <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Turnaround</p><p className="mt-1 text-sm font-semibold">{data.turnaround || "To be confirmed"}</p></div>
               </div>
 
