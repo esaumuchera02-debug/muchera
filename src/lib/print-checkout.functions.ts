@@ -96,6 +96,10 @@ async function hashPrintDiscountCode(email: string, code: string) {
 }
 
 async function assertPrintDiscountAvailable(db: any, email: string) {
+  const { data: priorPaidOrder, error: priorOrderError } = await db.from("print_orders")
+    .select("id").eq("customer_email", email).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
+  if (priorOrderError) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
+  if (priorPaidOrder) throw new Error("The 5% welcome discount is only available on your first completed printing order.");
   const { data: redemption, error } = await db.from("print_discount_redemptions")
     .select("email,order_id,reserved_until,redeemed_at").eq("email", email).maybeSingle();
   if (error) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
