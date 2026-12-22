@@ -341,12 +341,11 @@ export async function handleStkCallback(payload: any) {
   }
   if (payment.status !== "pending") return;
   if (String(callback.MerchantRequestID ?? "") !== String(payment.merchant_request_id ?? "")) return;
-  if (String(callback.ResultCode) !== "0") {
-    await db.from("project_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
+  const verified = await verifyStkPayment(checkoutId);
+  if (String(verified.ResultCode) !== "0") {
+    await db.from("project_payments").update({ status: "failed", result_code: String(verified.ResultCode), result_description: String(verified.ResultDesc || "Safaricom did not confirm the payment."), updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
     return;
   }
-  const verified = await verifyStkPayment(checkoutId);
-  if (String(verified.ResultCode) !== "0") return;
   const items = callback.CallbackMetadata?.Item ?? [];
   const field = (name: string) => items.find((item: any) => item.Name === name)?.Value;
   const amount = Number(field("Amount"));
