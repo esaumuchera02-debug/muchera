@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireRegisteredSupabaseAuth } from "./registered-account.middleware";
 import { projectInput, projectUpdateInput, projectStatusLabels } from "./project-schemas";
 import { serviceCatalog } from "./service-catalog";
 
-export const submitProject = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator((input: unknown) => projectInput.parse(input)).handler(async ({ data, context }) => {
+export const submitProject = createServerFn({ method: "POST" }).middleware([requireRegisteredSupabaseAuth]).inputValidator((input: unknown) => projectInput.parse(input)).handler(async ({ data, context }) => {
   const result = await context.supabase.from("client_projects").insert({ ...data, user_id: context.userId }).select("id").single();
   if (result.error || !result.data) throw new Error("Your project could not be submitted. Please try again.");
   let notificationEmail: "sent" | "suppressed" | "failed" = "failed";
