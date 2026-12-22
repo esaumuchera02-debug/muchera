@@ -29,7 +29,7 @@ const aliases: Record<string, string[]> = {
   "social-media-graphics": ["social media design", "instagram graphics", "social media posts"],
   "website-design-development": ["website", "web design", "website development", "web development"],
   "roll-up-banners": ["banner design", "roll up banner design"],
-  "book-printing-and-binding": ["book printing", "print a book", "book binding", "publish a book", "self publishing", "self-publishing", "novel printing"],
+  "book-printing-and-binding": ["book printing", "print a book", "print books", "books", "book binding", "publish a book", "self publishing", "self-publishing", "novel printing"],
   "training-manuals": ["training manual", "workbook printing", "manual printing"],
   "church-hymn-books-printing": ["hymn book", "hymnal", "church songbook"],
   "coffee-table-books": ["coffee table book", "photography book", "art book"],
@@ -106,7 +106,7 @@ function answerQuestion(raw: string): Message {
     return { role: "assistant", text: "Hello! Welcome to MUCHERA ORIGIN. Tell me what you are trying to create, print or edit. I can help with services, starting prices, files, timelines and how to order." };
   }
 
-  if (has("where", "location", "address", "directions", "find you", "visit", "ngara", "near me", "nearby")) {
+  if (has("where are you", "where are you located", "where is your studio", "where can i find you", "location", "address", "directions", "find you", "visit", "ngara", "near me", "nearby")) {
     return { role: "assistant", text: "MUCHERA ORIGIN is based in Ngara, Nairobi, Kenya. For directions, open our Google Maps listing. Please contact us before making a special trip so we can confirm arrangements.", link: { label: "Get directions", href: "https://maps.app.goo.gl/MT26hwy7cs2oDkgE9" } };
   }
 
@@ -132,7 +132,7 @@ function answerQuestion(raw: string): Message {
     return { role: "assistant", text: `${service.description}\n\nTypical details we confirm: ${service.features.join("; ")}. Ask me about its price, turnaround, files or how to order.`, link: { label: `View ${service.name}`, href: linkFor(service) } };
   }
 
-  if (has("what services", "services do you", "what do you do", "what can you", "service list", "offer")) {
+  if (has("what services", "services do you", "what do you do", "what can you", "service list", "offer", "do you do design", "do you do printing", "do you do video", "do you print", "do you edit videos", "graphic design", "printing services", "video editing services")) {
     return { role: "assistant", text: "MUCHERA ORIGIN has three creative studios:\n\n• Design Studio — logos, brand identity, flyers, posters, business profiles, websites and social graphics.\n• Print Studio — documents, photocopying, books, manuals, business stationery, banners, stickers, labels and custom printing.\n• Motion Studio — Reels, TikTok, YouTube, promotional videos, advertisements and short-form editing.", link: { label: "Browse all services", href: "/services" } };
   }
 
@@ -153,7 +153,7 @@ function answerQuestion(raw: string): Message {
     return { role: "assistant", text: "We list Book Printing & Binding for novels, workbooks, manuals, reports and self-published titles. We can discuss the book's size, page count, paper, cover, binding, quantity and whether you also need editing, design or an ebook. ISBN and publishing support should be confirmed as part of the project brief; don't assume they are included in a print-only quote.", link: { label: "Book printing & binding", href: linkFor(book) } };
   }
 
-  if (has("turnaround", "how long", "urgent", "rush", "express", "same day", "when ready")) {
+  if (has("turnaround", "how long", "how many days", "time frame", "timeline", "urgent", "rush", "express", "same day", "when ready")) {
     return { role: "assistant", text: "For eligible print orders, the published options are Standard (about 3 days), Express (about 2 days) and Rush (about 24 hours). These are not guaranteed for every job; availability depends on the service, quantity, artwork and finishing. Confirm your deadline with the studio before ordering." };
   }
 
