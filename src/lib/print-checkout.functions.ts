@@ -29,7 +29,7 @@ const checkoutSchema = z.object({
   zone: z.string().max(160).optional(), deliveryNotes: z.string().max(1000).optional(),
   matatuDestination: z.string().trim().max(160).optional(), matatuRoute: z.string().trim().max(160).optional(),
   matatuRecipient: z.string().trim().max(160).optional(), matatuRecipientPhone: z.string().trim().max(20).optional(),
-  speed: z.enum(["Standard","Express","Rush"]), preferredDate: z.string().optional(),
+  speed: z.enum(["Standard","Rush"]), preferredDate: z.string().optional(),
   items: z.array(itemSchema).min(1).max(30),
   artworkFiles: z.array(artworkFileSchema).max(10).default([]),
 }).superRefine((data, ctx) => {
@@ -377,7 +377,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       const rushDestination = data.fulfilment === "delivery" ? data.zone ?? "" : data.fulfilment === "matatu" ? data.matatuDestination ?? "" : "Ngara, Nairobi";
       if (!isNairobiArea(rushDestination)) throw new Error("Rush turnaround (within 4 hours) is available in Nairobi only. Choose Standard or contact the studio.");
     }
-    const turnaroundFee = data.speed === "Express" ? 500 : data.speed === "Rush" ? 300 : 0;
+    const turnaroundFee = data.speed === "Rush" ? 300 : 0;
     const total = subtotal-discountAmount+deliveryFee+turnaroundFee;
     if(!Number.isSafeInteger(total) || total<1 || total>250000) throw new Error("The order total is outside the supported online payment range. Please contact the studio.");
     const orderNumber = "MOR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
