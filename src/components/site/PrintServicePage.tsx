@@ -75,31 +75,36 @@ export function PrintServicePage({service}:{service:StudioService}) {
       <details className="rounded-lg border border-line p-4"><summary className="cursor-pointer text-sm font-semibold"><Truck className="mr-2 inline h-4 w-4" />Delivery zone & fee<span className="mt-1 block text-xs font-normal text-muted-foreground">{order.delivery}</span></summary><div className="mt-4"><Choices label="Delivery" values={['Collection in Nairobi','Nairobi CBD','Other Nairobi areas',...['Outside Nairobi']]} value={order.delivery} onChange={v=>update({delivery:v})} descriptions={['Free','Fee on WhatsApp','Fee on WhatsApp','Fee on WhatsApp']} /></div></details>
 
     </>)} uploadSection={!isBulkPhotocopyService ? (documentId,index,onPageCountDetected) => (<section className="rounded-xl border border-line bg-paper p-4 sm:p-5">
-        <div className="flex items-start gap-3"><div className={"grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors "+(artworkUploading ? "bg-service-tint" : "bg-paper-2")}>{artworkUploading ? <LoaderCircle className="h-5 w-5 animate-spin text-service-accent motion-reduce:animate-none" /> : hasUploadedArtwork ? <CheckCircle2 className="h-5 w-5 text-emerald-600" /> : <FileUp className="h-5 w-5 text-service-accent" />}</div><div><h2 className="text-sm font-semibold">Upload your document <span className="font-normal text-muted-foreground">Optional for estimates · required for online checkout</span></h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Upload a file to detect its page count automatically. You can still enter pages manually and calculate your price without uploading. A print-ready file is required only when you choose secure online checkout; WhatsApp orders can be sent without a file here.</p></div></div>
+        <div className="flex items-start gap-3"><div className={"grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors "+(artworkUploading ? "bg-service-tint" : "bg-paper-2")}>{artworkUploading ? <LoaderCircle className="h-5 w-5 animate-spin text-service-accent motion-reduce:animate-none" /> : hasUploadedArtwork ? <CheckCircle2 className="h-5 w-5 text-emerald-600" /> : <FileUp className="h-5 w-5 text-service-accent" />}</div><div><h2 className="text-sm font-semibold">Upload your document <span className="font-normal text-muted-foreground">Optional for estimates · required for online checkout</span></h2><p className="mt-1 text-xs leading-5 text-muted-foreground">For accurate automatic page counting, bulk printing accepts PDF files only. You can still enter pages manually to estimate a job without uploading. A print-ready PDF is required for secure online checkout; WhatsApp enquiries can be started without uploading here.</p></div></div>
         <label htmlFor={"artwork-"+service.slug+"-"+documentId} className={"relative mt-4 flex cursor-pointer flex-col items-center overflow-hidden rounded-xl border border-dashed px-4 py-6 text-center transition-colors "+(artworkUploading ? "pointer-events-none border-service-accent bg-service-tint/40" : "border-line bg-paper-2/60 hover:border-service-accent")}>
           <span className={"grid h-12 w-12 place-items-center rounded-2xl transition-colors "+(artworkUploading ? "bg-service-tint" : "bg-paper")}>{artworkUploading ? <FileUp className="h-6 w-6 animate-bounce text-service-accent motion-reduce:animate-none" /> : hasUploadedArtwork ? <CheckCircle2 className="h-6 w-6 text-emerald-600" /> : <FileUp className="h-6 w-6 text-service-accent" />}</span>
           <span className="mt-3 text-sm font-semibold">{artworkUploading ? "Uploading your document securely…" : hasUploadedArtwork ? "Document uploaded successfully" : "Upload document to detect pages"}</span>
-          <span className="mt-1 text-xs text-muted-foreground">{artworkUploading ? "Keep this page open while the file is being transferred." : "PDF, AI, PSD, JPG, PNG or TIFF · Max 50MB"}</span>
+          <span className="mt-1 text-xs text-muted-foreground">{artworkUploading ? "Keep this page open while the file is being transferred." : "PDF only · Max 50MB"}</span>
           {artworkUploading ? <div className="mt-4 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-paper" role="status" aria-label="Document upload in progress"><div className="h-full w-2/5 rounded-full bg-service-accent animate-pulse motion-reduce:animate-none" /></div> : <span className="mt-3 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold">{hasUploadedArtwork ? "Choose another file" : "Choose file"}</span>}
           <input id={"artwork-"+service.slug+"-"+documentId} type="file" accept=".pdf,.ai,.psd,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/jpeg,image/png,image/tiff" disabled={artworkUploading} className="sr-only" onChange={async event=>{
             const input=event.currentTarget;
             const file=input.files?.[0]; if(!file)return;
             setArtworkError("");
             const extension=file.name.split(".").pop()?.toLowerCase() ?? "";
-            if(!["pdf","ai","psd","jpg","jpeg","png","tif","tiff"].includes(extension)){setArtworkError("Please choose a PDF, AI, PSD, JPG, PNG or TIFF file.");input.value="";return;}
+            if(extension!=="pdf"){setArtworkError("Bulk printing accepts PDF files only so we can count every page accurately. Please export your document as a PDF and upload it again.");input.value="";return;}
             if(file.size>50*1024*1024){setArtworkError("Your file is larger than 50MB. Please choose a smaller file.");input.value="";return;}
             setArtworkUploading(true);
             try{
-              let detectedPages:number|null=null;
-              if(extension==="pdf"){try{const raw=await file.text();const matches=raw.match(/\/Type\s*\/Page\b/g);if(matches?.length)detectedPages=matches.length;}catch{/* manual count fallback */}}
-              else if(["jpg","jpeg","png"].includes(extension))detectedPages=1;
-              const prepared=await createPrintArtworkUpload({data:{fileName:file.name,contentType:file.type||"application/octet-stream",size:file.size}});
+              // Parse the PDF with PDF.js and use its page tree count. Regex scanning
+              // raw PDF bytes misses compressed object streams and can undercount.
+              const pdfjs = await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+              pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+              const pdfDocument = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+              const detectedPages = pdfDocument.numPages;
+              await pdfDocument.destroy();
+              if(!Number.isSafeInteger(detectedPages) || detectedPages < 1) throw new Error("We couldn't verify the page count in this PDF. Please export it again as a standard PDF.");
+              const prepared=await createPrintArtworkUpload({data:{fileName:file.name,contentType:"application/pdf",size:file.size}});
               const uploaded=await supabase.storage.from("print-artwork").uploadToSignedUrl(prepared.path,prepared.token,file);
               if(uploaded.error)throw uploaded.error;
               update({artwork:order.artwork === "Need artwork/design" ? "Need artwork/design" : "Your design",artworkFiles:[...(order.artworkFiles??[]).filter(item=>item.documentId!==documentId),{path:prepared.path,name:file.name,size:file.size,type:file.type||"application/octet-stream",documentId}]});
               setDocumentPreview(documentId,file);
               if(detectedPages)onPageCountDetected(detectedPages);
-              setPageAnalysisMessages(prev=>({...prev,[documentId]:detectedPages ? "Detected "+detectedPages+" "+(detectedPages===1?"page":"pages")+" from "+file.name+". This document’s page count has been updated." : extension==="pdf" ? "Could not reliably read this PDF’s page tree. Enter the page count manually above." : "Automatic page counting is not available for this file type. Enter the page count manually above."}));
+              setPageAnalysisMessages(prev=>({...prev,[documentId]:"Verified "+detectedPages+" "+(detectedPages===1?"page":"pages")+" in "+file.name+" using the PDF page tree. The calculator count has been updated."}));
             }catch(error){setArtworkError(error instanceof Error?error.message:"The upload failed. Please try again or send your artwork later on WhatsApp.");}
             finally{setArtworkUploading(false);input.value="";}
           }} />
