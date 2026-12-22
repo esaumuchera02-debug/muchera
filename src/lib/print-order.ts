@@ -1,8 +1,14 @@
 import { bannerTerms, servicePrices } from "./service-prices";
+import { bulkEstimate, type BulkJob } from "./bulk-calculator";
 import { contact } from "./site";
 export type PrintArtworkFile = { path: string; name: string; size: number; type: string };
-export type PrintOrder = { artworkFiles?: PrintArtworkFile[]; slug: string; name: string; quantity: number; unit: string; selections: Record<string, string>; laminate: boolean; speed: string; delivery: string; artwork: string; notes: string; width: string; height: string };
+export type PrintOrder = { bulkDetails?: { job: BulkJob; sides: 1 | 2 }; artworkFiles?: PrintArtworkFile[]; slug: string; name: string; quantity: number; unit: string; selections: Record<string, string>; laminate: boolean; speed: string; delivery: string; artwork: string; notes: string; width: string; height: string };
 export function orderEstimate(order: PrintOrder) {
+  if (order.bulkDetails) {
+    const bulk = bulkEstimate(order.bulkDetails.job, order.bulkDetails.sides);
+    if (!bulk?.bindingAllowed) return { rate: undefined, base: null, laminate: 0, design: 0, subtotal: null, rush: null, total: null };
+    return { rate: { label: "Bulk print", amount: bulk.unitRate + bulk.paperExtra, unit: "printed side" }, base: bulk.printing, laminate: 0, design: 0, subtotal: bulk.total, rush: order.speed === "Rush" ? 300 : 0, total: bulk.total + (order.speed === "Rush" ? 300 : 0) };
+  }
   const price = servicePrices[order.slug];
   const rate = order.slug === "flyer-printing" && order.selections['Type'] === "Posters" ? undefined : price?.options.find(p => p.label === (order.selections['Print colour'] ?? order.selections['Copy colour'] ?? order.selections['Size'])) ?? price?.options[0];
   const quantity = Number.isInteger(order.quantity) && order.quantity > 0 ? order.quantity : 0;
