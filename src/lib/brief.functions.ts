@@ -3,13 +3,22 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { serviceCatalog } from "./service-catalog";
 import { briefInput, resolveBrief, type ProjectBrief } from "./project-brief";
+import { isVerifiedSupabaseUser } from "./verified-supabase-user";
 
 export type BriefResult = { ok: true; brief: ProjectBrief } | { ok: false; error: string };
 
 export const draftBrief = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => briefInput.parse(d))
-  .handler(async ({ data }): Promise<BriefResult> => {
+  .handler(async ({ data, context }): Promise<BriefResult> => {
+    // requireSupabaseAuth validates the bearer JWT. Fetch the user from Supabase
+    // as an additional server-side check so an unverified/anonymous identity
+    // cannot consume AI Gateway credits.
+    const { data: authData, error: authError } = await context.supabase.auth.getUser();
+    if (authError || !isVerifiedSupabaseUser(authData.user)) {
+      throw new Error("A verified account is required to use the brief assistant. Please confirm your email and sign in again.");
+    }
+
     const services = serviceCatalog.filter(s => s.slug !== "phone-accessories");
     const list = services.map(s => `${s.department}/${s.slug}: ${s.name} — ${s.description}`).join("\n");
     const str = { type: "string" } as const, arr = { type: "array", items: str } as const;
