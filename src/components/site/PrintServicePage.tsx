@@ -92,7 +92,8 @@ export function PrintServicePage({service}:{service:StudioService}) {
             try{
               // Parse the PDF with PDF.js and use its page tree count. Regex scanning
               // raw PDF bytes misses compressed object streams and can undercount.
-              const pdfjs = await import(/* @vite-ignore */ "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs");
+              const pdfJsModuleUrl: string = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs";
+              const pdfjs = await import(/* @vite-ignore */ pdfJsModuleUrl);
               pdfjs.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
               const pdfDocument = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
               const detectedPages = pdfDocument.numPages;
