@@ -25,12 +25,12 @@ export const draftBrief = createServerFn({ method: "POST" })
     }
 
     const services = serviceCatalog.filter(s => s.slug !== "phone-accessories");
-    const list = services.map(s => `${s.department}/${s.slug}: ${s.name} — ${s.description}`).join("\\n");
+    const list = services.map(s => `${s.department}/${s.slug}: ${s.name} — ${s.description}`).join("\n");
     const str = { type: "string" } as const, arr = { type: "array", items: str } as const;
     try {
       const res = await generateResponse({
         model: "openai/gpt-6.1-sol",
-        instructions: `You help prospective clients of MUCHERA ORIGIN, a Nairobi creative studio. Pick the single best service from this list (use the exact department/slug key) and write a concise project brief. Never invent prices, dates or facts the client did not give; put unknowns into questions.\\n${list}`,
+        instructions: `You help prospective clients of MUCHERA ORIGIN, a Nairobi creative studio. Pick the single best service from this list (use the exact department/slug key) and write a concise project brief. Never invent prices, dates or facts the client did not give; put unknowns into questions.\n${list}`,
         input: [{ role: "user", content: data.description }],
         text: { format: { type: "json_schema", name: "brief", strict: true, schema: { type: "object", additionalProperties: false, required: ["service", "reason", "title", "summary", "goals", "deliverables", "questions"], properties: { service: str, reason: str, title: str, summary: str, goals: arr, deliverables: arr, questions: arr } } } },
       });
