@@ -3237,7 +3237,6 @@ body:has(.floating-whatsapp) .lulu-floating:not([data-open="true"]) {
   font-size: clamp(9px, 1.2vw, 16px);
   text-shadow: 0 1px 5px rgb(255 255 255 / 45%);
   animation: christmas-snow-drift 16s linear infinite;
-  animation-delay: calc(var(--snow-index) * -1.15s);
 }
 .christmas-snowfall span:nth-child(3n) { font-size: 8px; opacity: .48; animation-duration: 19s; }
 .christmas-snowfall span:nth-child(2n) { animation-duration: 11s; }
