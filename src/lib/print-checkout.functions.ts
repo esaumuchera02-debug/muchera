@@ -505,7 +505,7 @@ export const getPrintOrderPaymentStatus = createServerFn({ method:"POST" })
           message="The M-Pesa request was cancelled. No new order is needed — you can try paying again below.";
         } else if(code==="1037" || normalized.includes("timeout") || normalized.includes("timed out") || normalized.includes("expired")){
           status="payment_timeout";
-          message="The M-Pesa request timed out before Safaricom received a response. You can send a new prompt for this same order.";
+          message="Safaricom could not reach your phone for the M-Pesa prompt. Check that the SIM is active, the phone has signal and can receive M-Pesa pop-ups, then tap Retry M-Pesa. Your order is still saved; this attempt was not paid.";
         } else {
           status="payment_failed";
           message=description || "Safaricom could not complete the payment. You can retry on this same order.";
