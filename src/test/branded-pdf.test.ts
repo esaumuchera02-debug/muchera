@@ -33,6 +33,12 @@ describe("branded PDF pagination", () => {
     expect(pdf).toContain("717 1100 m 717 1038 l");
     expect(pdf).not.toContain("rect(48, 756, 48, 48");
   });
+  it("prints the M-PESA Buy Goods Till in the payment breakdown", () => {
+    const pdf = decode({ ...base, rows: [{ label: "M-PESA Buy Goods Till", value: "4713044" }] });
+    expect(pdf).toContain("(M-PESA Buy Goods Till)");
+    expect(pdf).toContain("(4713044)");
+    expectSafeBody(pdf);
+  });
   it("keeps a short document on one page", () => {
     const pdf = decode({ ...base, rows: [{ label: "Design", value: "KES 12,345" }] });
     expect(streams(pdf)).toHaveLength(1);
