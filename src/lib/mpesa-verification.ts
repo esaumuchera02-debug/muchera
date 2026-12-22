@@ -59,6 +59,7 @@ export function parseStkCallback(payload: unknown): ParsedStkCallback | null {
   const receipt = cleanString(value("MpesaReceiptNumber"));
   const transactionDate = value("TransactionDate");
   const resultCode = cleanString(callback?.ResultCode);
+  if (resultCode !== null && !/^\\d+$/.test(resultCode)) metadataErrors.push("Safaricom callback result code was malformed.");
 
   return {
     checkoutRequestId,
