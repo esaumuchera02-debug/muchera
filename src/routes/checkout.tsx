@@ -620,7 +620,7 @@ function CheckoutPage() {
                 <div className={`mt-5 space-y-3 rounded-xl border p-4 ${fieldError("consent") ? "border-destructive" : "border-line"}`}>
                   <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
                     <input type="checkbox" id="checkout-privacy" name="privacyAcknowledged" checked={privacyAcknowledged} onChange={event => setPrivacyAcknowledged(event.target.checked)} className="mt-1 h-4 w-4 accent-current" />
-                    <span>I have read the <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> and <Link to="/terms" className="underline underline-offset-4">Terms of Service</Link>.</span>
+                    <span>I have read the <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> and agree to the <Link to="/terms" className="underline underline-offset-4">Terms of Service</Link>.</span>
                   </label>
                   <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
                     <input type="checkbox" id="checkout-age" name="ageConfirmation" checked={ageConfirmation} onChange={event => setAgeConfirmation(event.target.checked)} className="mt-1 h-4 w-4 accent-current" />

@@ -30,7 +30,15 @@ export const submitEnquiry = createServerFn({ method: "POST" })
         if (error) throw new Error("Your attachment could not be uploaded. Please try again.");
         attachments.push({ path, name: file.name.replace(/[\x00-\x1f]/g, "").slice(0, 200), type: file.type, size: file.size });
       }
-      const { error } = await supabaseAdmin.from("service_enquiries").insert({ id, service_slug: service.slug, department: service.department, service_name: service.name, customer_name: data.enquiry.name, email: data.enquiry.email, phone: data.enquiry.phone, details: data.enquiry.details, attachments });
+      const consentRecordedAt = new Date().toISOString();
+      const { error } = await (supabaseAdmin as any).from("service_enquiries").insert({
+        id, service_slug: service.slug, department: service.department, service_name: service.name,
+        customer_name: data.enquiry.name, email: data.enquiry.email, phone: data.enquiry.phone,
+        details: data.enquiry.details, attachments,
+        privacy_acknowledged_at: consentRecordedAt,
+        age_or_guardian_confirmed_at: consentRecordedAt,
+        privacy_notice_version: "2026-12-22",
+      });
       if (error) throw new Error("Your enquiry could not be saved. Please try again.");
       return { id, filenames: attachments.map(a => a.name) };
     } catch (error) {
