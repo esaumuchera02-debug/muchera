@@ -221,7 +221,7 @@ export function ChatAssistant() {
   const whatsappHref = `${contact.whatsapp}?text=${encodeURIComponent("Hello MUCHERA ORIGIN, I need help with a service or quotation.")}`;
 
   return (
-    <div className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-3 z-[60] md:bottom-6 md:right-6">
+    <div data-open={open} className="lulu-floating fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-3 z-[60] md:bottom-6 md:right-6">
       {open && (
         <section role="dialog" aria-label="Chat with Lulu" aria-modal="false" className="mb-3 flex h-[min(72dvh,610px)] w-[min(calc(100vw-1.5rem),390px)] flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_24px_80px_rgba(0,0,0,0.24)]">
           <header className="flex items-center justify-between gap-3 bg-ink px-4 py-4 text-paper">
@@ -240,7 +240,10 @@ export function ChatAssistant() {
             ))}
             {messages.length === 1 && <div className="flex flex-wrap gap-2">{quickQuestions.map(question => <button key={question} type="button" onClick={() => send(question)} className="rounded-full border border-line bg-paper px-3 py-2 text-left text-xs text-ink transition-colors hover:bg-paper-2">{question}</button>)}</div>}
             {isTyping && <div className="mr-auto flex items-center gap-2 rounded-2xl rounded-bl-sm border border-line bg-paper px-4 py-3 text-xs text-muted-foreground" role="status" aria-label="Lulu is typing">
-              <span>Lulu is typing</span>\n              <span className="lulu-typing-dots" aria-hidden="true"><i /><i /><i /></span>\n            </div>}\n            <div ref={endRef} />
+              <span>Lulu is typing</span>
+              <span className="lulu-typing-dots" aria-hidden="true"><i /><i /><i /></span>
+            </div>}
+            <div ref={endRef} />
           </div>
           <div className="border-t border-line bg-paper p-3">
             <form onSubmit={onSubmit} className="flex items-center gap-2">
@@ -254,7 +257,7 @@ export function ChatAssistant() {
         </section>
       )}
       <button type="button" onClick={() => setOpen(value => !value)} aria-label={open ? "Close Lulu" : "Chat with Lulu"} aria-expanded={open} className="ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper shadow-xl ring-1 ring-paper/20 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2">
-        {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
+        {open ? <X className="h-6 w-6" /> : <Sparkles className="h-6 w-6" />}
       </button>
     </div>
   );

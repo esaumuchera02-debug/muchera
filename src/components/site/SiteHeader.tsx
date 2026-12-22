@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, ChevronDown, Menu, Moon, Sun, X, Zap } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { navLinks, services } from "@/lib/site";
 import { Logo } from "./Logo";
@@ -15,6 +15,8 @@ export function SiteHeader() {
   const [open, setOpen] = useState(false);
   const [drop, setDrop] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [menuTop, setMenuTop] = useState(64);
+  const headerRef = useRef<HTMLElement>(null);
   const [darkMode, setDarkMode] = useState(false);
   const isCheckoutRoute = useRouterState({ select: (state) => state.location.pathname === "/checkout" });
 
@@ -54,10 +56,24 @@ export function SiteHeader() {
   }, []);
 
   useEffect(() => {
-    document.body.style.overflow = open ? "hidden" : "";
+    // Lock <html>, not <body>: html already has overflow clip, so locking body makes it a scroll
+    // container and the sticky header drops out of view along with the menu's close button.
+    const root = document.documentElement;
+    root.style.overflow = open ? "hidden" : "";
     return () => {
-      document.body.style.overflow = "";
+      root.style.overflow = "";
     };
+  }, [open]);
+
+  // The tall announcement banner scrolls away, so the header can start well below the top of the page.
+  // Hang the menu from the header's real bottom edge (and keep it there on resize/rotation) instead of a fixed 4rem.
+  const measureMenuTop = () => Math.max(0, Math.round(headerRef.current?.getBoundingClientRect().bottom ?? 64));
+
+  useEffect(() => {
+    if (!open) return;
+    const onResize = () => setMenuTop(measureMenuTop());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, [open]);
 
   useEffect(() => {
@@ -75,8 +91,8 @@ export function SiteHeader() {
         <Zap className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
         <p><strong>Same-day cutoff · 11:00 AM.</strong> Order before 11 for eligible Ngara studio pickup or CBD express courier. Confirm availability before production · M-Pesa accepted.</p>
       </div>
-      <header className={`sticky top-0 z-50 transition-all duration-500 ${scrolled ? "border-b border-line bg-paper/80 backdrop-blur-xl" : "bg-paper/0"}`}>
-      <div className="container-x flex h-16 items-center justify-between gap-3 py-2 sm:h-[4.5rem]">
+      <header ref={headerRef} className={`sticky top-0 z-50 transition-all duration-500 ${scrolled ? "border-b border-line bg-paper/80 backdrop-blur-xl" : "bg-paper/0"}`}>
+      <div className="container-x flex h-(--site-header-h) items-center justify-between gap-3 py-2">
         <Logo />
         <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main">
           {headerLinks.map((l) =>
@@ -131,22 +147,26 @@ export function SiteHeader() {
           <Button asChild variant="brand" size="pill" className="header-start-project hidden sm:inline-flex">
             <Link to="/contact">Start a Project</Link>
           </Button>
-          <Button variant="outline" size="icon" type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="muchera-mobile-navigation" onClick={() => setOpen((o) => !o)} className="grid h-10 w-10 place-items-center rounded-full border border-line xl:hidden">
+          <Button variant="outline" size="icon" type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="muchera-mobile-navigation" onClick={() => { if (!open) setMenuTop(measureMenuTop()); setOpen((o) => !o); }} className="grid h-10 w-10 place-items-center rounded-full border border-line xl:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
         </div>
       </div>
 
+      </header>
+
+      {/* Outside <header>: its backdrop-blur would otherwise become this fixed panel's containing block. */}
       <AnimatePresence>
         {open && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            id="muchera-mobile-navigation" className="surface-dark fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto xl:hidden"
+            id="muchera-mobile-navigation" style={{ top: menuTop }} className="surface-dark fixed inset-x-0 bottom-0 z-40 overflow-y-auto xl:hidden"
           >
-            <nav className="container-x flex flex-col py-6" aria-label="Mobile">\n              <ServiceSearch onNavigate={() => setOpen(false)} className="mb-5 w-full justify-center" />
-              <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="mb-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-line-dark text-paper hover:bg-paper/10 hover:text-paper">
+            <nav className="container-x flex flex-col py-6" aria-label="Mobile">
+              <ServiceSearch onNavigate={() => setOpen(false)} className="mb-5 w-full justify-center" />
+              <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className="mb-5 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-line-dark bg-transparent text-inherit hover:bg-white/10 hover:text-inherit">
                 {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 <span>{darkMode ? "Switch to light mode" : "Switch to dark mode"}</span>
               </Button>
@@ -175,7 +195,6 @@ export function SiteHeader() {
           </motion.div>
         )}
       </AnimatePresence>
-      </header>
     </>
   );
 }

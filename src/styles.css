@@ -3087,4 +3087,73 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
     grid-column: auto;
   }
 }
-\n\n/* Lulu's quiet, conversational typing indicator. */\n.lulu-typing-dots { display: inline-flex; align-items: center; gap: 4px; height: 14px; }\n.lulu-typing-dots i { display: block; width: 5px; height: 5px; border-radius: 9999px; background: currentColor; opacity: .45; animation: lulu-dot-bounce 1s ease-in-out infinite; }\n.lulu-typing-dots i:nth-child(2) { animation-delay: 140ms; }\n.lulu-typing-dots i:nth-child(3) { animation-delay: 280ms; }\n@keyframes lulu-dot-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: .4; } 30% { transform: translateY(-4px); opacity: 1; } }\n@media (prefers-reduced-motion: reduce) { .lulu-typing-dots i { animation: none; } }\n
+
+/* Lulu's quiet, conversational typing indicator. */
+.lulu-typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 14px;
+}
+.lulu-typing-dots i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.45;
+  animation: lulu-dot-bounce 1s ease-in-out infinite;
+}
+.lulu-typing-dots i:nth-child(2) {
+  animation-delay: 140ms;
+}
+.lulu-typing-dots i:nth-child(3) {
+  animation-delay: 280ms;
+}
+@keyframes lulu-dot-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lulu-typing-dots i {
+    animation: none;
+  }
+}
+
+/* Site header geometry: one source of truth for the header bar height, so sticky
+   elements can dock under it (the bar also gains a 1px border once the page scrolls). */
+:root {
+  --site-header-h: 4rem;
+}
+@media (width >= 40rem) {
+  :root {
+    --site-header-h: 4.5rem;
+  }
+}
+
+/* Lulu's launcher stacks above the WhatsApp button when both are on screen. While the
+   chat is open it covers that corner anyway, so it drops back to the base position. */
+.lulu-floating {
+  transition: bottom 0.2s ease;
+}
+body:has(.floating-whatsapp) .lulu-floating:not([data-open="true"]) {
+  bottom: calc(6.5rem + env(safe-area-inset-bottom) + 3rem + 0.75rem);
+}
+@media (width >= 48rem) {
+  body:has(.floating-whatsapp) .lulu-floating:not([data-open="true"]) {
+    bottom: calc(1.5rem + 3.5rem + 0.75rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lulu-floating {
+    transition: none;
+  }
+}
