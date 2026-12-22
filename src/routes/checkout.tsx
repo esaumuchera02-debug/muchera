@@ -238,13 +238,15 @@ function CheckoutPage() {
   const displayEstimate = useMemo(() => cartEstimate(displayItems.map(item => ({ ...item, speed: "Standard" }))), [displayItems]);
   const freeNairobiDelivery = fulfilment === "delivery" &&
     qualifiesForFreeNairobiDelivery(displayEstimate.knownTotal, zone);
-  const deliveryFee = fulfilment === "delivery"
-    ? freeNairobiDelivery ? 0 : deliveryQuote?.deliveryFee ?? 0
-    : 0;
+  const deliveryFee = fulfilment === "matatu"
+    ? 200
+    : fulfilment === "delivery"
+      ? freeNairobiDelivery ? 0 : deliveryQuote?.deliveryFee ?? 0
+      : 0;
   const deliverySummary = fulfilment === "pickup"
     ? "Free pickup"
     : fulfilment === "matatu"
-      ? "Matatu fare paid separately"
+      ? money(200) + " · Flat-rate matatu delivery"
       : !deliveryQuote
       ? "Calculate first"
       : freeNairobiDelivery
@@ -670,7 +672,7 @@ function CheckoutPage() {
                 </div> : fulfilment === "matatu" ? <div className="mt-5 grid gap-4">
                   <div className="rounded-xl border border-line bg-paper-2/60 p-4">
                     <p className="text-sm font-semibold">Affordable parcel delivery by matatu</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">We’ll confirm the route, parcel office and dispatch arrangement with you before sending. The matatu/parcel fare is paid separately to the parcel operator on dispatch or collection; it is not included in your Muchera M-Pesa payment.</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">We’ll confirm the route, parcel office and dispatch arrangement with you before sending. A flat KSh 200 matatu delivery fee is included in your Muchera order total. We’ll confirm the route and parcel handover details with you before dispatch.</p>
                   </div>
                   <div className="space-y-2"><Label htmlFor="checkout-matatu-destination" className={labelClass}>Destination town / area</Label><Input id="checkout-matatu-destination" required value={matatuDestination} onChange={event=>setMatatuDestination(event.target.value)} placeholder="e.g. Nakuru, Thika, Nyeri" className={fieldClass}/></div>
                   <div className="space-y-2"><Label htmlFor="checkout-matatu-route" className={labelClass}>Preferred matatu route / parcel stage</Label><Input id="checkout-matatu-route" required value={matatuRoute} onChange={event=>setMatatuRoute(event.target.value)} placeholder="e.g. route, sacco or preferred parcel office" className={fieldClass}/></div>
