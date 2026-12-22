@@ -1,4 +1,5 @@
 export const FREE_NAIROBI_DELIVERY_THRESHOLD = 10_000;
+export const MATATU_DELIVERY_FEE_KES = 200;
 
 const NAIROBI_DELIVERY_ZONES = [
   "central business district", "cbd", "city centre", "city center", "industrial area",
