@@ -209,7 +209,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
 
               <div className="shrink-0 border-t border-line bg-paper px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4">
                 <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{total.needsQuote ? "Priced items subtotal" : "Subtotal"}</span><span className="font-semibold tabular-nums">{total.needsQuote && total.knownTotal === 0 ? "Quote required" : money(total.knownTotal)}</span></div>
-                <div className="mt-2 flex items-center justify-between text-sm"><span className="text-muted-foreground">Delivery</span><span className="text-xs text-muted-foreground">Calculated at checkout</span></div>
+                <div className="mt-2 flex items-center justify-between text-sm"><span className="text-muted-foreground">Delivery</span><span className="text-right text-xs text-muted-foreground">Address-based fee shown at checkout</span></div>
                 <div className="mt-3 flex items-center justify-between border-t border-line pt-3"><span className="font-semibold">Estimated total</span><span className="text-lg font-bold tracking-tight">{total.needsQuote ? "Quote required" : money(total.knownTotal)}</span></div>
                 <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{total.needsQuote ? "Some items require a custom quote. " : ""}Final pricing and fulfilment fees are confirmed at checkout.</p>
                 <div className="mt-4 grid grid-cols-2 gap-2">
@@ -231,6 +231,6 @@ export function HeaderCart() {
   const quantity = items.length;
   return <Button variant="outline" size="icon" disabled={!ready} title="View cart" aria-label={`View cart, ${quantity} ${quantity === 1 ? "item" : "items"}`} onClick={open} className="relative h-11 w-11 shrink-0 rounded-full border-line">
     <ShoppingCart className="h-5 w-5" />
-    <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold text-paper">{quantity > 99 ? "99+" : quantity}</span>
+    <span key={quantity} aria-hidden="true" className="cart-count-bump absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-ink px-1 text-[10px] font-semibold text-paper">{quantity > 99 ? "99+" : quantity}</span>
   </Button>;
 }
