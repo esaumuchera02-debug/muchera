@@ -567,13 +567,36 @@ function CheckoutPage() {
 
             <form id="checkout-form" onSubmit={submitOrder} className="space-y-4">
               {paymentMessage && paymentStatus !== "paid" && (paymentStatus === "payment_pending" ? (
-                <div role="status" className="flex gap-3 rounded-xl border border-line bg-paper-2 p-4 text-sm">
-                  <LoaderCircle className="mt-0.5 h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <p className="font-semibold">M-Pesa payment · Live status</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">{paymentMessage}</p>
-                    {slowPending && <p className="mt-2 text-xs leading-5 text-muted-foreground">Still waiting? Do not pay again yet. Check your M-Pesa messages. If money was deducted, contact Muchera with your order number and the M-Pesa code. If not, keep this page open while we check with Safaricom.</p>}
+                <div role="status" aria-live="polite" className="overflow-hidden rounded-xl border border-line bg-paper-2 p-4 text-sm">
+                  <div className="flex items-start gap-3">
+                    <span className="relative mt-0.5 grid h-10 w-10 shrink-0 place-items-center" aria-hidden="true">
+                      <span className="absolute inset-0 rounded-full bg-emerald-500/15 motion-safe:animate-ping motion-reduce:animate-none" />
+                      <span className="absolute inset-1 rounded-full border border-emerald-600/30 motion-safe:animate-pulse motion-reduce:animate-none" />
+                      <span className="relative grid h-8 w-8 place-items-center rounded-full bg-emerald-600 text-white shadow-sm">
+                        <LoaderCircle className="h-4 w-4 motion-safe:animate-spin motion-reduce:animate-none" />
+                      </span>
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold">M-Pesa payment · Live status</p>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse motion-reduce:animate-none" />
+                          Checking with Safaricom
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground">{paymentMessage}</p>
+                      <div className="mt-3 flex items-center gap-1.5" aria-hidden="true">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 motion-safe:animate-bounce motion-reduce:animate-none" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600/75 motion-safe:animate-bounce motion-reduce:animate-none [animation-delay:150ms]" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600/50 motion-safe:animate-bounce motion-reduce:animate-none [animation-delay:300ms]" />
+                        <span className="ml-1 text-[10px] text-muted-foreground">Waiting for payment confirmation</span>
+                      </div>
+                    </div>
                   </div>
+                  <div className="mt-4 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+                    <div className="h-full w-1/3 rounded-full bg-emerald-600 motion-safe:animate-[mpesa-progress_2.4s_ease-in-out_infinite] motion-reduce:animate-none" />
+                  </div>
+                  {slowPending && <p className="mt-3 border-t border-line pt-3 text-xs leading-5 text-muted-foreground">Still waiting? Do not pay again yet. Check your M-Pesa messages. If money was deducted, contact Muchera with your order number and the M-Pesa code. If not, keep this page open while we check with Safaricom.</p>}
                 </div>
               ) : (
                 <div role="alert" className="flex gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">

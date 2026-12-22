@@ -3315,3 +3315,10 @@ button:active, [role="button"]:active {
   .tracking-progress span { transition: none; }
   button:active, [role="button"]:active { transform: none; }
 }
+
+
+@keyframes mpesa-progress {
+  0% { transform: translateX(-110%); }
+  55% { transform: translateX(105%); }
+  100% { transform: translateX(320%); }
+}
