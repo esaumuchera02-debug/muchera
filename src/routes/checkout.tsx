@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment } from "@/lib/print-checkout.functions";
+import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment, requestPrintDiscountCode, verifyPrintDiscountCode } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate } from "@/lib/print-cart";
 import { FREE_NAIROBI_DELIVERY_THRESHOLD, qualifiesForFreeNairobiDelivery } from "@/lib/print-delivery";
@@ -14,7 +14,7 @@ import { downloadBrandedDocument } from "@/lib/branded-document";
 import { supabase } from "@/integrations/supabase/client";
 import { contact } from "@/lib/site";
 
-type Fulfilment = "delivery" | "pickup";
+type Fulfilment = "delivery" | "pickup" | "matatu";
 type Speed = "Standard" | "Express" | "Rush";
 const money = (amount: number) => `KES ${amount.toLocaleString("en-KE")}`;
 const fieldClass = "h-12 rounded-xl border-line bg-paper px-4 text-sm shadow-none placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15";
@@ -67,6 +67,12 @@ function CheckoutPage() {
   const { items, ready, clear } = usePrintCart();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [claimDiscount, setClaimDiscount] = useState(false);
+  const [discountCode, setDiscountCode] = useState("");
+  const [discountCodeSent, setDiscountCodeSent] = useState(false);
+  const [discountVerified, setDiscountVerified] = useState(false);
+  const [discountBusy, setDiscountBusy] = useState(false);
+  const [discountMessage, setDiscountMessage] = useState("");
   const [phone, setPhone] = useState("");
   const [mpesaPhone, setMpesaPhone] = useState("");
   const [useSameMpesaPhone, setUseSameMpesaPhone] = useState(true);
@@ -88,6 +94,10 @@ function CheckoutPage() {
   const [quotingDelivery, setQuotingDelivery] = useState(false);
   const [deliveryQuoteError, setDeliveryQuoteError] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
+  const [matatuDestination, setMatatuDestination] = useState("");
+  const [matatuRoute, setMatatuRoute] = useState("");
+  const [matatuRecipient, setMatatuRecipient] = useState("");
+  const [matatuRecipientPhone, setMatatuRecipientPhone] = useState("");
   const [speed, setSpeed] = useState<Speed>("Standard");
   const [preferredDate, setPreferredDate] = useState("");
   const [businessOpen, setBusinessOpen] = useState(false);
@@ -157,12 +167,17 @@ function CheckoutPage() {
       setCompletedAmount(saved["amount"] as number);
       if (typeof saved["name"] === "string") setName(saved["name"]);
       if (typeof saved["email"] === "string") setEmail(saved["email"]);
+      if (saved["claimDiscount"] === true) { setClaimDiscount(true); setDiscountVerified(true); }
       if (typeof saved["phone"] === "string") setPhone(saved["phone"]);
       if (typeof saved["mpesaPhone"] === "string") setMpesaPhone(saved["mpesaPhone"]);
       if (typeof saved["phone"] === "string" && typeof saved["mpesaPhone"] === "string") setUseSameMpesaPhone(saved["phone"] === saved["mpesaPhone"]);
-      if (typeof saved["fulfilment"] === "string" && ["pickup", "delivery"].includes(saved["fulfilment"])) setFulfilment(saved["fulfilment"] as Fulfilment);
+      if (typeof saved["fulfilment"] === "string" && ["pickup", "delivery", "matatu"].includes(saved["fulfilment"])) setFulfilment(saved["fulfilment"] as Fulfilment);
       if (typeof saved["address"] === "string") setAddress(saved["address"]);
       if (typeof saved["zone"] === "string") setZone(saved["zone"]);
+      if (typeof saved["matatuDestination"] === "string") setMatatuDestination(saved["matatuDestination"]);
+      if (typeof saved["matatuRoute"] === "string") setMatatuRoute(saved["matatuRoute"]);
+      if (typeof saved["matatuRecipient"] === "string") setMatatuRecipient(saved["matatuRecipient"]);
+      if (typeof saved["matatuRecipientPhone"] === "string") setMatatuRecipientPhone(saved["matatuRecipientPhone"]);
       if (typeof saved["speed"] === "string" && ["Standard", "Express", "Rush"].includes(saved["speed"])) setSpeed(saved["speed"] as Speed);
       if (typeof saved["preferredDate"] === "string") setPreferredDate(saved["preferredDate"]);
       if (saved["deliveryQuote"] && typeof saved["deliveryQuote"] === "object") setDeliveryQuote(saved["deliveryQuote"] as {distanceKm:number;deliveryFee:number});
@@ -226,15 +241,18 @@ function CheckoutPage() {
   const deliveryFee = fulfilment === "delivery"
     ? freeNairobiDelivery ? 0 : deliveryQuote?.deliveryFee ?? 0
     : 0;
-  const deliverySummary = fulfilment !== "delivery"
+  const deliverySummary = fulfilment === "pickup"
     ? "Free pickup"
-    : !deliveryQuote
+    : fulfilment === "matatu"
+      ? "Matatu fare paid separately"
+      : !deliveryQuote
       ? "Calculate first"
       : freeNairobiDelivery
         ? <span className="inline-flex flex-wrap items-center justify-end gap-2"><s className="font-normal text-muted-foreground">{money(deliveryQuote.deliveryFee)}</s><strong className="text-emerald-700 dark:text-emerald-400">Free (Orders over KES {FREE_NAIROBI_DELIVERY_THRESHOLD.toLocaleString("en-KE")})</strong></span>
         : money(deliveryFee);
   const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
-  const total = estimate.knownTotal + deliveryFee + speedFee;
+  const discountAmount = claimDiscount && discountVerified ? Math.round(estimate.knownTotal * 0.05) : 0;
+  const total = estimate.knownTotal - discountAmount + deliveryFee + speedFee;
   const displayTotal = createdOrderId ? completedAmount : total;
   const minimumDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const itemCount = displayItems.length;
@@ -270,6 +288,44 @@ function CheckoutPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  async function sendDiscountCode() {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+      setDiscountMessage("Enter a valid email address above first.");
+      return;
+    }
+    setDiscountBusy(true);
+    setDiscountMessage("");
+    try {
+      await requestPrintDiscountCode({ data: { email } });
+      setDiscountCodeSent(true);
+      setDiscountVerified(false);
+      setDiscountMessage("Verification code sent. Check your inbox and spam folder. It expires in 10 minutes.");
+    } catch (error) {
+      setDiscountMessage(error instanceof Error ? error.message : "We couldn't send the verification code.");
+    } finally {
+      setDiscountBusy(false);
+    }
+  }
+
+  async function confirmDiscountCode() {
+    if (!/^\d{6}$/.test(discountCode.trim())) {
+      setDiscountMessage("Enter the six-digit code from your email.");
+      return;
+    }
+    setDiscountBusy(true);
+    setDiscountMessage("");
+    try {
+      await verifyPrintDiscountCode({ data: { email, code: discountCode.trim() } });
+      setDiscountVerified(true);
+      setDiscountMessage("Email verified. Your 5% first-order discount will be applied at checkout.");
+    } catch (error) {
+      setDiscountVerified(false);
+      setDiscountMessage(error instanceof Error ? error.message : "We couldn't verify that code.");
+    } finally {
+      setDiscountBusy(false);
+    }
+  }
+
   function continueFromContact() {
     setAttemptedContact(true);
     const firstInvalid = (Object.keys(contactFieldIds) as Array<keyof typeof contactFieldIds>).find(key => contactErrors[key]);
@@ -292,6 +348,17 @@ function CheckoutPage() {
         if (field && !field.reportValidity()) return;
       }
       if (!deliveryQuote) { setDeliveryQuoteError("Calculate your delivery fee before continuing."); return; }
+    }
+    if (fulfilment === "matatu") {
+      for (const id of ["checkout-matatu-destination", "checkout-matatu-route", "checkout-matatu-recipient", "checkout-matatu-phone"]) {
+        const field = document.getElementById(id) as HTMLInputElement | null;
+        if (field && !field.reportValidity()) return;
+      }
+      if (phoneError(matatuRecipientPhone)) {
+        setDeliveryQuoteError("Enter a valid Kenyan recipient phone number.");
+        return;
+      }
+      setDeliveryQuoteError("");
     }
     goToStep(2);
   }
@@ -389,6 +456,11 @@ function CheckoutPage() {
       setDeliveryQuoteError("Calculate your delivery fee before continuing to payment.");
       return;
     }
+    if (!createdOrderId && fulfilment === "matatu" && (!matatuDestination.trim() || !matatuRoute.trim() || !matatuRecipient.trim() || phoneError(matatuRecipientPhone))) {
+      setPaymentMessage("Complete the matatu destination and recipient details before paying.");
+      goToStep(1);
+      return;
+    }
     setSubmitting(true);
     setPaymentMessage("");
     let orderStatusToken = createdOrderToken;
@@ -397,7 +469,8 @@ function CheckoutPage() {
       if (!orderId) {
         const created = await createPrintOrder({data:{
           privacyAcknowledged:true,ageConfirmation:true,
-          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,fulfilment,address,zone,deliveryNotes,
+          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,fulfilment,address,zone,deliveryNotes,
+          matatuDestination,matatuRoute,matatuRecipient,matatuRecipientPhone,
           speed,preferredDate:preferredDate || undefined,
           items,
           artworkFiles:items.flatMap(item=>item.artworkFiles??[]),
@@ -411,7 +484,7 @@ function CheckoutPage() {
         setCompletedAmount(created.amount);
         const orderSnapshot = {
           orderId: created.orderId, statusToken: created.statusToken, orderNumber: created.orderNumber, amount: created.amount,
-          completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, fulfilment, address, zone, speed, preferredDate,
+          completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, claimDiscount:claimDiscount && discountVerified, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
           deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee} : null,
         };
         try { sessionStorage.setItem(checkoutAttemptKey, JSON.stringify(orderSnapshot)); } catch { /* Payment can proceed if session storage is unavailable. */ }
@@ -521,7 +594,20 @@ function CheckoutPage() {
                 <div className="mb-4"><h2 className="text-lg font-semibold tracking-tight">Contact information</h2><p className="mt-1 text-xs text-muted-foreground">Have an account? <Link to="/projects" className="font-semibold text-ink underline underline-offset-4">Sign in</Link> to fill this in for you.</p></div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2"><Label htmlFor="checkout-name" className={labelClass}>Full name</Label><Input id="checkout-name" autoComplete="name" value={name} onChange={event => setName(event.target.value)} onBlur={() => markTouched("name")} aria-invalid={fieldError("name") ? true : undefined} aria-describedby={fieldError("name") ? "checkout-name-error" : undefined} placeholder="Your full name" className={`${fieldClass} ${fieldError("name") ? "border-destructive" : ""}`} /><FieldError id="checkout-name-error" message={fieldError("name")} /></div>
-                  <div className="space-y-2"><Label htmlFor="checkout-email" className={labelClass}>Email</Label><Input id="checkout-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} onBlur={() => markTouched("email")} aria-invalid={fieldError("email") ? true : undefined} aria-describedby={fieldError("email") ? "checkout-email-error" : undefined} placeholder="you@example.com" className={`${fieldClass} ${fieldError("email") ? "border-destructive" : ""}`} /><FieldError id="checkout-email-error" message={fieldError("email")} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-email" className={labelClass}>Email</Label><Input id="checkout-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={event => {const next=event.target.value;if(next.trim().toLowerCase()!==email.trim().toLowerCase()){setDiscountVerified(false);setDiscountCodeSent(false);setDiscountCode("");setDiscountMessage("");}setEmail(next);}} onBlur={() => markTouched("email")} aria-invalid={fieldError("email") ? true : undefined} aria-describedby={fieldError("email") ? "checkout-email-error" : undefined} placeholder="you@example.com" className={`${fieldClass} ${fieldError("email") ? "border-destructive" : ""}`} /><FieldError id="checkout-email-error" message={fieldError("email")} /></div><div className="sm:col-span-2 rounded-xl border border-line bg-paper-2/60 p-4">
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <input type="checkbox" checked={claimDiscount} onChange={event=>{setClaimDiscount(event.target.checked);setDiscountMessage("");if(!event.target.checked){setDiscountVerified(false);setDiscountCodeSent(false);setDiscountCode("");}}} className="mt-1 h-4 w-4 accent-current"/>
+                      <span><span className="block text-sm font-semibold">Claim 5% off your first printing order</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Verify your email to unlock the one-time welcome discount. Guest checkout remains available if you skip the offer.</span></span>
+                    </label>
+                    {claimDiscount && <div className="mt-4 space-y-3">
+                      {!discountCodeSent ? <Button type="button" variant="outline" size="sm" disabled={discountBusy || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())} onClick={()=>void sendDiscountCode()}>{discountBusy ? "Sending code…" : "Email me a verification code"}</Button> : <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                        <Input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={discountCode} onChange={event=>setDiscountCode(event.target.value.replace(/\D/g,"").slice(0,6))} placeholder="6-digit email code" className={fieldClass}/>
+                        <Button type="button" variant="outline" size="sm" disabled={discountBusy || discountVerified} onClick={()=>void confirmDiscountCode()}>{discountBusy ? "Checking…" : discountVerified ? "Email verified" : "Verify code"}</Button>
+                      </div>}
+                      {discountVerified && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">5% first-order discount unlocked.</p>}
+                      {discountMessage && <p role="status" className="text-xs text-muted-foreground">{discountMessage}</p>}
+                    </div>}
+                  </div>
                   <div className="sm:col-span-2">
                     <PhoneField id="checkout-phone" label="Phone" value={phone} onChange={value => { setPhone(value); if (useSameMpesaPhone) setMpesaPhone(value); }} onBlur={() => markTouched("phone")} error={fieldError("phone")} />
                     <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={useSameMpesaPhone} onChange={event => { setUseSameMpesaPhone(event.target.checked); if (event.target.checked) setMpesaPhone(phone); }} className="h-4 w-4 accent-current" />Use this number for M-Pesa payment</label>
@@ -559,12 +645,15 @@ function CheckoutPage() {
               {activeStep === 1 && <>
               <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
                 <div className="mb-4"><h2 className="text-lg font-semibold tracking-tight">Delivery & timing</h2></div>
-                <div role="radiogroup" aria-label="Fulfilment method" className="grid grid-cols-2 gap-2 sm:gap-3">
+                <div role="radiogroup" aria-label="Fulfilment method" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   <button type="button" role="radio" aria-checked={fulfilment === "delivery"} onClick={() => {setFulfilment("delivery");setDeliveryQuote(null);setDeliveryQuoteError("");}} className={`rounded-xl border p-4 text-left transition ${fulfilment === "delivery" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
-                    <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Delivery</span><span className="mt-1 block text-lg font-bold">{freeNairobiDelivery ? "Free delivery" : deliveryQuote ? money(deliveryQuote.deliveryFee) : "From KES 180"}</span><span className="mt-1 block text-[11px] text-muted-foreground">Based on driving distance</span>
+                    <Truck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Rider delivery</span><span className="mt-1 block text-lg font-bold">{freeNairobiDelivery ? "Free delivery" : deliveryQuote ? money(deliveryQuote.deliveryFee) : "From KES 180"}</span><span className="mt-1 block text-[11px] text-muted-foreground">Door-to-door · distance-based</span>
+                  </button>
+                  <button type="button" role="radio" aria-checked={fulfilment === "matatu"} onClick={() => {setFulfilment("matatu");setDeliveryQuote(null);setDeliveryQuoteError("");}} className={`rounded-xl border p-4 text-left transition ${fulfilment === "matatu" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
+                    <PackageCheck className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Matatu parcel</span><span className="mt-1 block text-lg font-bold">Lower-cost option</span><span className="mt-1 block text-[11px] text-muted-foreground">Collect at the agreed stage / parcel office</span>
                   </button>
                   <button type="button" role="radio" aria-checked={fulfilment === "pickup"} onClick={() => setFulfilment("pickup")} className={`rounded-xl border p-4 text-left transition ${fulfilment === "pickup" ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}>
-                    <Store className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Pickup</span><span className="mt-1 block text-lg font-bold text-emerald-700">No charge</span><span className="mt-1 block text-[11px] text-muted-foreground">Collect from our Ngara studio</span>
+                    <Store className="h-5 w-5" /><span className="mt-3 block text-sm font-semibold">Studio collection</span><span className="mt-1 block text-lg font-bold text-emerald-700">No charge</span><span className="mt-1 block text-[11px] text-muted-foreground">Collect from our Ngara studio</span>
                   </button>
                 </div>
                 {fulfilment === "delivery" ? <div className="mt-5 grid gap-4">
@@ -578,7 +667,17 @@ function CheckoutPage() {
                     <p className="mt-2 text-[11px] text-muted-foreground">KES 150 base fee + KES 30 per kilometre (rounded up). Minimum delivery fee KES 180 for routes of up to 1 km.</p>
                   </div>
                   <div className="space-y-2"><Label htmlFor="checkout-notes" className={labelClass}>Delivery notes <span className="font-normal text-muted-foreground">(optional)</span></Label><textarea id="checkout-notes" rows={3} value={deliveryNotes} onChange={event => setDeliveryNotes(event.target.value)} placeholder="Any special delivery instructions…" className="w-full resize-y rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15" /></div>
-                </div> : <div className="mt-5 flex gap-3 rounded-xl bg-paper-2/70 p-4 text-sm"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /><span><strong>MUCHERA ORIGIN — Ngara, Nairobi</strong><span className="mt-1 block text-xs text-muted-foreground">We’ll message you when your order is ready for collection.</span></span></div>}
+                </div> : fulfilment === "matatu" ? <div className="mt-5 grid gap-4">
+                  <div className="rounded-xl border border-line bg-paper-2/60 p-4">
+                    <p className="text-sm font-semibold">Affordable parcel delivery by matatu</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">We’ll confirm the route, parcel office and dispatch arrangement with you before sending. The matatu/parcel fare is paid separately to the parcel operator on dispatch or collection; it is not included in your Muchera M-Pesa payment.</p>
+                  </div>
+                  <div className="space-y-2"><Label htmlFor="checkout-matatu-destination" className={labelClass}>Destination town / area</Label><Input id="checkout-matatu-destination" required value={matatuDestination} onChange={event=>setMatatuDestination(event.target.value)} placeholder="e.g. Nakuru, Thika, Nyeri" className={fieldClass}/></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-matatu-route" className={labelClass}>Preferred matatu route / parcel stage</Label><Input id="checkout-matatu-route" required value={matatuRoute} onChange={event=>setMatatuRoute(event.target.value)} placeholder="e.g. route, sacco or preferred parcel office" className={fieldClass}/></div>
+                  <div className="grid gap-4 sm:grid-cols-2"><div className="space-y-2"><Label htmlFor="checkout-matatu-recipient" className={labelClass}>Recipient full name</Label><Input id="checkout-matatu-recipient" required value={matatuRecipient} onChange={event=>setMatatuRecipient(event.target.value)} placeholder="Person collecting the parcel" className={fieldClass}/></div><div className="space-y-2"><Label htmlFor="checkout-matatu-phone" className={labelClass}>Recipient phone number</Label><Input id="checkout-matatu-phone" required type="tel" value={matatuRecipientPhone} onChange={event=>setMatatuRecipientPhone(event.target.value)} placeholder="+254 7xx xxx xxx" className={fieldClass}/></div></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-matatu-notes" className={labelClass}>Parcel instructions <span className="font-normal text-muted-foreground">(optional)</span></Label><textarea id="checkout-matatu-notes" rows={3} value={deliveryNotes} onChange={event=>setDeliveryNotes(event.target.value)} placeholder="Preferred departure time, parcel office, or other instructions…" className="w-full resize-y rounded-xl border border-line bg-paper px-4 py-3 text-sm outline-none transition placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15"/></div>
+                  {deliveryQuoteError&&<p role="alert" className="text-xs text-destructive">{deliveryQuoteError}</p>}
+                </div> : <div className="mt-5 flex gap-3 rounded-xl bg-paper-2/70 p-4 text-sm">}
               </section>
 
               <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
@@ -597,7 +696,7 @@ function CheckoutPage() {
                 <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
                   <div className="flex items-start justify-between gap-3"><div><h2 className="text-lg font-semibold tracking-tight">Review your order</h2><p className="mt-1 text-xs text-muted-foreground">{createdOrderId ? `Saved order ${createdOrderNumber} · this is the exact order being paid for.` : "Check your items, fulfilment and total before paying."}</p>{savedAttemptMismatch && <p className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-900">Your current cart has changed. This screen deliberately shows the saved order only, so the displayed items and amount always match the payment request. Once any pending M-Pesa request is resolved, discard this attempt to check out the current cart.</p>}</div><div className="flex shrink-0 flex-wrap justify-end gap-3">{createdOrderId && paymentStatus !== "payment_pending" && paymentStatus !== "paid" && !submitting && <button type="button" className="text-xs font-semibold text-destructive underline underline-offset-4" onClick={discardCheckoutAttempt}>Discard saved attempt</button>}{!createdOrderId && <button type="button" className="text-xs font-semibold underline underline-offset-4" onClick={()=>goToStep(1)}>Edit delivery</button>}</div></div>
                   <div className="mt-4 divide-y divide-line">{displayItems.map((item,index)=><div key={item.slug+"-"+index} className="flex justify-between gap-3 py-3 text-sm"><div><p className="font-semibold">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.quantity} {item.unit}</p></div><span className="shrink-0 font-semibold">{orderEstimate({...item,speed:"Standard"}).total===null?"Quote":money(orderEstimate({...item,speed:"Standard"}).total??0)}</span></div>)}</div>
-                  <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><strong>{money(displayEstimate.knownTotal)}</strong></div><div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><strong className="text-right">{deliverySummary}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">{speed} turnaround</span><strong>{speedFee?money(speedFee):"No extra"}</strong></div><div className="flex justify-between border-t border-line pt-3 text-base"><strong>Estimated total</strong><strong className="text-xl">{money(displayTotal)}</strong></div></div>
+                  <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm"><div className="flex justify-between"><span className="text-muted-foreground">Subtotal</span><strong>{money(displayEstimate.knownTotal)}</strong></div>{claimDiscount && discountVerified && <div className="flex justify-between text-emerald-700 dark:text-emerald-400"><span>First-order discount (5%)</span><strong>−{money(Math.round(displayEstimate.knownTotal * 0.05))}</strong></div>}<div className="flex justify-between gap-3"><span className="text-muted-foreground">Delivery</span><strong className="text-right">{deliverySummary}</strong></div><div className="flex justify-between"><span className="text-muted-foreground">{speed} turnaround</span><strong>{speedFee?money(speedFee):"No extra"}</strong></div><div className="flex justify-between border-t border-line pt-3 text-base"><strong>Estimated total</strong><strong className="text-xl">{money(displayTotal)}</strong></div></div>
                   <Button type="button" variant="outline" className="mt-5 h-11 w-full rounded-full" disabled={displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} onClick={downloadProformaInvoice}>Download proforma invoice (PDF)</Button>
                   <p className="mt-2 text-[11px] leading-5 text-muted-foreground">For procurement approval. Valid for 7 days; not a tax invoice. Verified bank details and Muchera KRA PIN must be supplied separately.</p>
                   <div className="mt-4 rounded-xl border border-line bg-paper-2/60 p-3 text-xs text-muted-foreground"><strong className="text-ink">Paying with M-Pesa</strong><p className="mt-1">We’ll send a secure STK Push to +254 {[localPhone(mpesaPhone||phone).slice(0,3),localPhone(mpesaPhone||phone).slice(3,6),localPhone(mpesaPhone||phone).slice(6,9)].filter(Boolean).join(" ")}. Your order is confirmed only after Safaricom verifies payment.</p></div>
