@@ -3232,14 +3232,14 @@ body:has(.floating-whatsapp) .lulu-floating:not([data-open="true"]) {
 .christmas-snowfall span {
   position: absolute;
   top: -2rem;
-  left: calc((var(--snow-index) * 5.73%));
+  left: 0;
   opacity: .72;
   font-size: clamp(9px, 1.2vw, 16px);
   text-shadow: 0 1px 5px rgb(255 255 255 / 45%);
   animation: christmas-snow-drift calc(8s + (var(--snow-index) % 7) * 1.7s) linear infinite;
   animation-delay: calc(var(--snow-index) * -1.15s);
 }
-.christmas-snowfall span:nth-child(3n) { font-size: 8px; opacity: .48; }
+.christmas-snowfall span:nth-child(3n) { font-size: 8px; opacity: .48; animation-duration: 19s; }\n.christmas-snowfall span:nth-child(2n) { animation-duration: 11s; }
 .christmas-snowfall span:nth-child(4n) { animation-name: christmas-snow-drift-wide; }
 @keyframes christmas-snow-drift {
   0% { transform: translate3d(0, -2rem, 0) rotate(0deg); }
