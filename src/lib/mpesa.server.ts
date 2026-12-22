@@ -288,34 +288,35 @@ async function sendPrintReceipt(printPayment: any, receipt: string | null) {
 /** Marks a pending attempt paid. Only the caller that wins the update runs the follow-up work. */
 async function settlePayment(ledger: PaymentLedger, payment: any, receipt: string | null) {
   const now = new Date().toISOString();
+
   if (ledger === "print") {
-    const { data: order, error: orderError } = await db.from("print_orders")
-      .select("id,total_amount,payment_phone,status")
-      .eq("id", payment.order_id)
-      .maybeSingle();
-    const mismatch = orderError || !order
-      ? "The linked print order could not be loaded for payment settlement."
-      : Number(payment.amount) !== Number(order.total_amount)
-        ? "The verified STK payment amount does not match the saved print order total."
-        : !payment.phone || payment.phone !== order.payment_phone
-          ? "The verified STK payment phone does not match the phone saved on the print order."
-          : !["payment_pending", "awaiting_payment", "payment_failed"].includes(String(order.status))
-            ? "The print order is not in a payable state; administrator review is required."
-            : null;
-    if (mismatch) {
-      await db.from("print_order_payments").update({
-        result_description: mismatch,
-        updated_at: now,
-      }).eq("id", payment.id).eq("status", "pending");
-      console.error("[M-PESA settlement] Print payment held for administrator review.", {
+    // The RPC locks and validates both rows, then commits payment + order together.
+    // This client call is server-only and uses the service-role Supabase client.
+    const { data: settlement, error: settlementError } = await db.rpc("settle_print_order_payment", {
+      p_payment_id: payment.id,
+      p_checkout_request_id: String(payment.checkout_request_id),
+      p_merchant_request_id: payment.merchant_request_id ? String(payment.merchant_request_id) : null,
+      p_amount: Number(payment.amount),
+      p_phone: String(payment.phone),
+      p_result_code: "0",
+      p_mpesa_receipt: receipt,
+      p_result_description: "Payment confirmed by Safaricom STK query",
+    });
+
+    if (settlementError || settlement?.success !== true) {
+      console.error("[M-PESA settlement] Atomic print-order settlement failed; payment remains held for review.", {
         paymentId: payment.id,
         orderId: payment.order_id,
-        reason: mismatch,
-        databaseCode: orderError?.code ?? null,
+        databaseCode: settlementError?.code ?? null,
+        reason: settlementError?.message?.slice(0, 300) ?? "Settlement RPC did not confirm success.",
       });
       return;
     }
+
+    await sendPrintReceipt(payment, receipt);
+    return;
   }
+
   const { data: updated, error } = await db.from(LEDGER_TABLES[ledger]).update({
     status: "paid", mpesa_receipt: receipt, result_code: "0", result_description: "Payment confirmed by Safaricom STK query",
     paid_at: now, updated_at: now,
@@ -323,22 +324,7 @@ async function settlePayment(ledger: PaymentLedger, payment: any, receipt: strin
   }).eq("id", payment.id).eq("status", "pending").select("id").maybeSingle();
   if (error || !updated) return;
 
-  if (ledger === "print") {
-    const { data: orderUpdated, error: orderUpdateError } = await db.from("print_orders")
-      .update({ status: "paid", paid_at: now, updated_at: now })
-      .eq("id", payment.order_id)
-      .in("status", ["payment_pending", "awaiting_payment", "payment_failed"])
-      .select("id")
-      .maybeSingle();
-    if (orderUpdateError || !orderUpdated) {
-      console.error("[M-PESA settlement] Verified payment ledger was paid but the print order update needs administrator review.", {
-        paymentId: payment.id,
-        orderId: payment.order_id,
-        databaseCode: orderUpdateError?.code ?? null,
-      });
-    }
-    await sendPrintReceipt(payment, receipt);
-  } else if (ledger === "project") {
+  if (ledger === "project") {
     await db.from("client_projects").update({ payment_stage: payment.payment_type === "deposit" ? "funded" : "settled" }).eq("id", payment.project_id);
     await sendVerifiedPaymentReceipt({ ...payment, status: "paid", mpesa_receipt: receipt, paid_at: now, receipt_email_status: "pending" });
   } else {
@@ -350,7 +336,6 @@ async function settlePayment(ledger: PaymentLedger, payment: any, receipt: strin
     }
   }
 }
-
 async function failPayment(ledger: PaymentLedger, payment: any, result: { ResultCode?: string | number; ResultDesc?: string }) {
   const now = new Date().toISOString();
   const { data: updated } = await db.from(LEDGER_TABLES[ledger]).update({
