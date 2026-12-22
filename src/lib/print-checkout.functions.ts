@@ -10,7 +10,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
 import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
 
+const artworkFileSchema = z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) });
 const itemSchema = z.object({
+  artworkFiles: z.array(artworkFileSchema).min(1, "Upload at least one print-ready file for each online print job.").max(10),
   slug: z.string().min(1).max(120), name: z.string().min(1).max(180),
   quantity: z.number().int().min(1).max(100000), unit: z.string().max(40),
   selections: z.record(z.string(), z.string().max(200)), laminate: z.boolean(),
@@ -29,7 +31,7 @@ const checkoutSchema = z.object({
   matatuRecipient: z.string().trim().max(160).optional(), matatuRecipientPhone: z.string().trim().max(20).optional(),
   speed: z.enum(["Standard","Express","Rush"]), preferredDate: z.string().optional(),
   items: z.array(itemSchema).min(1).max(30),
-  artworkFiles: z.array(z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) })).max(10).default([]),
+  artworkFiles: z.array(artworkFileSchema).max(10).default([]),
 }).superRefine((data, ctx) => {
   if (data.etims) {
     if (!data.company?.trim()) ctx.addIssue({ code: "custom", path: ["company"], message: "Enter the company name for the eTIMS invoice." });
@@ -44,7 +46,11 @@ const checkoutSchema = z.object({
     if (!data.matatuRecipient?.trim()) ctx.addIssue({ code: "custom", path: ["matatuRecipient"], message: "Enter the recipient's full name." });
     if (!data.matatuRecipientPhone?.trim()) ctx.addIssue({ code: "custom", path: ["matatuRecipientPhone"], message: "Enter the recipient's phone number." });
   }
-  if (data.items.some(item => item.bulkDetails) && data.artworkFiles.length === 0) ctx.addIssue({ code: "custom", path: ["artworkFiles"], message: "Upload at least one document or artwork file before checking out with a bulk order." });
+  const itemFilePaths = data.items.flatMap(item => item.artworkFiles.map(file => file.path));
+  const submittedFilePaths = data.artworkFiles.map(file => file.path);
+  if (new Set(itemFilePaths).size !== itemFilePaths.length || itemFilePaths.length !== submittedFilePaths.length || itemFilePaths.some(path => !submittedFilePaths.includes(path))) {
+    ctx.addIssue({ code: "custom", path: ["artworkFiles"], message: "Every print job must have its own uploaded file attached. Please return to the service page and upload the file again." });
+  }
   if (data.items.some(item => item.bulkDetails?.job.size === "A3")) ctx.addIssue({ code: "custom", path: ["items"], message: "A3 bulk jobs require a manual quote and cannot be paid online yet." });
   const artworkBytes = data.artworkFiles.reduce((sum, file) => sum + file.size, 0);
   if (artworkBytes > 100 * 1024 * 1024) {
@@ -322,7 +328,10 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       }
     }
     const normalizedItems = data.items as PrintOrder[];
-    if (normalizedItems.some(item => item.bulkDetails) && data.artworkFiles.length === 0) throw new Error("Upload at least one document or artwork file before checking out with a bulk order.");
+    if (normalizedItems.some(item => !item.artworkFiles?.length)) throw new Error("Every online print job must include at least one uploaded print-ready file.");
+    const itemFilePaths = normalizedItems.flatMap(item => item.artworkFiles ?? []).map(file => file.path);
+    const submittedFilePaths = data.artworkFiles.map(file => file.path);
+    if (new Set(itemFilePaths).size !== itemFilePaths.length || itemFilePaths.length !== submittedFilePaths.length || itemFilePaths.some(path => !submittedFilePaths.includes(path))) throw new Error("The uploaded files are not correctly attached to each print job. Please review your cart.");
     // Validate every submitted option against the server-owned catalogue before calculating prices.
     for (const item of normalizedItems) {
       const config = printConfigs[item.slug];
