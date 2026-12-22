@@ -114,7 +114,7 @@ export async function verifyStkPayment(checkoutRequestId: string) {
     }),
   });
   const data = await response.json() as { ResultCode?: string | number; ResultDesc?: string; CheckoutRequestID?: string };
-  if (!response.ok || data.CheckoutRequestID !== checkoutRequestId) throw new Error("M-PESA transaction status could not be verified.");
+  if (!response.ok || data.CheckoutRequestID !== checkoutRequestId || (typeof data.ResultCode !== "string" && typeof data.ResultCode !== "number")) throw new Error("M-PESA transaction status could not be verified.");
   return data;
 }
 
