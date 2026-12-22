@@ -8,10 +8,9 @@ export function orderEstimate(order: PrintOrder) {
   const quantity = Number.isInteger(order.quantity) && order.quantity > 0 ? order.quantity : 0;
   const base = rate ? rate.amount * quantity : null;
   const laminate = order.laminate ? (price?.addOn ?? 0) * quantity : 0;
-  const banner = order.slug === "roll-up-banner-printing";
   const design = banner && order.artwork === "I need design assistance" ? bannerTerms.designFee : order.artwork === "Need artwork/design" ? 500 : 0;
   const subtotal = base === null ? null : base + laminate + design;
-  const rush = subtotal === null ? null : banner ? (order.speed === "Rush" ? bannerTerms.rushFee : 0) : order.speed === "Rush" ? Math.max(300, Math.round(subtotal * .3)) : order.speed === "Express" ? Math.max(150, Math.round(subtotal * .15)) : 0;
+  const rush = subtotal === null ? null : order.speed === "Rush" ? 300 : 0;
   const artworkNeedsQuote = order.artwork === "Need artwork/design";
   return { rate, base, laminate, design, subtotal, rush, total: artworkNeedsQuote || subtotal === null || rush === null ? null : subtotal + rush };
 }
