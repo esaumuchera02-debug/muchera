@@ -8,7 +8,6 @@ import { bannerTerms, servicePrices } from "@/lib/service-prices";
 import { orderEstimate, orderWhatsApp, type PrintOrder } from "@/lib/print-order";
 import type { StudioService } from "@/lib/service-catalog";
 import { usePrintCart } from "./PrintCart";
-import { EnquiryForm } from "./EnquiryForm";
 import { ServiceDetails } from "./ServiceDetails";
 import { PaymentMethods } from "./PaymentMethods";
 import { createPrintArtworkUpload } from "@/lib/print-checkout.functions";
