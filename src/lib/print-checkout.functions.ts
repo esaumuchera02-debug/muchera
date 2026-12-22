@@ -481,7 +481,7 @@ export const getPrintOrderPaymentStatus = createServerFn({ method:"POST" })
     if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order status is unavailable.");
 
     const {data:payment,error:paymentError}=await db.from("print_order_payments")
-      .select("status,result_code,result_description,updated_at,created_at,checkout_request_id")
+      .select("id,status,result_code,result_description,updated_at,created_at,checkout_request_id")
       .eq("order_id",data.orderId).order("created_at",{ascending:false}).limit(1).maybeSingle();
     if(paymentError) throw new Error("Payment status is temporarily unavailable.");
     if (payment?.status === "pending" && shouldReconcilePendingPayment(payment)) {
