@@ -1,4 +1,4 @@
-export const SAFARICOM_RECONCILIATION_INTERVAL_MS = 10_000;
+export const SAFARICOM_RECONCILIATION_INTERVAL_MS = 30_000;
 
 type PendingPayment = {
   status?: string | null;
