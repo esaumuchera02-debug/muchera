@@ -15,7 +15,7 @@ const id = "141d14ee-aa83-4ed5-826e-2e767be8d6e0";
 const single = vi.fn();
 const insert = vi.fn(() => ({ select: () => ({ single }) }));
 const from = vi.fn(() => ({ insert }));
-const data = { title: "Brand identity", description: "A new brand for our Nairobi studio.", contact_name: "Alex", contact_email: "client@example.com", service_slug: "logo-design", payment_preference: "discuss" };
+const data = { title: "Brand identity", description: "A new brand for our Nairobi studio.", contact_name: "Alex", contact_email: "client@example.com", contact_phone: "0712345678", service_slug: "logo-design", payment_preference: "discuss" };
 const handler = submitProject as unknown as (input: { data: typeof data; context: { userId: string; supabase: { from: typeof from } } }) => Promise<{ id: string; notificationEmail: "sent" | "suppressed" | "failed" }>;
 const run = () => handler({ data, context: { userId: "client-user", supabase: { from } } });
 
