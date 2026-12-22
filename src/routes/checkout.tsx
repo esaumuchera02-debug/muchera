@@ -554,7 +554,7 @@ function CheckoutPage() {
                   </>}
                 </div>}
               </section>
-                <div className="hidden justify-end sm:flex"><Button type="button" variant="brand" className="h-12 w-full rounded-full sm:w-auto sm:px-8" onClick={handleContinue}>Continue to delivery <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+                <div className="hidden justify-end sm:flex"><Button type="button" variant="brand" className="h-12 w-full rounded-full sm:w-auto sm:px-8" onClick={handleContinue}>Continue to delivery <ArrowRight className="ml-2 h-4 w-4"/></Button></div><p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground"><span aria-hidden="true">🔒 </span>Safaricom M-Pesa STK Push · Free studio pickup or delivery fee confirmed before payment.</p>
               </>}
               {activeStep === 1 && <>
               <section className="rounded-2xl border border-line bg-paper p-4 sm:p-7">
@@ -620,7 +620,7 @@ function CheckoutPage() {
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(displayTotal)}</span></div>
               {displayEstimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
-              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>
+              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button><p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Free studio pickup or delivery fee confirmed before payment.</p>
               {displayEstimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
                 try {
@@ -657,6 +657,7 @@ function CheckoutPage() {
           <Button type="button" variant="brand" className="h-12 min-w-0 flex-1 rounded-full px-4 text-sm font-semibold" disabled={activeStep === 2 && !canPay} onClick={handleContinue}>
             {activeStep === 2 ? (submitting ? "Preparing…" : paymentStatus === "payment_pending" ? "Waiting for M-Pesa…" : createdOrderId ? "Retry payment" : "Pay with M-Pesa") : "Continue"} <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
+          {activeStep === 2 && <p className="mt-1 text-center text-[10px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Free studio pickup or delivery fee confirmed before payment.</p>}
         </div>
       </div>
     </section>
