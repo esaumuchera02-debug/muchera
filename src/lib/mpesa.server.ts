@@ -184,23 +184,23 @@ async function sendVerifiedPaymentReceipt(payment: any) {
   }
 }
 
+async function verifyCallbackOutcome(checkoutId: string, callbackResultCode: unknown) {
+  const verified = await verifyStkPayment(checkoutId);
+  if (verified.CheckoutRequestID !== checkoutId || verified.ResultCode === undefined) return null;
+  return String(verified.ResultCode) === String(callbackResultCode) ? verified : null;
+}
+
 export async function handleStkCallback(payload: any) {
   const callback = payload?.Body?.stkCallback;
   const checkoutId = callback?.CheckoutRequestID;
   if (typeof checkoutId !== "string" || checkoutId.length > 128) return;
-  // Treat the callback as a notification only. Safaricom's authenticated STK Query
-  // result is authoritative for both success and failure; never mutate the ledger
-  // from an unverified POST payload.
-  const verifiedCallback = await verifyStkPayment(checkoutId);
-  if (verifiedCallback.CheckoutRequestID !== checkoutId || verifiedCallback.ResultCode === undefined) {
-    throw new Error("Safaricom did not return a definitive status for this STK request.");
-  }
-  if (String(verifiedCallback.ResultCode) !== String(callback.ResultCode)) return;
   const { data: quickOfferPayment, error: quickOfferError } = await db.from("custom_offer_sale_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
   if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger:", quickOfferError.message);
   if (quickOfferPayment) {
     if (quickOfferPayment.status !== "pending" || String(callback.MerchantRequestID ?? "") !== String(quickOfferPayment.merchant_request_id ?? "")) return;
     if (String(callback.ResultCode) !== "0") {
+      const verifiedFailure = await verifyCallbackOutcome(checkoutId, callback.ResultCode);
+      if (!verifiedFailure) return;
       await db.from("custom_offer_sale_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
       await db.from("custom_offer_sales").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment");
       return;
@@ -256,6 +256,8 @@ export async function handleStkCallback(payload: any) {
       if (offerError || !offerPayment || offerPayment.status !== "pending") return;
       if (String(callback.MerchantRequestID ?? "") !== String(offerPayment.merchant_request_id ?? "")) return;
       if (String(callback.ResultCode) !== "0") {
+      const verifiedFailure = await verifyCallbackOutcome(checkoutId, callback.ResultCode);
+      if (!verifiedFailure) return;
         await db.from("custom_offer_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", offerPayment.id).eq("status", "pending");
         return;
       }
@@ -290,6 +292,8 @@ export async function handleStkCallback(payload: any) {
     if (printPayment.status !== "pending") return;
     if (String(callback.MerchantRequestID ?? "") !== String(printPayment.merchant_request_id ?? "")) return;
     if (String(callback.ResultCode) !== "0") {
+      const verifiedFailure = await verifyCallbackOutcome(checkoutId, callback.ResultCode);
+      if (!verifiedFailure) return;
       await db.from("print_order_payments").update({ status:"failed", result_code:String(callback.ResultCode ?? ""), result_description:String(callback.ResultDesc ?? "Payment was not completed"), updated_at:new Date().toISOString() }).eq("id",printPayment.id).eq("status","pending");
       await db.from("print_orders").update({ status:"payment_failed", updated_at:new Date().toISOString() }).eq("id",printPayment.order_id).eq("status","payment_pending");
       return;
@@ -363,6 +367,8 @@ export async function handleStkCallback(payload: any) {
   if (payment.status !== "pending") return;
   if (String(callback.MerchantRequestID ?? "") !== String(payment.merchant_request_id ?? "")) return;
   if (String(callback.ResultCode) !== "0") {
+      const verifiedFailure = await verifyCallbackOutcome(checkoutId, callback.ResultCode);
+      if (!verifiedFailure) return;
     await db.from("project_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
     return;
   }
