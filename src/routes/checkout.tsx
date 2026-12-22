@@ -90,6 +90,7 @@ function CheckoutPage() {
   const [fulfilment, setFulfilment] = useState<Fulfilment>("pickup");
   const [address, setAddress] = useState("");
   const [zone, setZone] = useState("");
+  useEffect(() => { try { const destination = localStorage.getItem("muchera-cart-destination"); if (destination && !zone) setZone(destination); } catch { /* Destination is optional; checkout remains editable. */ } }, []);
   const [deliveryQuote, setDeliveryQuote] = useState<{distanceKm:number;deliveryFee:number}|null>(null);
   const [quotingDelivery, setQuotingDelivery] = useState(false);
   const [deliveryQuoteError, setDeliveryQuoteError] = useState("");
