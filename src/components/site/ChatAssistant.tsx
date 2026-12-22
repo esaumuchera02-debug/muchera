@@ -4,11 +4,13 @@ import { contact } from "@/lib/site";
 import { serviceCatalog, type StudioService } from "@/lib/service-catalog";
 import { priceFor } from "@/lib/service-prices";
 import { serviceFaqs } from "@/lib/service-faqs";
+import { serviceImages } from "@/lib/service-images";
 
 type Message = {
   role: "assistant" | "user";
   text: string;
   link?: { label: string; href: string };
+  card?: { title: string; description: string; image: string; alt: string; price: string; action: string; href: string };
 };
 
 const quickQuestions = [
@@ -86,6 +88,17 @@ function servicePrice(service: StudioService): string {
   return `Published starting/listed rates: ${listed}.${price.note ? ` ${price.note}` : ""} The final amount may change with quantity, artwork, finishing and fulfilment.`;
 }
 
+function serviceCardForHref(href: string): Message["card"] {
+  const match = href.match(/^\\/services\\/(design|printing|motion)\\/([^/?#]+)/);
+  if (!match) return undefined;
+  const service = serviceCatalog.find(item => item.department === match[1] && item.slug === match[2]);
+  if (!service || service.slug === "phone-accessories") return undefined;
+  const options = priceFor(service.department, service.slug)?.options.filter(option => option.amount > 0) ?? [];
+  const starting = options.length ? [...options].sort((a, b) => a.amount - b.amount)[0] : undefined;
+  const price = starting ? `From ${money(starting.amount)} / ${starting.unit}` : "Custom quotation";
+  const visual = serviceImages[service.slug];
+  return { title: service.name, description: service.description, image: visual?.image ?? service.image, alt: visual?.alt ?? `${service.name} service example`, price, action: service.department === "printing" ? "View options & order" : "Explore service", href };
+}
 function faqAnswer(service: StudioService, question: string): string | undefined {
   const q = normalize(question);
   const faqs = serviceFaqs(service);
@@ -207,7 +220,9 @@ export function ChatAssistant() {
     setIsTyping(true);
     setDraft("");
     typingTimerRef.current = setTimeout(() => {
-      setMessages(current => [...current, answerQuestion(trimmed, previousServiceRef.current)]);
+      const reply = answerQuestion(trimmed, previousServiceRef.current);
+      const card = reply.link ? serviceCardForHref(reply.link.href) : undefined;
+      setMessages(current => [...current, card ? { ...reply, card } : reply]);
       setIsTyping(false);
       typingTimerRef.current = undefined;
     }, 850);
@@ -233,9 +248,24 @@ export function ChatAssistant() {
           </header>
           <div className="flex-1 space-y-3 overflow-y-auto bg-paper-2/50 p-3" aria-live="polite">
             {messages.map((message, index) => (
-              <div key={index} className={message.role === "user" ? "ml-8 rounded-2xl rounded-br-sm bg-ink px-3.5 py-3 text-sm text-paper" : "mr-5 rounded-2xl rounded-bl-sm border border-line bg-paper px-3.5 py-3 text-sm text-ink"}>
-                <p className="whitespace-pre-line leading-relaxed">{message.text}</p>
-                {message.link && <a href={message.link.href} onClick={() => setOpen(false)} className="mt-3 inline-flex items-center gap-1 font-semibold underline underline-offset-4">{message.link.label}<ArrowUpRight className="h-3.5 w-3.5" /></a>}
+              <div key={index} className="space-y-2">
+                <div className={message.role === "user" ? "ml-8 rounded-2xl rounded-br-sm bg-ink px-3.5 py-3 text-sm text-paper" : "mr-5 rounded-2xl rounded-bl-sm border border-line bg-paper px-3.5 py-3 text-sm text-ink"}>
+                  <p className="whitespace-pre-line leading-relaxed">{message.text}</p>
+                  {message.link && <a href={message.link.href} target="_blank" rel="noopener noreferrer" onClick={() => { if (window.innerWidth < 768) setOpen(false); }} className="mt-3 inline-flex items-center gap-1 font-semibold underline underline-offset-4">{message.link.label}<ArrowUpRight className="h-3.5 w-3.5" /></a>}
+                </div>
+                {message.card && (
+                  <a href={message.card.href} target="_blank" rel="noopener noreferrer" onClick={() => { if (window.innerWidth < 768) setOpen(false); }} className="mr-1 flex items-center gap-3 rounded-xl border border-line bg-paper p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-service-accent/40 hover:shadow-md">
+                    <img src={message.card.image} alt={message.card.alt} loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block line-clamp-1 text-sm font-semibold text-ink">{message.card.title}</span>
+                      <span className="mt-1 block line-clamp-2 text-[11px] leading-snug text-muted-foreground">{message.card.description}</span>
+                      <span className="mt-2 flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-service-tint px-2 py-1 text-[10px] font-semibold text-service-accent">{message.card.price}</span>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-ink">{message.card.action}<ArrowUpRight className="h-3 w-3" /></span>
+                      </span>
+                    </span>
+                  </a>
+                )}
               </div>
             ))}
             {messages.length === 1 && <div className="flex flex-wrap gap-2">{quickQuestions.map(question => <button key={question} type="button" onClick={() => send(question)} className="rounded-full border border-line bg-paper px-3 py-2 text-left text-xs text-ink transition-colors hover:bg-paper-2">{question}</button>)}</div>}
