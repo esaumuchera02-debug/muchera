@@ -202,7 +202,7 @@ async function reservePrintArtworkUpload(bytes: number) {
   const identifierHash = Array.from(new Uint8Array(signature), value => value.toString(16).padStart(2, "0")).join("");
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin.rpc("reserve_print_artwork_upload", {
+  const { data, error } = await (supabaseAdmin as any).rpc("reserve_print_artwork_upload", {
     p_identifier_hash: identifierHash,
     p_file_bytes: bytes,
   });
