@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
+import { printConfigs } from "./print-configs";
 import { qualifiesForFreeNairobiDelivery } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -178,9 +179,16 @@ export const createPrintArtworkUpload = createServerFn({ method:"POST" })
   .handler(async ({data})=>{
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const db=supabaseAdmin as any;
-    const allowed = new Set(["application/pdf","image/jpeg","image/png","image/tiff","application/postscript","application/illustrator","image/vnd.adobe.photoshop","application/octet-stream"]);
     const extension = data.fileName.split(".").pop()?.toLowerCase() ?? "";
-    if (!["pdf","ai","psd","jpg","jpeg","png","tif","tiff"].includes(extension) || !allowed.has(data.contentType)) throw new Error("Upload a PDF, AI, PSD, JPG, PNG or TIFF file.");
+    const mimeByExtension: Record<string, string[]> = {
+      pdf: ["application/pdf"],
+      ai: ["application/postscript", "application/illustrator", "application/octet-stream"],
+      psd: ["image/vnd.adobe.photoshop", "application/octet-stream"],
+      jpg: ["image/jpeg"], jpeg: ["image/jpeg"],
+      png: ["image/png"],
+      tif: ["image/tiff"], tiff: ["image/tiff"],
+    };
+    if (!mimeByExtension[extension]?.includes(data.contentType)) throw new Error("Upload a supported artwork file with its matching file type.");
     const path = `customer-artwork/${crypto.randomUUID()}/${data.fileName.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
     const {data: signed,error} = await db.storage.from("print-artwork").createSignedUploadUrl(path);
     if(error || !signed) throw new Error("Could not prepare a secure artwork upload. Please try again.");
@@ -202,8 +210,25 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       if(error || !object?.some((entry:any)=>entry.name===file.path.split("/").pop())) throw new Error("An artwork file could not be verified. Please upload it again.");
     }
     const normalizedItems = data.items as PrintOrder[];
-    const estimates = normalizedItems.map(item=>orderEstimate({...item,speed:"Standard"}));
-    if(estimates.some(estimate=>estimate.total===null)) throw new Error("One or more items need a custom quote. Please contact the studio before online payment.");
+    // Validate every submitted option against the server-owned catalogue before calculating prices.
+    for (const item of normalizedItems) {
+      const config = printConfigs[item.slug];
+      if (config) {
+        const allowedSelections = new Map(config.options.map(option => [option.label, option.values]));
+        if (config.binding?.length) allowedSelections.set("Binding", config.binding);
+        for (const option of config.options) {
+          const selected = item.selections[option.label];
+          if (!selected || !option.values.includes(selected)) throw new Error("Choose every required print option before checkout.");
+        }
+        for (const [label, value] of Object.entries(item.selections)) {
+          const allowedValues = allowedSelections.get(label);
+          if (!allowedValues || !allowedValues.includes(value)) throw new Error("One or more print options are invalid. Refresh the service page and review your selections.");
+        }
+      }
+    }
+    const estimates = normalizedItems.map(item => orderEstimate({ ...item, speed: "Standard" }));
+    if (estimates.some(estimate => estimate.total === null)) throw new Error("One or more items need a custom quote. Please contact the studio before online payment.");
+    if (estimates.some(estimate => !Number.isSafeInteger(estimate.subtotal) || (estimate.subtotal ?? 0) < 0)) throw new Error("We could not verify the catalogue price for one or more items. Please contact the studio.");
     const subtotal = estimates.reduce((sum,estimate)=>sum+(estimate.subtotal ?? 0),0);
     let discountAmount = 0;
     const normalizedEmail = data.email.trim().toLowerCase();
@@ -434,7 +459,7 @@ export const createPrintArtworkDownload = createServerFn({ method:"POST" })
     const db=supabaseAdmin as any;
     const {data:order,error}=await db.from("print_orders").select("artwork_files").eq("id",data.orderId).maybeSingle();
     if(error || !order || !(order.artwork_files??[]).some((file:any)=>file.path===data.path)) throw new Error("This artwork file is not attached to the selected order.");
-    const {data:signed,error:signedError}=await db.storage.from("print-artwork").createSignedUrl(data.path,300,{download:true});
+    const {data:signed,error:signedError}=await db.storage.from("print-artwork").createSignedUrl(data.path,120,{download:true});
     if(signedError || !signed?.signedUrl) throw new Error("Could not create a secure artwork download link.");
     return {url:signed.signedUrl};
   });

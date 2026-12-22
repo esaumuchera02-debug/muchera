@@ -28,7 +28,7 @@ describe("A3 bulk print quotation flow", () => {
     expect(quote).toContain("Please confirm the production price");
   });
 
-  it("applies Rush and Express surcharges to printing plus binding", () => {
+  it("applies only the configured fixed Rush surcharge", () => {
     const job: BulkJob = { documents: [{ pages: 200, copies: 1 }], colour: "bw", paper: "white80", binding: "spiral", size: "A4" };
     const rush = bulkOrderEstimate({ job, sides: 1 }, { ...fulfilment, speed: "Rush" });
     const express = bulkOrderEstimate({ job, sides: 1 }, { ...fulfilment, speed: "Express" });
@@ -36,8 +36,8 @@ describe("A3 bulk print quotation flow", () => {
     expect(rush?.binding).toBe(150);
     expect(rush?.rush).toBe(300);
     expect(rush?.total).toBe(1250);
-    expect(express?.rush).toBe(150);
-    expect(express?.total).toBe(1100);
+    expect(express?.rush).toBe(0);
+    expect(express?.total).toBe(950);
   });
 
   it("does not offer Rush delivery outside Nairobi", () => {

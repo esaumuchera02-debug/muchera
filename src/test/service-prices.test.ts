@@ -43,6 +43,9 @@ describe("Approved reference rates", () => {
     for (const [slug, amount] of Object.entries(rates)) expect(priceFor("motion", slug)?.options[0]?.amount).toBe(amount);
   });
   it("uses the reference turnaround terms without inventing rush amounts", () => {
-    expect(turnaround).toEqual([{ name: "Rush", duration: "24 hrs", extra: true }, { name: "Express", duration: "2 days", extra: true }, { name: "Standard", duration: "3 days", extra: false }]);
+    expect(turnaround).toEqual([
+      { name: "Rush", duration: "Same-day · within 4 hours", extra: true, fee: 300, availability: "Nairobi only" },
+      { name: "Standard", duration: "Same-day or next-day · usually within 24 hours", extra: false, fee: 0 },
+    ]);
   });
 });
