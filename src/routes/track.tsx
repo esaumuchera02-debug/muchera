@@ -53,6 +53,7 @@ function PrintOrderTrackingPage() {
   const paymentConfirmed = ["paid", "processing", "ready", "completed"].includes(status || "");
   const productionStarted = ["processing", "ready", "completed"].includes(status || "");
   const artworkReceived = (data?.artworkFiles.length || 0) > 0;
+  const progressStep = cancelled ? 0 : status === "completed" || status === "ready" ? 4 : status === "processing" ? 3 : paymentConfirmed ? 2 : 1;
   const whatsappText = data
     ? "Hello Muchera Origin, please help me with order " + data.orderNumber + ". Tracking link: https://muchera.co.ke/track?order=" + encodeURIComponent(order) + "&token=" + encodeURIComponent(token)
     : "";
@@ -112,6 +113,7 @@ function PrintOrderTrackingPage() {
                   <h3 className="font-semibold">Order progress</h3>
                   <Button type="button" size="sm" variant="ghost" onClick={() => void tracking.refetch()} disabled={tracking.isFetching}><RefreshCw className={"mr-2 h-4 w-4 " + (tracking.isFetching ? "animate-spin" : "")} />Refresh</Button>
                 </div>
+                <div className="tracking-progress mt-5" role="progressbar" aria-label="Order progress" aria-valuemin={0} aria-valuemax={4} aria-valuenow={progressStep}><span style={{ width: `${(progressStep / 4) * 100}%` }} /></div>
                 <ol className="mt-5 space-y-5">
                   <li className="flex gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /><div><p className="text-sm font-semibold">Order received</p><p className="mt-1 text-xs text-muted-foreground">Your order has been saved by Muchera Origin.</p></div></li>
                   <li className="flex gap-3">{paymentConfirmed ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : paymentIssue ? <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" /> : <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">M-Pesa payment</p><p className="mt-1 text-xs text-muted-foreground">{paymentConfirmed ? "Safaricom has confirmed your payment." : status === "payment_cancelled" ? "You cancelled the M-Pesa request. You can contact the studio to retry payment on this order." : status === "payment_timeout" ? "The M-Pesa request timed out. Contact the studio if you need a fresh payment prompt." : status === "payment_failed" ? "The payment was not completed. Contact the studio if you need help retrying." : status === "payment_pending" ? "Safaricom is processing your payment prompt." : "Payment confirmation is still pending."}</p></div></li>

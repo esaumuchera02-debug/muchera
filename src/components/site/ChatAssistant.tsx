@@ -5,12 +5,13 @@ import { serviceCatalog, type StudioService } from "@/lib/service-catalog";
 import { priceFor } from "@/lib/service-prices";
 import { serviceFaqs } from "@/lib/service-faqs";
 import { serviceImages } from "@/lib/service-images";
+import { serviceTurnaround } from "@/lib/service-turnaround";
 
 type Message = {
   role: "assistant" | "user";
   text: string;
   link?: { label: string; href: string };
-  card?: { title: string; description: string; image: string; alt: string; price: string; action: string; href: string };
+  card?: { title: string; description: string; image: string; alt: string; price: string; turnaround: string; action: string; href: string };
 };
 
 const quickQuestions = [
@@ -97,7 +98,7 @@ function serviceCardForHref(href: string): Message["card"] {
   const starting = options.length ? [...options].sort((a, b) => a.amount - b.amount)[0] : undefined;
   const price = starting ? `From ${money(starting.amount)} / ${starting.unit}` : "Custom quotation";
   const visual = serviceImages[service.slug];
-  return { title: service.name, description: service.description, image: visual?.image ?? service.image, alt: visual?.alt ?? `${service.name} service example`, price, action: service.department === "printing" ? "View options & order" : "Explore service", href };
+  return { title: service.name, description: service.description, image: visual?.image ?? service.image, alt: visual?.alt ?? `${service.name} service example`, price, turnaround: serviceTurnaround(service.department, service.slug)?.label ?? "Timing confirmed with the studio", action: service.department === "printing" ? "View options & order" : "Explore service", href };
 }
 function faqAnswer(service: StudioService, question: string): string | undefined {
   const q = normalize(question);
@@ -255,10 +256,11 @@ export function ChatAssistant() {
                 </div>
                 {message.card && (
                   <a href={message.card.href} target="_blank" rel="noopener noreferrer" onClick={() => { if (window.innerWidth < 768) setOpen(false); }} className="mr-1 flex items-center gap-3 rounded-xl border border-line bg-paper p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-service-accent/40 hover:shadow-md">
-                    <img src={message.card.image} alt={message.card.alt} loading="lazy" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+                    <img src={message.card.image} alt={message.card.alt} width={80} height={80} loading="lazy" decoding="async" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
                     <span className="min-w-0 flex-1">
                       <span className="block line-clamp-1 text-sm font-semibold text-ink">{message.card.title}</span>
                       <span className="mt-1 block line-clamp-2 text-[11px] leading-snug text-muted-foreground">{message.card.description}</span>
+                      <span className="mt-2 block text-[10px] text-muted-foreground">{message.card.turnaround}</span>
                       <span className="mt-2 flex flex-wrap items-center gap-2">
                         <span className="rounded-full bg-service-tint px-2 py-1 text-[10px] font-semibold text-service-accent">{message.card.price}</span>
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-ink">{message.card.action}<ArrowUpRight className="h-3 w-3" /></span>
