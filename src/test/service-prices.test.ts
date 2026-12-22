@@ -17,12 +17,10 @@ describe("Approved reference rates", () => {
     expect(priceFor("design", "business-card-printing")).toBeUndefined();
     expect(priceFor("printing", "phone-accessories")).toBeUndefined();
   });
-  it("shows Bulk Printing and Bulk Photocopying from KES 2 per printed side at the highest tier", () => {
+  it("shows the entry bulk rates and explains the higher volume tiers", () => {
     for (const slug of ["bulk-printing", "bulk-photocopying", "bulk-photocopy-and-printing"]) {
-      expect(priceFor("printing", slug)?.options[0]?.amount).toBe(2.5);
-      expect(Math.min(...(priceFor("printing", slug)?.options.map(option => option.amount) ?? []))).toBe(2);
-      expect(priceFor("printing", slug)?.options.map(option => option.amount)).toEqual([2.5, 2, 6, 5.5]);
-      expect(priceFor("printing", slug)?.note).toContain("Tiered bulk rates start at 200");
+      expect(priceFor("printing", slug)?.options.map(option => option.amount)).toEqual([4, 3.5, 10, 9]);
+      expect(priceFor("printing", slug)?.note).toContain("Starting rates for 200–499 printed sides");
     }
   });
   it("publishes market-aligned starting prices for Design Studio services", () => {
