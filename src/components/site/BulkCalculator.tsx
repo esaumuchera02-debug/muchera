@@ -17,8 +17,9 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     let cancelled = false;
-    let loadingTask: { destroy: () => Promise<void> } | undefined;
-    let renderTask: { cancel: () => void } | undefined;
+    // PDF.js task objects are loaded dynamically, so keep their runtime task APIs together.
+    let loadingTask: { promise: Promise<any>; destroy: () => Promise<void> } | undefined;
+    let renderTask: { promise: Promise<void>; cancel: () => void } | undefined;
     setStatus("loading");
     const renderFirstPage = async () => {
       try {
@@ -52,7 +53,7 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
         canvas.style.height = `${viewport.height}px`;
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
         renderTask = page.render({ canvasContext: context, viewport });
-        await (renderTask as { promise: Promise<void> }).promise;
+        await renderTask.promise;
         if (!cancelled) setStatus("ready");
       } catch (error) {
         if (!cancelled) {
