@@ -3213,3 +3213,54 @@ body:has(.floating-whatsapp) .lulu-floating:not([data-open="true"]) {
 @media (prefers-reduced-motion: reduce) {
   .christmas-banner-sparkle { animation: none; }
 }
+
+
+/* Christmas snowfall and banner are automatically active through 5 January 2027 (Nairobi time). */
+.christmas-seasonal-layer {
+  position: relative;
+  isolation: isolate;
+}
+.christmas-snowfall {
+  position: absolute;
+  z-index: 21;
+  inset: 0;
+  height: 100vh;
+  overflow: hidden;
+  pointer-events: none;
+  color: #dceeff;
+}
+.christmas-snowfall span {
+  position: absolute;
+  top: -2rem;
+  left: calc((var(--snow-index) * 5.73%));
+  opacity: .72;
+  font-size: clamp(9px, 1.2vw, 16px);
+  text-shadow: 0 1px 5px rgb(255 255 255 / 45%);
+  animation: christmas-snow-drift calc(8s + (var(--snow-index) % 7) * 1.7s) linear infinite;
+  animation-delay: calc(var(--snow-index) * -1.15s);
+}
+.christmas-snowfall span:nth-child(3n) { font-size: 8px; opacity: .48; }
+.christmas-snowfall span:nth-child(4n) { animation-name: christmas-snow-drift-wide; }
+@keyframes christmas-snow-drift {
+  0% { transform: translate3d(0, -2rem, 0) rotate(0deg); }
+  100% { transform: translate3d(18px, 105vh, 0) rotate(240deg); }
+}
+@keyframes christmas-snow-drift-wide {
+  0% { transform: translate3d(0, -2rem, 0) rotate(0deg); }
+  50% { transform: translate3d(-24px, 50vh, 0) rotate(180deg); }
+  100% { transform: translate3d(28px, 105vh, 0) rotate(360deg); }
+}
+.christmas-seasonal-banner {
+  position: relative;
+  z-index: 22;
+  background-size: 200% 200%;
+  animation: christmas-banner-glow 9s ease-in-out infinite alternate;
+}
+@keyframes christmas-banner-glow {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snowfall span,
+  .christmas-seasonal-banner { animation: none; }
+}
