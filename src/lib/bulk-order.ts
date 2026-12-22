@@ -15,11 +15,12 @@ export function bulkOrderQuote(selection: BulkSelection, service: string, fulfil
   if (!quote) return null;
   const result = bulkOrderEstimate(selection, fulfilment);
   const isQuoteOnly = selection.job.size === "A3";
+  const turnaroundLabel = fulfilment.speed === "Rush" ? "Rush · within 24 hours" : fulfilment.speed === "Express" ? "Express · 2 days" : "Standard · 3 days";
   if (!result && !isQuoteOnly) return null;
   const lines = quote.split("\n").filter(line => !line.startsWith("Estimated total:") && !line.startsWith("Final price:") && !line.startsWith("Please confirm"));
   if (service.toLowerCase().includes("photocopy")) {
     const physicalOriginal = "Bring your original physical document to the MUCHERA ORIGIN shop in Ngara, Nairobi. This is an in-person photocopying service; do not upload or send a digital file.";
-    if (isQuoteOnly) return `${lines.join("\n")}\nOriginal document: ${physicalOriginal}\nTurnaround: ${fulfilment.speed}\nPlease bring the original to the shop for inspection and a confirmed A3 photocopy quotation.`;
+    if (isQuoteOnly) return `${lines.join("\n")}\nOriginal document: ${physicalOriginal}\nTurnaround: ${turnaroundLabel}\nPlease bring the original to the shop for inspection and a confirmed A3 photocopy quotation.`;
     return `${lines.join("\n")}\nOriginal document: ${physicalOriginal}\nTurnaround: ${fulfilment.speed}\nEstimated total: KES ${result!.total}\nPlease bring the original document to the shop. We will inspect it and confirm the final count and price before copying.`;
   }
   if (isQuoteOnly) {
