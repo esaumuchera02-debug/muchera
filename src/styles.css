@@ -3526,3 +3526,83 @@ body { min-width: 320px; }
     transition: none;
   }
 }
+
+/* Site-wide desktop composition: shared rules for every public route.
+   Keep the mobile/tablet rules above intact; this only tunes desktop canvases. */
+@media (min-width: 1024px) {
+  :root {
+    --page-gutter: clamp(2rem, 3vw, 4rem);
+    --content-max: 96rem;
+  }
+
+  .container-x,
+  #main-content :where(.container-x) {
+    width: min(100%, var(--content-max));
+    margin-inline: auto;
+    padding-inline: var(--page-gutter);
+  }
+
+  .section-y {
+    padding-block: clamp(4.5rem, 6vw, 6.5rem);
+  }
+
+  #main-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  #main-content :where(section, article, form, .grid, .flex) {
+    min-width: 0;
+  }
+
+  #main-content :where(.grid > *, .flex > *) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #main-content :where(img, video, canvas, iframe) {
+    max-width: 100%;
+  }
+
+  #main-content :where(table) {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  #main-content :where(.overflow-x-auto) {
+    max-width: 100%;
+    overscroll-behavior-inline: contain;
+  }
+
+  #main-content :where(input, select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --page-gutter: clamp(3rem, 4vw, 5rem);
+    --content-max: 100rem;
+  }
+
+  .section-y {
+    padding-block: clamp(5rem, 5.5vw, 7rem);
+  }
+
+  #main-content :where(.container-x) {
+    max-width: 100rem;
+  }
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --page-gutter: 5rem;
+    --content-max: 104rem;
+  }
+
+  #main-content :where(.container-x) {
+    max-width: 104rem;
+  }
+}
