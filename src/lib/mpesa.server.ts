@@ -114,7 +114,7 @@ export async function verifyStkPayment(checkoutRequestId: string) {
     }),
   });
   const data = await response.json() as { ResultCode?: string | number; ResultDesc?: string; CheckoutRequestID?: string };
-  if (!response.ok || data.CheckoutRequestID !== checkoutRequestId) throw new Error("M-PESA transaction status could not be verified.");
+  if (!response.ok || data.CheckoutRequestID !== checkoutRequestId || (typeof data.ResultCode !== "string" && typeof data.ResultCode !== "number")) throw new Error("M-PESA transaction status could not be verified.");
   return data;
 }
 
@@ -190,11 +190,6 @@ export async function handleStkCallback(payload: any) {
   if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger:", quickOfferError.message);
   if (quickOfferPayment) {
     if (quickOfferPayment.status !== "pending" || String(callback.MerchantRequestID ?? "") !== String(quickOfferPayment.merchant_request_id ?? "")) return;
-    if (String(callback.ResultCode) !== "0") {
-      await db.from("custom_offer_sale_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
-      await db.from("custom_offer_sales").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment");
-      return;
-    }
     let verifiedQuickOffer: Awaited<ReturnType<typeof verifyStkPayment>>;
     try {
       verifiedQuickOffer = await verifyStkPayment(checkoutId);
@@ -245,12 +240,11 @@ export async function handleStkCallback(payload: any) {
       const { data: offerPayment, error: offerError } = await db.from("custom_offer_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
       if (offerError || !offerPayment || offerPayment.status !== "pending") return;
       if (String(callback.MerchantRequestID ?? "") !== String(offerPayment.merchant_request_id ?? "")) return;
-      if (String(callback.ResultCode) !== "0") {
-        await db.from("custom_offer_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", offerPayment.id).eq("status", "pending");
+      const verifiedOfferPayment = await verifyStkPayment(checkoutId);
+      if (String(verifiedOfferPayment.ResultCode) !== "0") {
+        await db.from("custom_offer_payments").update({ status: "failed", result_code: String(verifiedOfferPayment.ResultCode), result_description: String(verifiedOfferPayment.ResultDesc || "Safaricom did not confirm the payment."), updated_at: new Date().toISOString() }).eq("id", offerPayment.id).eq("status", "pending");
         return;
       }
-      const verifiedOfferPayment = await verifyStkPayment(checkoutId);
-      if (String(verifiedOfferPayment.ResultCode) !== "0") return;
       const offerItems = callback.CallbackMetadata?.Item ?? [];
       const offerField = (name: string) => offerItems.find((item: any) => item.Name === name)?.Value;
       const offerAmount = Number(offerField("Amount"));
@@ -279,11 +273,6 @@ export async function handleStkCallback(payload: any) {
     }
     if (printPayment.status !== "pending") return;
     if (String(callback.MerchantRequestID ?? "") !== String(printPayment.merchant_request_id ?? "")) return;
-    if (String(callback.ResultCode) !== "0") {
-      await db.from("print_order_payments").update({ status:"failed", result_code:String(callback.ResultCode ?? ""), result_description:String(callback.ResultDesc ?? "Payment was not completed"), updated_at:new Date().toISOString() }).eq("id",printPayment.id).eq("status","pending");
-      await db.from("print_orders").update({ status:"payment_failed", updated_at:new Date().toISOString() }).eq("id",printPayment.order_id).eq("status","payment_pending");
-      return;
-    }
     const verified = await verifyStkPayment(checkoutId);
     if (verified.ResultCode !== undefined && String(verified.ResultCode) !== "0") {
       const reason = String(verified.ResultDesc || "Safaricom could not confirm the payment.");
@@ -352,12 +341,11 @@ export async function handleStkCallback(payload: any) {
   }
   if (payment.status !== "pending") return;
   if (String(callback.MerchantRequestID ?? "") !== String(payment.merchant_request_id ?? "")) return;
-  if (String(callback.ResultCode) !== "0") {
-    await db.from("project_payments").update({ status: "failed", result_code: String(callback.ResultCode ?? ""), result_description: String(callback.ResultDesc ?? "Payment was not completed"), updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
+  const verified = await verifyStkPayment(checkoutId);
+  if (String(verified.ResultCode) !== "0") {
+    await db.from("project_payments").update({ status: "failed", result_code: String(verified.ResultCode), result_description: String(verified.ResultDesc || "Safaricom did not confirm the payment."), updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
     return;
   }
-  const verified = await verifyStkPayment(checkoutId);
-  if (String(verified.ResultCode) !== "0") return;
   const items = callback.CallbackMetadata?.Item ?? [];
   const field = (name: string) => items.find((item: any) => item.Name === name)?.Value;
   const amount = Number(field("Amount"));
