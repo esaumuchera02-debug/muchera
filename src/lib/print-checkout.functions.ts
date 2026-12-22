@@ -216,6 +216,10 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       if (config) {
         const allowedSelections = new Map(config.options.map(option => [option.label, option.values]));
         if (config.binding?.length) allowedSelections.set("Binding", config.binding);
+        for (const option of config.options) {
+          const selected = item.selections[option.label];
+          if (!selected || !option.values.includes(selected)) throw new Error("Choose every required print option before checkout.");
+        }
         for (const [label, value] of Object.entries(item.selections)) {
           const allowedValues = allowedSelections.get(label);
           if (!allowedValues || !allowedValues.includes(value)) throw new Error("One or more print options are invalid. Refresh the service page and review your selections.");
