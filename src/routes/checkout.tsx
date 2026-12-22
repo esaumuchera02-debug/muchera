@@ -289,7 +289,7 @@ function CheckoutPage() {
   }
 
   async function sendDiscountCode() {
-    if (!/^[^\s@]+@[^\s@]+\\.[^\s@]{2,}$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
       setDiscountMessage("Enter a valid email address above first.");
       return;
     }
@@ -600,7 +600,7 @@ function CheckoutPage() {
                       <span><span className="block text-sm font-semibold">Claim 5% off your first printing order</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Verify your email to unlock the one-time welcome discount. Guest checkout remains available if you skip the offer.</span></span>
                     </label>
                     {claimDiscount && <div className="mt-4 space-y-3">
-                      {!discountCodeSent ? <Button type="button" variant="outline" size="sm" disabled={discountBusy || !/^[^\s@]+@[^\s@]+\\.[^\s@]{2,}$/.test(email.trim())} onClick={()=>void sendDiscountCode()}>{discountBusy ? "Sending code…" : "Email me a verification code"}</Button> : <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                      {!discountCodeSent ? <Button type="button" variant="outline" size="sm" disabled={discountBusy || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())} onClick={()=>void sendDiscountCode()}>{discountBusy ? "Sending code…" : "Email me a verification code"}</Button> : <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                         <Input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={discountCode} onChange={event=>setDiscountCode(event.target.value.replace(/\D/g,"").slice(0,6))} placeholder="6-digit email code" className={fieldClass}/>
                         <Button type="button" variant="outline" size="sm" disabled={discountBusy || discountVerified} onClick={()=>void confirmDiscountCode()}>{discountBusy ? "Checking…" : discountVerified ? "Email verified" : "Verify code"}</Button>
                       </div>}
