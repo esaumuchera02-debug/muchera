@@ -4,7 +4,7 @@ import { isVerifiedSupabaseUser } from "./verified-supabase-user";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { printConfigs } from "./print-configs";
-import { MATATU_DELIVERY_FEE_KES, qualifiesForFreeNairobiDelivery } from "./print-delivery";
+import { MATATU_DELIVERY_FEE_KES, isNairobiDeliveryZone, qualifiesForFreeNairobiDelivery } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
@@ -53,7 +53,41 @@ const DELIVERY_ORIGIN = "Highlands Plaza, Ground Floor, opposite Qwetu Parklands
 const DELIVERY_BASE_FEE_KES = 150;
 const DELIVERY_PER_KM_KES = 30;
 
+async function reservePrintDeliveryQuote() {
+  const ip = getRequestIP({ xForwardedFor: true });
+  const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!ip || !secret) {
+    throw new Error("Delivery quotes are temporarily unavailable. Please contact Muchera for a quote.");
+  }
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode("muchera-print-delivery-quote-v1:" + ip.trim().toLowerCase()),
+  );
+  const clientKey = Array.from(new Uint8Array(signature), value => value.toString(16).padStart(2, "0")).join("");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await (supabaseAdmin as any).rpc("consume_print_delivery_rate_limit", {
+    p_client_key: clientKey,
+  });
+  if (error || data !== true) {
+    if (error) console.error("[PRINT DELIVERY] Rate-limit reservation failed", { code: error.code });
+    throw new Error("Too many delivery quote requests. Please wait a minute and try again.");
+  }
+}
+
 async function calculatePrintDelivery(address: string, zone: string) {
+  if (!isNairobiDeliveryZone(zone)) {
+    throw new Error("Online delivery distance quotes are currently limited to supported Nairobi metropolitan areas.");
+  }
+  await reservePrintDeliveryQuote();
   const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
   if (!apiKey) throw new Error("Delivery pricing is not yet activated. Please contact Muchera on WhatsApp.");
   const destination = [address.trim(), zone.trim(), "Kenya"].filter(Boolean).join(", ");
