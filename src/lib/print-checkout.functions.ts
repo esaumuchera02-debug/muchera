@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { printConfigs } from "./print-configs";
-import { qualifiesForFreeNairobiDelivery } from "./print-delivery";
+import { MATATU_DELIVERY_FEE_KES, qualifiesForFreeNairobiDelivery } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
@@ -203,7 +203,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const phone = kenyanPhoneSchema.parse(data.phone);
     if(data.fulfilment==="delivery" && (!data.address?.trim() || !data.zone?.trim())) throw new Error("Enter your delivery address and area.");
     if(data.fulfilment==="matatu" && (!data.matatuDestination?.trim() || !data.matatuRoute?.trim() || !data.matatuRecipient?.trim() || !data.matatuRecipientPhone?.trim())) throw new Error("Complete the matatu destination and recipient details.");
-    const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:data.fulfilment==="matatu"?200:0};
+    const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:data.fulfilment==="matatu"?MATATU_DELIVERY_FEE_KES:0};
     if(data.preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.preferredDate)) throw new Error("Choose a valid preferred date.");
     for(const file of data.artworkFiles){
       const {data:object,error} = await db.storage.from("print-artwork").list(file.path.split("/").slice(0,2).join("/"));
@@ -244,7 +244,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const originalDeliveryFee = deliveryQuote.deliveryFee;
     const freeNairobiDelivery = data.fulfilment === "delivery" &&
       qualifiesForFreeNairobiDelivery(subtotal, data.zone ?? "");
-    const deliveryFee = data.fulfilment === "matatu" ? 200 : freeNairobiDelivery ? 0 : originalDeliveryFee;
+    const deliveryFee = data.fulfilment === "matatu" ? MATATU_DELIVERY_FEE_KES : freeNairobiDelivery ? 0 : originalDeliveryFee;
     const isNairobiArea = (value: string) => {
       const normalized = value.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
       return ["nairobi", "ngara", "parklands", "westlands", "kilimani", "kileleshwa", "lavington", "karen", "langata", "south b", "south c", "eastleigh", "kasarani", "roysambu", "zimmerman", "embakasi", "donholm", "umoja", "buruburu", "cbd"].some(area => normalized.includes(area));
