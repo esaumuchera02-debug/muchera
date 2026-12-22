@@ -53,8 +53,8 @@ describe("Ngara bulk-print turnaround", () => {
   });
 
   it("includes the selected turnaround commitment in WhatsApp quotes", () => {
-    const url = new URL(bulkOrderQuote(selection, "Bulk Printing", { ...fulfilment, speed: "Express" })!.replace("https://wa.me", "https://wa.me"));
-    expect(url.searchParams.get("text")).toContain("Turnaround: Express · 2 days");
-    expect(url.searchParams.get("text")).toContain("Turnaround fee: KES 500");
+    const quote = bulkOrderQuote(selection, "Bulk Printing", { ...fulfilment, speed: "Express" });
+    expect(quote).toContain("Turnaround: Express · 2 days");
+    expect(quote).toContain("Turnaround fee: KES 500");
   });
 });
