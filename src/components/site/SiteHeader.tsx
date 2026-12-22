@@ -89,7 +89,7 @@ export function SiteHeader() {
     <>
       <div className="flex h-10 items-center justify-center gap-2 overflow-hidden bg-ink px-3 text-center text-[10px] font-medium leading-4 text-paper sm:text-xs">
         <Zap className="h-3.5 w-3.5 shrink-0 text-amber-400" aria-hidden="true" />
-        <p className="line-clamp-2"><strong>Same-day cutoff · 11:00 AM.</strong> Order before 11 for eligible Ngara studio pickup or CBD express courier. Confirm availability before production · M-Pesa accepted.</p>
+        <p className="line-clamp-2"><strong>Standard:</strong> Same-day or next-day, usually within 24 hours. <strong>Rush:</strong> Same-day within 4 hours · +KES 300 · Nairobi only. Delivery fees depend on destination · M-Pesa accepted.</p>
       </div>
       <header ref={headerRef} className={`sticky top-0 z-50 transition-all duration-500 ${scrolled ? "border-b border-line bg-paper/80 backdrop-blur-xl" : "bg-paper/0"}`}>
       <div className="container-x flex h-(--site-header-h) items-center justify-between gap-3 py-2">
