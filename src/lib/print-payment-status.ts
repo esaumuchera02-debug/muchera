@@ -1,4 +1,5 @@
 export const SAFARICOM_RECONCILIATION_INTERVAL_MS = 30_000;
+export const SAFARICOM_RECONCILIATION_MAX_INTERVAL_MS = 15 * 60_000;
 
 type PendingPayment = {
   status?: string | null;
@@ -7,11 +8,22 @@ type PendingPayment = {
   created_at?: string | null;
 };
 
+/** Increase retry spacing for older unresolved prompts to avoid repeatedly hitting Daraja during outages. */
+export function reconciliationIntervalForPayment(payment: PendingPayment, now = Date.now()): number {
+  const created = Date.parse(payment.created_at || "");
+  if (!Number.isFinite(created)) return SAFARICOM_RECONCILIATION_INTERVAL_MS;
+  const age = Math.max(0, now - created);
+  if (age < 2 * 60_000) return SAFARICOM_RECONCILIATION_INTERVAL_MS;
+  if (age < 10 * 60_000) return 60_000;
+  if (age < 60 * 60_000) return 5 * 60_000;
+  return SAFARICOM_RECONCILIATION_MAX_INTERVAL_MS;
+}
+
 /** Query Daraja periodically while a payment is pending; browser polling alone is not Safaricom verification. */
 export function shouldReconcilePendingPayment(payment: PendingPayment, now = Date.now()): boolean {
   if (payment.status !== "pending" || !payment.checkout_request_id) return false;
   const timestamp = Date.parse(payment.updated_at || payment.created_at || "");
-  return Number.isFinite(timestamp) && now - timestamp >= SAFARICOM_RECONCILIATION_INTERVAL_MS;
+  return Number.isFinite(timestamp) && now - timestamp >= reconciliationIntervalForPayment(payment, now);
 }
 
 /** Give the asynchronous callback up to 60 seconds to arrive; then a successful Daraja query can settle it. */
