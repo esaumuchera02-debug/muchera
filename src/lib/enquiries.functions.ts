@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { enquirySchema, validateFiles } from "./enquiry-schema";
 import { findService } from "./service-catalog";
+import { reservePublicIntakeRateLimit } from "./public-intake-rate-limit.server";
 
 export const submitEnquiry = createServerFn({ method: "POST" })
   .inputValidator((input: FormData) => {
@@ -21,6 +22,7 @@ export const submitEnquiry = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const service = findService(data.enquiry.department, data.enquiry.serviceSlug);
     if (!service) throw new Error("Service unavailable.");
+    await reservePublicIntakeRateLimit("service_enquiry");
     const id = crypto.randomUUID();
     const attachments: { path: string; name: string; type: string; size: number }[] = [];
     try {
