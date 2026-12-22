@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment } from "@/lib/print-checkout.functions";
+import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment, requestPrintDiscountCode, verifyPrintDiscountCode } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate } from "@/lib/print-cart";
 import { FREE_NAIROBI_DELIVERY_THRESHOLD, qualifiesForFreeNairobiDelivery } from "@/lib/print-delivery";
@@ -67,6 +67,12 @@ function CheckoutPage() {
   const { items, ready, clear } = usePrintCart();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [claimDiscount, setClaimDiscount] = useState(false);
+  const [discountCode, setDiscountCode] = useState("");
+  const [discountCodeSent, setDiscountCodeSent] = useState(false);
+  const [discountVerified, setDiscountVerified] = useState(false);
+  const [discountBusy, setDiscountBusy] = useState(false);
+  const [discountMessage, setDiscountMessage] = useState("");
   const [phone, setPhone] = useState("");
   const [mpesaPhone, setMpesaPhone] = useState("");
   const [useSameMpesaPhone, setUseSameMpesaPhone] = useState(true);
@@ -161,6 +167,7 @@ function CheckoutPage() {
       setCompletedAmount(saved["amount"] as number);
       if (typeof saved["name"] === "string") setName(saved["name"]);
       if (typeof saved["email"] === "string") setEmail(saved["email"]);
+      if (saved["claimDiscount"] === true) { setClaimDiscount(true); setDiscountVerified(true); }
       if (typeof saved["phone"] === "string") setPhone(saved["phone"]);
       if (typeof saved["mpesaPhone"] === "string") setMpesaPhone(saved["mpesaPhone"]);
       if (typeof saved["phone"] === "string" && typeof saved["mpesaPhone"] === "string") setUseSameMpesaPhone(saved["phone"] === saved["mpesaPhone"]);
@@ -244,7 +251,8 @@ function CheckoutPage() {
         ? <span className="inline-flex flex-wrap items-center justify-end gap-2"><s className="font-normal text-muted-foreground">{money(deliveryQuote.deliveryFee)}</s><strong className="text-emerald-700 dark:text-emerald-400">Free (Orders over KES {FREE_NAIROBI_DELIVERY_THRESHOLD.toLocaleString("en-KE")})</strong></span>
         : money(deliveryFee);
   const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
-  const total = estimate.knownTotal + deliveryFee + speedFee;
+  const discountAmount = claimDiscount && discountVerified ? Math.round(estimate.knownTotal * 0.05) : 0;
+  const total = estimate.knownTotal - discountAmount + deliveryFee + speedFee;
   const displayTotal = createdOrderId ? completedAmount : total;
   const minimumDate = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const itemCount = displayItems.length;
@@ -278,6 +286,44 @@ function CheckoutPage() {
   function goToStep(step: number) {
     setActiveStep(step);
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function sendDiscountCode() {
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email.trim())) {
+      setDiscountMessage("Enter a valid email address above first.");
+      return;
+    }
+    setDiscountBusy(true);
+    setDiscountMessage("");
+    try {
+      await requestPrintDiscountCode({ data: { email } });
+      setDiscountCodeSent(true);
+      setDiscountVerified(false);
+      setDiscountMessage("Verification code sent. Check your inbox and spam folder. It expires in 10 minutes.");
+    } catch (error) {
+      setDiscountMessage(error instanceof Error ? error.message : "We couldn't send the verification code.");
+    } finally {
+      setDiscountBusy(false);
+    }
+  }
+
+  async function confirmDiscountCode() {
+    if (!/^\\d{6}$/.test(discountCode.trim())) {
+      setDiscountMessage("Enter the six-digit code from your email.");
+      return;
+    }
+    setDiscountBusy(true);
+    setDiscountMessage("");
+    try {
+      await verifyPrintDiscountCode({ data: { email, code: discountCode.trim() } });
+      setDiscountVerified(true);
+      setDiscountMessage("Email verified. Your 5% first-order discount will be applied at checkout.");
+    } catch (error) {
+      setDiscountVerified(false);
+      setDiscountMessage(error instanceof Error ? error.message : "We couldn't verify that code.");
+    } finally {
+      setDiscountBusy(false);
+    }
   }
 
   function continueFromContact() {
@@ -423,7 +469,7 @@ function CheckoutPage() {
       if (!orderId) {
         const created = await createPrintOrder({data:{
           privacyAcknowledged:true,ageConfirmation:true,
-          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,fulfilment,address,zone,deliveryNotes,
+          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,fulfilment,address,zone,deliveryNotes,
           matatuDestination,matatuRoute,matatuRecipient,matatuRecipientPhone,
           speed,preferredDate:preferredDate || undefined,
           items,
@@ -438,7 +484,7 @@ function CheckoutPage() {
         setCompletedAmount(created.amount);
         const orderSnapshot = {
           orderId: created.orderId, statusToken: created.statusToken, orderNumber: created.orderNumber, amount: created.amount,
-          completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
+          completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, claimDiscount:claimDiscount && discountVerified, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
           deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee} : null,
         };
         try { sessionStorage.setItem(checkoutAttemptKey, JSON.stringify(orderSnapshot)); } catch { /* Payment can proceed if session storage is unavailable. */ }
@@ -548,7 +594,20 @@ function CheckoutPage() {
                 <div className="mb-4"><h2 className="text-lg font-semibold tracking-tight">Contact information</h2><p className="mt-1 text-xs text-muted-foreground">Have an account? <Link to="/projects" className="font-semibold text-ink underline underline-offset-4">Sign in</Link> to fill this in for you.</p></div>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-2"><Label htmlFor="checkout-name" className={labelClass}>Full name</Label><Input id="checkout-name" autoComplete="name" value={name} onChange={event => setName(event.target.value)} onBlur={() => markTouched("name")} aria-invalid={fieldError("name") ? true : undefined} aria-describedby={fieldError("name") ? "checkout-name-error" : undefined} placeholder="Your full name" className={`${fieldClass} ${fieldError("name") ? "border-destructive" : ""}`} /><FieldError id="checkout-name-error" message={fieldError("name")} /></div>
-                  <div className="space-y-2"><Label htmlFor="checkout-email" className={labelClass}>Email</Label><Input id="checkout-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} onBlur={() => markTouched("email")} aria-invalid={fieldError("email") ? true : undefined} aria-describedby={fieldError("email") ? "checkout-email-error" : undefined} placeholder="you@example.com" className={`${fieldClass} ${fieldError("email") ? "border-destructive" : ""}`} /><FieldError id="checkout-email-error" message={fieldError("email")} /></div>
+                  <div className="space-y-2"><Label htmlFor="checkout-email" className={labelClass}>Email</Label><Input id="checkout-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={event => {const next=event.target.value;if(next.trim().toLowerCase()!==email.trim().toLowerCase()){setDiscountVerified(false);setDiscountCodeSent(false);setDiscountCode("");setDiscountMessage("");}setEmail(next);}} onBlur={() => markTouched("email")} aria-invalid={fieldError("email") ? true : undefined} aria-describedby={fieldError("email") ? "checkout-email-error" : undefined} placeholder="you@example.com" className={`${fieldClass} ${fieldError("email") ? "border-destructive" : ""}`} /><FieldError id="checkout-email-error" message={fieldError("email")} /></div><div className="sm:col-span-2 rounded-xl border border-line bg-paper-2/60 p-4">
+                    <label className="flex cursor-pointer items-start gap-3">
+                      <input type="checkbox" checked={claimDiscount} onChange={event=>{setClaimDiscount(event.target.checked);setDiscountMessage("");if(!event.target.checked){setDiscountVerified(false);setDiscountCodeSent(false);setDiscountCode("");}}} className="mt-1 h-4 w-4 accent-current"/>
+                      <span><span className="block text-sm font-semibold">Claim 5% off your first printing order</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">Verify your email to unlock the one-time welcome discount. Guest checkout remains available if you skip the offer.</span></span>
+                    </label>
+                    {claimDiscount && <div className="mt-4 space-y-3">
+                      {!discountCodeSent ? <Button type="button" variant="outline" size="sm" disabled={discountBusy || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$/.test(email.trim())} onClick={()=>void sendDiscountCode()}>{discountBusy ? "Sending code…" : "Email me a verification code"}</Button> : <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                        <Input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={discountCode} onChange={event=>setDiscountCode(event.target.value.replace(/\\D/g,"").slice(0,6))} placeholder="6-digit email code" className={fieldClass}/>
+                        <Button type="button" variant="outline" size="sm" disabled={discountBusy || discountVerified} onClick={()=>void confirmDiscountCode()}>{discountBusy ? "Checking…" : discountVerified ? "Email verified" : "Verify code"}</Button>
+                      </div>}
+                      {discountVerified && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">5% first-order discount unlocked.</p>}
+                      {discountMessage && <p role="status" className="text-xs text-muted-foreground">{discountMessage}</p>}
+                    </div>}
+                  </div>
                   <div className="sm:col-span-2">
                     <PhoneField id="checkout-phone" label="Phone" value={phone} onChange={value => { setPhone(value); if (useSameMpesaPhone) setMpesaPhone(value); }} onBlur={() => markTouched("phone")} error={fieldError("phone")} />
                     <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={useSameMpesaPhone} onChange={event => { setUseSameMpesaPhone(event.target.checked); if (event.target.checked) setMpesaPhone(phone); }} className="h-4 w-4 accent-current" />Use this number for M-Pesa payment</label>
