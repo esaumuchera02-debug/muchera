@@ -1,0 +1,97 @@
+/* Shared WCAG 2.2 AA foundations. Keep brand colours and component layouts intact. */
+:root {
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-block-start: 6rem;
+}
+
+/* A clear, high-contrast focus indicator for keyboard and switch users. */
+:where(a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [tabindex]):focus-visible {
+  outline: 3px solid var(--ring, #2563eb);
+  outline-offset: 3px;
+  scroll-margin-block: 6rem;
+}
+:where(button, input, select, textarea, [role="button"], [role="tab"]):disabled,
+:where([aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+/* Skip navigation must work on every route and remain visible when focused. */
+:where(.skip-link, .skip-to-content) {
+  position: fixed;
+  inset-block-start: max(.75rem, env(safe-area-inset-top));
+  inset-inline-start: .75rem;
+  z-index: 10000;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: .7rem 1rem;
+  border: 2px solid currentColor;
+  border-radius: .6rem;
+  background: var(--primary, #111827);
+  color: var(--primary-foreground, #fff);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+  transform: translateY(calc(-100% - 2rem));
+}
+:where(.skip-link, .skip-to-content):focus {
+  transform: translateY(0);
+}
+
+/* Comfortable touch targets without forcing inline text links into large blocks. */
+:where(button, input, select, textarea, [role="button"], [role="tab"]) {
+  touch-action: manipulation;
+}
+:where(button, [role="button"], [role="tab"]) {
+  min-width: 24px;
+  min-height: 24px;
+}
+:where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  max-width: 100%;
+  font-size: max(1rem, 16px);
+}
+:where(input, select, textarea)::placeholder {
+  opacity: 1;
+}
+
+/* Make anchor destinations and focused main content visible below sticky chrome. */
+:where(main, [id]) {
+  scroll-margin-block-start: 6rem;
+}
+main:focus {
+  outline: none;
+}
+
+/* Honour user motion preferences, including scroll-linked and decorative motion. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+/* Preserve usability in Windows High Contrast / forced-colour modes. */
+@media (forced-colors: active) {
+  :where(a[href], button, input, select, textarea, summary, [role="button"], [role="tab"], [tabindex]):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 3px;
+  }
+  :where(button, [role="button"], [role="tab"]) {
+    border: 1px solid ButtonText;
+  }
+}
+
+/* Do not let browser text scaling or narrow screens clip core controls. */
+@media (max-width: 360px) {
+  :where(button, [role="button"], [role="tab"]) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
