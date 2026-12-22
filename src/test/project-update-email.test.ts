@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@tanstack/react-start", () => ({ createServerFn: () => ({ middleware() { return this; }, inputValidator() { return this; }, handler: (fn: unknown) => fn }) }));
+vi.mock("@tanstack/react-start", () => ({
+  createServerFn: () => ({ middleware() { return this; }, inputValidator() { return this; }, handler: (fn: unknown) => fn }),
+  createMiddleware: () => ({ middleware() { return this; }, server: (fn: unknown) => fn }),
+}));
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/lib/email-templates/send-email", () => ({ sendTemplateEmail: vi.fn() }));
 

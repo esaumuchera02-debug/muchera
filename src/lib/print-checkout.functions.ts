@@ -225,9 +225,12 @@ export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
   });
 
 async function reservePrintArtworkUpload(bytes: number) {
-  const ip = getRequestIP({ xForwardedFor: true });
+  // Authenticated customers receive an individual quota across devices.
+  // Guests remain protected by a pseudonymous, HMAC-hashed network identifier.
+  const customerUserId = await getVerifiedPrintOrderCustomerId();
+  const ip = customerUserId ? null : getRequestIP({ xForwardedFor: true });
   const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
-  if (!ip || !secret) {
+  if ((!customerUserId && !ip) || !secret) {
     throw new Error("Secure artwork uploads are temporarily unavailable. Please contact Muchera on WhatsApp.");
   }
 
@@ -238,17 +241,20 @@ async function reservePrintArtworkUpload(bytes: number) {
     false,
     ["sign"],
   );
+  const identity = customerUserId ? `customer:${customerUserId}` : `guest:${ip!.trim().toLowerCase()}`;
   const signature = await crypto.subtle.sign(
     "HMAC",
     key,
-    new TextEncoder().encode("muchera-print-artwork-upload-v1:" + ip.trim().toLowerCase()),
+    new TextEncoder().encode("muchera-print-artwork-upload-v1:" + identity),
   );
   const identifierHash = Array.from(new Uint8Array(signature), value => value.toString(16).padStart(2, "0")).join("");
+  const fileLimit = customerUserId ? 20 : 10;
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await (supabaseAdmin as any).rpc("reserve_print_artwork_upload", {
     p_identifier_hash: identifierHash,
     p_file_bytes: bytes,
+    p_file_limit: fileLimit,
   });
   const reservation = Array.isArray(data) ? data[0] : data;
   if (error || reservation?.allowed !== true) {
@@ -256,7 +262,7 @@ async function reservePrintArtworkUpload(bytes: number) {
     throw new Error(
       error
         ? "Secure artwork uploads are temporarily unavailable. Please try again later."
-        : "Your artwork upload limit has been reached. Please try again after 24 hours or contact Muchera.",
+        : "Your secure upload allowance has been reached for the last 24 hours. You can continue your order through WhatsApp or try again after your limit resets.",
     );
   }
 }

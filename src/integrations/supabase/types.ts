@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      client_support_tickets: {
+        Row: {
+          admin_reply: string | null
+          category: string
+          client_email: string
+          created_at: string
+          id: string
+          message: string
+          reference: string
+          responded_at: string | null
+          responded_by: string | null
+          status: string
+          subject: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_reply?: string | null
+          category: string
+          client_email: string
+          created_at?: string
+          id?: string
+          message: string
+          reference?: string
+          responded_at?: string | null
+          responded_by?: string | null
+          status?: string
+          subject: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_reply?: string | null
+          category?: string
+          client_email?: string
+          created_at?: string
+          id?: string
+          message?: string
+          reference?: string
+          responded_at?: string | null
+          responded_by?: string | null
+          status?: string
+          subject?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       client_projects: {
         Row: {
           contact_email: string

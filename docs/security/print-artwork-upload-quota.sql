@@ -4,11 +4,12 @@
 -- for the managed database workflow.
 --
 -- Policy enforced by the server:
---   * 10 files per IP-derived identifier in a rolling 24-hour window
---   * 100 MiB total reserved upload bytes in the same window
+--   * 20 files per verified customer account in a rolling 24-hour window
+--   * 10 files per guest network identifier in the same window
+--   * 100 MiB total reserved upload bytes per identifier in the same window
 --   * 50 MiB maximum per file (also checked by the server)
--- The identifier is HMAC-SHA256 hashed with the server's service-role key;
--- raw client IP addresses are never stored.
+-- Both account and guest identifiers are HMAC-SHA256 hashed with the
+-- server's service-role key; raw user IDs and client IP addresses are never stored.
 
 CREATE TABLE IF NOT EXISTS public.print_artwork_upload_quotas (
   identifier_hash text PRIMARY KEY
@@ -22,9 +23,12 @@ CREATE TABLE IF NOT EXISTS public.print_artwork_upload_quotas (
 REVOKE ALL ON TABLE public.print_artwork_upload_quotas
   FROM PUBLIC, anon, authenticated, service_role;
 
+DROP FUNCTION IF EXISTS public.reserve_print_artwork_upload(text, bigint);
+
 CREATE OR REPLACE FUNCTION public.reserve_print_artwork_upload(
   p_identifier_hash text,
-  p_file_bytes bigint
+  p_file_bytes bigint,
+  p_file_limit integer
 )
 RETURNS TABLE (
   allowed boolean,
@@ -45,7 +49,9 @@ BEGIN
      OR p_identifier_hash !~ '^[0-9a-f]{64}$'
      OR p_file_bytes IS NULL
      OR p_file_bytes < 1
-     OR p_file_bytes > 52428800 THEN
+     OR p_file_bytes > 52428800
+     OR p_file_limit IS NULL
+     OR p_file_limit NOT IN (10, 20) THEN
     RAISE EXCEPTION 'Invalid artwork upload reservation'
       USING ERRCODE = '22023';
   END IF;
@@ -70,7 +76,7 @@ BEGIN
     v_total_bytes := 0;
   END IF;
 
-  IF v_file_count + 1 > 10
+  IF v_file_count + 1 > p_file_limit
      OR v_total_bytes + p_file_bytes > 104857600 THEN
     RETURN QUERY SELECT false, v_file_count, v_total_bytes;
     RETURN;
@@ -90,9 +96,9 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION public.reserve_print_artwork_upload(text, bigint)
+REVOKE ALL ON FUNCTION public.reserve_print_artwork_upload(text, bigint, integer)
   FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.reserve_print_artwork_upload(text, bigint)
+GRANT EXECUTE ON FUNCTION public.reserve_print_artwork_upload(text, bigint, integer)
   TO service_role;
 
 -- Optional periodic housekeeping: run monthly if pg_cron is not configured.
@@ -103,7 +109,7 @@ WHERE updated_at < clock_timestamp() - interval '30 days';
 SELECT
   has_function_privilege(
     'service_role',
-    'public.reserve_print_artwork_upload(text,bigint)',
+    'public.reserve_print_artwork_upload(text,bigint,integer)',
     'EXECUTE'
   ) AS service_role_can_reserve,
   has_function_privilege(
