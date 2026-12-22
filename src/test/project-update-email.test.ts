@@ -58,7 +58,7 @@ describe("Emails for saved studio replies", () => {
     expect(await run()).toEqual({ id, emailStatus: "suppressed" });
     expect(sendTemplateEmail).toHaveBeenCalledOnce();
   });
-  it("sends a status-only update when the progress note is empty", async () => {
+  it("uses the current default update email when the progress note is empty", async () => {
     single.mockResolvedValue({ data: { ...saved, progress_note: "" }, error: null });
     expect(await run()).toEqual({ id, emailStatus: "sent" });
     expect(sendTemplateEmail).toHaveBeenCalledOnce();
