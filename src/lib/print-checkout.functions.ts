@@ -18,15 +18,27 @@ const checkoutSchema = z.object({
   privacyAcknowledged: z.literal(true), ageConfirmation: z.literal(true),
   phone: z.string().min(9).max(20), offers: z.boolean().default(false),
   company: z.string().max(160).optional(), kraPin: z.string().max(20).optional(), etims: z.boolean().default(false),
-  fulfilment: z.enum(["delivery","pickup"]), address: z.string().max(500).optional(),
+  fulfilment: z.enum(["delivery","pickup","matatu"]), address: z.string().max(500).optional(),
   zone: z.string().max(160).optional(), deliveryNotes: z.string().max(1000).optional(),
+  matatuDestination: z.string().trim().max(160).optional(), matatuRoute: z.string().trim().max(160).optional(),
+  matatuRecipient: z.string().trim().max(160).optional(), matatuRecipientPhone: z.string().trim().max(20).optional(),
   speed: z.enum(["Standard","Express","Rush"]), preferredDate: z.string().optional(),
   items: z.array(itemSchema).min(1).max(30),
   artworkFiles: z.array(z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) })).max(10).default([]),
 }).superRefine((data, ctx) => {
-  if (!data.etims) return;
-  if (!data.company?.trim()) ctx.addIssue({ code: "custom", path: ["company"], message: "Enter the company name for the eTIMS invoice." });
-  if (!data.kraPin?.trim()) ctx.addIssue({ code: "custom", path: ["kraPin"], message: "Enter the KRA PIN for the eTIMS invoice." });
+  if (data.etims) {
+    if (!data.company?.trim()) ctx.addIssue({ code: "custom", path: ["company"], message: "Enter the company name for the eTIMS invoice." });
+    if (!data.kraPin?.trim()) ctx.addIssue({ code: "custom", path: ["kraPin"], message: "Enter the KRA PIN for the eTIMS invoice." });
+  }
+  if (data.fulfilment === "delivery" && (!data.address?.trim() || !data.zone?.trim())) {
+    ctx.addIssue({ code: "custom", path: ["address"], message: "Enter your delivery address and area." });
+  }
+  if (data.fulfilment === "matatu") {
+    if (!data.matatuDestination?.trim()) ctx.addIssue({ code: "custom", path: ["matatuDestination"], message: "Enter the destination town or area." });
+    if (!data.matatuRoute?.trim()) ctx.addIssue({ code: "custom", path: ["matatuRoute"], message: "Enter the matatu route or parcel stage." });
+    if (!data.matatuRecipient?.trim()) ctx.addIssue({ code: "custom", path: ["matatuRecipient"], message: "Enter the recipient's full name." });
+    if (!data.matatuRecipientPhone?.trim()) ctx.addIssue({ code: "custom", path: ["matatuRecipientPhone"], message: "Enter the recipient's phone number." });
+  }
 });
 const uploadSchema = z.object({ fileName:z.string().min(1).max(255), contentType:z.string().min(1).max(120), size:z.number().int().positive().max(52428800) });
 
@@ -93,6 +105,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const db=supabaseAdmin as any;
     const phone = kenyanPhoneSchema.parse(data.phone);
     if(data.fulfilment==="delivery" && (!data.address?.trim() || !data.zone?.trim())) throw new Error("Enter your delivery address and area.");
+    if(data.fulfilment==="matatu" && (!data.matatuDestination?.trim() || !data.matatuRoute?.trim() || !data.matatuRecipient?.trim() || !data.matatuRecipientPhone?.trim())) throw new Error("Complete the matatu destination and recipient details.");
     const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:0};
     if(data.preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.preferredDate)) throw new Error("Choose a valid preferred date.");
     for(const file of data.artworkFiles){
@@ -118,6 +131,8 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       offers_opt_in:data.offers, company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
       fulfilment_method:data.fulfilment, delivery_address:data.fulfilment==="delivery"?data.address:null,
       delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null, delivery_distance_km:data.fulfilment==="delivery"?deliveryQuote.distanceKm:null,
+      matatu_destination:data.fulfilment==="matatu"?data.matatuDestination:null, matatu_route:data.fulfilment==="matatu"?data.matatuRoute:null,
+      matatu_recipient:data.fulfilment==="matatu"?data.matatuRecipient:null, matatu_recipient_phone:data.fulfilment==="matatu"?kenyanPhoneSchema.parse(data.matatuRecipientPhone):null,
       turnaround:data.speed, preferred_date:data.preferredDate || null, items:normalizedItems, artwork_files:data.artworkFiles,
       subtotal, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
     }).select("id,order_number,total_amount").single();
