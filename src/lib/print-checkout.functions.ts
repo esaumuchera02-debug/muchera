@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
+import { printConfigs } from "./print-configs";
 import { qualifiesForFreeNairobiDelivery } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -202,8 +203,21 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       if(error || !object?.some((entry:any)=>entry.name===file.path.split("/").pop())) throw new Error("An artwork file could not be verified. Please upload it again.");
     }
     const normalizedItems = data.items as PrintOrder[];
-    const estimates = normalizedItems.map(item=>orderEstimate({...item,speed:"Standard"}));
-    if(estimates.some(estimate=>estimate.total===null)) throw new Error("One or more items need a custom quote. Please contact the studio before online payment.");
+    // Validate every submitted option against the server-owned catalogue before calculating prices.
+    for (const item of normalizedItems) {
+      const config = printConfigs[item.slug];
+      if (config) {
+        const allowedSelections = new Map(config.options.map(option => [option.label, option.values]));
+        if (config.binding?.length) allowedSelections.set("Binding", config.binding);
+        for (const [label, value] of Object.entries(item.selections)) {
+          const allowedValues = allowedSelections.get(label);
+          if (!allowedValues || !allowedValues.includes(value)) throw new Error("One or more print options are invalid. Refresh the service page and review your selections.");
+        }
+      }
+    }
+    const estimates = normalizedItems.map(item => orderEstimate({ ...item, speed: "Standard" }));
+    if (estimates.some(estimate => estimate.total === null)) throw new Error("One or more items need a custom quote. Please contact the studio before online payment.");
+    if (estimates.some(estimate => !Number.isSafeInteger(estimate.subtotal) || (estimate.subtotal ?? 0) < 0)) throw new Error("We could not verify the catalogue price for one or more items. Please contact the studio.");
     const subtotal = estimates.reduce((sum,estimate)=>sum+(estimate.subtotal ?? 0),0);
     let discountAmount = 0;
     const normalizedEmail = data.email.trim().toLowerCase();
@@ -434,7 +448,7 @@ export const createPrintArtworkDownload = createServerFn({ method:"POST" })
     const db=supabaseAdmin as any;
     const {data:order,error}=await db.from("print_orders").select("artwork_files").eq("id",data.orderId).maybeSingle();
     if(error || !order || !(order.artwork_files??[]).some((file:any)=>file.path===data.path)) throw new Error("This artwork file is not attached to the selected order.");
-    const {data:signed,error:signedError}=await db.storage.from("print-artwork").createSignedUrl(data.path,300,{download:true});
+    const {data:signed,error:signedError}=await db.storage.from("print-artwork").createSignedUrl(data.path,120,{download:true});
     if(signedError || !signed?.signedUrl) throw new Error("Could not create a secure artwork download link.");
     return {url:signed.signedUrl};
   });
