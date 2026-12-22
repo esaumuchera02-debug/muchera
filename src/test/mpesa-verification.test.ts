@@ -134,7 +134,7 @@ describe("Daraja STK Query response normalization", () => {
   it("keeps ResultCode 4999 as an in-progress result, not a terminal failure", () => {
     expect(normalizeStkQueryResponse(checkoutRequestId, 200, {
       ...querySuccess, ResultCode: "4999", ResultDesc: "The transaction is still under processing",
-    })).toMatchObject({ kind: "result", result: { ResultCode: "4999" } });
+    })).toMatchObject({ kind: "in_progress" });
   });
 
   it("backs off on Daraja rate limiting", () => {
