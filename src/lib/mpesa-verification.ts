@@ -56,10 +56,14 @@ export function parseStkCallback(payload: unknown): ParsedStkCallback | null {
   }
   const phoneValue = value("PhoneNumber");
   const phone = cleanString(phoneValue);
-  const receipt = cleanString(value("MpesaReceiptNumber"));
+  if (phoneValue !== undefined && phoneValue !== null && !phone) metadataErrors.push("Safaricom callback phone metadata was malformed.");
+  const receiptValue = value("MpesaReceiptNumber");
+  const receipt = cleanString(receiptValue);
+  if (receiptValue !== undefined && receiptValue !== null && !receipt) metadataErrors.push("Safaricom callback receipt metadata was malformed.");
   const transactionDate = value("TransactionDate");
-  const resultCode = cleanString(callback?.ResultCode);
-  if (resultCode !== null && !/^\d+$/.test(resultCode)) metadataErrors.push("Safaricom callback result code was malformed.");
+  const rawResultCode = callback?.ResultCode;
+  const resultCode = cleanString(rawResultCode);
+  if (rawResultCode !== undefined && rawResultCode !== null && (resultCode === null || !/^\d+$/.test(resultCode))) metadataErrors.push("Safaricom callback result code was malformed.");
 
   return {
     checkoutRequestId,
