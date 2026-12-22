@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { isNairobiDeliveryZone, qualifiesForFreeNairobiDelivery } from "./print-delivery";
@@ -36,6 +37,13 @@ const DELIVERY_PER_KM_KES = 30;
 
 async function calculatePrintDelivery(address: string, zone: string) {
   if (!isNairobiDeliveryZone(zone)) throw new Error("Online delivery distance quotes are currently limited to supported Nairobi metropolitan areas.");
+  const request = getRequest();
+  const forwardedFor = request.headers.get("cf-connecting-ip") ?? request.headers.get("x-real-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (!forwardedFor) throw new Error("Delivery quotes are temporarily unavailable. Please contact Muchera for a quote.");
+  const clientKey = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(forwardedFor)))).map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: withinLimit, error: limitError } = await (supabaseAdmin as any).rpc("consume_print_delivery_rate_limit", { p_client_key: clientKey });
+  if (limitError || withinLimit !== true) throw new Error("Too many delivery quote requests. Please wait a minute and try again.");
   const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
   if (!apiKey) throw new Error("Delivery pricing is not yet activated. Please contact Muchera on WhatsApp.");
   const destination = [address.trim(), zone.trim(), "Kenya"].filter(Boolean).join(", ");
