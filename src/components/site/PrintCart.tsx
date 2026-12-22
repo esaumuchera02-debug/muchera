@@ -32,8 +32,6 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
-  const [preferredDestination, setPreferredDestination] = useState(() => { try { return localStorage.getItem("muchera-cart-destination") ?? ""; } catch { return ""; } });
-  useEffect(() => { try { if (preferredDestination.trim()) localStorage.setItem("muchera-cart-destination", preferredDestination.trim()); else localStorage.removeItem("muchera-cart-destination"); } catch { setError("Your browser could not save the preferred destination."); } }, [preferredDestination]);
   const clear = useCallback(() => {
     setItems([]);
     try { localStorage.removeItem(printCartKey); }
@@ -142,11 +140,6 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                   )}
                 </>
               )}
-              <section className="mt-4 rounded-2xl border border-line bg-paper-2/50 p-3">
-                <label htmlFor="cart-preferred-destination" className="text-xs font-semibold">Preferred destination</label>
-                <p className="mt-1 text-[11px] leading-4 text-muted-foreground">Enter your area, town or delivery destination once for the whole cart. You can confirm the full address and choose pickup, rider or matatu delivery at checkout.</p>
-                <input id="cart-preferred-destination" value={preferredDestination} onChange={event => setPreferredDestination(event.target.value)} placeholder="e.g. Westlands, Nairobi" className="mt-2 h-11 w-full rounded-xl border border-line bg-paper px-3 text-sm outline-none transition placeholder:text-muted-foreground/60 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15" />
-              </section>
               {showQuickAddOns && (
                 <section aria-label="Quick add-ons to reach free delivery" className="mt-4 rounded-2xl border border-line bg-paper-2/50 p-3">
                   <div className="flex items-start gap-2">
