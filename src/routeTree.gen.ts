@@ -245,8 +245,6 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
   '/wrapped': typeof WrappedRoute
-  '/wrapped': typeof WrappedRoute
-  '/wrapped': typeof WrappedRoute
   '/work': typeof WorkRouteWithChildren
   '/admin': typeof AuthenticatedAdminRoute
   '/projects': typeof AuthenticatedProjectsRouteWithChildren
@@ -282,6 +280,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
+  '/wrapped': typeof WrappedRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/offer/$token': typeof OfferTokenRoute
   '/work/$project': typeof WorkProjectRoute
@@ -315,6 +314,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
+  '/wrapped': typeof WrappedRoute
   '/work': typeof WorkRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRouteWithChildren
@@ -354,8 +354,6 @@ export interface FileRouteTypes {
     | '/terms'
     | '/track'
     | '/wrapped'
-    | '/wrapped'
-    | '/wrapped'
     | '/work'
     | '/admin'
     | '/projects'
@@ -391,6 +389,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/track'
+    | '/wrapped'
     | '/admin'
     | '/offer/$token'
     | '/work/$project'
@@ -423,6 +422,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/track'
+    | '/wrapped'
     | '/work'
     | '/_authenticated/admin'
     | '/_authenticated/projects'
