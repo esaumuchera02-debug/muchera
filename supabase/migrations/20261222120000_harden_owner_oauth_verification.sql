@@ -16,11 +16,11 @@ begin
     lower(coalesce(new.raw_user_meta_data ->> 'email_verified', 'false')) = 'true'
     or exists (
       select 1
-      from auth.identities identity
-      where identity.user_id = new.id
-        and lower(coalesce(identity.provider, '')) in ('azure', 'microsoft')
-        and lower(coalesce(identity.identity_data ->> 'email', '')) = lower(coalesce(new.email, ''))
-        and lower(coalesce(identity.identity_data ->> 'email_verified', 'false')) = 'true'
+      from auth.identities ident
+      where ident.user_id = new.id
+        and lower(coalesce(ident.provider, '')) in ('azure', 'microsoft')
+        and lower(coalesce(ident.identity_data ->> 'email', '')) = lower(coalesce(new.email, ''))
+        and lower(coalesce(ident.identity_data ->> 'email_verified', 'false')) = 'true'
     );
 
   if lower(coalesce(new.email, '')) = 'mucheramodani@outlook.com'
