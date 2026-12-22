@@ -16,6 +16,7 @@ import { Snowflake, Truck } from "lucide-react";
 import consentDefaults from "@/lib/consent-defaults.js?raw";
 import { CookieConsentProvider } from "@/components/site/CookieConsent";
 import appCss from "../styles.css?url";
+import "../accessibility.css";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
