@@ -71,8 +71,8 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       throw new Error("Your 2026 Muchera activity is temporarily unavailable. Please try again.");
     }
     const printRows = (customerRowsResult.data ?? []) as PrintRow[];
-    const projects = projectResult.data ?? [];
-    const offers = offerResult.data ?? [];
+    const projects = (projectResult.data ?? []) as Array<{ id: string; created_at: string; service_slug: string; status: string }>;
+    const offers = (offerResult.data ?? []) as Array<{ id: string; created_at: string; status: string }>;
     const projectIds = projects.map(row => row.id);
     const offerIds = offers.map(row => row.id);
     const [projectPaymentsResult, offerPaymentsResult] = await Promise.all([
@@ -85,9 +85,11 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       throw new Error("Your verified payment history is temporarily unavailable. Please try again.");
     }
     const printSummary = summarize(printRows);
-    const projectPaidKes = (projectPaymentsResult.data ?? []).filter(row => row.status === "paid")
+    const projectPaymentRows = (projectPaymentsResult.data ?? []) as Array<{ status: string; amount: number | string | null }>;
+    const offerPaymentRows = (offerPaymentsResult.data ?? []) as Array<{ status: string; amount: number | string | null }>;
+    const projectPaidKes = projectPaymentRows.filter(row => row.status === "paid")
       .reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
-    const offerPaidKes = (offerPaymentsResult.data ?? []).filter(row => row.status === "paid")
+    const offerPaidKes = offerPaymentRows.filter(row => row.status === "paid")
       .reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
     const personalActivity = [
       ...printRows.map(row => ({ created_at: row.created_at })),
@@ -131,9 +133,9 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       throw new Error("The private Muchera business recap could not be loaded.");
     }
     const rows = (allPrintResult.data ?? []) as PrintRow[];
-    const allProjects = allProjectsResult.data ?? [];
-    const allOffers = allOffersResult.data ?? [];
-    const quickSales = (quickSalesResult.data ?? []).filter(row => row.status === "paid");
+    const allProjects = (allProjectsResult.data ?? []) as Array<{ id: string; created_at: string }>;
+    const allOffers = (allOffersResult.data ?? []) as Array<{ id: string; created_at: string }>;
+    const quickSales = ((quickSalesResult.data ?? []) as Array<{ id: string; status: string; amount_kes: number | string | null; created_at: string }>).filter(row => row.status === "paid");
     const [allProjectPayments, allOfferPayments] = await Promise.all([
       allProjects.length ? db.from("project_payments").select("amount,status")
         .in("project_id", allProjects.map(row => row.id)) : Promise.resolve({ data: [], error: null }),
@@ -155,9 +157,11 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       const month = new Intl.DateTimeFormat("en", { month: "short", timeZone: "Africa/Nairobi" }).format(new Date(row.created_at));
       monthly.set(month, (monthly.get(month) ?? 0) + 1);
     }
+    const allProjectPaymentRows = (allProjectPayments.data ?? []) as Array<{ status: string; amount: number | string | null }>;
+    const allOfferPaymentRows = (allOfferPayments.data ?? []) as Array<{ status: string; amount: number | string | null }>;
     const collectedKes = paid.reduce((sum, row) => sum + Number(row.total_amount ?? 0), 0)
-      + (allProjectPayments.data ?? []).filter(row => row.status === "paid").reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
-      + (allOfferPayments.data ?? []).filter(row => row.status === "paid").reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
+      + allProjectPaymentRows.filter(row => row.status === "paid").reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
+      + allOfferPaymentRows.filter(row => row.status === "paid").reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
       + quickSales.reduce((sum, row) => sum + Number(row.amount_kes ?? 0), 0);
     return {
       year: 2026, brand: "Muchera Origin", personal, isAdmin: true,
