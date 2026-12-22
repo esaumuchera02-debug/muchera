@@ -32,7 +32,7 @@ describe("M-Pesa live payment reconciliation", () => {
     const created = now - 20 * 60_000;
     expect(reconciliationIntervalForPayment({ created_at: new Date(now - 60_000).toISOString() }, now)).toBe(30_000);
     expect(reconciliationIntervalForPayment({ created_at: new Date(now - 5 * 60_000).toISOString() }, now)).toBe(60_000);
-    expect(reconciliationIntervalForPayment({ created_at: new Date(now - 20 * 60_000).toISOString() }, now)).toBe(5 * 60_000);
+    expect(reconciliationIntervalForPayment({ created_at: new Date(now - 15 * 60_000).toISOString() }, now)).toBe(5 * 60_000);
     expect(reconciliationIntervalForPayment({ created_at: new Date(created).toISOString() }, now)).toBe(SAFARICOM_RECONCILIATION_MAX_INTERVAL_MS);
   });
 
