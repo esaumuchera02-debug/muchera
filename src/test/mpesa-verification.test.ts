@@ -54,7 +54,7 @@ describe("Daraja STK callback parsing and verification", () => {
       CheckoutRequestID: checkoutRequestId,
       ResultCode: 0,
     } } })!;
-    expect(validateSuccessfulStkEvidence(expected, callback, { ...querySuccess, MerchantRequestID: undefined })).toEqual({ valid: true, receipt: null });
+    expect(validateSuccessfulStkEvidence(expected, callback, { CheckoutRequestID: checkoutRequestId, ResultCode: "0", ResultDesc: "The service request is processed successfully." })).toEqual({ valid: true, receipt: null });
   });
 
   it("rejects an incorrect amount supplied in callback metadata", () => {
