@@ -329,7 +329,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       const config = printConfigs[item.slug];
       if (item.bulkDetails && !["bulk-printing","bulk-photocopying"].includes(item.slug)) throw new Error("Bulk pricing is only available for bulk print and photocopy services.");
       if (item.bulkDetails && item.bulkDetails.job.size === "A3") throw new Error("A3 bulk jobs require a manual quote.");
-      if (config) {
+      if (config && !item.bulkDetails) {
         const allowedSelections = new Map(config.options.map(option => [option.label, option.values]));
         if (config.binding?.length) allowedSelections.set("Binding", config.binding);
         for (const option of config.options) {
