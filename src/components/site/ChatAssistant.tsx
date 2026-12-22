@@ -6,8 +6,9 @@ import { priceFor } from "@/lib/service-prices";
 import { serviceFaqs } from "@/lib/service-faqs";
 import { responsiveServiceImage, serviceImages } from "@/lib/service-images";
 import { serviceTurnaround } from "@/lib/service-turnaround";
+import { usePrintCart } from "@/components/site/PrintCart";
 
-type GuideStep = { title: string; description: string; detail: string; href?: string; action?: string; icon: typeof Printer };
+type GuideStep = { title: string; description: string; detail: string; href?: string; action?: string; actionType?: "cart"; icon: typeof Printer };
 type Guide = { title: string; intro: string; steps: GuideStep[] };
 type Message = {
   role: "assistant" | "user";
@@ -75,7 +76,7 @@ const printOrderGuide: Guide = {
     { title: "Choose what you want printed", description: "Browse the Print Studio and open the service that matches your job — documents, photocopying, business cards, flyers, banners or books.", detail: "Not sure which service fits? Tell Lulu what you are printing and the quantity, and she can point you in the right direction.", href: "/services/printing", action: "Browse print services", icon: Printer },
     { title: "Set your print specifications", description: "On the service page, choose the available options such as size, colour, paper, number of copies and finishing.", detail: "Options vary by service. Check the displayed estimate and minimum quantities before adding the job to your cart.", href: "/services/printing", action: "Choose a print service", icon: ClipboardList },
     { title: "Add your artwork or document", description: "Upload the file requested by that service. Use a print-ready PDF where possible; check the page size, orientation and content before submitting.", detail: "If your artwork is not ready, check whether the service allows you to provide it later or contact the studio before checkout.", href: "/services/printing", action: "Open print services", icon: FileUp },
-    { title: "Review your cart", description: "Check each item, quantity, specifications and estimated total. Make sure the selected service and uploaded file are correct.", detail: "If something is wrong, return to the service page and adjust it before paying.", href: "/cart", action: "Review cart", icon: ShoppingCart },
+    { title: "Review your cart", description: "Check each item, quantity, specifications and estimated total. Make sure the selected service and uploaded file are correct.", detail: "Your cart opens as a panel from the site. If something is wrong, return to the service page and adjust it before paying.", actionType: "cart", action: "Open your cart", icon: ShoppingCart },
     { title: "Choose fulfilment and pay", description: "Continue to checkout, provide your contact details, choose an available fulfilment option and review the final amount.", detail: "Follow the on-screen M-Pesa instructions. Only treat an order as paid after the website confirms the payment.", href: "/checkout", action: "Go to checkout", icon: CreditCard },
     { title: "Keep your order details", description: "After placing the order, keep your order number and confirmation. Use the tracking page to check progress when tracking details are available.", detail: "For a deadline-sensitive job, confirm the production timeline with the studio rather than assuming every service has the same turnaround.", href: "/track", action: "Track an order", icon: PackageCheck },
   ],
@@ -93,7 +94,7 @@ const customWorkGuide: Guide = {
   ],
 };
 
-function GuidePanel({ guide }: { guide: Guide }) {
+function GuidePanel({ guide, onOpenCart }: { guide: Guide; onOpenCart: () => void }) {
   const [active, setActive] = useState(0);
   const step = guide.steps[active];
   const StepIcon = step.icon;
@@ -123,7 +124,7 @@ function GuidePanel({ guide }: { guide: Guide }) {
         <div className="mt-3 rounded-lg border border-line bg-paper-2 p-3">
           <p className="text-[11px] leading-relaxed text-muted-foreground"><strong className="text-ink">Lulu's tip:</strong> {step.detail}</p>
         </div>
-        {step.href && <a href={step.href} onClick={() => { if (window.innerWidth < 768) window.dispatchEvent(new Event("lulu:navigate")); }} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-paper transition-opacity hover:opacity-85">{step.action ?? "Open this step"}<ArrowUpRight className="h-3.5 w-3.5" /></a>}
+        {step.href && <a href={step.href} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-paper transition-opacity hover:opacity-85">{step.action ?? "Open this step"}<ArrowUpRight className="h-3.5 w-3.5" /></a>}{step.actionType === "cart" && <button type="button" onClick={onOpenCart} className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-paper transition-opacity hover:opacity-85">{step.action ?? "Open your cart"}<ArrowUpRight className="h-3.5 w-3.5" /></button>}
         <div className="mt-3 flex items-center justify-between gap-2">
           <button type="button" onClick={() => setActive(value => Math.max(0, value - 1))} disabled={active === 0} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line px-3 text-xs font-semibold text-ink disabled:cursor-not-allowed disabled:opacity-35"><ArrowLeft className="h-3.5 w-3.5" />Back</button>
           {active === guide.steps.length - 1 ? (
@@ -193,7 +194,7 @@ function answerQuestion(raw: string, previousService?: StudioService): Message {
     return { role: "assistant", text: "Hello! Welcome to MUCHERA ORIGIN. Tell me what you are trying to create, print or edit. I can help with services, starting prices, files, timelines and how to order." };
   }
 
-  if (has("how do i place a print order", "how do i order prints", "how to order printing", "how do i print", "place a print order", "print order", "printing order", "order photocopies", "how to order photocopies")) {
+  if (has("how do i place a print order", "how do i order prints", "how to order printing", "how do i print", "place a print order", "print order", "printing order", "order photocopies", "how to order photocopies", "how do i place an order", "how to place an order") || ((has("how do i", "how to", "walk me through", "guide me") && has("print", "printing", "photocopy", "copies")))) {
     return { role: "assistant", text: "Absolutely. I'll walk you through a print order, from choosing a service to tracking your finished job. You can move through the steps below and open the relevant pages as you go.", guide: printOrderGuide };
   }
 
@@ -335,7 +336,7 @@ export function ChatAssistant() {
                   <p className="whitespace-pre-line leading-relaxed">{message.text}</p>
                   {message.link && <a href={message.link.href} target="_blank" rel="noopener noreferrer" onClick={() => { if (window.innerWidth < 768) setOpen(false); }} className="mt-3 inline-flex items-center gap-1 font-semibold underline underline-offset-4">{message.link.label}<ArrowUpRight className="h-3.5 w-3.5" /></a>}
                 </div>
-                {message.guide && <GuidePanel guide={message.guide} />}
+                {message.guide && <GuidePanel guide={message.guide} onOpenCart={openPrintCart} />}
                 {message.card && (
                   <a href={message.card.href} target="_blank" rel="noopener noreferrer" onClick={() => { if (window.innerWidth < 768) setOpen(false); }} className="mr-1 flex items-center gap-3 rounded-xl border border-line bg-paper p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-service-accent/40 hover:shadow-md">
                     <img src={message.card.image} {...responsiveServiceImage(message.card.image)} alt={message.card.alt} width={80} height={80} loading="lazy" decoding="async" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
