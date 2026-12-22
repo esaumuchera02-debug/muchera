@@ -17,9 +17,8 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
     let cancelled = false;
-    // PDF.js task objects are loaded dynamically, so keep their runtime task APIs together.
-    let loadingTask: { promise: Promise<any>; destroy: () => Promise<void> } | undefined;
-    let renderTask: { promise: Promise<void>; cancel: () => void } | undefined;
+    let loadingTask: { destroy: () => Promise<void> } | undefined;
+    let renderTask: { cancel: () => void } | undefined;
     setStatus("loading");
     const renderFirstPage = async () => {
       try {
@@ -31,9 +30,8 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
         if (!response.ok) throw new Error("The uploaded PDF could not be read.");
         const data = await response.arrayBuffer();
         if (cancelled) return;
-        const loadingTaskHandle = pdfjs.getDocument({ data });
-        loadingTask = loadingTaskHandle;
-        const pdf = await loadingTaskHandle.promise;
+        loadingTask = pdfjs.getDocument({ data });
+        const pdf = await loadingTask.promise;
         if (cancelled) return;
         const page = await pdf.getPage(1);
         if (cancelled) return;
@@ -53,9 +51,8 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
         canvas.style.width = `${viewport.width}px`;
         canvas.style.height = `${viewport.height}px`;
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        const renderTaskHandle = page.render({ canvasContext: context, viewport });
-        renderTask = renderTaskHandle;
-        await renderTaskHandle.promise;
+        renderTask = page.render({ canvasContext: context, viewport });
+        await (renderTask as { promise: Promise<void> }).promise;
         if (!cancelled) setStatus("ready");
       } catch (error) {
         if (!cancelled) {
@@ -85,7 +82,7 @@ const money = (amount: number) => `KES ${amount.toLocaleString("en-KE", { maximu
 function Option({ selected, title, detail, onClick }: { selected: boolean; title: string; detail?: string; onClick: () => void }) {
   return <Button type="button" title={detail ?? title} variant="outline" aria-pressed={selected} onClick={onClick} className={`h-auto min-h-20 justify-between gap-2 whitespace-normal rounded-lg p-4 text-left ${selected ? "border-service-accent bg-service-tint ring-1 ring-service-accent" : "bg-paper"}`}><span className="flex min-w-0 items-start gap-3"><span aria-hidden="true" className={`mt-0.5 h-8 w-8 shrink-0 rounded-md border border-black/10 shadow-inner ${title.includes("Cream") ? "bg-[#f2e6c9]" : title.includes("Glossy") ? "bg-gradient-to-br from-white via-sky-50 to-slate-200" : title.includes("100gsm") ? "bg-[#f7f7f4]" : "bg-white"}`} /><span>{title}{detail && <span className="mt-1 block text-xs font-normal text-muted-foreground">{detail}</span>}</span></span>{selected && <Check className="h-4 w-4 shrink-0 text-service-accent" />}</Button>;
 }
-export function BulkCalculator({ service, onSelectionChange, artworkPreviews, uploadSection, printOptionsSection, onDocumentRemoved, turnaround = "Standard" }: { service: string; turnaround?: "Standard" | "Express" | "Rush"; onSelectionChange?: (selection: BulkSelection | null) => void; artworkPreviews?: Record<string, { url: string; name: string; type: string }>; uploadSection?: ((documentId: string, index: number, onPageCountDetected: (pages: number | null) => void) => ReactNode) | undefined; onDocumentRemoved?: (documentId: string) => void; printOptionsSection?: ReactNode }) {
+export function BulkCalculator({ service, onSelectionChange, artworkPreviews, uploadSection, printOptionsSection, onDocumentRemoved }: { service: string; onSelectionChange?: (selection: BulkSelection | null) => void; artworkPreviews?: Record<string, { url: string; name: string; type: string }>; uploadSection?: ((documentId: string, index: number, onPageCountDetected: (pages: number | null) => void) => ReactNode) | undefined; onDocumentRemoved?: (documentId: string) => void; printOptionsSection?: ReactNode }) {
   const isPhotocopy = service.toLowerCase().includes("photocopy");
   const unitLabel = isPhotocopy ? "photocopied sides" : "printed sides";
   const [job, setJobState] = useState<BulkJob>(initialJob);
@@ -223,7 +220,7 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreviews, up
     </div>
     {volumeValid && <div className="bulk-order-bar fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-lg backdrop-blur md:hidden" role="region" aria-label={isPhotocopy ? "Bulk photocopy order actions" : "Bulk print order actions"}>
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
-        <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{step === 0 ? "Your document volume" : "Estimated total"}</p><p key={`${step}-${selectedSides}-${pageCount}-${job.colour}-${job.paper}-${job.binding}`} className="price-odometer truncate text-base font-bold">{step === 0 ? (pageCount?.toLocaleString("en-KE") ?? "—") + " printed sides" : isA3 ? "Custom quote" : selectedSides === null ? "Choose a quote" : money((selectedSides === 1 ? singleEstimate : doubleEstimate)?.total ?? 0)}</p><p className="truncate text-[10px] text-muted-foreground">{step === 0 ? "Minimum " + rates.minimumPages.toLocaleString("en-KE") + " sides to unlock bulk pricing" : (pageCount?.toLocaleString("en-KE") ?? "—") + " " + unitLabel + " · " + (turnaround === "Rush" ? "Rush · 24 hours" : turnaround === "Express" ? "Express · 2 days" : "Standard · 3 days")}</p></div>
+        <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{step === 0 ? "Your document volume" : "Estimated total"}</p><p key={`${step}-${selectedSides}-${pageCount}-${job.colour}-${job.paper}-${job.binding}`} className="price-odometer truncate text-base font-bold">{step === 0 ? (pageCount?.toLocaleString("en-KE") ?? "—") + " printed sides" : isA3 ? "Custom quote" : selectedSides === null ? "Choose a quote" : money((selectedSides === 1 ? singleEstimate : doubleEstimate)?.total ?? 0)}</p><p className="truncate text-[10px] text-muted-foreground">{step === 0 ? "Minimum " + rates.minimumPages.toLocaleString("en-KE") + " sides to unlock bulk pricing" : (pageCount?.toLocaleString("en-KE") ?? "—") + " " + unitLabel + " · Standard turnaround"}</p></div>
         {step < 2 ? <Button size="sm" variant="brand" disabled={!volumeValid} onClick={() => go(step + 1)}>{step === 0 ? "Print options" : "Review estimate"}<ArrowRight className="h-4 w-4" /></Button> : <div className="flex shrink-0 items-center gap-2">{selectedSides !== null && onSelectionChange && <Button size="sm" variant="outline" onClick={() => continueToOrderDetails(selectedSides)}>Order details</Button>}</div>}
       </div>
     </div>}

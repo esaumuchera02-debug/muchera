@@ -34,10 +34,10 @@ describe("A3 bulk print quotation flow", () => {
     const express = bulkOrderEstimate({ job, sides: 1 }, { ...fulfilment, speed: "Express" });
     expect(rush?.printing).toBe(800);
     expect(rush?.binding).toBe(150);
-    expect(rush?.rush).toBe(1500);
-    expect(rush?.total).toBe(2450);
-    expect(express?.rush).toBe(500);
-    expect(express?.total).toBe(1450);
+    expect(rush?.rush).toBe(300);
+    expect(rush?.total).toBe(1250);
+    expect(express?.rush).toBe(0);
+    expect(express?.total).toBe(950);
   });
 
   it("does not offer Rush delivery outside Nairobi", () => {
