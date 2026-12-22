@@ -274,6 +274,7 @@ function answerQuestion(raw: string, previousService?: StudioService): Message {
 }
 
 export function ChatAssistant() {
+  const { open: openPrintCart } = usePrintCart();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [isTyping, setIsTyping] = useState(false);
