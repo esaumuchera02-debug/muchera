@@ -50,6 +50,7 @@ BEGIN
      OR p_file_bytes IS NULL
      OR p_file_bytes < 1
      OR p_file_bytes > 52428800
+     OR p_file_limit IS NULL
      OR p_file_limit NOT IN (10, 20) THEN
     RAISE EXCEPTION 'Invalid artwork upload reservation'
       USING ERRCODE = '22023';
