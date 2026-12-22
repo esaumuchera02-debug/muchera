@@ -54,15 +54,6 @@ export function PrintServicePage({service}:{service:StudioService}) {
 
     </>)} uploadSection={!isBulkPhotocopyService ? (<section className="rounded-xl border border-line bg-paper p-4 sm:p-5">
         <div className="flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-service-tint"><ShoppingCart className="h-5 w-5 text-service-accent" /></div><div><h2 className="text-sm font-semibold">Upload your document <span className="font-normal text-muted-foreground">Optional for estimates · required for online checkout</span></h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Upload a file to detect its page count automatically. You can still enter pages manually and calculate your price without uploading. A print-ready file is required only when you choose secure online checkout; WhatsApp orders can be sent without a file here.</p></div></div>
-        <div className="mt-4 rounded-xl border border-line bg-paper-2/60 p-4">
-          <p className="text-sm font-semibold">Need us to create or adjust your artwork?</p>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">Artwork and graphic design start at KES 500. Complex designs may cost more depending on the brief and will receive a custom quotation. We’ll confirm the final design price with you before starting.</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant={order.artwork === "Need artwork/design" ? "brand" : "outline"} onClick={()=>update({artwork:"Need artwork/design"})}>I need artwork / design</Button>
-            <Button type="button" size="sm" variant={order.artwork === "Your design" ? "brand" : "outline"} onClick={()=>update({artwork:"Your design"})}>I have print-ready artwork</Button>
-          </div>
-          {order.artwork === "Need artwork/design" && <p className="mt-3 text-xs font-medium text-service-accent">Starting design fee: KES 500 · Final price confirmed after assessment. This request will be sent for a quotation rather than charged automatically at checkout.</p>}
-        </div>
         <label htmlFor={`artwork-${service.slug}`} className="mt-4 flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-line bg-paper-2/60 px-4 py-6 text-center transition hover:border-service-accent">
           <span className="text-sm font-semibold">{artworkUploading ? "Uploading your file…" : "Upload document to detect pages"}</span>
           <span className="mt-1 text-xs text-muted-foreground">PDF, AI, PSD, JPG, PNG or TIFF · Max 50MB</span>
