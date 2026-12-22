@@ -3322,3 +3322,98 @@ button:active, [role="button"]:active {
   55% { transform: translateX(105%); }
   100% { transform: translateX(320%); }
 }
+
+
+/* Responsive quality pass: balanced layouts from compact phones to wide desktops. */
+:root {
+  --page-gutter: clamp(1rem, 3.2vw, 3.5rem);
+  --content-max: 88rem;
+}
+html { min-width: 320px; }
+body { min-width: 320px; }
+#main-content {
+  min-width: 0;
+  width: 100%;
+}
+#main-content :where(section, article, aside, form, fieldset, nav, header, footer) {
+  min-width: 0;
+}
+#main-content :where(img, video, canvas, svg) {
+  max-width: 100%;
+}
+#main-content :where(input, select, textarea, button) {
+  max-width: 100%;
+}
+#main-content :where(p, a, h1, h2, h3, h4, label, small, span) {
+  overflow-wrap: break-word;
+}
+#main-content :where(pre, code) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+#main-content :where(table) {
+  max-width: 100%;
+}
+#main-content :where(.container-x) {
+  width: min(100%, var(--content-max));
+  margin-inline: auto;
+  padding-inline: var(--page-gutter);
+}
+#main-content :where(.grid > *, .flex > *) {
+  min-width: 0;
+}
+#main-content :where(.aspect-video, .aspect-square) img,
+#main-content :where(.relative) > img {
+  max-width: 100%;
+}
+@media (min-width: 1440px) {
+  :root { --page-gutter: clamp(3.5rem, 5vw, 6rem); }
+  #main-content :where(.container-x) { max-width: 96rem; }
+  .origin-hero-grid,
+  .origin-section > .container-x,
+  .origin-products-head,
+  .origin-cta-inner {
+    max-width: 90rem;
+  }
+}
+@media (min-width: 768px) and (max-width: 1100px) {
+  :root { --page-gutter: 2rem; }
+  .origin-hero-grid { gap: clamp(1.5rem, 3vw, 3rem); }
+  .origin-hero-visual { min-width: 0; }
+  .origin-tiles { min-width: 0; }
+  .origin-service-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  :root { --page-gutter: 1rem; }
+  #main-content :where(.grid) { min-width: 0; }
+  #main-content :where(.flex) { min-width: 0; }
+  #main-content :where(input, select, textarea) {
+    min-width: 0;
+    font-size: 16px;
+  }
+  #main-content :where(button, [role="button"], a) {
+    touch-action: manipulation;
+  }
+  #main-content :where(.overflow-x-auto) {
+    -webkit-overflow-scrolling: touch;
+  }
+  #main-content :where(table) {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .origin-hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .origin-hero-copy, .origin-hero-visual { min-width: 0; width: 100%; }
+  .origin-hero-title, .origin-title { max-width: 100%; }
+  .origin-service-grid { grid-template-columns: minmax(0, 1fr); }
+  .origin-products-head { align-items: stretch; }
+  .origin-products-head > * { min-width: 0; }
+}
+@media (max-width: 380px) {
+  :root { --page-gutter: .875rem; }
+  #main-content :where(.rounded-2xl, .rounded-3xl) { border-radius: 1rem; }
+  .origin-title { font-size: clamp(2.2rem, 11vw, 2.75rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #main-content :where(*) { scroll-behavior: auto; }
+}
