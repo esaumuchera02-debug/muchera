@@ -31,7 +31,7 @@ export const submitEnquiry = createServerFn({ method: "POST" })
         attachments.push({ path, name: file.name.replace(/[\x00-\x1f]/g, "").slice(0, 200), type: file.type, size: file.size });
       }
       const consentRecordedAt = new Date().toISOString();
-      const { error } = await supabaseAdmin.from("service_enquiries").insert({
+      const { error } = await (supabaseAdmin as any).from("service_enquiries").insert({
         id, service_slug: service.slug, department: service.department, service_name: service.name,
         customer_name: data.enquiry.name, email: data.enquiry.email, phone: data.enquiry.phone,
         details: data.enquiry.details, attachments,
