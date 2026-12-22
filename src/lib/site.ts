@@ -6,7 +6,9 @@ export const services = [
 
 export const navLinks = [
   { to: "/", label: "Home" },
-  { to: "/services", label: "Services" },
+  { to: "/services", label: "Print" },
+  { to: "/services/motion", label: "Motion" },
+  { to: "/services/design", label: "Design" },
   { to: "/work", label: "Our Work" },
   { to: "/about", label: "About" },
   { to: "/contact", label: "Contact" },

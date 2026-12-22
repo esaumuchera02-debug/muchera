@@ -1,9 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, ChevronDown, Menu, Moon, Sun, X, Zap } from "lucide-react";
+import { ArrowUpRight, Menu, Moon, Sun, X, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { navLinks, services } from "@/lib/site";
+import { navLinks } from "@/lib/site";
 import { Logo } from "./Logo";
 import { HeaderCart } from "./PrintCart";
 import { HeaderAccount } from "./HeaderAccount";
@@ -13,7 +13,6 @@ const headerLinks = navLinks.filter((l) => l.to !== "/projects");
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
-  const [drop, setDrop] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menuTop, setMenuTop] = useState(64);
   const headerRef = useRef<HTMLElement>(null);
@@ -95,43 +94,11 @@ export function SiteHeader() {
       <div className="container-x flex h-(--site-header-h) items-center justify-between gap-3 py-2">
         <Logo />
         <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Main">
-          {headerLinks.map((l) =>
-            l.to === "/services" ? (
-              <div key={l.to} className="relative" onMouseEnter={() => setDrop(true)} onMouseLeave={() => setDrop(false)}>
-                <Link to="/services" className="flex items-center gap-1 rounded-full px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-ink" activeProps={{ className: "text-ink" }}>
-                  {l.label} <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-300 ${drop ? "rotate-180" : ""}`} />
-                </Link>
-                <AnimatePresence>
-                  {drop && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 8 }}
-                      transition={{ duration: 0.25 }}
-                      className="absolute left-1/2 top-full w-[26rem] -translate-x-1/2 pt-3"
-                    >
-                      <div className="rounded-2xl border border-line bg-paper p-2 shadow-[var(--shadow-soft)]">
-                        {services.map((s, i) => (
-                          <Link key={s.slug} to={s.to} onClick={() => setDrop(false)} className="group flex items-start gap-4 rounded-xl p-4 transition-colors hover:bg-paper-2">
-                            <span className="text-eyebrow pt-1 text-silver">0{i + 1}</span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block font-display text-base text-ink">{s.name}</span>
-                              <span className="mt-1 block text-sm text-muted-foreground">{s.desc}</span>
-                            </span>
-                            <ArrowUpRight className="h-4 w-4 shrink-0 text-silver transition-all group-hover:text-ink" />
-                          </Link>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            ) : (
-              <Link key={l.to} to={l.to} activeOptions={{ exact: true }} className="rounded-full px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-ink" activeProps={{ className: "text-ink" }}>
-                {l.label}
-              </Link>
-            ),
-          )}
+          {headerLinks.map((l) => (
+            <Link key={l.to} to={l.to} activeOptions={{ exact: true }} className="rounded-full px-3 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-ink" activeProps={{ className: "text-ink" }}>
+              {l.label}
+            </Link>
+          ))}
         </nav>
         <div className="flex items-center gap-2">
           <Button variant="outline" type="button" aria-label={darkMode ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={darkMode} onClick={toggleTheme} className={`hidden h-10 w-10 items-center justify-center rounded-full border-line p-0 xl:inline-flex ${isCheckoutRoute ? "xl:hidden" : ""}`}>
@@ -176,15 +143,6 @@ export function SiteHeader() {
                     <span className="text-eyebrow text-silver">0{i + 1}</span>
                     {l.label}
                   </Link>
-                  {l.to === "/services" && (
-                    <div className="flex flex-wrap gap-2 py-4">
-                      {services.map((s) => (
-                        <Link key={s.slug} to={s.to} onClick={() => setOpen(false)} className="rounded-full border border-line-dark px-4 py-2 text-sm text-silver">
-                          {s.name}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
                 </motion.div>
               ))}
               <HeaderAccount onNavigate={() => setOpen(false)} className="mt-8 self-start border-line-dark text-paper" />
