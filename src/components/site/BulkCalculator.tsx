@@ -21,7 +21,6 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview, upl
   const [reached, setReached] = useState(0);
   const [copied, setCopied] = useState<number | null>(null);
   const [copyError, setCopyError] = useState("");
-  const [previewPage, setPreviewPage] = useState(1);
   const [selectedSides, setSelectedSides] = useState<1 | 2 | null>(null);
   const [lockedDocumentIds, setLockedDocumentIds] = useState<Set<string>>(() => new Set());
   const pageCount = bulkPageCount(job);
