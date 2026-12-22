@@ -182,7 +182,7 @@ export function ChatAssistant() {
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<Message[]>([{
     role: "assistant",
-    text: "Hi! I'm the MUCHERA ORIGIN assistant. Ask me about a specific service, its price, turnaround, file requirements or how to order. I will distinguish published prices from custom quotations.",
+    text: "Hi! I’m Lulu, your MUCHERA ORIGIN assistant. Ask me about a specific service, its price, turnaround, file requirements or how to order. I’ll distinguish published prices from custom quotations.",
   }]);
   const endRef = useRef<HTMLDivElement>(null);
   const previousServiceRef = useRef<StudioService | undefined>(undefined);
@@ -210,11 +210,11 @@ export function ChatAssistant() {
   return (
     <div className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-3 z-[60] md:bottom-6 md:right-6">
       {open && (
-        <section role="dialog" aria-label="Chat with Muchera assistant" aria-modal="false" className="mb-3 flex h-[min(72dvh,610px)] w-[min(calc(100vw-1.5rem),390px)] flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_24px_80px_rgba(0,0,0,0.24)]">
+        <section role="dialog" aria-label="Chat with Lulu" aria-modal="false" className="mb-3 flex h-[min(72dvh,610px)] w-[min(calc(100vw-1.5rem),390px)] flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_24px_80px_rgba(0,0,0,0.24)]">
           <header className="flex items-center justify-between gap-3 bg-ink px-4 py-4 text-paper">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper/10"><Sparkles className="h-5 w-5" /></span>
-              <div className="min-w-0"><p className="font-semibold">Muchera Assistant</p><p className="text-xs text-paper/65">Service & order support</p></div>
+              <div className="min-w-0"><p className="font-semibold">Lulu</p><p className="text-xs text-paper/65">Service & order support</p></div>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors hover:bg-paper/10"><X className="h-5 w-5" /></button>
           </header>
@@ -239,7 +239,7 @@ export function ChatAssistant() {
           </div>
         </section>
       )}
-      <button type="button" onClick={() => setOpen(value => !value)} aria-label={open ? "Close Muchera assistant" : "Open Muchera assistant"} aria-expanded={open} className="ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper shadow-xl ring-1 ring-paper/20 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2">
+      <button type="button" onClick={() => setOpen(value => !value)} aria-label={open ? "Close Lulu" : "Chat with Lulu"} aria-expanded={open} className="ml-auto flex h-14 w-14 items-center justify-center rounded-full bg-ink text-paper shadow-xl ring-1 ring-paper/20 transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2">
         {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
       </button>
     </div>
