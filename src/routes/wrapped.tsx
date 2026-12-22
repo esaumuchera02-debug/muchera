@@ -74,7 +74,7 @@ function MucheraWrappedPage() {
         </div>
         {p.activities===0 && <p className="text-center text-sm text-white/50">No eligible Muchera orders, creative projects or custom offers were recorded under this verified account during 2026.</p>}
       </>}
-      <footer className="text-center text-xs text-white/35">Personal data is shown only to the verified account owner. Business analytics are restricted to authorised administrators. Figures are based on records dated 1 January–31 December 2026.</footer>
+      <footer className="text-center text-xs text-white/35">Personal data is shown only to the verified account owner. Business analytics are restricted to authorised administrators. Figures use available records dated within 2026 and update as new activity is recorded.</footer>
     </div>
   </main>;
 }
