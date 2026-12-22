@@ -299,7 +299,7 @@ async function failPayment(ledger: PaymentLedger, payment: any, result: { Result
 async function backfillReceipt(ledger: PaymentLedger, payment: any, callback: any) {
   if (payment.mpesa_receipt) return;
   const parsed = parseStkCallback({ Body: { stkCallback: callback } });
-  if (!parsed || parsed.checkoutRequestId !== payment.checkout_request_id) return;
+  if (!parsed || parsed.checkoutRequestId !== payment.checkout_request_id || parsed.resultCode !== "0") return;
   if (parsed.merchantRequestId && payment.merchant_request_id && parsed.merchantRequestId !== payment.merchant_request_id) return;
   if (parsed.metadataErrors.length) return;
   if (parsed.metadata.amount !== undefined && parsed.metadata.amount !== Number(payment.amount)) return;
