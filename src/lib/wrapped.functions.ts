@@ -60,7 +60,7 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       db.from("print_orders").select("id,status,created_at,total_amount,items")
         .ilike("customer_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(1000),
-      db.from("client_projects").select("id,service_slug,status,created_at")
+      db.from("client_projects").select("id,service_slug,status,payment_stage,created_at")
         .ilike("contact_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(1000),
       db.from("custom_offers").select("id,status,created_at")
@@ -71,24 +71,17 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       throw new Error("Your 2026 Muchera activity is temporarily unavailable. Please try again.");
     }
     const printRows = (customerRowsResult.data ?? []) as PrintRow[];
-    const projects = (projectResult.data ?? []) as Array<{ id: string; created_at: string; service_slug: string; status: string }>;
+    const projects = (projectResult.data ?? []) as Array<{ id: string; created_at: string; service_slug: string; status: string; payment_stage: string }>;
     const offers = (offerResult.data ?? []) as Array<{ id: string; created_at: string; status: string }>;
-    const projectIds = projects.map(row => row.id);
     const offerIds = offers.map(row => row.id);
-    const [projectPaymentsResult, offerPaymentsResult] = await Promise.all([
-      projectIds.length ? db.from("project_payments").select("amount,status")
-        .in("project_id", projectIds) : Promise.resolve({ data: [], error: null }),
-      offerIds.length ? db.from("custom_offer_payments").select("amount,status")
-        .in("offer_id", offerIds) : Promise.resolve({ data: [], error: null }),
-    ]);
-    if (projectPaymentsResult.error || offerPaymentsResult.error) {
-      throw new Error("Your verified payment history is temporarily unavailable. Please try again.");
+    const offerPaymentsResult = offerIds.length
+      ? await db.from("custom_offer_payments").select("amount,status").in("offer_id", offerIds)
+      : { data: [], error: null };
+    if (offerPaymentsResult.error) {
+      throw new Error("Your verified custom-offer payment history is temporarily unavailable. Please try again.");
     }
     const printSummary = summarize(printRows);
-    const projectPaymentRows = (projectPaymentsResult.data ?? []) as Array<{ status: string; amount: number | string | null }>;
     const offerPaymentRows = (offerPaymentsResult.data ?? []) as Array<{ status: string; amount: number | string | null }>;
-    const projectPaidKes = projectPaymentRows.filter(row => row.status === "paid")
-      .reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
     const offerPaidKes = offerPaymentRows.filter(row => row.status === "paid")
       .reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
     const personalActivity = [
@@ -106,7 +99,7 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       projects: projects.length,
       offers: offers.length,
       activities: personalActivity.length,
-      spentKes: printSummary.spentKes + projectPaidKes + offerPaidKes,
+      spentKes: printSummary.spentKes + offerPaidKes,
       favouriteMonth: [...monthCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
     };
     const { data: adminResult, error: roleError } = await context.supabase.rpc("has_role", {
@@ -119,7 +112,7 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       db.from("print_orders").select("id,status,created_at,total_amount,items")
         .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(10000),
-      db.from("client_projects").select("id,created_at")
+      db.from("client_projects").select("id,created_at,payment_stage")
         .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(5000),
       db.from("custom_offers").select("id,created_at")
@@ -133,36 +126,33 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       throw new Error("The private Muchera business recap could not be loaded.");
     }
     const rows = (allPrintResult.data ?? []) as PrintRow[];
-    const allProjects = (allProjectsResult.data ?? []) as Array<{ id: string; created_at: string }>;
+    const allProjects = (allProjectsResult.data ?? []) as Array<{ id: string; created_at: string; payment_stage: string }>;
     const allOffers = (allOffersResult.data ?? []) as Array<{ id: string; created_at: string }>;
-    const quickSales = ((quickSalesResult.data ?? []) as Array<{ id: string; status: string; amount_kes: number | string | null; created_at: string }>).filter(row => row.status === "paid");
-    const [allProjectPayments, allOfferPayments] = await Promise.all([
-      allProjects.length ? db.from("project_payments").select("amount,status")
-        .in("project_id", allProjects.map(row => row.id)) : Promise.resolve({ data: [], error: null }),
+    const paidQuickSales = ((quickSalesResult.data ?? []) as Array<{ id: string; status: string; amount_kes: number | string | null; created_at: string }>).filter(row => row.status === "paid");
+    const [allOfferPayments, quickSales] = await Promise.all([
       allOffers.length ? db.from("custom_offer_payments").select("amount,status")
         .in("offer_id", allOffers.map(row => row.id)) : Promise.resolve({ data: [], error: null }),
+      Promise.resolve(quickSalesResult),
     ]);
-    if (allProjectPayments.error || allOfferPayments.error) {
-      throw new Error("The private Muchera payment summary could not be loaded.");
+    if (allOfferPayments.error) {
+      throw new Error("The private Muchera custom-offer payment summary could not be loaded.");
     }
     const paid = rows.filter(row => PAID.includes(row.status));
     const activities = [
       ...rows.map(row => ({ created_at: row.created_at })),
       ...allProjects.map(row => ({ created_at: row.created_at })),
       ...allOffers.map(row => ({ created_at: row.created_at })),
-      ...quickSales.map(row => ({ created_at: row.created_at })),
+      ...paidQuickSales.map(row => ({ created_at: row.created_at })),
     ];
     const monthly = new Map<string, number>();
     for (const row of activities) {
       const month = new Intl.DateTimeFormat("en", { month: "short", timeZone: "Africa/Nairobi" }).format(new Date(row.created_at));
       monthly.set(month, (monthly.get(month) ?? 0) + 1);
     }
-    const allProjectPaymentRows = (allProjectPayments.data ?? []) as Array<{ status: string; amount: number | string | null }>;
     const allOfferPaymentRows = (allOfferPayments.data ?? []) as Array<{ status: string; amount: number | string | null }>;
     const collectedKes = paid.reduce((sum, row) => sum + Number(row.total_amount ?? 0), 0)
-      + allProjectPaymentRows.filter(row => row.status === "paid").reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
       + allOfferPaymentRows.filter(row => row.status === "paid").reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
-      + quickSales.reduce((sum, row) => sum + Number(row.amount_kes ?? 0), 0);
+      + paidQuickSales.reduce((sum, row) => sum + Number(row.amount_kes ?? 0), 0);
     return {
       year: 2026, brand: "Muchera Origin", personal, isAdmin: true,
       business: {
@@ -170,7 +160,8 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
         orders: rows.length,
         projects: allProjects.length,
         offers: allOffers.length,
-        quickSales: quickSales.length,
+        quickSales: paidQuickSales.length,
+        fundedProjects: allProjects.filter(row => ["funded", "final_due", "settled"].includes(row.payment_stage)).length,
         paidOrders: paid.length,
         pages: rows.reduce((sum, row) => sum + pageCount(row.items), 0),
         collectedKes,
