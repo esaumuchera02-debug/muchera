@@ -6,7 +6,7 @@ import { priceFor } from "@/lib/service-prices";
 import { serviceFaqs } from "@/lib/service-faqs";
 import { responsiveServiceImage, serviceImages } from "@/lib/service-images";
 import { serviceTurnaround } from "@/lib/service-turnaround";
-import { usePrintCart } from "@/components/site/PrintCart";
+import { useOptionalPrintCart } from "@/components/site/PrintCart";
 
 type GuideStep = { title: string; description: string; detail: string; href?: string; action?: string; actionType?: "cart"; icon: typeof Printer };
 type Guide = { title: string; intro: string; steps: GuideStep[] };
@@ -275,7 +275,11 @@ function answerQuestion(raw: string, previousService?: StudioService): Message {
 }
 
 export function ChatAssistant() {
-  const { open: openPrintCart } = usePrintCart();
+  const printCart = useOptionalPrintCart();
+  const openPrintCart = () => {
+    if (printCart) printCart.open();
+    else window.location.assign("/checkout");
+  };
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
   const [isTyping, setIsTyping] = useState(false);
