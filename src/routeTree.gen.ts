@@ -24,6 +24,7 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrackRouteImport } from './routes/track'
+import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
@@ -117,6 +118,11 @@ const TermsRoute = TermsRouteImport.update({
 const TrackRoute = TrackRouteImport.update({
   id: '/track',
   path: '/track',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WrappedRoute = WrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkRoute = WorkRouteImport.update({
@@ -238,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
+  '/wrapped': typeof WrappedRoute
   '/work': typeof WorkRouteWithChildren
   '/admin': typeof AuthenticatedAdminRoute
   '/projects': typeof AuthenticatedProjectsRouteWithChildren
@@ -273,6 +280,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
+  '/wrapped': typeof WrappedRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/offer/$token': typeof OfferTokenRoute
   '/work/$project': typeof WorkProjectRoute
@@ -306,6 +314,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
+  '/wrapped': typeof WrappedRoute
   '/work': typeof WorkRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRouteWithChildren
@@ -344,6 +353,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/track'
+    | '/wrapped'
     | '/work'
     | '/admin'
     | '/projects'
@@ -379,6 +389,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/track'
+    | '/wrapped'
     | '/admin'
     | '/offer/$token'
     | '/work/$project'
@@ -411,6 +422,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/track'
+    | '/wrapped'
     | '/work'
     | '/_authenticated/admin'
     | '/_authenticated/projects'
@@ -449,6 +461,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   TrackRoute: typeof TrackRoute
+  WrappedRoute: typeof WrappedRoute
   WorkRoute: typeof WorkRouteWithChildren
   OfferTokenRoute: typeof OfferTokenRoute
   ApiMpesaCallbackRoute: typeof ApiMpesaCallbackRoute
@@ -560,6 +573,13 @@ declare module '@tanstack/react-router' {
       path: '/track'
       fullPath: '/track'
       preLoaderRoute: typeof TrackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wrapped': {
+      id: '/wrapped'
+      path: '/wrapped'
+      fullPath: '/wrapped'
+      preLoaderRoute: typeof WrappedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/work': {
@@ -820,6 +840,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   TrackRoute: TrackRoute,
+  WrappedRoute: WrappedRoute,
   WorkRoute: WorkRouteWithChildren,
   OfferTokenRoute: OfferTokenRoute,
   ApiMpesaCallbackRoute: ApiMpesaCallbackRoute,
