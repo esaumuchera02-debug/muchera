@@ -55,43 +55,124 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     }
     const email = user.email!.trim().toLowerCase();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: customerRows, error: customerError } = await supabaseAdmin
-      .from("print_orders")
-      .select("id,status,created_at,total_amount,items")
-      .ilike("customer_email", email)
-      .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
-      .order("created_at", { ascending: false }).limit(1000);
-    if (customerError) throw new Error("Your 2026 print history is temporarily unavailable. Please try again.");
-    const personal = summarize((customerRows ?? []) as PrintRow[]);
+    const [customerRowsResult, projectResult, offerResult] = await Promise.all([
+      supabaseAdmin.from("print_orders").select("id,status,created_at,total_amount,items")
+        .ilike("customer_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .order("created_at", { ascending: false }).limit(1000),
+      supabaseAdmin.from("client_projects").select("id,service_slug,status,created_at")
+        .ilike("contact_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .order("created_at", { ascending: false }).limit(1000),
+      supabaseAdmin.from("custom_offers").select("id,status,created_at")
+        .ilike("client_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .order("created_at", { ascending: false }).limit(1000),
+    ]);
+    if (customerRowsResult.error || projectResult.error || offerResult.error) {
+      throw new Error("Your 2026 Muchera activity is temporarily unavailable. Please try again.");
+    }
+    const printRows = (customerRowsResult.data ?? []) as PrintRow[];
+    const projects = projectResult.data ?? [];
+    const offers = offerResult.data ?? [];
+    const projectIds = projects.map(row => row.id);
+    const offerIds = offers.map(row => row.id);
+    const [projectPaymentsResult, offerPaymentsResult] = await Promise.all([
+      projectIds.length ? supabaseAdmin.from("project_payments").select("amount,status")
+        .in("project_id", projectIds) : Promise.resolve({ data: [], error: null }),
+      offerIds.length ? supabaseAdmin.from("custom_offer_payments").select("amount,status")
+        .in("offer_id", offerIds) : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (projectPaymentsResult.error || offerPaymentsResult.error) {
+      throw new Error("Your verified payment history is temporarily unavailable. Please try again.");
+    }
+    const printSummary = summarize(printRows);
+    const projectPaidKes = (projectPaymentsResult.data ?? []).filter(row => row.status === "paid")
+      .reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
+    const offerPaidKes = (offerPaymentsResult.data ?? []).filter(row => row.status === "paid")
+      .reduce((sum, row) => sum + Number(row.amount ?? 0), 0);
+    const personalActivity = [
+      ...printRows.map(row => ({ created_at: row.created_at })),
+      ...projects.map(row => ({ created_at: row.created_at })),
+      ...offers.map(row => ({ created_at: row.created_at })),
+    ];
+    const monthCounts = new Map<string, number>();
+    for (const row of personalActivity) {
+      const month = new Intl.DateTimeFormat("en", { month: "long", timeZone: "Africa/Nairobi" }).format(new Date(row.created_at));
+      monthCounts.set(month, (monthCounts.get(month) ?? 0) + 1);
+    }
+    const personal = {
+      ...printSummary,
+      projects: projects.length,
+      offers: offers.length,
+      activities: personalActivity.length,
+      spentKes: printSummary.spentKes + projectPaidKes + offerPaidKes,
+      favouriteMonth: [...monthCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+    };
     const { data: adminResult, error: roleError } = await context.supabase.rpc("has_role", {
       _user_id: context.userId, _role: "admin",
     });
     const isAdmin = !roleError && adminResult === true;
     if (!isAdmin) return { year: 2026, brand: "Muchera Origin", personal, isAdmin: false };
 
-    const { data: allRows, error: businessError } = await supabaseAdmin
-      .from("print_orders")
-      .select("id,status,created_at,total_amount,items")
-      .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
-      .order("created_at", { ascending: false }).limit(10000);
-    if (businessError) throw new Error("The private business recap could not be loaded.");
-    const rows = (allRows ?? []) as PrintRow[];
+    const [allPrintResult, allProjectsResult, allOffersResult, quickSalesResult] = await Promise.all([
+      supabaseAdmin.from("print_orders").select("id,status,created_at,total_amount,items")
+        .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .order("created_at", { ascending: false }).limit(10000),
+      supabaseAdmin.from("client_projects").select("id,created_at")
+        .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .order("created_at", { ascending: false }).limit(5000),
+      supabaseAdmin.from("custom_offers").select("id,created_at")
+        .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .order("created_at", { ascending: false }).limit(5000),
+      supabaseAdmin.from("custom_offer_sales").select("id,status,amount_kes,created_at")
+        .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .order("created_at", { ascending: false }).limit(5000),
+    ]);
+    if (allPrintResult.error || allProjectsResult.error || allOffersResult.error || quickSalesResult.error) {
+      throw new Error("The private Muchera business recap could not be loaded.");
+    }
+    const rows = (allPrintResult.data ?? []) as PrintRow[];
+    const allProjects = allProjectsResult.data ?? [];
+    const allOffers = allOffersResult.data ?? [];
+    const quickSales = (quickSalesResult.data ?? []).filter(row => row.status === "paid");
+    const [allProjectPayments, allOfferPayments] = await Promise.all([
+      allProjects.length ? supabaseAdmin.from("project_payments").select("amount,status")
+        .in("project_id", allProjects.map(row => row.id)) : Promise.resolve({ data: [], error: null }),
+      allOffers.length ? supabaseAdmin.from("custom_offer_payments").select("amount,status")
+        .in("offer_id", allOffers.map(row => row.id)) : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (allProjectPayments.error || allOfferPayments.error) {
+      throw new Error("The private Muchera payment summary could not be loaded.");
+    }
     const paid = rows.filter(row => PAID.includes(row.status));
+    const activities = [
+      ...rows.map(row => ({ created_at: row.created_at })),
+      ...allProjects.map(row => ({ created_at: row.created_at })),
+      ...allOffers.map(row => ({ created_at: row.created_at })),
+      ...quickSales.map(row => ({ created_at: row.created_at })),
+    ];
     const monthly = new Map<string, number>();
-    for (const row of rows) {
+    for (const row of activities) {
       const month = new Intl.DateTimeFormat("en", { month: "short", timeZone: "Africa/Nairobi" }).format(new Date(row.created_at));
       monthly.set(month, (monthly.get(month) ?? 0) + 1);
     }
+    const collectedKes = paid.reduce((sum, row) => sum + Number(row.total_amount ?? 0), 0)
+      + (allProjectPayments.data ?? []).filter(row => row.status === "paid").reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
+      + (allOfferPayments.data ?? []).filter(row => row.status === "paid").reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
+      + quickSales.reduce((sum, row) => sum + Number(row.amount_kes ?? 0), 0);
     return {
       year: 2026, brand: "Muchera Origin", personal, isAdmin: true,
       business: {
+        activities: activities.length,
         orders: rows.length,
+        projects: allProjects.length,
+        offers: allOffers.length,
+        quickSales: quickSales.length,
         paidOrders: paid.length,
         pages: rows.reduce((sum, row) => sum + pageCount(row.items), 0),
-        collectedKes: paid.reduce((sum, row) => sum + Number(row.total_amount ?? 0), 0),
+        collectedKes,
         monthly: [...monthly.entries()],
         busiestMonth: [...monthly.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
-        dataNote: rows.length >= 10000 ? "Business totals are capped at the latest 10,000 records." : null,
+        dataNote: rows.length >= 10000 || allProjects.length >= 5000 || allOffers.length >= 5000
+          ? "One or more business activity totals are capped at the latest records." : null,
       },
     };
   });
