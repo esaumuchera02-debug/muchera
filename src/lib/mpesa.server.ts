@@ -273,11 +273,6 @@ export async function handleStkCallback(payload: any) {
     }
     if (printPayment.status !== "pending") return;
     if (String(callback.MerchantRequestID ?? "") !== String(printPayment.merchant_request_id ?? "")) return;
-    if (String(callback.ResultCode) !== "0") {
-      await db.from("print_order_payments").update({ status:"failed", result_code:String(callback.ResultCode ?? ""), result_description:String(callback.ResultDesc ?? "Payment was not completed"), updated_at:new Date().toISOString() }).eq("id",printPayment.id).eq("status","pending");
-      await db.from("print_orders").update({ status:"payment_failed", updated_at:new Date().toISOString() }).eq("id",printPayment.order_id).eq("status","payment_pending");
-      return;
-    }
     const verified = await verifyStkPayment(checkoutId);
     if (verified.ResultCode !== undefined && String(verified.ResultCode) !== "0") {
       const reason = String(verified.ResultDesc || "Safaricom could not confirm the payment.");
