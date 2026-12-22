@@ -2,7 +2,7 @@ import { bulkCalculatorRates as rates, bulkRate } from "./service-prices";
 import { contact } from "./site";
 
 export type BulkJob = {
-  documents: { pages: number; copies: number }[];
+  documents: { id?: string; pages: number; copies: number }[];
   colour: "bw" | "colour";
   paper: keyof typeof rates.papers;
   binding: keyof typeof rates.bindings;
