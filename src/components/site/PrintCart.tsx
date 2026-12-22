@@ -10,8 +10,12 @@ import { SavedPrintConfigurations } from "@/components/site/SavedPrintConfigurat
 
 type CartContext = { items: PrintOrder[]; ready: boolean; add: (order: PrintOrder) => void; clear: () => void; replace: (items: PrintOrder[]) => void; open: () => void };
 const PrintCartContext = createContext<CartContext | null>(null);
+export function useOptionalPrintCart() {
+  return useContext(PrintCartContext);
+}
+
 export function usePrintCart() {
-  const value = useContext(PrintCartContext);
+  const value = useOptionalPrintCart();
   if (!value) throw new Error("Print cart must be used within its provider");
   return value;
 }
