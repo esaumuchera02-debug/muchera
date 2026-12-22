@@ -129,11 +129,9 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     const allProjects = (allProjectsResult.data ?? []) as Array<{ id: string; created_at: string; payment_stage: string }>;
     const allOffers = (allOffersResult.data ?? []) as Array<{ id: string; created_at: string }>;
     const paidQuickSales = ((quickSalesResult.data ?? []) as Array<{ id: string; status: string; amount_kes: number | string | null; created_at: string }>).filter(row => row.status === "paid");
-    const [allOfferPayments, quickSales] = await Promise.all([
-      allOffers.length ? db.from("custom_offer_payments").select("amount,status")
-        .in("offer_id", allOffers.map(row => row.id)) : Promise.resolve({ data: [], error: null }),
-      Promise.resolve(quickSalesResult),
-    ]);
+    const allOfferPayments = allOffers.length
+      ? await db.from("custom_offer_payments").select("amount,status").in("offer_id", allOffers.map(row => row.id))
+      : { data: [], error: null };
     if (allOfferPayments.error) {
       throw new Error("The private Muchera custom-offer payment summary could not be loaded.");
     }
