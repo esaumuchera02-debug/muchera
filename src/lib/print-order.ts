@@ -8,7 +8,6 @@ export function orderEstimate(order: PrintOrder) {
   const quantity = Number.isInteger(order.quantity) && order.quantity > 0 ? order.quantity : 0;
   const base = rate ? rate.amount * quantity : null;
   const laminate = order.laminate ? (price?.addOn ?? 0) * quantity : 0;
-  const banner = order.slug === "roll-up-banner-printing";
   const design = banner && order.artwork === "I need design assistance" ? bannerTerms.designFee : order.artwork === "Need artwork/design" ? 500 : 0;
   const subtotal = base === null ? null : base + laminate + design;
   const rush = subtotal === null ? null : order.speed === "Rush" ? 300 : 0;
