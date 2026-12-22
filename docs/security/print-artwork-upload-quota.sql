@@ -114,11 +114,11 @@ SELECT
   ) AS service_role_can_reserve,
   has_function_privilege(
     'authenticated',
-    'public.reserve_print_artwork_upload(text,bigint)',
+    'public.reserve_print_artwork_upload(text,bigint,integer)',
     'EXECUTE'
   ) AS authenticated_cannot_reserve,
   has_function_privilege(
     'anon',
-    'public.reserve_print_artwork_upload(text,bigint)',
+    'public.reserve_print_artwork_upload(text,bigint,integer)',
     'EXECUTE'
   ) AS anon_cannot_reserve;
