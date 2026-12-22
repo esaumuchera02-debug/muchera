@@ -55,14 +55,15 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     }
     const email = user.email!.trim().toLowerCase();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
     const [customerRowsResult, projectResult, offerResult] = await Promise.all([
-      supabaseAdmin.from("print_orders").select("id,status,created_at,total_amount,items")
+      db.from("print_orders").select("id,status,created_at,total_amount,items")
         .ilike("customer_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(1000),
-      supabaseAdmin.from("client_projects").select("id,service_slug,status,created_at")
+      db.from("client_projects").select("id,service_slug,status,created_at")
         .ilike("contact_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(1000),
-      supabaseAdmin.from("custom_offers").select("id,status,created_at")
+      db.from("custom_offers").select("id,status,created_at")
         .ilike("client_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(1000),
     ]);
@@ -75,9 +76,9 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     const projectIds = projects.map(row => row.id);
     const offerIds = offers.map(row => row.id);
     const [projectPaymentsResult, offerPaymentsResult] = await Promise.all([
-      projectIds.length ? supabaseAdmin.from("project_payments").select("amount,status")
+      projectIds.length ? db.from("project_payments").select("amount,status")
         .in("project_id", projectIds) : Promise.resolve({ data: [], error: null }),
-      offerIds.length ? supabaseAdmin.from("custom_offer_payments").select("amount,status")
+      offerIds.length ? db.from("custom_offer_payments").select("amount,status")
         .in("offer_id", offerIds) : Promise.resolve({ data: [], error: null }),
     ]);
     if (projectPaymentsResult.error || offerPaymentsResult.error) {
@@ -113,16 +114,16 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     if (!isAdmin) return { year: 2026, brand: "Muchera Origin", personal, isAdmin: false };
 
     const [allPrintResult, allProjectsResult, allOffersResult, quickSalesResult] = await Promise.all([
-      supabaseAdmin.from("print_orders").select("id,status,created_at,total_amount,items")
+      db.from("print_orders").select("id,status,created_at,total_amount,items")
         .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(10000),
-      supabaseAdmin.from("client_projects").select("id,created_at")
+      db.from("client_projects").select("id,created_at")
         .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(5000),
-      supabaseAdmin.from("custom_offers").select("id,created_at")
+      db.from("custom_offers").select("id,created_at")
         .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(5000),
-      supabaseAdmin.from("custom_offer_sales").select("id,status,amount_kes,created_at")
+      db.from("custom_offer_sales").select("id,status,amount_kes,created_at")
         .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(5000),
     ]);
@@ -134,9 +135,9 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     const allOffers = allOffersResult.data ?? [];
     const quickSales = (quickSalesResult.data ?? []).filter(row => row.status === "paid");
     const [allProjectPayments, allOfferPayments] = await Promise.all([
-      allProjects.length ? supabaseAdmin.from("project_payments").select("amount,status")
+      allProjects.length ? db.from("project_payments").select("amount,status")
         .in("project_id", allProjects.map(row => row.id)) : Promise.resolve({ data: [], error: null }),
-      allOffers.length ? supabaseAdmin.from("custom_offer_payments").select("amount,status")
+      allOffers.length ? db.from("custom_offer_payments").select("amount,status")
         .in("offer_id", allOffers.map(row => row.id)) : Promise.resolve({ data: [], error: null }),
     ]);
     if (allProjectPayments.error || allOfferPayments.error) {
