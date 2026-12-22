@@ -9,6 +9,7 @@ import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
 import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
+import { shouldReconcilePendingPayment, isTerminalSafaricomFailure } from "./print-payment-status";
 
 const artworkFileSchema = z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) });
 const itemSchema = z.object({
@@ -481,9 +482,52 @@ export const getPrintOrderPaymentStatus = createServerFn({ method:"POST" })
     if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order status is unavailable.");
 
     const {data:payment,error:paymentError}=await db.from("print_order_payments")
-      .select("status,result_code,result_description,updated_at,created_at")
+      .select("id,status,result_code,result_description,updated_at,created_at,checkout_request_id")
       .eq("order_id",data.orderId).order("created_at",{ascending:false}).limit(1).maybeSingle();
     if(paymentError) throw new Error("Payment status is temporarily unavailable.");
+    if (payment?.status === "pending" && shouldReconcilePendingPayment(payment)) {
+      const checkedAt = new Date().toISOString();
+      try {
+        if (payment.checkout_request_id) {
+          const { verifyStkPayment } = await import("./mpesa.server");
+          const safaricom = await verifyStkPayment(String(payment.checkout_request_id));
+          if (isTerminalSafaricomFailure(safaricom.ResultCode)) {
+            const resultCode = String(safaricom.ResultCode);
+            const resultDescription = String(safaricom.ResultDesc || "Safaricom did not complete this M-PESA prompt.");
+            const { data: failedAttempt } = await db.from("print_order_payments").update({
+              status: "failed",
+              result_code: resultCode,
+              result_description: resultDescription,
+              updated_at: checkedAt,
+            }).eq("id", payment.id).eq("status", "pending")
+              .select("status,result_code,result_description,updated_at").maybeSingle();
+            if (failedAttempt) {
+              await db.from("print_orders").update({
+                status: "payment_failed",
+                updated_at: checkedAt,
+              }).eq("id", data.orderId).eq("status", "payment_pending");
+              Object.assign(payment, failedAttempt);
+            } else {
+              const { data: latestAttempt } = await db.from("print_order_payments")
+                .select("status,result_code,result_description,updated_at")
+                .eq("id", payment.id).maybeSingle();
+              if (latestAttempt) Object.assign(payment, latestAttempt);
+            }
+          } else {
+            // Safaricom reports success or an active request. Keep the retry lock
+            // until the signed callback supplies the receipt and amount metadata.
+            await db.from("print_order_payments").update({ updated_at: checkedAt })
+              .eq("id", payment.id).eq("status", "pending");
+          }
+        }
+      } catch (reconciliationError) {
+        // A status-query outage is not proof of failure; retain the lock to avoid
+        // a duplicate charge, but throttle the next reconciliation attempt.
+        console.warn("[PRINT ORDER PAYMENT] Safaricom status reconciliation failed:", reconciliationError);
+        await db.from("print_order_payments").update({ updated_at: checkedAt })
+          .eq("id", payment.id).eq("status", "pending");
+      }
+    }
     if (payment?.status === "paid") {
       await db.from("print_discount_redemptions").update({ redeemed_at: new Date().toISOString() }).eq("order_id", data.orderId).is("redeemed_at", null);
     }

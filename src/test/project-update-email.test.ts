@@ -9,6 +9,7 @@ vi.mock("@/lib/email-templates/send-email", () => ({ sendTemplateEmail: vi.fn() 
 
 import { updateProject } from "@/lib/projects.functions";
 import { sendTemplateEmail } from "@/lib/email-templates/send-email";
+import { template as projectUpdateTemplate } from "@/lib/email-templates/project-update";
 
 const id = "141d14ee-aa83-4ed5-826e-2e767be8d6e0";
 const saved = { id, title: "Brand identity", contact_name: "Alex", contact_email: "client@example.com", status: "client_review", progress_note: "Your draft is ready for review.", updated_at: "2026-12-05T08:55:00Z" };
@@ -23,6 +24,10 @@ const handler = updateProject as unknown as (input: {
 const run = () => handler({ data: { id, status: "client_review", progress_note: saved.progress_note, payment_stage: "funded", delivery_files: [] }, context: { userId: "studio-user", supabase: { rpc, from } } });
 
 describe("Emails for saved studio replies", () => {
+  it("keeps the default project-update email subject and portal destination current", () => {
+    expect(projectUpdateTemplate.subject).toBe("Your project has an update | MUCHERA ORIGIN");
+    expect(projectUpdateTemplate.previewData.projectUrl).toBe("https://muchera.co.ke/projects");
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     rpc.mockResolvedValue({ data: true, error: null });
@@ -58,7 +63,7 @@ describe("Emails for saved studio replies", () => {
     expect(await run()).toEqual({ id, emailStatus: "suppressed" });
     expect(sendTemplateEmail).toHaveBeenCalledOnce();
   });
-  it("sends a status-only update when the progress note is empty", async () => {
+  it("uses the current default update email when the progress note is empty", async () => {
     single.mockResolvedValue({ data: { ...saved, progress_note: "" }, error: null });
     expect(await run()).toEqual({ id, emailStatus: "sent" });
     expect(sendTemplateEmail).toHaveBeenCalledOnce();
