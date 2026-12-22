@@ -292,7 +292,7 @@ export const createPrintArtworkDownload = createServerFn({ method:"POST" })
     const db=supabaseAdmin as any;
     const {data:order,error}=await db.from("print_orders").select("artwork_files").eq("id",data.orderId).maybeSingle();
     if(error || !order || !(order.artwork_files??[]).some((file:any)=>file.path===data.path)) throw new Error("This artwork file is not attached to the selected order.");
-    const {data:signed,error:signedError}=await db.storage.from("print-artwork").createSignedUrl(data.path,300,{download:true});
+    const {data:signed,error:signedError}=await db.storage.from("print-artwork").createSignedUrl(data.path,60,{download:true});
     if(signedError || !signed?.signedUrl) throw new Error("Could not create a secure artwork download link.");
     return {url:signed.signedUrl};
   });
