@@ -3,7 +3,6 @@ import { getRequest, getRequestIP } from "@tanstack/react-start/server";
 import { isVerifiedSupabaseUser } from "./verified-supabase-user";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
-import { bulkCalculatorRates } from "./service-prices";
 import { printConfigs } from "./print-configs";
 import { MATATU_DELIVERY_FEE_KES, isNairobiDeliveryZone, qualifiesForFreeNairobiDelivery } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
