@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
-import { qualifiesForFreeNairobiDelivery } from "./print-delivery";
+import { isNairobiDeliveryZone, qualifiesForFreeNairobiDelivery } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
@@ -35,6 +35,7 @@ const DELIVERY_BASE_FEE_KES = 150;
 const DELIVERY_PER_KM_KES = 30;
 
 async function calculatePrintDelivery(address: string, zone: string) {
+  if (!isNairobiDeliveryZone(zone)) throw new Error("Online delivery distance quotes are currently limited to supported Nairobi metropolitan areas.");
   const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
   if (!apiKey) throw new Error("Delivery pricing is not yet activated. Please contact Muchera on WhatsApp.");
   const destination = [address.trim(), zone.trim(), "Kenya"].filter(Boolean).join(", ");
@@ -292,7 +293,7 @@ export const createPrintArtworkDownload = createServerFn({ method:"POST" })
     const db=supabaseAdmin as any;
     const {data:order,error}=await db.from("print_orders").select("artwork_files").eq("id",data.orderId).maybeSingle();
     if(error || !order || !(order.artwork_files??[]).some((file:any)=>file.path===data.path)) throw new Error("This artwork file is not attached to the selected order.");
-    const {data:signed,error:signedError}=await db.storage.from("print-artwork").createSignedUrl(data.path,300,{download:true});
+    const {data:signed,error:signedError}=await db.storage.from("print-artwork").createSignedUrl(data.path,120,{download:true});
     if(signedError || !signed?.signedUrl) throw new Error("Could not create a secure artwork download link.");
     return {url:signed.signedUrl};
   });
