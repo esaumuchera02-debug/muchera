@@ -239,7 +239,8 @@ export function ChatAssistant() {
               </div>
             ))}
             {messages.length === 1 && <div className="flex flex-wrap gap-2">{quickQuestions.map(question => <button key={question} type="button" onClick={() => send(question)} className="rounded-full border border-line bg-paper px-3 py-2 text-left text-xs text-ink transition-colors hover:bg-paper-2">{question}</button>)}</div>}
-            {isTyping && <div className="mr-auto flex items-center gap-2 rounded-2xl rounded-bl-sm border border-line bg-paper px-4 py-3 text-xs text-muted-foreground" role="status" aria-label="Lulu is typing">\n              <span>Lulu is typing</span>\n              <span className="lulu-typing-dots" aria-hidden="true"><i /><i /><i /></span>\n            </div>}\n            <div ref={endRef} />
+            {isTyping && <div className="mr-auto flex items-center gap-2 rounded-2xl rounded-bl-sm border border-line bg-paper px-4 py-3 text-xs text-muted-foreground" role="status" aria-label="Lulu is typing">
+              <span>Lulu is typing</span>\n              <span className="lulu-typing-dots" aria-hidden="true"><i /><i /><i /></span>\n            </div>}\n            <div ref={endRef} />
           </div>
           <div className="border-t border-line bg-paper p-3">
             <form onSubmit={onSubmit} className="flex items-center gap-2">
