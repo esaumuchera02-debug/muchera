@@ -4,6 +4,7 @@ import { orderEstimate, type PrintOrder } from "./print-order";
 import { qualifiesForFreeNairobiDelivery } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { optionalVerifiedSupabaseAuth } from "@/integrations/supabase/optional-verified-auth";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
 
 const itemSchema = z.object({
