@@ -1,6 +1,8 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 const db = supabaseAdmin as any;
 
+function maskPhone(value: string) { return value.length >= 8 ? `${value.slice(0, 4)}****${value.slice(-4)}` : "[masked]"; }
+
 type DarajaToken = { access_token: string };
 type StkResult = { ResponseCode?: string; ResponseDescription?: string; MerchantRequestID?: string; CheckoutRequestID?: string; errorMessage?: string };
 
@@ -185,7 +187,15 @@ async function sendVerifiedPaymentReceipt(payment: any) {
 export async function handleStkCallback(payload: any) {
   const callback = payload?.Body?.stkCallback;
   const checkoutId = callback?.CheckoutRequestID;
-  if (typeof checkoutId !== "string") return;
+  if (typeof checkoutId !== "string" || checkoutId.length > 128) return;
+  // Treat the callback as a notification only. Safaricom's authenticated STK Query
+  // result is authoritative for both success and failure; never mutate the ledger
+  // from an unverified POST payload.
+  const verifiedCallback = await verifyStkPayment(checkoutId);
+  if (verifiedCallback.CheckoutRequestID !== checkoutId || verifiedCallback.ResultCode === undefined) {
+    throw new Error("Safaricom did not return a definitive status for this STK request.");
+  }
+  if (String(verifiedCallback.ResultCode) !== String(callback.ResultCode)) return;
   const { data: quickOfferPayment, error: quickOfferError } = await db.from("custom_offer_sale_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
   if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger:", quickOfferError.message);
   if (quickOfferPayment) {
@@ -218,7 +228,7 @@ export async function handleStkCallback(payload: any) {
     const quickReceipt = String(quickField("MpesaReceiptNumber") ?? "");
     if (!quickReceipt || quickAmount !== Number(quickOfferPayment.amount) || quickPhone !== quickOfferPayment.phone) {
       const reason = !quickReceipt ? "Safaricom callback did not include an M-PESA receipt number." : quickAmount !== Number(quickOfferPayment.amount) ? "Callback amount did not match the requested amount." : "Callback phone number did not match the STK phone number.";
-      console.error("[CUSTOM OFFER STK] Callback verification mismatch:", { checkoutId, reason, quickAmount, expectedAmount: quickOfferPayment.amount, quickPhone, expectedPhone: quickOfferPayment.phone });
+      console.error("[CUSTOM OFFER STK] Callback verification mismatch:", { checkoutId, reason, quickAmount, expectedAmount: quickOfferPayment.amount, phone: maskPhone(quickPhone), expectedPhone: maskPhone(String(quickOfferPayment.phone ?? "")) });
       await db.from("custom_offer_sale_payments").update({ result_description: reason, updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
       return;
     }
