@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, Copy, MessageCircle, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,75 @@ import { Textarea } from "@/components/ui/textarea";
 import { bulkEstimate, bulkPageCount, bulkQuote, bulkWhatsApp, type BulkJob } from "@/lib/bulk-calculator";
 import type { BulkSelection } from "@/lib/bulk-order";
 import { bulkCalculatorRates as rates, bulkRate } from "@/lib/service-prices";
+
+
+const PDFJS_VERSION = "4.10.38";
+const PDFJS_MODULE_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs`;
+const PDFJS_WORKER_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs`;
+
+function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  useEffect(() => {
+    let cancelled = false;
+    let loadingTask: { destroy: () => Promise<void> } | undefined;
+    let renderTask: { cancel: () => void } | undefined;
+    setStatus("loading");
+    const renderFirstPage = async () => {
+      try {
+        // Load PDF.js only when a customer uploads a PDF; keep it out of the initial page bundle.
+        const pdfjs = await import(/* @vite-ignore */ PDFJS_MODULE_URL);
+        if (cancelled) return;
+        pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("The uploaded PDF could not be read.");
+        const data = await response.arrayBuffer();
+        if (cancelled) return;
+        loadingTask = pdfjs.getDocument({ data });
+        const pdf = await loadingTask.promise;
+        if (cancelled) return;
+        const page = await pdf.getPage(1);
+        if (cancelled) return;
+        const canvas = canvasRef.current;
+        if (!canvas) return;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Canvas rendering is unavailable.");
+        const bounds = canvas.parentElement?.getBoundingClientRect();
+        const baseViewport = page.getViewport({ scale: 1 });
+        const availableWidth = Math.max(1, bounds?.width ?? 180);
+        const availableHeight = Math.max(1, bounds?.height ?? 220);
+        const scale = Math.min(availableWidth / baseViewport.width, availableHeight / baseViewport.height);
+        const viewport = page.getViewport({ scale });
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(viewport.width * pixelRatio));
+        canvas.height = Math.max(1, Math.floor(viewport.height * pixelRatio));
+        canvas.style.width = `${viewport.width}px`;
+        canvas.style.height = `${viewport.height}px`;
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        renderTask = page.render({ canvasContext: context, viewport });
+        await (renderTask as { promise: Promise<void> }).promise;
+        if (!cancelled) setStatus("ready");
+      } catch (error) {
+        if (!cancelled) {
+          console.error("Unable to render uploaded PDF first page", error);
+          setStatus("error");
+        }
+      }
+    };
+    void renderFirstPage();
+    return () => {
+      cancelled = true;
+      renderTask?.cancel();
+      if (loadingTask) void loadingTask.destroy();
+    };
+  }, [url]);
+  return <div className="absolute inset-0 z-10 flex items-center justify-center overflow-hidden rounded-[2px] bg-white" aria-label={`First page preview of ${name}`}>
+    {status === "loading" && <span className="absolute z-10 rounded bg-white/90 px-2 py-1 text-[9px] font-medium text-neutral-500 shadow">Rendering first page…</span>}
+    {status === "error" && <span role="status" className="px-2 text-center text-[9px] leading-4 text-neutral-500">Could not preview this PDF. Open the original file to view it.</span>}
+    <canvas ref={canvasRef} className={status === "ready" ? "block max-h-full max-w-full object-contain" : "hidden"} />
+    <a href={url} target="_blank" rel="noreferrer" className="absolute bottom-1 right-1 z-20 rounded bg-white/90 px-1.5 py-1 text-[8px] font-semibold text-neutral-700 shadow">Open PDF</a>
+  </div>;
+}
 
 const initialJob: BulkJob = { documents: [{ id: "doc-1", pages: 200, copies: 1 }], colour: "bw", paper: "white80", binding: "none", size: "A4", notes: "" };
 const steps = ["Your document", "Print options", "Review & estimate"];
@@ -80,7 +149,7 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreviews, up
           <div className="relative h-[124px] w-[90px] sm:h-[178px] sm:w-[128px]" style={{transform: artworkPreview && (artworkPreview.type === "application/pdf" || artworkPreview.name.toLowerCase().endsWith(".pdf")) ? "none" : "rotateY(-27deg) rotateX(8deg)", transformStyle:"preserve-3d"}}>
             {Array.from({length:visibleLayers},(_,index)=><div key={index} className="absolute inset-0 rounded-[3px] border border-black/15" style={{background:paperTone,transform:`translate3d(${index*1.15}px,${index*1.15}px,-${index*0.65}px)`,boxShadow:"1px 2px 2px rgba(0,0,0,.10)"}} />)}
             <div className="absolute inset-0 overflow-hidden rounded-[3px] border border-black/20 p-3 shadow-xl sm:p-4" style={{background:job.paper==="glossy150"?"linear-gradient(135deg,#fff 0%,#f8fafc 58%,#dbeafe 100%)":paperTone,transform: artworkPreview && (artworkPreview.type === "application/pdf" || artworkPreview.name.toLowerCase().endsWith(".pdf")) ? "none" : "translateZ(3px)",boxShadow:"5px 8px 14px rgba(0,0,0,.18)"}}>
-              {artworkPreview?.type.startsWith("image/") ? <img src={artworkPreview.url} alt={artworkPreview.name} className="h-full w-full object-contain" /> : artworkPreview && (artworkPreview.type === "application/pdf" || artworkPreview.name.toLowerCase().endsWith(".pdf")) ? <div className="absolute inset-0 z-10 overflow-hidden rounded-[2px] bg-white" style={{ transform: "none", WebkitTransform: "none" }}><iframe key={artworkPreview.url} title={`First page of ${artworkPreview.name}`} src={`${artworkPreview.url}#page=1&toolbar=0&navpanes=0&scrollbar=0&zoom=page-fit`} loading="eager" className="h-full w-full border-0 bg-white" style={{ transform: "none", WebkitTransform: "none" }} /><a href={artworkPreview.url} target="_blank" rel="noreferrer" className="absolute bottom-1 right-1 rounded bg-white/90 px-1.5 py-1 text-[8px] font-semibold text-neutral-700 shadow">Open PDF</a></div> : <><div className={`h-2 w-3/4 rounded-sm ${job.colour==="colour"?"bg-gradient-to-r from-sky-500 via-fuchsia-500 to-amber-400":"bg-neutral-800"}`} /><div className="mt-3 h-1 w-1/2 rounded bg-neutral-300" /><div className="mt-1 h-1 w-4/5 rounded bg-neutral-200" />{job.colour==="colour"?<div className="mt-3 grid grid-cols-2 gap-1.5"><div className="h-8 rounded-sm bg-sky-100" /><div className="h-8 rounded-sm bg-amber-100" /></div>:<div className="mt-3 h-8 rounded-sm bg-neutral-100" />}<div className="mt-3 space-y-2">{[0,1,2,3,4,5].map(line=><div key={line} className="h-[2px] rounded-full bg-neutral-300" style={{width:line===2?"68%":line===5?"54%":"92%"}} />)}</div><span className="absolute bottom-2 right-2 text-[8px] font-semibold text-neutral-500">{job.size}</span></>}
+              {artworkPreview?.type.startsWith("image/") ? <img src={artworkPreview.url} alt={artworkPreview.name} className="h-full w-full object-contain" /> : artworkPreview && (artworkPreview.type === "application/pdf" || artworkPreview.name.toLowerCase().endsWith(".pdf")) ? <PdfFirstPagePreview key={artworkPreview.url} url={artworkPreview.url} name={artworkPreview.name} /> : <><div className={`h-2 w-3/4 rounded-sm ${job.colour==="colour"?"bg-gradient-to-r from-sky-500 via-fuchsia-500 to-amber-400":"bg-neutral-800"}`} /><div className="mt-3 h-1 w-1/2 rounded bg-neutral-300" /><div className="mt-1 h-1 w-4/5 rounded bg-neutral-200" />{job.colour==="colour"?<div className="mt-3 grid grid-cols-2 gap-1.5"><div className="h-8 rounded-sm bg-sky-100" /><div className="h-8 rounded-sm bg-amber-100" /></div>:<div className="mt-3 h-8 rounded-sm bg-neutral-100" />}<div className="mt-3 space-y-2">{[0,1,2,3,4,5].map(line=><div key={line} className="h-[2px] rounded-full bg-neutral-300" style={{width:line===2?"68%":line===5?"54%":"92%"}} />)}</div><span className="absolute bottom-2 right-2 text-[8px] font-semibold text-neutral-500">{job.size}</span></>}
             </div>
             {job.binding==="spiral" && <div className="absolute -left-3 top-1 bottom-1 z-20 flex flex-col justify-around" style={{transform:"translateZ(7px)"}}>{Array.from({length:11},(_,i)=><span key={i} className="h-2.5 w-4 rounded-full border-2 border-slate-500 bg-paper shadow-sm" />)}</div>}
             {job.binding==="tape" && <div className="absolute -left-1 top-0 bottom-0 z-20 w-3 border-r border-black/20 bg-gradient-to-r from-slate-700 to-slate-400 shadow-md" style={{transform:"translateZ(7px)"}} />}
