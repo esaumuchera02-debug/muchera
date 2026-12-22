@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequest } from "@tanstack/react-start/server";
+import { getRequest, getRequestIP } from "@tanstack/react-start/server";
 import { isVerifiedSupabaseUser } from "./verified-supabase-user";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
@@ -41,6 +41,10 @@ const checkoutSchema = z.object({
     if (!data.matatuRoute?.trim()) ctx.addIssue({ code: "custom", path: ["matatuRoute"], message: "Enter the matatu route or parcel stage." });
     if (!data.matatuRecipient?.trim()) ctx.addIssue({ code: "custom", path: ["matatuRecipient"], message: "Enter the recipient's full name." });
     if (!data.matatuRecipientPhone?.trim()) ctx.addIssue({ code: "custom", path: ["matatuRecipientPhone"], message: "Enter the recipient's phone number." });
+  }
+  const artworkBytes = data.artworkFiles.reduce((sum, file) => sum + file.size, 0);
+  if (artworkBytes > 100 * 1024 * 1024) {
+    ctx.addIssue({ code: "custom", path: ["artworkFiles"], message: "Artwork uploads for one order cannot exceed 100 MB in total." });
   }
 });
 const uploadSchema = z.object({ fileName:z.string().min(1).max(255), contentType:z.string().min(1).max(120), size:z.number().int().positive().max(52428800) });
@@ -176,6 +180,43 @@ export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
     return { verified: true };
   });
 
+async function reservePrintArtworkUpload(bytes: number) {
+  const ip = getRequestIP({ xForwardedFor: true });
+  const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!ip || !secret) {
+    throw new Error("Secure artwork uploads are temporarily unavailable. Please contact Muchera on WhatsApp.");
+  }
+
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode("muchera-print-artwork-upload-v1:" + ip.trim().toLowerCase()),
+  );
+  const identifierHash = Array.from(new Uint8Array(signature), value => value.toString(16).padStart(2, "0")).join("");
+
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.rpc("reserve_print_artwork_upload", {
+    p_identifier_hash: identifierHash,
+    p_file_bytes: bytes,
+  });
+  const reservation = Array.isArray(data) ? data[0] : data;
+  if (error || reservation?.allowed !== true) {
+    if (error) console.error("[PRINT ARTWORK] Quota reservation failed", { code: error.code });
+    throw new Error(
+      error
+        ? "Secure artwork uploads are temporarily unavailable. Please try again later."
+        : "Your artwork upload limit has been reached. Please try again after 24 hours or contact Muchera.",
+    );
+  }
+}
+
 export const createPrintArtworkUpload = createServerFn({ method:"POST" })
   .inputValidator((input:unknown)=>uploadSchema.parse(input))
   .handler(async ({data})=>{
@@ -191,6 +232,7 @@ export const createPrintArtworkUpload = createServerFn({ method:"POST" })
       tif: ["image/tiff"], tiff: ["image/tiff"],
     };
     if (!mimeByExtension[extension]?.includes(data.contentType)) throw new Error("Upload a supported artwork file with its matching file type.");
+    await reservePrintArtworkUpload(data.size);
     const path = `customer-artwork/${crypto.randomUUID()}/${data.fileName.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
     const {data: signed,error} = await db.storage.from("print-artwork").createSignedUploadUrl(path);
     if(error || !signed) throw new Error("Could not prepare a secure artwork upload. Please try again.");
@@ -235,7 +277,11 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     if(data.preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.preferredDate)) throw new Error("Choose a valid preferred date.");
     for(const file of data.artworkFiles){
       const {data:object,error} = await db.storage.from("print-artwork").list(file.path.split("/").slice(0,2).join("/"));
-      if(error || !object?.some((entry:any)=>entry.name===file.path.split("/").pop())) throw new Error("An artwork file could not be verified. Please upload it again.");
+      const entry = object?.find((candidate:any)=>candidate.name===file.path.split("/").pop());
+      const actualSize = Number(entry?.metadata?.size ?? entry?.metadata?.contentLength);
+      if(error || !entry || !Number.isSafeInteger(actualSize) || actualSize !== file.size || actualSize > 52428800) {
+        throw new Error("An artwork file could not be verified or exceeds its declared size. Please upload it again.");
+      }
     }
     const normalizedItems = data.items as PrintOrder[];
     // Validate every submitted option against the server-owned catalogue before calculating prices.
