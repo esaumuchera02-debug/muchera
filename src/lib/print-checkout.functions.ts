@@ -136,10 +136,11 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
     if (error) throw new Error("We couldn't prepare your verification code. Please try again.");
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
     try {
-      await sendTemplateEmail("print-discount-verification", email, {
+      const emailResult = await sendTemplateEmail("print-discount-verification", email, {
         templateData: { code, expiresInMinutes: 10 },
         idempotencyKey: "print-discount-verification:" + email + ":" + codeHash,
       });
+      if (!emailResult.sent) throw new Error("This email address cannot currently receive messages. Use another email or contact Muchera.");
     } catch (error) {
       await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", codeHash);
       console.error("[PRINT DISCOUNT] Verification email failed", error);
@@ -234,15 +235,6 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       turnaround:data.speed, preferred_date:data.preferredDate || null, items:normalizedItems, artwork_files:data.artworkFiles,
       subtotal, discount_email:data.claimDiscount?normalizedEmail:null, discount_amount:discountAmount, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
     }).select("id,order_number,total_amount").single();
-    if (data.claimDiscount) {
-      const { error: redemptionError } = await db.from("print_discount_redemptions").insert({
-        email: normalizedEmail, order_id: row.id, reserved_until: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
-      });
-      if (redemptionError) {
-        await db.from("print_orders").delete().eq("id", row.id);
-        throw new Error("This email's first-order discount has already been claimed. Refresh eligibility or contact Muchera.");
-      }
-    }
     if(error || !row) {
       console.error("[PRINT ORDER] Database insert failed", {
         orderNumber,
@@ -252,6 +244,15 @@ export const createPrintOrder = createServerFn({ method:"POST" })
         hint: error?.hint ?? null,
       });
       throw new Error("Your order could not be saved. Please try again. No payment has been requested. If this keeps happening, contact Muchera and share the time of your attempt.");
+    }
+    if (data.claimDiscount) {
+      const { error: redemptionError } = await db.from("print_discount_redemptions").insert({
+        email: normalizedEmail, order_id: row.id, reserved_until: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
+      });
+      if (redemptionError) {
+        await db.from("print_orders").delete().eq("id", row.id);
+        throw new Error("This email's first-order discount has already been claimed. Refresh eligibility or contact Muchera.");
+      }
     }
     const emailData = {name:data.name,email:data.email,phone,orderNumber:row.order_number,items:normalizedItems.map(item=>({name:item.name,quantity:item.quantity,unit:item.unit})),amount:Number(row.total_amount),trackingUrl:"https://muchera.co.ke/track?order="+encodeURIComponent(row.id)+"&token="+encodeURIComponent(statusToken)};
     const adminEmail = process.env["ADMIN_NOTIFICATION_EMAIL"] || "mucheramodani@outlook.com";
@@ -355,7 +356,7 @@ export const getPrintOrderTracking = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: order, error } = await db.from("print_orders")
-      .select("id,order_number,status,created_at,total_amount,subtotal,delivery_fee,turnaround,preferred_date,fulfilment_method,items,artwork_files,status_token_hash")
+      .select("id,order_number,status,created_at,total_amount,subtotal,discount_amount,delivery_fee,turnaround,preferred_date,fulfilment_method,delivery_address,delivery_zone,matatu_destination,matatu_route,matatu_recipient,matatu_recipient_phone,items,artwork_files,status_token_hash")
       .eq("id", data.orderId)
       .maybeSingle();
 
