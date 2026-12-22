@@ -14,16 +14,16 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CheckoutRouteImport } from './routes/checkout'
-import { Route as TrackRouteImport } from './routes/track'
 import { Route as ContactRouteImport } from './routes/contact'
-import { Route as PhotocopyPricesRouteImport } from './routes/photocopy-prices'
-import { Route as PrivacyRouteImport } from './routes/privacy'
-import { Route as TermsRouteImport } from './routes/terms'
-import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as CookiesRouteImport } from './routes/cookies'
 import { Route as DataRequestRouteImport } from './routes/data-request'
+import { Route as PhotocopyPricesRouteImport } from './routes/photocopy-prices'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as TrackRouteImport } from './routes/track'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
@@ -69,34 +69,9 @@ const CheckoutRoute = CheckoutRouteImport.update({
   path: '/checkout',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TrackRoute = TrackRouteImport.update({
-  id: '/track',
-  path: '/track',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PhotocopyPricesRoute = PhotocopyPricesRouteImport.update({
-  id: '/photocopy-prices',
-  path: '/photocopy-prices',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PrivacyRoute = PrivacyRouteImport.update({
-  id: '/privacy',
-  path: '/privacy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TermsRoute = TermsRouteImport.update({
-  id: '/terms',
-  path: '/terms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RefundsRoute = RefundsRouteImport.update({
-  id: '/refunds',
-  path: '/refunds',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CookiesRoute = CookiesRouteImport.update({
@@ -109,6 +84,21 @@ const DataRequestRoute = DataRequestRouteImport.update({
   path: '/data-request',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PhotocopyPricesRoute = PhotocopyPricesRouteImport.update({
+  id: '/photocopy-prices',
+  path: '/photocopy-prices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RefundsRoute = RefundsRouteImport.update({
+  id: '/refunds',
+  path: '/refunds',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ServicesRoute = ServicesRouteImport.update({
   id: '/services',
   path: '/services',
@@ -117,6 +107,16 @@ const ServicesRoute = ServicesRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrackRoute = TrackRouteImport.update({
+  id: '/track',
+  path: '/track',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WorkRoute = WorkRouteImport.update({
@@ -228,16 +228,16 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
-  '/track': typeof TrackRoute
   '/contact': typeof ContactRoute
-  '/photocopy-prices': typeof PhotocopyPricesRoute
-  '/privacy': typeof PrivacyRoute
-  '/terms': typeof TermsRoute
-  '/refunds': typeof RefundsRoute
   '/cookies': typeof CookiesRoute
   '/data-request': typeof DataRequestRoute
+  '/photocopy-prices': typeof PhotocopyPricesRoute
+  '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
+  '/track': typeof TrackRoute
   '/work': typeof WorkRouteWithChildren
   '/admin': typeof AuthenticatedAdminRoute
   '/projects': typeof AuthenticatedProjectsRouteWithChildren
@@ -264,15 +264,15 @@ export interface FileRoutesByTo {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
-  '/track': typeof TrackRoute
   '/contact': typeof ContactRoute
-  '/photocopy-prices': typeof PhotocopyPricesRoute
-  '/privacy': typeof PrivacyRoute
-  '/terms': typeof TermsRoute
-  '/refunds': typeof RefundsRoute
   '/cookies': typeof CookiesRoute
   '/data-request': typeof DataRequestRoute
+  '/photocopy-prices': typeof PhotocopyPricesRoute
+  '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
+  '/track': typeof TrackRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/offer/$token': typeof OfferTokenRoute
   '/work/$project': typeof WorkProjectRoute
@@ -296,16 +296,16 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
-  '/track': typeof TrackRoute
   '/contact': typeof ContactRoute
-  '/photocopy-prices': typeof PhotocopyPricesRoute
-  '/privacy': typeof PrivacyRoute
-  '/terms': typeof TermsRoute
-  '/refunds': typeof RefundsRoute
   '/cookies': typeof CookiesRoute
   '/data-request': typeof DataRequestRoute
+  '/photocopy-prices': typeof PhotocopyPricesRoute
+  '/privacy': typeof PrivacyRoute
+  '/refunds': typeof RefundsRoute
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
+  '/track': typeof TrackRoute
   '/work': typeof WorkRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRouteWithChildren
@@ -334,16 +334,16 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/checkout'
-    | '/track'
     | '/contact'
-    | '/photocopy-prices'
-    | '/privacy'
-    | '/terms'
-    | '/refunds'
     | '/cookies'
     | '/data-request'
+    | '/photocopy-prices'
+    | '/privacy'
+    | '/refunds'
     | '/services'
     | '/sitemap.xml'
+    | '/terms'
+    | '/track'
     | '/work'
     | '/admin'
     | '/projects'
@@ -370,15 +370,15 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/checkout'
-    | '/track'
     | '/contact'
-    | '/photocopy-prices'
-    | '/privacy'
-    | '/terms'
-    | '/refunds'
     | '/cookies'
     | '/data-request'
+    | '/photocopy-prices'
+    | '/privacy'
+    | '/refunds'
     | '/sitemap.xml'
+    | '/terms'
+    | '/track'
     | '/admin'
     | '/offer/$token'
     | '/work/$project'
@@ -401,16 +401,16 @@ export interface FileRouteTypes {
     | '/about'
     | '/auth'
     | '/checkout'
-    | '/track'
     | '/contact'
+    | '/cookies'
+    | '/data-request'
     | '/photocopy-prices'
     | '/privacy'
-    | '/data-request'
-    | '/cookies'
     | '/refunds'
-    | '/terms'
     | '/services'
     | '/sitemap.xml'
+    | '/terms'
+    | '/track'
     | '/work'
     | '/_authenticated/admin'
     | '/_authenticated/projects'
@@ -439,16 +439,16 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   CheckoutRoute: typeof CheckoutRoute
-  TrackRoute: typeof TrackRoute
   ContactRoute: typeof ContactRoute
-  PhotocopyPricesRoute: typeof PhotocopyPricesRoute
-  PrivacyRoute: typeof PrivacyRoute
-  TermsRoute: typeof TermsRoute
-  RefundsRoute: typeof RefundsRoute
   CookiesRoute: typeof CookiesRoute
   DataRequestRoute: typeof DataRequestRoute
+  PhotocopyPricesRoute: typeof PhotocopyPricesRoute
+  PrivacyRoute: typeof PrivacyRoute
+  RefundsRoute: typeof RefundsRoute
   ServicesRoute: typeof ServicesRouteWithChildren
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermsRoute: typeof TermsRoute
+  TrackRoute: typeof TrackRoute
   WorkRoute: typeof WorkRouteWithChildren
   OfferTokenRoute: typeof OfferTokenRoute
   ApiMpesaCallbackRoute: typeof ApiMpesaCallbackRoute
@@ -492,46 +492,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckoutRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/track': {
-      id: '/track'
-      path: '/track'
-      fullPath: '/track'
-      preLoaderRoute: typeof TrackRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/contact': {
       id: '/contact'
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/photocopy-prices': {
-      id: '/photocopy-prices'
-      path: '/photocopy-prices'
-      fullPath: '/photocopy-prices'
-      preLoaderRoute: typeof PhotocopyPricesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacy': {
-      id: '/privacy'
-      path: '/privacy'
-      fullPath: '/privacy'
-      preLoaderRoute: typeof PrivacyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terms': {
-      id: '/terms'
-      path: '/terms'
-      fullPath: '/terms'
-      preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/refunds': {
-      id: '/refunds'
-      path: '/refunds'
-      fullPath: '/refunds'
-      preLoaderRoute: typeof RefundsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cookies': {
@@ -548,6 +513,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DataRequestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/photocopy-prices': {
+      id: '/photocopy-prices'
+      path: '/photocopy-prices'
+      fullPath: '/photocopy-prices'
+      preLoaderRoute: typeof PhotocopyPricesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refunds': {
+      id: '/refunds'
+      path: '/refunds'
+      fullPath: '/refunds'
+      preLoaderRoute: typeof RefundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/services': {
       id: '/services'
       path: '/services'
@@ -560,6 +546,20 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/track': {
+      id: '/track'
+      path: '/track'
+      fullPath: '/track'
+      preLoaderRoute: typeof TrackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/work': {
@@ -810,16 +810,16 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   CheckoutRoute: CheckoutRoute,
-  TrackRoute: TrackRoute,
   ContactRoute: ContactRoute,
-  PhotocopyPricesRoute: PhotocopyPricesRoute,
-  PrivacyRoute: PrivacyRoute,
-  TermsRoute: TermsRoute,
-  RefundsRoute: RefundsRoute,
   CookiesRoute: CookiesRoute,
   DataRequestRoute: DataRequestRoute,
+  PhotocopyPricesRoute: PhotocopyPricesRoute,
+  PrivacyRoute: PrivacyRoute,
+  RefundsRoute: RefundsRoute,
   ServicesRoute: ServicesRouteWithChildren,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermsRoute: TermsRoute,
+  TrackRoute: TrackRoute,
   WorkRoute: WorkRouteWithChildren,
   OfferTokenRoute: OfferTokenRoute,
   ApiMpesaCallbackRoute: ApiMpesaCallbackRoute,
