@@ -61,7 +61,7 @@ export const servicePrices: Record<string, ServicePrice> = {
   "flyer-printing": { options: [{ label: "Flyers", amount: 20, unit: "piece" }] },
   brochures: { options: [{ label: "", amount: 70, unit: "brochure" }] },
 };
-export const turnaround = [{ name: "Rush", duration: "24 hrs", extra: true }, { name: "Express", duration: "2 days", extra: true }, { name: "Standard", duration: "3 days", extra: false }] as const;
+export const turnaround = [{ name: "Rush", duration: "Same-day · within 4 hours", extra: true, fee: 300, availability: "Nairobi only" }, { name: "Standard", duration: "Same-day or next-day · usually within 24 hours", extra: false, fee: 0 }] as const;
 export const bannerTerms = { designFee: 1500, includesStand: true, includesPrintedMaterial: true, includesCarryBag: true, sameDayPrinting: true, rushFee: null } as const;
 const designServiceSlugs = new Set([
   "logo-design", "brand-identity", "flyers-and-posters", "business-cards",
