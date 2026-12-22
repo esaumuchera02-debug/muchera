@@ -177,13 +177,20 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <a href="#main-content" className="skip-to-content">Skip to main content</a>
       {!isStandaloneWorkspace && <SiteHeader />}
-      {!isStandaloneWorkspace && (
-        <aside className="christmas-seasonal-banner" aria-label="Christmas season greeting">
-          <span className="christmas-banner-sparkle" aria-hidden="true">✦</span>
-          <Snowflake className="christmas-banner-icon" aria-hidden="true" />
-          <span><strong>Season’s greetings from Muchera Origin.</strong> Make the season memorable with thoughtful prints and creative work.</span>
-          <span className="christmas-banner-sparkle" aria-hidden="true">✦</span>
-        </aside>
+      {!isStandaloneWorkspace && isChristmasSeason && (
+        <div className="christmas-seasonal-layer">
+          <div className="christmas-snowfall" aria-hidden="true">
+            {Array.from({ length: 18 }, (_, index) => (
+              <span key={index} style={{ left: `${(index * 5.73) % 100}%`, animationDelay: `${index * -1.15}s` }}>❄</span>
+            ))}
+          </div>
+          <aside className="christmas-seasonal-banner" aria-label="Christmas season greeting">
+            <span className="christmas-banner-sparkle" aria-hidden="true">✦</span>
+            <Snowflake className="christmas-banner-icon" aria-hidden="true" />
+            <span><strong>Season’s greetings from Muchera Origin.</strong> Make the season memorable with thoughtful prints and creative work.</span>
+            <span className="christmas-banner-sparkle" aria-hidden="true">✦</span>
+          </aside>
+        </div>
       )}
       {!isStandaloneWorkspace && isHomeRoute && (
         <div role="note" className="flex min-h-9 items-center justify-center gap-2 border-b border-line bg-paper-2/70 px-4 py-2 text-center text-[11px] font-medium text-muted-foreground sm:text-xs">
