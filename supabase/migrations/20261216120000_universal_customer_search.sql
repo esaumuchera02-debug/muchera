@@ -6,6 +6,7 @@ as $$
   select o.id, o.order_number, o.status, o.created_at, o.total_amount
   from public.print_orders o
   where auth.uid() is not null
+    and coalesce(auth.jwt() ->> 'email_verified', 'false') = 'true'
     and lower(o.customer_email) = lower(coalesce(auth.jwt() ->> 'email',''))
     and length(trim(coalesce(p_term,''))) >= 2
     and o.order_number ilike '%' || left(trim(p_term),60) || '%'
