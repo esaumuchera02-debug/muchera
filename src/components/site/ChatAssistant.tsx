@@ -146,7 +146,11 @@ function answerQuestion(raw: string, previousService?: StudioService): Message {
   }
 
   if (has("price", "prices", "cost", "how much", "rate", "rates", "pricing", "budget")) {
-    return { role: "assistant", text: `Here are some published rates in Kenya shillings:\n\n• Document printing: B&W ${money(10)}/page; colour ${money(20)}/page.\n• Photocopying: B&W ${money(5)}/copy; colour ${money(10)}/copy.\n• Bulk printing: from ${money(2)}/side for large-volume B&W double-sided jobs; minimum 200 printed sides and tiered rates apply.\n• Logo design: from ${money(3500)}.\n• Reel editing: from ${money(2500)}.\n• Roll-up banner printing: ${money(8000)} (published listing).\n\nThese are listed rates or starting points, not a final quote for every specification. Tell me which service and quantity you need.`, link: { label: "See services and prices", href: "/services" } };
+    const rate = (department: string, slug: string) => {
+      const item = serviceCatalog.find(entry => entry.department === department && entry.slug === slug);
+      return item ? servicePrice(item) : "Ask the studio for a quote.";
+    };
+    return { role: "assistant", text: `Here are published rates and starting points in Kenya shillings:\n\n• Document printing: ${rate("printing", "document-printing")}\n• Photocopying: ${rate("printing", "photocopying")}\n• Bulk printing: ${rate("printing", "bulk-printing")}\n• Logo design: ${rate("design", "logo-design")}\n• Reel editing: ${rate("motion", "reels-editing")}\n• Roll-up banner printing: ${rate("printing", "roll-up-banner-printing")}\n\nThese are listed rates or starting points, not a final quote for every specification. Tell me which service and quantity you need.`, link: { label: "See services and prices", href: "/services" } };
   }
 
   if (has("order", "checkout", "cart", "pay", "payment", "mpesa", "m pesa", "place an order")) {
