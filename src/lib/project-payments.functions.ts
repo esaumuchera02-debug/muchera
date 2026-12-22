@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { kenyanPhoneSchema } from "./project-schemas";
+import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
 
 const requestInput = z.object({ quoteId: z.string().uuid(), paymentType: z.enum(["deposit", "full", "balance"]) });
 
@@ -27,18 +28,24 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
     const expectedType = quote.payment_plan === "full_upfront" ? "full" : "deposit";
     if (data.paymentType !== expectedType && !(quote.payment_plan === "50_50" && data.paymentType === "balance")) throw new Error("This payment step does not match the accepted invoice.");
     if (data.paymentType === "balance") {
-      const { data: deposit } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", "deposit").eq("status", "paid").maybeSingle();
+      const { data: deposit, error: depositError } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", "deposit").eq("status", "paid").maybeSingle();
+      if (depositError) throw new Error("We could not verify the deposit. Please try again.");
       if (!deposit) throw new Error("The 50% deposit must be confirmed before paying the balance.");
     }
-    const { data: priorPaid } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", data.paymentType).eq("status", "paid").maybeSingle();
+    const { data: priorPaid, error: priorPaidError } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", data.paymentType).eq("status", "paid").maybeSingle();
+    if (priorPaidError) throw new Error("We could not verify whether this invoice stage has already been paid. Please try again.");
     if (priorPaid) throw new Error("This invoice payment stage has already been paid.");
-    const { data: pending } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", data.paymentType).eq("status", "pending").maybeSingle();
+    const { data: pending, error: pendingError } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", data.paymentType).eq("status", "pending").maybeSingle();
+    if (pendingError) throw new Error("We could not check for an existing M-PESA prompt. Please try again.");
     if (pending) throw new Error("An M-PESA prompt is already pending for this invoice stage. Complete or cancel it before trying again.");
     const amount = data.paymentType === "full" ? total : data.paymentType === "deposit" ? Math.ceil(total / 2) : total - Math.ceil(total / 2);
     const { data: row, error: insertError } = await db.from("project_payments").insert({
       project_id: project.id, quote_id: quote.id, payment_type: data.paymentType, amount, phone, status: "pending", created_by: context.userId,
     }).select("id").single();
-    if (insertError || !row) throw new Error("A payment record could not be created. Check for an existing pending prompt before retrying.");
+    if (insertError || !row) {
+      if (isUniqueConstraintViolation(insertError)) throw new Error("An M-PESA prompt is already pending for this invoice stage. Check its status before retrying.");
+      throw new Error("A payment record could not be created. Check for an existing pending prompt before retrying.");
+    }
     try {
       const { sendStkPush } = await import("./mpesa.server");
       const result = await sendStkPush({ phone, amount, accountReference: project.id.slice(0, 8), description: data.paymentType === "balance" ? "Muchera balance" : data.paymentType === "full" ? "Muchera invoice" : "Muchera deposit" });

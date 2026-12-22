@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { kenyanPhoneSchema } from "./project-schemas";
+import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
 
 const saleSchema = z.object({
   clientName: z.string().trim().max(120).optional(),
@@ -69,6 +70,7 @@ export const createCustomOfferSale = createServerFn({ method: "POST" })
     }).select("id").single();
     if (paymentError || !payment) {
       await db.from("custom_offer_sales").update({ status: "payment_failed" }).eq("id", sale.id);
+      if (isUniqueConstraintViolation(paymentError)) throw new Error("An M-PESA prompt is already pending for this phone. Check its status before retrying.");
       throw new Error("Could not prepare the M-PESA payment: " + (paymentError?.message || "Payment ledger row was not created."));
     }
     try {

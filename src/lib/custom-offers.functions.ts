@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { kenyanPhoneSchema } from "./project-schemas";
+import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
 
 const lineItemSchema = z.object({
   description: z.string().trim().min(1).max(180),
@@ -116,7 +117,10 @@ export const requestCustomOfferPayment = createServerFn({ method: "POST" })
     if (pendingError) throw new Error("We could not check for an existing payment prompt. Please try again.");
     if (pending) throw new Error("A payment prompt is already pending. Complete it before requesting another.");
     const { data: payment, error: insertError } = await db.from("custom_offer_payments").insert({ offer_id: offer.id, amount: data.amount, phone: data.phone, status: "pending" }).select("id").single();
-    if (insertError || !payment) throw new Error("Could not create the payment attempt.");
+    if (insertError || !payment) {
+      if (isUniqueConstraintViolation(insertError)) throw new Error("A payment prompt is already pending for this offer. Complete it before requesting another.");
+      throw new Error("Could not create the payment attempt.");
+    }
     try {
       const { sendStkPush } = await import("./mpesa.server");
       const result = await sendStkPush({ phone: data.phone, amount: data.amount, accountReference: offer.offer_number, description: "Muchera offer payment" });
