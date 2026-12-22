@@ -22,7 +22,8 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreview, upl
   const [copied, setCopied] = useState<number | null>(null);
   const [copyError, setCopyError] = useState("");
   const [previewPage, setPreviewPage] = useState(1);
-  const [selectedSides, setSelectedSides] = useState<1 | 2 | null>(null);\n  const [lockedDocumentIds, setLockedDocumentIds] = useState<Set<string>>(() => new Set());
+  const [selectedSides, setSelectedSides] = useState<1 | 2 | null>(null);
+  const [lockedDocumentIds, setLockedDocumentIds] = useState<Set<string>>(() => new Set());
   const pageCount = bulkPageCount(job);
   const result = bulkEstimate(job, 1);
   const singleEstimate = bulkEstimate(job, 1);
