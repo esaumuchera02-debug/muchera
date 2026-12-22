@@ -94,6 +94,22 @@ describe("Daraja STK callback parsing and verification", () => {
     expect(validateSuccessfulStkEvidence(expected, callback, querySuccess)).toMatchObject({ valid: false });
   });
 
+
+  it("rejects malformed amount metadata instead of treating it as missing", () => {
+    const callback = parseStkCallback({ Body: { stkCallback: {
+      CheckoutRequestID: checkoutRequestId, ResultCode: 0,
+      CallbackMetadata: { Item: [{ Name: "Amount", Value: "KES one thousand" }] },
+    } } })!;
+    expect(validateSuccessfulStkEvidence(expected, callback, querySuccess)).toMatchObject({ valid: false });
+  });
+
+  it("rejects malformed callback result codes", () => {
+    const callback = parseStkCallback({ Body: { stkCallback: {
+      CheckoutRequestID: checkoutRequestId, ResultCode: "paid",
+    } } })!;
+    expect(validateSuccessfulStkEvidence(expected, callback, querySuccess)).toMatchObject({ valid: false });
+  });
+
   it("rejects a non-success callback even if a later query response is inconsistent", () => {
     const callback = parseStkCallback({ Body: { stkCallback: {
       CheckoutRequestID: checkoutRequestId, ResultCode: 1032,
@@ -131,6 +147,19 @@ describe("Daraja STK Query response normalization", () => {
     expect(normalizeStkQueryResponse(checkoutRequestId, 503, { errorMessage: "Service unavailable" })).toMatchObject({
       kind: "retry", httpStatus: 503,
     });
+  });
+
+
+  it("retains an authentication/configuration rejection as a retryable diagnostic", () => {
+    expect(normalizeStkQueryResponse(checkoutRequestId, 401, { errorCode: "InvalidToken" })).toMatchObject({
+      kind: "retry", httpStatus: 401,
+    });
+  });
+
+  it("does not accept an accepted query request without a final result code", () => {
+    expect(normalizeStkQueryResponse(checkoutRequestId, 200, {
+      CheckoutRequestID: checkoutRequestId, ResponseCode: "0", ResponseDescription: "Request accepted",
+    })).toMatchObject({ kind: "retry" });
   });
 
   it("rejects a query response with a mismatched or missing checkout request ID", () => {
