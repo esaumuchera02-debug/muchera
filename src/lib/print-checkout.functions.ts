@@ -451,7 +451,17 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
       if(isUniqueConstraintViolation(insertError)) throw new Error("An M-PESA prompt is already pending for this order. Check its status before requesting another.");
       throw new Error("Could not create a payment attempt. Please contact the studio.");
     }
-    await db.from("print_orders").update({status:"payment_pending",payment_phone:phone,updated_at:new Date().toISOString()}).eq("id",order.id);
+    const {error:orderPaymentUpdateError}=await db.from("print_orders")
+      .update({status:"payment_pending",payment_phone:phone,updated_at:new Date().toISOString()})
+      .eq("id",order.id);
+    if(orderPaymentUpdateError){
+      await db.from("print_order_payments").update({
+        status:"failed",
+        result_description:"The print order could not be locked for this payment attempt. No STK request was sent.",
+        updated_at:new Date().toISOString(),
+      }).eq("id",payment.id).eq("status","pending");
+      throw new Error("We couldn't prepare the order for M-Pesa. No payment prompt was sent. Please try again or contact Muchera.");
+    }
     const {sendStkPush,StkPushRequestError}=await import("./mpesa.server");
     try{
       const result=await sendStkPush({phone,amount,accountReference:order.id.slice(0,8),description:"Muchera print order"});
