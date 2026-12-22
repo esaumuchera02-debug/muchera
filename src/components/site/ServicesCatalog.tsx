@@ -94,9 +94,16 @@ export function CatalogCard({ service }: { service: typeof serviceCatalog[number
     <article className="catalog-card group flex min-w-0 flex-col overflow-hidden text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]">
       <ServiceLink service={service} className="relative block aspect-[4/3] overflow-hidden">
         <img src={media?.image ?? service.image} {...responsiveServiceImage(media?.image ?? service.image)} alt={media?.alt ?? service.name} width={1024} height={768} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-        {price && <span className="absolute left-3 top-3 rounded-md bg-paper/95 px-3 py-1.5 text-xs font-bold text-foreground shadow-sm backdrop-blur">From KSh {amount}</span>}
+        <span className="absolute left-3 top-3 rounded-md border border-white/20 bg-ink/85 px-3 py-1.5 text-[10px] font-semibold text-white shadow-sm backdrop-blur">
+          {service.department === "printing"
+            ? service.slug === "book-printing-and-binding" || service.slug === "training-manuals" || service.slug === "church-hymn-books-printing" || service.slug === "coffee-table-books"
+              ? "Typical turnaround · 3–5 days"
+              : "Standard turnaround · 3 days"
+            : "Turnaround · agreed in quote"}
+        </span>
       </ServiceLink>
       <div className="flex flex-1 flex-col p-5 sm:p-6">
+        {price && <p className="mb-3 text-sm font-bold text-foreground">From KSh {amount}</p>}
         <div className="mb-2"><span className="rounded-full border border-line px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{departmentLabel}</span></div>
         <h3 className="text-lg font-bold">{displayName}</h3>
         <p className="mt-2 line-clamp-2 min-h-10 flex-1 text-sm leading-relaxed text-muted-foreground">{service.description}</p>
