@@ -14,8 +14,8 @@ export const Route = createFileRoute("/photocopy-prices")({
   staticData: { sitemap: true },
   head: () => pageHead(
     "/photocopy-prices",
-    "Photocopy Price per Page in Nairobi | MUCHERA ORIGIN",
-    "How much is photocopy per page in Ngara, Nairobi? Black & white and colour rates for small jobs and bulk copying, with paper, binding and turnaround conditions.",
+    "Photocopy Prices in Nairobi | B&W, Colour & Bulk Rates",
+    "Check black & white and colour photocopy prices in Ngara, Nairobi. Compare everyday and bulk rates, estimate your printing cost, and request a quick quote from Muchera Origin.",
     "article",
   ),
   component: PhotocopyPrices,
@@ -40,7 +40,7 @@ function PhotocopyPrices() {
       </Reveal>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Reveal className="rounded-2xl border border-line bg-paper p-5"><Printer className="h-5 w-5" /><h2 className="mt-4 font-semibold">Everyday jobs</h2><p className="mt-2 text-sm text-muted-foreground">Straightforward rates for smaller photocopy orders.</p></Reveal>
-        <Reveal delay={0.07} className="rounded-2xl border border-line bg-paper p-5"><Truck className="h-5 w-5" /><h2 className="mt-4 font-semibold">Bulk pricing</h2><p className="mt-2 text-sm text-muted-foreground">Lower per-side rates from {r.minimumPages} total printed sides.</p></Reveal>
+        <Reveal delay={0.07} className="rounded-2xl border border-line bg-paper p-5"><Truck className="h-5 w-5" /><h2 className="mt-4 font-semibold">Bulk pricing</h2><p className="mt-2 text-sm text-muted-foreground">Lower per-side rates from ${r.minimumPages} total printed sides.</p></Reveal>
         <Reveal delay={0.14} className="rounded-2xl border border-line bg-paper p-5"><Clock3 className="h-5 w-5" /><h2 className="mt-4 font-semibold">Clear turnaround</h2><p className="mt-2 text-sm text-muted-foreground">Standard turnaround is 3 days. Rush and Express are available at an extra fee.</p></Reveal>
       </div>
     </section>
@@ -56,7 +56,7 @@ function PhotocopyPrices() {
 
     <section className="container-x section-y">
       <div className="grid gap-10 lg:grid-cols-12">
-        <Reveal className="lg:col-span-4"><SectionLabel>02 / Bulk rates</SectionLabel><h2 className="mt-6 font-display text-3xl sm:text-4xl">More pages. Better rates.</h2><p className="mt-4 text-sm leading-relaxed text-muted-foreground">Bulk pricing starts at {r.minimumPages} total printed sides. Count each document’s pages × copies; the selected volume tier sets the rate for every printed side, not every physical sheet.</p><div className="mt-6 rounded-xl bg-paper-2 p-5"><p className="text-xs text-muted-foreground">Minimum bulk print charge</p><strong className="mt-1 block text-2xl">{kes(r.minimum)}</strong><p className="mt-2 text-xs text-muted-foreground">Paper upgrades and binding are additional.</p></div></Reveal>
+        <Reveal className="lg:col-span-4"><SectionLabel>02 / Bulk rates</SectionLabel><h2 className="mt-6 font-display text-3xl sm:text-4xl">More pages. Better rates.</h2><p className="mt-4 text-sm leading-relaxed text-muted-foreground">Bulk pricing starts at ${r.minimumPages} total printed sides. Count each document’s pages × copies; the selected volume tier sets the rate for every printed side, not every physical sheet.</p><div className="mt-6 rounded-xl bg-paper-2 p-5"><p className="text-xs text-muted-foreground">Minimum bulk print charge</p><strong className="mt-1 block text-2xl">{kes(r.minimum)}</strong><p className="mt-2 text-xs text-muted-foreground">Paper upgrades and binding are additional.</p></div></Reveal>
 <Reveal delay={0.1} className="overflow-hidden rounded-2xl border border-line lg:col-span-8">
   <div className="overflow-x-auto"><div className="min-w-[680px]">
     <div className="grid grid-cols-[1.2fr_repeat(4,1fr)] bg-ink p-4 text-xs font-semibold text-paper sm:p-5"><span>Total printed sides</span><span>B&W single</span><span>B&W double</span><span>Colour single</span><span>Colour double</span></div>
