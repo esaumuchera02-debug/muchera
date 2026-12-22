@@ -48,3 +48,20 @@ export const serviceImages: Record<string, { image: string; alt: string }> = {
   "wedding-card-printing": { image: wedding.url, alt: "Stack of wedding cards printed on textured paper" },
   "custom-printing": { image: custom.url, alt: "Custom printed T-shirt, mug, tote bag and product packaging" },
 };
+
+
+/** Build responsive candidates only for Unsplash URLs, whose width transform is supported. */
+export function responsiveServiceImage(src: string) {
+  if (!src.startsWith("https://images.unsplash.com/")) return undefined;
+  const candidate = (width: number) => {
+    const url = new URL(src);
+    url.searchParams.set("w", String(width));
+    url.searchParams.set("q", width <= 480 ? "70" : width <= 768 ? "76" : "82");
+    url.searchParams.set("auto", "format");
+    return url.toString();
+  };
+  return {
+    srcSet: [480, 768, 1200, 1600].map(width => `${candidate(width)} ${width}w`).join(", "),
+    sizes: "(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 600px",
+  };
+}
