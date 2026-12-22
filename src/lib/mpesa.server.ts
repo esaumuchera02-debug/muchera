@@ -403,7 +403,7 @@ export async function handleStkCallback(payload: any) {
   const callback = payload?.Body?.stkCallback;
   const checkoutId = parsedCallback.checkoutRequestId;
   const { data: quickOfferPayment, error: quickOfferError } = await db.from("custom_offer_sale_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
-  if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger:", quickOfferError.message);
+  if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger.", { databaseCode: quickOfferError.code ?? "unknown" });
   if (quickOfferPayment) {
     if (quickOfferPayment.status === "paid") return backfillReceipt("sale", quickOfferPayment, callback);
     if (quickOfferPayment.status !== "pending" || String(callback.MerchantRequestID ?? "") !== String(quickOfferPayment.merchant_request_id ?? "")) return;
