@@ -193,9 +193,9 @@ function RootComponent() {
         </div>
       )}
       {!isStandaloneWorkspace && isHomeRoute && (
-        <div role="note" className="flex min-h-9 items-center justify-center gap-2 border-b border-line bg-paper-2/70 px-4 py-2 text-center text-[11px] font-medium text-muted-foreground sm:text-xs">
+        <div role="note" className="flex h-9 items-center justify-center gap-2 overflow-hidden border-b border-line bg-paper-2/70 px-4 text-center text-[11px] font-medium text-muted-foreground sm:text-xs">
           <Truck className="h-3.5 w-3.5 shrink-0 text-service-accent" aria-hidden="true" />
-          <span>Free Nairobi delivery on print orders of KES 10,000 or more</span>
+          <span className="line-clamp-2">Free Nairobi delivery on print orders of KES 10,000 or more</span>
         </div>
       )}
       <main id="main-content" tabIndex={-1} className={isAdminRoute ? "admin-root-main" : isClientPortalRoute ? "client-portal-root-main" : undefined}>
