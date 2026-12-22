@@ -1,7 +1,7 @@
 import { getRequestIP } from "@tanstack/react-start/server";
 
 export const PUBLIC_INTAKE_RATE_LIMITS = {
-  service_enquiry: { maxRequests: 3, windowSeconds: 600 },
+  service_enquiry: { maxRequests: 10, windowSeconds: 600 },
   privacy_data_request: { maxRequests: 5, windowSeconds: 86400 },
 } as const;
 
