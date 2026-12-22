@@ -229,7 +229,7 @@ async function sendVerifiedPaymentReceipt(payment: any) {
       receipt_email_error: result.sent ? null : "Recipient email is suppressed by the email provider.",
     }).eq("id", payment.id);
   } catch (error) {
-    console.error("[M-PESA receipt email] Sending failed:", error);
+    console.error("[M-PESA receipt email] Sending failed.", { errorType: error instanceof Error ? error.name : "unknown" });
     await db.from("project_payments").update({
       receipt_email_status: "failed",
       receipt_email_error: error instanceof Error ? error.message.slice(0, 500) : "Receipt email could not be sent.",
@@ -244,6 +244,11 @@ const LEDGER_TABLES: Record<PaymentLedger, string> = {
   project: "project_payments",
   sale: "custom_offer_sale_payments",
 };
+
+function maskPhoneNumber(value: unknown): string {
+  const digits = String(value ?? "").replace(/\\D/g, "");
+  return digits.length >= 4 ? `••••${digits.slice(-4)}` : "[invalid]";
+}
 
 async function sendPrintReceipt(printPayment: any, receipt: string | null) {
     try {
@@ -276,7 +281,7 @@ async function sendPrintReceipt(printPayment: any, receipt: string | null) {
       });
       if(!emailResult.sent) console.warn("[PRINT ORDER EMAIL] Payment receipt recipient suppressed",{orderId:order.id});
     } catch(emailError) {
-      console.error("[PRINT ORDER EMAIL] Verified payment receipt failed",{paymentId:printPayment.id,message:emailError instanceof Error?emailError.message:"Unknown error"});
+      console.error("[PRINT ORDER EMAIL] Verified payment receipt failed",{paymentId:printPayment.id,errorType:emailError instanceof Error?emailError.name:"unknown"});
     }
 }
 
@@ -384,7 +389,7 @@ export async function reconcilePayment(ledger: PaymentLedger, paymentId: string)
     else await touch();
   } catch (error) {
     // A query outage is not proof of failure: keep the retry lock and record why.
-    console.warn("[M-PESA reconcile] Status check failed:", ledger, payment.id, error);
+    console.warn("[M-PESA reconcile] Status check failed.", { ledger, paymentId: payment.id, reason: error instanceof Error ? error.message.slice(0, 240) : "Unknown reconciliation error" });
     await touch({ result_description: error instanceof Error ? error.message.slice(0, 500) : "Status check failed" });
   }
 }
@@ -406,7 +411,7 @@ export async function handleStkCallback(payload: any) {
     try {
       verifiedQuickOffer = await verifyStkPayment(checkoutId);
     } catch (error) {
-      console.error("[CUSTOM OFFER STK] Safaricom status query failed:", error);
+      console.error("[CUSTOM OFFER STK] Safaricom status query failed.", { reason: error instanceof Error ? error.message.slice(0, 240) : "Unknown Daraja error" });
       throw error;
     }
     if (String(verifiedQuickOffer.ResultCode) !== "0") {
@@ -420,7 +425,7 @@ export async function handleStkCallback(payload: any) {
     const quickReceipt = String(quickField("MpesaReceiptNumber") ?? "");
     if (!quickReceipt || quickAmount !== Number(quickOfferPayment.amount) || quickPhone !== quickOfferPayment.phone) {
       const reason = !quickReceipt ? "Safaricom callback did not include an M-PESA receipt number." : quickAmount !== Number(quickOfferPayment.amount) ? "Callback amount did not match the requested amount." : "Callback phone number did not match the STK phone number.";
-      console.error("[CUSTOM OFFER STK] Callback verification mismatch:", { checkoutId, reason, quickAmount, expectedAmount: quickOfferPayment.amount, quickPhone, expectedPhone: quickOfferPayment.phone });
+      console.error("[CUSTOM OFFER STK] Callback verification mismatch:", { checkoutId, reason, quickAmount, expectedAmount: quickOfferPayment.amount, quickPhone: maskPhoneNumber(quickPhone), expectedPhone: maskPhoneNumber(quickOfferPayment.phone) });
       await db.from("custom_offer_sale_payments").update({ result_description: reason, updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
       return;
     }
@@ -462,7 +467,7 @@ export async function handleStkCallback(payload: any) {
             idempotencyKey: "custom-offer-payment:" + offerPayment.id,
             templateData: { name: offer.client_name || "there", title: offer.offer_number, reference: offer.offer_number, status: "M-PESA payment confirmed", note: "We have confirmed your payment of KES " + offerAmount.toLocaleString("en-KE") + ". M-PESA receipt: " + offerReceipt + ". Total received: KES " + paidTotal.toLocaleString("en-KE") + " of KES " + Number(offer.total_amount).toLocaleString("en-KE") + ".", updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT" },
           });
-        } catch (emailError) { console.error("[CUSTOM OFFER EMAIL] Payment receipt failed:", emailError); }
+        } catch (emailError) { console.error("[CUSTOM OFFER EMAIL] Payment receipt failed.", { errorType: emailError instanceof Error ? emailError.name : "unknown" }); }
       }
       return;
     }
