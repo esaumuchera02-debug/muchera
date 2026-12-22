@@ -75,6 +75,10 @@ describe("Public service search rules", () => {
   it("treats the legacy phone accessory enquiry as a listing, not a creative service", () => {
     const head0 = serviceHead(bySlug.get("phone-accessories"));
     const scripts: { children: string }[] = "scripts" in head0 ? head0.scripts : [];
-    expect(scripts.map((script: { children: string }) => JSON.parse(script.children)["@graph"].map((node: { "@type": string }) => node["@type"]))).toEqual([[["LocalBusiness", "Organization"], "BreadcrumbList"]]);
+    const graph = scripts.flatMap(script => JSON.parse(script.children)["@graph"] as Array<{ "@type": string | string[] }>);
+    expect(graph).toHaveLength(2);
+    expect(graph[0]?.["@type"]).toEqual(["LocalBusiness", "Organization"]);
+    expect(graph[1]?.["@type"]).toBe("BreadcrumbList");
+    expect(graph.some(node => node["@type"] === "Service" || node["@type"] === "FAQPage")).toBe(false);
   });
 });
