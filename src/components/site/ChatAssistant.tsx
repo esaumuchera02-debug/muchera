@@ -4,7 +4,7 @@ import { contact } from "@/lib/site";
 import { serviceCatalog, type StudioService } from "@/lib/service-catalog";
 import { priceFor } from "@/lib/service-prices";
 import { serviceFaqs } from "@/lib/service-faqs";
-import { serviceImages } from "@/lib/service-images";
+import { responsiveServiceImage, serviceImages } from "@/lib/service-images";
 import { serviceTurnaround } from "@/lib/service-turnaround";
 
 type Message = {
@@ -256,7 +256,7 @@ export function ChatAssistant() {
                 </div>
                 {message.card && (
                   <a href={message.card.href} target="_blank" rel="noopener noreferrer" onClick={() => { if (window.innerWidth < 768) setOpen(false); }} className="mr-1 flex items-center gap-3 rounded-xl border border-line bg-paper p-2.5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-service-accent/40 hover:shadow-md">
-                    <img src={message.card.image} alt={message.card.alt} width={80} height={80} loading="lazy" decoding="async" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
+                    <img src={message.card.image} {...responsiveServiceImage(message.card.image)} alt={message.card.alt} width={80} height={80} loading="lazy" decoding="async" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
                     <span className="min-w-0 flex-1">
                       <span className="block line-clamp-1 text-sm font-semibold text-ink">{message.card.title}</span>
                       <span className="mt-1 block line-clamp-2 text-[11px] leading-snug text-muted-foreground">{message.card.description}</span>
