@@ -9,6 +9,7 @@ import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
 import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
+import { shouldReconcilePendingPayment, isTerminalSafaricomFailure } from "./print-payment-status";
 
 const artworkFileSchema = z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) });
 const itemSchema = z.object({
