@@ -65,6 +65,11 @@ function ProjectInvoiceEmail({ name, invoiceNumber, issueDate, projectTitle, pro
               <Text style={{ color: "#E5E7EB", fontSize: "12px", lineHeight: "20px", margin: "5px 0" }}>Remaining balance: <strong style={{ color: "#FFFFFF" }}>{balance || "—"}</strong></Text>
             </Section>
 
+            <Section style={{ border: "1px solid " + line, borderRadius: "12px", padding: "16px 18px", margin: "20px 0" }}>
+              <Text style={{ color: muted, fontSize: "10px", fontWeight: 700, letterSpacing: "1.3px", margin: "0 0 7px" }}>PAYMENT OPTION · M-PESA BUY GOODS</Text>
+              <Heading style={{ color: ink, fontSize: "23px", margin: "0 0 5px" }}>Till number: 4713044</Heading>
+              <Text style={{ color: muted, fontSize: "12px", lineHeight: "19px", margin: 0 }}>Use the invoice or project reference as the account/reference where prompted. Please share the M-PESA confirmation so the payment can be matched to your project.</Text>
+            </Section>
             <Text style={{ color: ink, fontSize: "15px", fontWeight: 700, margin: "22px 0 7px" }}>Payment terms</Text>
             <Text style={{ color: "#444444", fontSize: "13px", lineHeight: "22px", margin: 0 }}>{paymentTerms || "Please follow the agreed payment plan shown above."}</Text>
             <Text style={{ color: muted, fontSize: "11px", lineHeight: "19px", margin: "17px 0 0" }}>This invoice records the agreed project charges and payment terms. It is not a payment receipt. A separate receipt will be emailed after each successful M-PESA payment has been verified.</Text>
