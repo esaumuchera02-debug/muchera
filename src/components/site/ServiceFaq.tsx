@@ -7,7 +7,7 @@ const mapsUrl = "https://maps.app.goo.gl/MT26hwy7cs2oDkgE9";
 export function ServiceFaq({ service }: { service: StudioService }) {
   const faqs = serviceFaqs(service);
   return (
-    <section className="border-t border-line py-10" aria-labelledby="service-faq-heading">
+    <section className="deferred-render-section border-t border-line py-10" aria-labelledby="service-faq-heading">
       <div className="max-w-3xl">
         <div className="mb-7 rounded-2xl border border-service-accent/25 bg-service-accent/[0.06] p-5 sm:p-6">
           <p className="text-[10px] font-bold uppercase tracking-widest text-service-accent">Serving Nairobi</p>
