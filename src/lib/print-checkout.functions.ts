@@ -197,7 +197,10 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
     } catch (error) {
       await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", codeHash);
       console.error("[PRINT DISCOUNT] Verification email failed", error);
-      throw new Error("We couldn't send the verification email. Check the address or try again shortly.");
+      // Only the provider's status and code are shown: enough to diagnose, with no customer data or secrets.
+      const { status, code: reason } = (error ?? {}) as { status?: number; code?: string };
+      const reference = [status, reason].filter(Boolean).join(" ");
+      throw new Error("We couldn't send the verification email. Check the address or try again shortly." + (reference ? ` (Error: ${reference})` : ""));
     }
     return { sent: true, expiresInMinutes: 10 };
   });
