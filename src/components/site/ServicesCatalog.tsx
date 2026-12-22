@@ -19,6 +19,7 @@ import { ServicePriceList } from "./ServicePriceList";
 import { SectionLabel } from "./SectionLabel";
 import { ServiceSearch } from "./ServiceBrowse";
 import { matchesService } from "@/lib/service-search";
+import { responsiveServiceImage } from "@/lib/service-images";
 const wa = (text: string) => `${contact.whatsapp}?text=${encodeURIComponent(text)}`;
 export function ServicesCatalog() {
   const [active, setActive] = useState<"All" | CatalogGroup>("All");
