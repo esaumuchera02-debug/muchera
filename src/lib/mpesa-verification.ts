@@ -11,6 +11,7 @@ export type ParsedStkCallback = {
   resultCode: string | null;
   resultDescription: string | null;
   metadata: StkMetadata;
+  metadataErrors: string[];
 };
 
 export type StkPaymentExpectation = {
@@ -47,9 +48,12 @@ export function parseStkCallback(payload: unknown): ParsedStkCallback | null {
     return item?.Value;
   };
   const amountValue = value("Amount");
-  const amount = typeof amountValue === "number" || (typeof amountValue === "string" && amountValue.trim() !== "")
-    ? Number(amountValue)
-    : undefined;
+  const amountPresent = amountValue !== undefined && amountValue !== null;
+  const amount = amountPresent ? Number(amountValue) : undefined;
+  const metadataErrors: string[] = [];
+  if (amountPresent && (typeof amountValue !== "number" && typeof amountValue !== "string" || !Number.isFinite(amount))) {
+    metadataErrors.push("Safaricom callback amount metadata was malformed.");
+  }
   const phoneValue = value("PhoneNumber");
   const phone = cleanString(phoneValue);
   const receipt = cleanString(value("MpesaReceiptNumber"));
@@ -61,6 +65,7 @@ export function parseStkCallback(payload: unknown): ParsedStkCallback | null {
     merchantRequestId: cleanString(callback?.MerchantRequestID),
     resultCode,
     resultDescription: cleanString(callback?.ResultDesc),
+    metadataErrors,
     metadata: {
       ...(amount !== undefined && Number.isFinite(amount) ? { amount } : {}),
       ...(phone ? { phone } : {}),
@@ -91,6 +96,9 @@ export function validateSuccessfulStkEvidence(
   }
   if (expected.merchantRequestId && query.MerchantRequestID && query.MerchantRequestID !== expected.merchantRequestId) {
     return { valid: false, reason: "Safaricom query merchant request ID did not match the pending payment." };
+  }
+  if (callback.metadataErrors.length) {
+    return { valid: false, reason: callback.metadataErrors[0]! };
   }
   if (callback.resultCode !== null && callback.resultCode !== "0") {
     return { valid: false, reason: "Safaricom callback result was not successful." };
@@ -156,6 +164,10 @@ export function normalizeStkQueryResponse(
       httpStatus,
       ...(responseCode ? { responseCode } : {}),
     };
+  }
+  const darajaResponseCode = cleanString(data?.ResponseCode);
+  if (darajaResponseCode && darajaResponseCode !== "0") {
+    return { kind: "retry", reason: description || "Daraja did not accept the STK Query request.", httpStatus, responseCode: darajaResponseCode };
   }
   const resultCode = data?.ResultCode;
   if (typeof resultCode !== "string" && typeof resultCode !== "number") {
