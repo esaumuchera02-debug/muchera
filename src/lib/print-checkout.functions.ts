@@ -8,6 +8,7 @@ import { MATATU_DELIVERY_FEE_KES, isNairobiDeliveryZone, qualifiesForFreeNairobi
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
+import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
 
 const itemSchema = z.object({
   slug: z.string().min(1).max(120), name: z.string().min(1).max(180),
@@ -419,11 +420,15 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
     const {data:order,error}=await db.from("print_orders").select("id,order_number,total_amount,status,payment_phone,status_token_hash").eq("id",data.orderId).maybeSingle();
     if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order not found.");
     if(order.status==="paid" || order.status==="processing" || order.status==="completed") throw new Error("This order has already been paid.");
-    const {data:pending}=await db.from("print_order_payments").select("id").eq("order_id",order.id).eq("status","pending").maybeSingle();
-    if(pending) throw new Error("An M-Pesa prompt is already pending. Check your phone before requesting another.");
+    const {data:pending,error:pendingError}=await db.from("print_order_payments").select("id").eq("order_id",order.id).eq("status","pending").maybeSingle();
+    if(pendingError) throw new Error("Could not verify an existing M-PESA prompt. Please try again.");
+    if(pending) throw new Error("An M-PESA prompt is already pending. Check your phone before requesting another.");
     const amount=Number(order.total_amount);
     const {data:payment,error:insertError}=await db.from("print_order_payments").insert({order_id:order.id,amount,phone,status:"pending"}).select("id").single();
-    if(insertError || !payment) throw new Error("Could not create a payment attempt. Please contact the studio.");
+    if(insertError || !payment) {
+      if(isUniqueConstraintViolation(insertError)) throw new Error("An M-PESA prompt is already pending for this order. Check its status before requesting another.");
+      throw new Error("Could not create a payment attempt. Please contact the studio.");
+    }
     await db.from("print_orders").update({status:"payment_pending",payment_phone:phone,updated_at:new Date().toISOString()}).eq("id",order.id);
     const {sendStkPush,StkPushRequestError}=await import("./mpesa.server");
     try{
