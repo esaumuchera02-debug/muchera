@@ -3,7 +3,6 @@ import { canSettleFromQuery, isTerminalSafaricomFailure, shouldReconcilePendingP
 import { normalizeStkQueryResponse, parseStkCallback, validateSuccessfulStkEvidence } from "./mpesa-verification";
 const db = supabaseAdmin as any;
 
-type DarajaToken = { access_token: string };
 type StkResult = { ResponseCode?: string; ResponseDescription?: string; MerchantRequestID?: string; CheckoutRequestID?: string; errorMessage?: string };
 
 export class StkPushRequestError extends Error {
