@@ -4,8 +4,8 @@ import { CALLBACK_GRACE_MS, canSettleFromQuery, isTerminalSafaricomFailure, SAFA
 describe("M-Pesa live payment reconciliation", () => {
   const now = Date.parse("2026-12-22T18:00:00.000Z");
 
-  it("queries pending STK requests every ten seconds", () => {
-    expect(SAFARICOM_RECONCILIATION_INTERVAL_MS).toBe(10_000);
+  it("queries pending STK requests with a 30-second retry interval", () => {
+    expect(SAFARICOM_RECONCILIATION_INTERVAL_MS).toBe(30_000);
     expect(shouldReconcilePendingPayment({
       status: "pending",
       checkout_request_id: "ws_CO_123",
