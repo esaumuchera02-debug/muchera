@@ -3,6 +3,7 @@ import { getRequest, getRequestIP } from "@tanstack/react-start/server";
 import { isVerifiedSupabaseUser } from "./verified-supabase-user";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
+import { bulkCalculatorRates } from "./service-prices";
 import { printConfigs } from "./print-configs";
 import { MATATU_DELIVERY_FEE_KES, isNairobiDeliveryZone, qualifiesForFreeNairobiDelivery } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
@@ -16,6 +17,7 @@ const itemSchema = z.object({
   selections: z.record(z.string(), z.string().max(200)), laminate: z.boolean(),
   speed: z.string().max(30), delivery: z.string().max(100), artwork: z.string().max(100),
   notes: z.string().max(3000), width: z.string().max(30), height: z.string().max(30),
+  bulkDetails: z.object({ job: z.object({ documents: z.array(z.object({ pages:z.number().int().min(1).max(100000), copies:z.number().int().min(1).max(100000) })).min(1).max(30), colour:z.enum(["bw","colour"]), paper:z.enum(["white80","cream80","white100","glossy150"]), binding:z.enum(["none","tape","thread","spiral"]), size:z.enum(["A4","A3"]).optional(), notes:z.string().max(3000).optional() }), sides:z.union([z.literal(1),z.literal(2)]) }).optional(),
 });
 const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(254),
@@ -43,6 +45,8 @@ const checkoutSchema = z.object({
     if (!data.matatuRecipient?.trim()) ctx.addIssue({ code: "custom", path: ["matatuRecipient"], message: "Enter the recipient's full name." });
     if (!data.matatuRecipientPhone?.trim()) ctx.addIssue({ code: "custom", path: ["matatuRecipientPhone"], message: "Enter the recipient's phone number." });
   }
+  if (data.items.some(item => item.bulkDetails) && data.artworkFiles.length === 0) ctx.addIssue({ code: "custom", path: ["artworkFiles"], message: "Upload at least one document or artwork file before checking out with a bulk order." });
+  if (data.items.some(item => item.bulkDetails?.job.size === "A3")) ctx.addIssue({ code: "custom", path: ["items"], message: "A3 bulk jobs require a manual quote and cannot be paid online yet." });
   const artworkBytes = data.artworkFiles.reduce((sum, file) => sum + file.size, 0);
   if (artworkBytes > 100 * 1024 * 1024) {
     ctx.addIssue({ code: "custom", path: ["artworkFiles"], message: "Artwork uploads for one order cannot exceed 100 MB in total." });
@@ -319,9 +323,12 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       }
     }
     const normalizedItems = data.items as PrintOrder[];
+    if (normalizedItems.some(item => item.bulkDetails) && data.artworkFiles.length === 0) throw new Error("Upload at least one document or artwork file before checking out with a bulk order.");
     // Validate every submitted option against the server-owned catalogue before calculating prices.
     for (const item of normalizedItems) {
       const config = printConfigs[item.slug];
+      if (item.bulkDetails && !["bulk-printing","bulk-photocopying"].includes(item.slug)) throw new Error("Bulk pricing is only available for bulk print and photocopy services.");
+      if (item.bulkDetails && item.bulkDetails.job.size === "A3") throw new Error("A3 bulk jobs require a manual quote.");
       if (config) {
         const allowedSelections = new Map(config.options.map(option => [option.label, option.values]));
         if (config.binding?.length) allowedSelections.set("Binding", config.binding);
@@ -360,9 +367,9 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     };
     if (data.speed === "Rush") {
       const rushDestination = data.fulfilment === "delivery" ? data.zone ?? "" : data.fulfilment === "matatu" ? data.matatuDestination ?? "" : "Ngara, Nairobi";
-      if (!isNairobiArea(rushDestination)) throw new Error("Rush turnaround (24 hours) is available in Nairobi only. Choose Standard or contact the studio.");
+      if (!isNairobiArea(rushDestination)) throw new Error("Rush turnaround (within 4 hours) is available in Nairobi only. Choose Standard or contact the studio.");
     }
-    const turnaroundFee = data.speed === "Express" ? 500 : data.speed === "Rush" ? 1500 : 0;
+    const turnaroundFee = data.speed === "Express" ? 500 : data.speed === "Rush" ? 300 : 0;
     const total = subtotal-discountAmount+deliveryFee+turnaroundFee;
     if(!Number.isSafeInteger(total) || total<1 || total>250000) throw new Error("The order total is outside the supported online payment range. Please contact the studio.");
     const orderNumber = "MOR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
