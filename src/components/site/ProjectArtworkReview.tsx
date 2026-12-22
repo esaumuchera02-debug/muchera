@@ -37,14 +37,23 @@ export function ProjectArtworkReview({ projectId, studio }: { projectId: string;
     const ext = { "application/pdf":"pdf", "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp" }[file.type];
     if (!ext || !file.size || file.size > 20 * 1024 * 1024 || file.name.length > 180) { setError("Choose a PDF, JPG, PNG or WebP file up to 20 MB."); return; }
     setUploading(true);
+    let uploadedPath: string | null = null;
+    let reviewCreated = false;
     try {
       const path = `${projectId}/${crypto.randomUUID()}.${ext}`;
       const uploaded = await supabase.storage.from("project-deliveries").upload(path, file, { contentType: file.type, upsert: false });
       if (uploaded.error) throw uploaded.error;
+      uploadedPath = path;
       const nextVersion = Math.max(0, ...(query.data ?? []).map(item => item.version)) + 1;
       await create({ data: { projectId, filePath: path, fileName: file.name, version: nextVersion } });
+      reviewCreated = true;
       await qc.invalidateQueries({ queryKey: ["project-artwork-reviews", projectId] });
     } catch (e) {
+      // Do not leave an unreferenced private object when the review row was not created.
+      if (uploadedPath && !reviewCreated) {
+        const cleanup = await supabase.storage.from("project-deliveries").remove([uploadedPath]);
+        if (cleanup.error) console.warn("Could not clean up an unreferenced project artwork upload.", cleanup.error);
+      }
       setError(e instanceof Error ? e.message : "Artwork could not be shared. Please try again.");
     } finally { setUploading(false); }
   }
