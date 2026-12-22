@@ -15,8 +15,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { contact } from "@/lib/site";
 
 type Fulfilment = "delivery" | "pickup" | "matatu";
-type Speed = "Standard" | "Express" | "Rush";
+type Speed = "Standard" | "Rush";
 const money = (amount: number) => `KES ${amount.toLocaleString("en-KE")}`;
+const isNairobiRushArea = (value: string) => {
+  const normalized = value.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
+  return ["nairobi", "ngara", "parklands", "westlands", "kilimani", "kileleshwa", "lavington", "karen", "langata", "south b", "south c", "eastleigh", "kasarani", "roysambu", "zimmerman", "embakasi", "donholm", "umoja", "buruburu", "cbd"].some(area => normalized.includes(area));
+};
 const fieldClass = "h-12 rounded-xl border-line bg-paper px-4 text-sm shadow-none placeholder:text-muted-foreground/65 focus-visible:border-service-accent focus-visible:ring-2 focus-visible:ring-service-accent/15";
 const labelClass = "text-xs font-semibold text-ink";
 const stepLabels = ["Contact", "Delivery", "Pay"] as const;
@@ -179,7 +183,7 @@ function CheckoutPage() {
       if (typeof saved["matatuRoute"] === "string") setMatatuRoute(saved["matatuRoute"]);
       if (typeof saved["matatuRecipient"] === "string") setMatatuRecipient(saved["matatuRecipient"]);
       if (typeof saved["matatuRecipientPhone"] === "string") setMatatuRecipientPhone(saved["matatuRecipientPhone"]);
-      if (typeof saved["speed"] === "string" && ["Standard", "Express", "Rush"].includes(saved["speed"])) setSpeed(saved["speed"] as Speed);
+      if (saved["speed"] === "Rush" || saved["speed"] === "Standard") setSpeed(saved["speed"]); else if (saved["speed"] === "Express") setSpeed("Standard");
       if (typeof saved["preferredDate"] === "string") setPreferredDate(saved["preferredDate"]);
       if (saved["deliveryQuote"] && typeof saved["deliveryQuote"] === "object") setDeliveryQuote(saved["deliveryQuote"] as {distanceKm:number;deliveryFee:number});
       void getPrintOrderPaymentStatus({data:{orderId,statusToken}}).then(result => {
@@ -253,7 +257,10 @@ function CheckoutPage() {
       : freeNairobiDelivery
         ? <span className="inline-flex flex-wrap items-center justify-end gap-2"><s className="font-normal text-muted-foreground">{money(deliveryQuote.deliveryFee)}</s><strong className="text-emerald-700 dark:text-emerald-400">Free (Orders over KES {FREE_NAIROBI_DELIVERY_THRESHOLD.toLocaleString("en-KE")})</strong></span>
         : money(deliveryFee);
-  const speedFee = speed === "Express" ? 500 : speed === "Rush" ? 1500 : 0;
+  const rushDestination = fulfilment === "delivery" ? zone : fulfilment === "matatu" ? matatuDestination : "Ngara, Nairobi";
+  const rushEligible = isNairobiRushArea(rushDestination);
+  useEffect(() => { if (speed === "Rush" && !rushEligible) setSpeed("Standard"); }, [speed, rushEligible]);
+  const speedFee = speed === "Rush" ? 300 : 0;
   const discountAmount = claimDiscount && discountVerified ? Math.round(estimate.knownTotal * 0.05) : 0;
   const total = estimate.knownTotal - discountAmount + deliveryFee + speedFee;
   const displayTotal = createdOrderId ? completedAmount : total;
@@ -687,9 +694,9 @@ function CheckoutPage() {
               <section className="rounded-2xl border border-line bg-paper p-5 sm:p-7">
                 <div className="mb-3"><h3 className="text-sm font-semibold tracking-tight">Turnaround time</h3></div>
                 <div role="radiogroup" aria-label="Turnaround time" className="grid gap-2">
-                  {([{value:"Standard",time:"3 days",fee:0},{value:"Express",time:"2 days",fee:500},{value:"Rush",time:"24 hours",fee:1500}] as const).map(option => <button key={option.value} type="button" role="radio" aria-checked={speed === option.value} onClick={() => setSpeed(option.value)} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${speed === option.value ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"}`}><span className="flex min-w-0 items-center gap-2 text-sm font-semibold">{speed === option.value && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}{option.value}<span className="font-normal text-muted-foreground">· {option.time}</span></span><span className="shrink-0 text-sm font-semibold tabular-nums">{option.fee ? `+${money(option.fee)}` : "Free"}</span></button>)}
+                  {([{value:"Standard",time:"Same-day or next-day · usually within 24 hours",fee:0},{value:"Rush",time:"Same-day · within 4 hours",fee:300}] as const).map(option => {const disabled=option.value==="Rush"&&!rushEligible;return <button key={option.value} type="button" role="radio" aria-checked={speed === option.value} aria-disabled={disabled} disabled={disabled} onClick={() => setSpeed(option.value)} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition ${speed === option.value ? "border-ink bg-paper-2/70 ring-1 ring-ink" : "border-line hover:border-ink/40"} ${disabled ? "cursor-not-allowed opacity-45" : ""}`}><span className="flex min-w-0 flex-col gap-1 text-sm font-semibold">{option.value}<span className="font-normal text-muted-foreground">· {option.time}</span>{option.value==="Rush" && <span className="text-[10px] font-medium text-muted-foreground">Nairobi only</span>}</span><span className="shrink-0 text-sm font-semibold tabular-nums">{option.fee ? `+${money(option.fee)}` : "Free"}</span></button>;})}
                 </div>
-                <p className="mt-3 text-[11px] leading-5 text-muted-foreground">Turnaround begins after artwork approval and payment confirmation. Rush availability is subject to confirmation.</p>
+                <p className="mt-3 text-[11px] leading-5 text-muted-foreground">Turnaround starts after artwork approval and payment confirmation. Rush is same-day within 4 hours, costs KES 300 and is available in Nairobi only. Standard is same-day or next-day, usually within 24 hours.</p>
                 <div className="mt-5 space-y-2"><Label htmlFor="checkout-date" className={labelClass}>Preferred {fulfilment === "delivery" ? "delivery" : "pickup"} date <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="checkout-date" type="date" min={minimumDate} value={preferredDate} onChange={event => setPreferredDate(event.target.value)} className={fieldClass} /><p className="text-[11px] text-muted-foreground">{preferredDateLabel ? `${preferredDateLabel}. We’ll confirm the earliest available date based on your turnaround.` : "We’ll confirm the earliest available date based on your selected turnaround."}</p></div>
               </section>
 
