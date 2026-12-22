@@ -12,7 +12,26 @@ const PDFJS_VERSION = "4.10.38";
 const PDFJS_MODULE_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs`;
 const PDFJS_WORKER_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs`;
 
-function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
+function previewPaperTone(paper: BulkJob["paper"]) {
+  if (paper === "cream80") return "#f2e6c9";
+  if (paper === "white100") return "#fafaf7";
+  if (paper === "glossy150") return "#fdfdfd";
+  return "#ffffff";
+}
+
+function firstPagePrintFilter(colour: BulkJob["colour"], paper: BulkJob["paper"]) {
+  const colourFilter = colour === "bw" ? "grayscale(1) contrast(1.08)" : "saturate(1.08)";
+  const stockFilter = paper === "cream80"
+    ? "sepia(.22) brightness(.98)"
+    : paper === "white100"
+      ? "contrast(1.03) brightness(1.01)"
+      : paper === "glossy150"
+        ? "saturate(1.12) contrast(1.04) brightness(1.02)"
+        : "";
+  return [colourFilter, stockFilter].filter(Boolean).join(" ");
+}
+
+function PdfFirstPagePreview({ url, name, colour, paper }: { url: string; name: string; colour: BulkJob["colour"]; paper: BulkJob["paper"] }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   useEffect(() => {
@@ -70,10 +89,10 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
       if (loadingTask) void loadingTask.destroy();
     };
   }, [url]);
-  return <div className="absolute inset-0 z-10 flex items-center justify-center overflow-hidden rounded-[2px] bg-white" aria-label={`First page preview of ${name}`}>
+  return <div className="absolute inset-0 z-10 flex items-center justify-center overflow-hidden rounded-[2px]" style={{ background: previewPaperTone(paper) }} aria-label={`First page preview of ${name}`} data-print-colour={colour} data-paper-stock={paper}>
     {status === "loading" && <span className="absolute z-10 rounded bg-white/90 px-2 py-1 text-[9px] font-medium text-neutral-500 shadow">Rendering first page…</span>}
     {status === "error" && <span role="status" className="px-2 text-center text-[9px] leading-4 text-neutral-500">Could not preview this PDF. Open the original file to view it.</span>}
-    <canvas ref={canvasRef} className={status === "ready" ? "block max-h-full max-w-full object-contain" : "hidden"} />
+    <canvas ref={canvasRef} style={{ filter: firstPagePrintFilter(colour, paper) }} className={status === "ready" ? "block max-h-full max-w-full object-contain" : "hidden"} />
     <a href={url} target="_blank" rel="noreferrer" className="absolute bottom-1 right-1 z-20 rounded bg-white/90 px-1.5 py-1 text-[8px] font-semibold text-neutral-700 shadow">Open PDF</a>
   </div>;
 }
@@ -141,7 +160,7 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreviews, up
     const thicknessPerSheet = job.paper === "glossy150" ? 0.18 : job.paper === "white100" ? 0.13 : 0.10;
     const thicknessMm = physicalSheets * thicknessPerSheet;
     const visibleLayers = Math.min(12, Math.max(3, Math.ceil(Math.log2(physicalSheets + 1) * 1.6)));
-    const paperTone = job.paper === "cream80" ? "#f2e6c9" : "#ffffff";
+    const paperTone = previewPaperTone(job.paper);
     const finishName = rates.bindings[job.binding].name;
     return <div className="rounded-2xl border border-line bg-paper p-3 shadow-sm sm:p-5" aria-label="Live 3D print finish preview">
       <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-service-accent">Live 3D preview</p><p className="mt-1 text-xs text-muted-foreground">A visual mock-up of your finished print job</p></div><span className="rounded-full border border-line bg-paper-2 px-2.5 py-1 text-[10px] font-semibold">{job.size} · {job.colour === "bw" ? "B&W" : "Full colour"}</span></div>
@@ -151,7 +170,7 @@ export function BulkCalculator({ service, onSelectionChange, artworkPreviews, up
           <div className="relative h-[124px] w-[90px] sm:h-[178px] sm:w-[128px]" style={{transform: artworkPreview && (artworkPreview.type === "application/pdf" || artworkPreview.name.toLowerCase().endsWith(".pdf")) ? "none" : "rotateY(-27deg) rotateX(8deg)", transformStyle:"preserve-3d"}}>
             {Array.from({length:visibleLayers},(_,index)=><div key={index} className="absolute inset-0 rounded-[3px] border border-black/15" style={{background:paperTone,transform:`translate3d(${index*1.15}px,${index*1.15}px,-${index*0.65}px)`,boxShadow:"1px 2px 2px rgba(0,0,0,.10)"}} />)}
             <div className="absolute inset-0 overflow-hidden rounded-[3px] border border-black/20 p-3 shadow-xl sm:p-4" style={{background:job.paper==="glossy150"?"linear-gradient(135deg,#fff 0%,#f8fafc 58%,#dbeafe 100%)":paperTone,transform: artworkPreview && (artworkPreview.type === "application/pdf" || artworkPreview.name.toLowerCase().endsWith(".pdf")) ? "none" : "translateZ(3px)",boxShadow:"5px 8px 14px rgba(0,0,0,.18)"}}>
-              {artworkPreview?.type.startsWith("image/") ? <img src={artworkPreview.url} alt={artworkPreview.name} className="h-full w-full object-contain" /> : artworkPreview && (artworkPreview.type === "application/pdf" || artworkPreview.name.toLowerCase().endsWith(".pdf")) ? <PdfFirstPagePreview key={artworkPreview.url} url={artworkPreview.url} name={artworkPreview.name} /> : <><div className={`h-2 w-3/4 rounded-sm ${job.colour==="colour"?"bg-gradient-to-r from-sky-500 via-fuchsia-500 to-amber-400":"bg-neutral-800"}`} /><div className="mt-3 h-1 w-1/2 rounded bg-neutral-300" /><div className="mt-1 h-1 w-4/5 rounded bg-neutral-200" />{job.colour==="colour"?<div className="mt-3 grid grid-cols-2 gap-1.5"><div className="h-8 rounded-sm bg-sky-100" /><div className="h-8 rounded-sm bg-amber-100" /></div>:<div className="mt-3 h-8 rounded-sm bg-neutral-100" />}<div className="mt-3 space-y-2">{[0,1,2,3,4,5].map(line=><div key={line} className="h-[2px] rounded-full bg-neutral-300" style={{width:line===2?"68%":line===5?"54%":"92%"}} />)}</div><span className="absolute bottom-2 right-2 text-[8px] font-semibold text-neutral-500">{job.size}</span></>}
+              {artworkPreview?.type.startsWith("image/") ? <img src={artworkPreview.url} alt={artworkPreview.name} style={{ filter: firstPagePrintFilter(job.colour, job.paper) }} className="h-full w-full object-contain" /> : artworkPreview && (artworkPreview.type === "application/pdf" || artworkPreview.name.toLowerCase().endsWith(".pdf")) ? <PdfFirstPagePreview key={artworkPreview.url} url={artworkPreview.url} name={artworkPreview.name} colour={job.colour} paper={job.paper} /> : <><div className={`h-2 w-3/4 rounded-sm ${job.colour==="colour"?"bg-gradient-to-r from-sky-500 via-fuchsia-500 to-amber-400":"bg-neutral-800"}`} /><div className="mt-3 h-1 w-1/2 rounded bg-neutral-300" /><div className="mt-1 h-1 w-4/5 rounded bg-neutral-200" />{job.colour==="colour"?<div className="mt-3 grid grid-cols-2 gap-1.5"><div className="h-8 rounded-sm bg-sky-100" /><div className="h-8 rounded-sm bg-amber-100" /></div>:<div className="mt-3 h-8 rounded-sm bg-neutral-100" />}<div className="mt-3 space-y-2">{[0,1,2,3,4,5].map(line=><div key={line} className="h-[2px] rounded-full bg-neutral-300" style={{width:line===2?"68%":line===5?"54%":"92%"}} />)}</div><span className="absolute bottom-2 right-2 text-[8px] font-semibold text-neutral-500">{job.size}</span></>}
             </div>
             {job.binding==="spiral" && <div className="absolute -left-3 top-1 bottom-1 z-20 flex flex-col justify-around" style={{transform:"translateZ(7px)"}}>{Array.from({length:11},(_,i)=><span key={i} className="h-2.5 w-4 rounded-full border-2 border-slate-500 bg-paper shadow-sm" />)}</div>}
             {job.binding==="tape" && <div className="absolute -left-1 top-0 bottom-0 z-20 w-3 border-r border-black/20 bg-gradient-to-r from-slate-700 to-slate-400 shadow-md" style={{transform:"translateZ(7px)"}} />}
