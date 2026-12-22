@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getMucheraWrapped2026 } from "@/lib/wrapped.functions";
 
 export const Route = createFileRoute("/wrapped")({
+  staticData: { sitemap: "exclude" },
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
@@ -34,7 +35,7 @@ function MucheraWrappedPage() {
     { eyebrow: "THANK YOU", title: "Ideas become real here.", value: "MUCHERA", label: "origin of your next big idea", note: "Thank you for choosing Muchera Origin in 2026.", accent: "from-violet-700 to-purple-500" },
   ], [p]);
   const business = data.business;
-  const current = stories[index];
+  const current = stories[index]!;
   const share = async () => {
     const text = `My Muchera Wrapped 2026: ${p.orders} print orders and ${p.pages.toLocaleString("en-KE")} pages/copies. #MucheraWrapped2026`;
     if (navigator.share) await navigator.share({ title: "My Muchera Wrapped 2026", text, url: window.location.href });
@@ -58,7 +59,7 @@ function MucheraWrappedPage() {
           <section className="relative flex min-h-[590px] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#261044] via-[#171020] to-[#09090b] p-7 shadow-2xl md:min-h-[680px] md:p-12">
             <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-violet-500/25 blur-3xl"/><div className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-orange-500/15 blur-3xl"/>
             <div className="relative flex items-center justify-between gap-3"><div className="flex gap-1.5">{stories.map((s,i)=><span key={s.eyebrow} className="h-1.5 flex-1 rounded-full bg-white/15"><span className={`block h-full rounded-full ${i<=index ? "bg-white" : "bg-transparent"}`}/></span>)}</div><span className="ml-3 text-xs text-white/50">{index+1}/{stories.length}</span></div>
-            <AnimatePresence mode="wait"><motion.div key={index} initial={reduceMotion ? false : {opacity:0,y:24}} animate={{opacity:1,y:0}} exit={reduceMotion ? undefined : {opacity:0,y:-18}} transition={{duration:.35}} className="relative py-12">
+            <AnimatePresence mode="wait"><motion.div key={index} initial={reduceMotion ? false : {opacity:0,y:24}} animate={{opacity:1,y:0}} {...(!reduceMotion ? { exit: { opacity: 0, y: -18 } } : {})} transition={{duration:.35}} className="relative py-12">
               <p className="text-xs font-bold tracking-[.24em] text-violet-200">{current.eyebrow}</p><h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.02] tracking-tight md:text-6xl">{current.title}</h1>
               <div className={`mt-12 inline-block bg-gradient-to-r ${current.accent} bg-clip-text text-7xl font-black tracking-tight text-transparent md:text-9xl`}>{current.value}</div>
               <p className="mt-3 text-lg font-semibold text-white/90">{current.label}</p><p className="mt-4 max-w-xl text-sm leading-6 text-white/55">{current.note}</p>
