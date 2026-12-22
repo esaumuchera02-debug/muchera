@@ -179,9 +179,16 @@ export const createPrintArtworkUpload = createServerFn({ method:"POST" })
   .handler(async ({data})=>{
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const db=supabaseAdmin as any;
-    const allowed = new Set(["application/pdf","image/jpeg","image/png","image/tiff","application/postscript","application/illustrator","image/vnd.adobe.photoshop","application/octet-stream"]);
     const extension = data.fileName.split(".").pop()?.toLowerCase() ?? "";
-    if (!["pdf","ai","psd","jpg","jpeg","png","tif","tiff"].includes(extension) || !allowed.has(data.contentType)) throw new Error("Upload a PDF, AI, PSD, JPG, PNG or TIFF file.");
+    const mimeByExtension: Record<string, string[]> = {
+      pdf: ["application/pdf"],
+      ai: ["application/postscript", "application/illustrator", "application/octet-stream"],
+      psd: ["image/vnd.adobe.photoshop", "application/octet-stream"],
+      jpg: ["image/jpeg"], jpeg: ["image/jpeg"],
+      png: ["image/png"],
+      tif: ["image/tiff"], tiff: ["image/tiff"],
+    };
+    if (!mimeByExtension[extension]?.includes(data.contentType)) throw new Error("Upload a supported artwork file with its matching file type.");
     const path = `customer-artwork/${crypto.randomUUID()}/${data.fileName.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
     const {data: signed,error} = await db.storage.from("print-artwork").createSignedUploadUrl(path);
     if(error || !signed) throw new Error("Could not prepare a secure artwork upload. Please try again.");
