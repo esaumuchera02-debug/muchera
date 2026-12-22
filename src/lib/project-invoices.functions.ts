@@ -30,6 +30,7 @@ export const sendProjectInvoice = createServerFn({ method: "POST" })
       const invoiceNumber = "MUCH-INV-" + quote.id.slice(0, 8).toUpperCase();
       const paymentRows = [
         { label: "Payment plan", value: quote.payment_plan === "50_50" ? "50% deposit + 50% balance" : "100% upfront" },
+        { label: "M-PESA Buy Goods Till", value: "4713044" },
         { label: "Deposit due", value: money(deposit) },
         { label: "Remaining balance", value: money(balance) },
         ...(quote.delivery_date ? [{ label: "Target delivery", value: date(quote.delivery_date) }] : []),
