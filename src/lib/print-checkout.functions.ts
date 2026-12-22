@@ -97,7 +97,7 @@ async function hashPrintDiscountCode(email: string, code: string) {
 
 async function assertPrintDiscountAvailable(db: any, email: string) {
   const { data: priorPaidOrder, error: priorOrderError } = await db.from("print_orders")
-    .select("id").eq("customer_email", email).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
+    .select("id").ilike("customer_email", email).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
   if (priorOrderError) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
   if (priorPaidOrder) throw new Error("The 5% welcome discount is only available on your first completed printing order.");
   const { data: redemption, error } = await db.from("print_discount_redemptions")
@@ -227,7 +227,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const statusToken = generateOrderAccessToken();
     const statusTokenHash = await hashOrderAccessToken(statusToken);
     const {data:row,error} = await db.from("print_orders").insert({
-      order_number:orderNumber, status_token_hash:statusTokenHash, customer_name:data.name, customer_email:data.email, customer_phone:phone,
+      order_number:orderNumber, status_token_hash:statusTokenHash, customer_name:data.name, customer_email:data.email.trim().toLowerCase(), customer_phone:phone,
       offers_opt_in:data.offers, company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
       fulfilment_method:data.fulfilment, delivery_address:data.fulfilment==="delivery"?data.address:null,
       delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null, delivery_distance_km:data.fulfilment==="delivery"?deliveryQuote.distanceKm:null,
