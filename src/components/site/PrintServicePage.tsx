@@ -71,11 +71,11 @@ export function PrintServicePage({service}:{service:StudioService}) {
             const file=event.currentTarget.files?.[0]; if(!file)return;
             setArtworkError("");
             const extension=file.name.split(".").pop()?.toLowerCase() ?? "";
-             let detectedPages:number|null=null;
-             if(extension==="pdf"){try{const raw=await file.text();const matches=raw.match(/\/Type\s*\/Page\b/g);if(matches?.length)detectedPages=matches.length;}catch{/* manual count fallback */}}
-             else if(["jpg","jpeg","png"].includes(extension))detectedPages=1;
             if(!["pdf","ai","psd","jpg","jpeg","png","tif","tiff"].includes(extension)){setArtworkError("Please choose a PDF, AI, PSD, JPG, PNG or TIFF file.");event.currentTarget.value="";return;}
             if(file.size>50*1024*1024){setArtworkError("Your file is larger than 50MB. Please choose a smaller file.");event.currentTarget.value="";return;}
+            let detectedPages:number|null=null;
+            if(extension==="pdf"){try{const raw=await file.text();const matches=raw.match(/\/Type\s*\/Page\b/g);if(matches?.length)detectedPages=matches.length;}catch{/* manual count fallback */}}
+            else if(["jpg","jpeg","png"].includes(extension))detectedPages=1;
             setArtworkUploading(true);
             try{
               const prepared=await createPrintArtworkUpload({data:{fileName:file.name,contentType:file.type||"application/octet-stream",size:file.size}});
