@@ -77,3 +77,16 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
       throw error;
     }
   });
+
+export const reconcileProjectPayments = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ projectId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    // Read through the caller's session so row-level security limits this to their own payments.
+    const { data: pending } = await (context.supabase as any).from("project_payments")
+      .select("id").eq("project_id", data.projectId).eq("status", "pending");
+    if (!pending?.length) return { checked: 0 };
+    const { reconcilePayment } = await import("./mpesa.server");
+    for (const row of pending) await reconcilePayment("project", row.id);
+    return { checked: pending.length };
+  });

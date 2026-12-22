@@ -1,4 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { canSettleFromQuery, isTerminalSafaricomFailure, shouldReconcilePendingPayment } from "./print-payment-status";
 const db = supabaseAdmin as any;
 
 type DarajaToken = { access_token: string };
@@ -182,6 +183,114 @@ async function sendVerifiedPaymentReceipt(payment: any) {
   }
 }
 
+export type PaymentLedger = "print" | "project" | "sale";
+
+const LEDGER_TABLES: Record<PaymentLedger, string> = {
+  print: "print_order_payments",
+  project: "project_payments",
+  sale: "custom_offer_sale_payments",
+};
+
+async function sendPrintReceipt(printPayment: any, receipt: string | null) {
+    try {
+      const {data:order,error:orderError}=await db.from("print_orders").select("id,order_number,customer_name,customer_email,customer_phone,items,total_amount,fulfilment_method,delivery_address").eq("id",printPayment.order_id).maybeSingle();
+      if(orderError || !order) throw new Error("Could not load the paid print order for its receipt email.");
+      const {sendTemplateEmail}=await import("@/lib/email-templates/send-email");
+      const {buildBrandedPdf}=await import("@/lib/branded-pdf.server");
+      const printReceiptPdf=buildBrandedPdf({
+        kind:"RECEIPT",number:String(order.order_number),
+        date:new Date().toLocaleString("en-KE",{timeZone:"Africa/Nairobi",dateStyle:"medium",timeStyle:"short"})+" EAT",
+        recipient:String(order.customer_name||"Client"),email:String(order.customer_email),
+        title:"Online print order payment receipt",
+        description:"Verified payment for your Muchera Origin print order.",
+        rows:[
+          ...(Array.isArray(order.items)?order.items.map((item:any,index:number)=>({label:(index+1)+". "+String(item.name)+" (Qty "+String(item.quantity)+")",value:String(item.unit||"")})):[]),
+          {label:"M-PESA receipt",value:receipt || "Confirmed by Safaricom"},
+          {label:"Order reference",value:String(order.order_number)},
+        ],
+        totalLabel:"AMOUNT PAID",total:"KES "+Number(printPayment.amount).toLocaleString("en-KE"),
+        note:"This receipt confirms payment for the online print order shown above.",
+      });
+      const emailResult=await sendTemplateEmail("print-order-receipt",order.customer_email,{
+        idempotencyKey:"print-order-receipt:"+printPayment.id,
+        attachments:[{filename:String(order.order_number)+"-receipt.pdf",content:printReceiptPdf,content_type:"application/pdf"}],
+        templateData:{
+          name:order.customer_name,orderNumber:order.order_number,amount:Number(printPayment.amount),receipt:receipt || "Confirmed by Safaricom",
+          items:Array.isArray(order.items)?order.items.map((item:any)=>({name:item.name,quantity:item.quantity,unit:item.unit})):[],
+          email:order.customer_email,phone:order.customer_phone,
+        },
+      });
+      if(!emailResult.sent) console.warn("[PRINT ORDER EMAIL] Payment receipt recipient suppressed",{orderId:order.id});
+    } catch(emailError) {
+      console.error("[PRINT ORDER EMAIL] Verified payment receipt failed",{paymentId:printPayment.id,message:emailError instanceof Error?emailError.message:"Unknown error"});
+    }
+}
+
+/** Marks a pending attempt paid. Only the caller that wins the update runs the follow-up work. */
+async function settlePayment(ledger: PaymentLedger, payment: any, receipt: string | null) {
+  const now = new Date().toISOString();
+  const { data: updated, error } = await db.from(LEDGER_TABLES[ledger]).update({
+    status: "paid", mpesa_receipt: receipt, result_code: "0", result_description: "Payment confirmed by Safaricom STK query",
+    paid_at: now, updated_at: now,
+    ...(ledger === "project" ? { receipt_email_status: "pending", receipt_email_error: null } : {}),
+  }).eq("id", payment.id).eq("status", "pending").select("id").maybeSingle();
+  if (error || !updated) return;
+
+  if (ledger === "print") {
+    await db.from("print_orders").update({ status: "paid", paid_at: now, updated_at: now }).eq("id", payment.order_id).in("status", ["payment_pending", "awaiting_payment", "payment_failed"]);
+    await sendPrintReceipt(payment, receipt);
+  } else if (ledger === "project") {
+    await db.from("client_projects").update({ payment_stage: payment.payment_type === "deposit" ? "funded" : "settled" }).eq("id", payment.project_id);
+    await sendVerifiedPaymentReceipt({ ...payment, status: "paid", mpesa_receipt: receipt, paid_at: now, receipt_email_status: "pending" });
+  } else {
+    const { data: sale, error: saleError } = await db.from("custom_offer_sales").update({ status: "paid", paid_at: now, updated_at: now }).eq("id", payment.sale_id).eq("status", "pending_payment").select("*").maybeSingle();
+    if (saleError) throw new Error("M-PESA was confirmed but the custom offer sale could not be marked paid: " + saleError.message);
+    if (sale) {
+      const { sendCustomOfferReceiptEmail } = await import("./custom-offer-receipt.server");
+      await sendCustomOfferReceiptEmail(sale, receipt);
+    }
+  }
+}
+
+async function failPayment(ledger: PaymentLedger, payment: any, result: { ResultCode?: string | number; ResultDesc?: string }) {
+  const now = new Date().toISOString();
+  const { data: updated } = await db.from(LEDGER_TABLES[ledger]).update({
+    status: "failed", result_code: String(result.ResultCode), result_description: String(result.ResultDesc || "Safaricom did not confirm the payment."), updated_at: now,
+  }).eq("id", payment.id).eq("status", "pending").select("id").maybeSingle();
+  if (!updated) return;
+  if (ledger === "print") await db.from("print_orders").update({ status: "payment_failed", updated_at: now }).eq("id", payment.order_id).eq("status", "payment_pending");
+  if (ledger === "sale") await db.from("custom_offer_sales").update({ status: "payment_failed", updated_at: now }).eq("id", payment.sale_id).eq("status", "pending_payment");
+}
+
+/** A callback that arrives after the query already settled the payment still supplies the receipt code. */
+async function backfillReceipt(ledger: PaymentLedger, payment: any, callback: any) {
+  if (payment.mpesa_receipt || String(callback.MerchantRequestID ?? "") !== String(payment.merchant_request_id ?? "")) return;
+  const items = callback.CallbackMetadata?.Item ?? [];
+  const field = (name: string) => items.find((item: any) => item.Name === name)?.Value;
+  const receipt = String(field("MpesaReceiptNumber") ?? "");
+  if (!receipt || Number(field("Amount")) !== Number(payment.amount) || String(field("PhoneNumber") ?? "") !== payment.phone) return;
+  await db.from(LEDGER_TABLES[ledger]).update({ mpesa_receipt: receipt, updated_at: new Date().toISOString() }).eq("id", payment.id).is("mpesa_receipt", null);
+}
+
+/** Asks Safaricom about a pending attempt, so a lost callback cannot leave it pending forever. */
+export async function reconcilePayment(ledger: PaymentLedger, paymentId: string) {
+  const table = LEDGER_TABLES[ledger];
+  const { data: payment } = await db.from(table).select("*").eq("id", paymentId).maybeSingle();
+  if (!payment || !shouldReconcilePendingPayment(payment)) return;
+  const touch = (extra: Record<string, unknown> = {}) =>
+    db.from(table).update({ ...extra, updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
+  try {
+    const result = await verifyStkPayment(String(payment.checkout_request_id));
+    if (isTerminalSafaricomFailure(result.ResultCode)) await failPayment(ledger, payment, result);
+    else if (canSettleFromQuery(payment, result.ResultCode)) await settlePayment(ledger, payment, null);
+    else await touch();
+  } catch (error) {
+    // A query outage is not proof of failure: keep the retry lock and record why.
+    console.warn("[M-PESA reconcile] Status check failed:", ledger, payment.id, error);
+    await touch({ result_description: error instanceof Error ? error.message.slice(0, 500) : "Status check failed" });
+  }
+}
+
 export async function handleStkCallback(payload: any) {
   const callback = payload?.Body?.stkCallback;
   const checkoutId = callback?.CheckoutRequestID;
@@ -189,6 +298,7 @@ export async function handleStkCallback(payload: any) {
   const { data: quickOfferPayment, error: quickOfferError } = await db.from("custom_offer_sale_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
   if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger:", quickOfferError.message);
   if (quickOfferPayment) {
+    if (quickOfferPayment.status === "paid") return backfillReceipt("sale", quickOfferPayment, callback);
     if (quickOfferPayment.status !== "pending" || String(callback.MerchantRequestID ?? "") !== String(quickOfferPayment.merchant_request_id ?? "")) return;
     let verifiedQuickOffer: Awaited<ReturnType<typeof verifyStkPayment>>;
     try {
@@ -198,12 +308,7 @@ export async function handleStkCallback(payload: any) {
       throw error;
     }
     if (String(verifiedQuickOffer.ResultCode) !== "0") {
-      const reason = String(verifiedQuickOffer.ResultDesc || "Safaricom has not confirmed this payment yet.");
-      await db.from("custom_offer_sale_payments").update({ result_code: String(verifiedQuickOffer.ResultCode ?? ""), result_description: reason, updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
-      if (String(verifiedQuickOffer.ResultCode) !== "0" && String(verifiedQuickOffer.ResultCode) !== "undefined") {
-        await db.from("custom_offer_sale_payments").update({ status: "failed" }).eq("id", quickOfferPayment.id).eq("status", "pending");
-        await db.from("custom_offer_sales").update({ status: "payment_failed", updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment");
-      }
+      if (isTerminalSafaricomFailure(verifiedQuickOffer.ResultCode)) await failPayment("sale", quickOfferPayment, verifiedQuickOffer);
       return;
     }
     const quickItems = callback.CallbackMetadata?.Item ?? [];
@@ -217,19 +322,7 @@ export async function handleStkCallback(payload: any) {
       await db.from("custom_offer_sale_payments").update({ result_description: reason, updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
       return;
     }
-    const { data: confirmedQuick, error: confirmQuickError } = await db.from("custom_offer_sale_payments").update({
-      status: "paid", mpesa_receipt: quickReceipt, result_code: "0",
-      result_description: "Payment confirmed by Safaricom STK query",
-      paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-    }).eq("id", quickOfferPayment.id).eq("status", "pending").select("id").maybeSingle();
-    if (confirmQuickError || !confirmedQuick) return;
-    const paidAt = new Date().toISOString();
-    const { data: paidSale, error: paidSaleError } = await db.from("custom_offer_sales").update({ status: "paid", paid_at: paidAt, updated_at: paidAt }).eq("id", quickOfferPayment.sale_id).eq("status", "pending_payment").select("*").maybeSingle();
-    if (paidSaleError) throw new Error("M-PESA was confirmed but the custom offer sale could not be marked paid: " + paidSaleError.message);
-    if (paidSale) {
-      const { sendCustomOfferReceiptEmail } = await import("./custom-offer-receipt.server");
-      await sendCustomOfferReceiptEmail(paidSale, quickReceipt);
-    }
+    await settlePayment("sale", quickOfferPayment, quickReceipt);
     return;
   }
   const { data: payment, error } = await db.from("project_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
@@ -271,71 +364,25 @@ export async function handleStkCallback(payload: any) {
       }
       return;
     }
+    if (printPayment.status === "paid") return backfillReceipt("print", printPayment, callback);
     if (printPayment.status !== "pending") return;
     if (String(callback.MerchantRequestID ?? "") !== String(printPayment.merchant_request_id ?? "")) return;
     const verified = await verifyStkPayment(checkoutId);
-    if (verified.ResultCode !== undefined && String(verified.ResultCode) !== "0") {
-      const reason = String(verified.ResultDesc || "Safaricom could not confirm the payment.");
-      const failedAt = new Date().toISOString();
-      await db.from("print_order_payments").update({
-        status: "failed",
-        result_code: String(verified.ResultCode),
-        result_description: reason,
-        updated_at: failedAt,
-      }).eq("id", printPayment.id).eq("status", "pending");
-      await db.from("print_orders").update({
-        status: "payment_failed",
-        updated_at: failedAt,
-      }).eq("id", printPayment.order_id).eq("status", "payment_pending");
+    if (String(verified.ResultCode) !== "0") {
+      if (isTerminalSafaricomFailure(verified.ResultCode)) await failPayment("print", printPayment, verified);
       return;
     }
-    if (verified.ResultCode === undefined) return;
     const items = callback.CallbackMetadata?.Item ?? [];
     const field = (name:string) => items.find((item:any)=>item.Name===name)?.Value;
     const amount = Number(field("Amount"));
     const phone = String(field("PhoneNumber") ?? "");
     const receipt = String(field("MpesaReceiptNumber") ?? "");
     if (!receipt || amount !== Number(printPayment.amount) || phone !== printPayment.phone) return;
-    const { data: updated, error:updateError } = await db.from("print_order_payments").update({
-      status:"paid", mpesa_receipt:receipt, result_code:"0", result_description:"Payment confirmed by Safaricom STK query", paid_at:new Date().toISOString(), updated_at:new Date().toISOString(),
-    }).eq("id",printPayment.id).eq("status","pending").select("id").maybeSingle();
-    if (updateError || !updated) return;
-    await db.from("print_orders").update({status:"paid",paid_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq("id",printPayment.order_id).in("status",["payment_pending","awaiting_payment","payment_failed"]);
-    try {
-      const {data:order,error:orderError}=await db.from("print_orders").select("id,order_number,customer_name,customer_email,customer_phone,items,total_amount,fulfilment_method,delivery_address").eq("id",printPayment.order_id).maybeSingle();
-      if(orderError || !order) throw new Error("Could not load the paid print order for its receipt email.");
-      const {sendTemplateEmail}=await import("@/lib/email-templates/send-email");
-      const {buildBrandedPdf}=await import("@/lib/branded-pdf.server");
-      const printReceiptPdf=buildBrandedPdf({
-        kind:"RECEIPT",number:String(order.order_number),
-        date:new Date().toLocaleString("en-KE",{timeZone:"Africa/Nairobi",dateStyle:"medium",timeStyle:"short"})+" EAT",
-        recipient:String(order.customer_name||"Client"),email:String(order.customer_email),
-        title:"Online print order payment receipt",
-        description:"Verified payment for your Muchera Origin print order.",
-        rows:[
-          ...(Array.isArray(order.items)?order.items.map((item:any,index:number)=>({label:(index+1)+". "+String(item.name)+" (Qty "+String(item.quantity)+")",value:String(item.unit||"")})):[]),
-          {label:"M-PESA receipt",value:String(receipt)},
-          {label:"Order reference",value:String(order.order_number)},
-        ],
-        totalLabel:"AMOUNT PAID",total:"KES "+Number(printPayment.amount).toLocaleString("en-KE"),
-        note:"This receipt confirms payment for the online print order shown above.",
-      });
-      const emailResult=await sendTemplateEmail("print-order-receipt",order.customer_email,{
-        idempotencyKey:"print-order-receipt:"+printPayment.id,
-        attachments:[{filename:String(order.order_number)+"-receipt.pdf",content:printReceiptPdf,content_type:"application/pdf"}],
-        templateData:{
-          name:order.customer_name,orderNumber:order.order_number,amount:Number(printPayment.amount),receipt,
-          items:Array.isArray(order.items)?order.items.map((item:any)=>({name:item.name,quantity:item.quantity,unit:item.unit})):[],
-          email:order.customer_email,phone:order.customer_phone,
-        },
-      });
-      if(!emailResult.sent) console.warn("[PRINT ORDER EMAIL] Payment receipt recipient suppressed",{orderId:order.id});
-    } catch(emailError) {
-      console.error("[PRINT ORDER EMAIL] Verified payment receipt failed",{paymentId:printPayment.id,message:emailError instanceof Error?emailError.message:"Unknown error"});
-    }
+    await settlePayment("print", printPayment, receipt);
     return;
   }
   if (payment.status === "paid") {
+    if (!payment.mpesa_receipt) return backfillReceipt("project", payment, callback);
     if (payment.receipt_email_status !== "sent" && payment.receipt_email_status !== "suppressed") await sendVerifiedPaymentReceipt(payment);
     return;
   }
@@ -343,7 +390,7 @@ export async function handleStkCallback(payload: any) {
   if (String(callback.MerchantRequestID ?? "") !== String(payment.merchant_request_id ?? "")) return;
   const verified = await verifyStkPayment(checkoutId);
   if (String(verified.ResultCode) !== "0") {
-    await db.from("project_payments").update({ status: "failed", result_code: String(verified.ResultCode), result_description: String(verified.ResultDesc || "Safaricom did not confirm the payment."), updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
+    if (isTerminalSafaricomFailure(verified.ResultCode)) await failPayment("project", payment, verified);
     return;
   }
   const items = callback.CallbackMetadata?.Item ?? [];
@@ -352,10 +399,5 @@ export async function handleStkCallback(payload: any) {
   const phone = String(field("PhoneNumber") ?? "");
   const receipt = String(field("MpesaReceiptNumber") ?? "");
   if (!receipt || amount !== Number(payment.amount) || phone !== payment.phone) return;
-  const { data: updated, error: updateError } = await db.from("project_payments").update({
-    status: "paid", mpesa_receipt: receipt, result_code: "0", result_description: "Payment confirmed by Safaricom STK query", paid_at: new Date().toISOString(), updated_at: new Date().toISOString(), receipt_email_status: "pending", receipt_email_error: null,
-  }).eq("id", payment.id).eq("status", "pending").select("id").maybeSingle();
-  if (updateError || !updated) return;
-  await sendVerifiedPaymentReceipt({ ...payment, status: "paid", mpesa_receipt: receipt, paid_at: new Date().toISOString(), receipt_email_status: "pending" });
-  await db.from("client_projects").update({ payment_stage: payment.payment_type === "balance" ? "settled" : payment.payment_type === "full" ? "settled" : "funded" }).eq("id", payment.project_id);
+  await settlePayment("project", payment, receipt);
 }
