@@ -53,7 +53,7 @@ export function PrintServicePage({service}:{service:StudioService}) {
       <details className="rounded-lg border border-line p-4"><summary className="cursor-pointer text-sm font-semibold"><Truck className="mr-2 inline h-4 w-4" />Delivery zone & fee<span className="mt-1 block text-xs font-normal text-muted-foreground">{order.delivery}</span></summary><div className="mt-4"><Choices label="Delivery" values={['Collection in Nairobi','Nairobi CBD','Other Nairobi areas',...['Outside Nairobi']]} value={order.delivery} onChange={v=>update({delivery:v})} descriptions={['Free','Fee on WhatsApp','Fee on WhatsApp','Fee on WhatsApp']} /></div></details>
 
     </>)} uploadSection={!isBulkPhotocopyService ? (<section className="rounded-xl border border-line bg-paper p-4 sm:p-5">
-        <div className="flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-service-tint"><ShoppingCart className="h-5 w-5 text-service-accent" /></div><div><h2 className="text-sm font-semibold">Print-ready file <span className="font-normal text-muted-foreground">Required for online checkout</span></h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Upload at least one document or artwork file to add this job to your online cart. Prefer WhatsApp? You can still order without uploading and attach your file in the chat.</p></div></div>
+        <div className="flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-service-tint"><ShoppingCart className="h-5 w-5 text-service-accent" /></div><div><h2 className="text-sm font-semibold">Upload your document <span className="font-normal text-muted-foreground">Optional for estimates · required for online checkout</span></h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Upload a file to detect its page count automatically. You can still enter pages manually and calculate your price without uploading. A print-ready file is required only when you choose secure online checkout; WhatsApp orders can be sent without a file here.</p></div></div>
         <div className="mt-4 rounded-xl border border-line bg-paper-2/60 p-4">
           <p className="text-sm font-semibold">Need us to create or adjust your artwork?</p>
           <p className="mt-1 text-xs leading-5 text-muted-foreground">Artwork and graphic design start at KES 500. Complex designs may cost more depending on the brief and will receive a custom quotation. We’ll confirm the final design price with you before starting.</p>
@@ -64,7 +64,7 @@ export function PrintServicePage({service}:{service:StudioService}) {
           {order.artwork === "Need artwork/design" && <p className="mt-3 text-xs font-medium text-service-accent">Starting design fee: KES 500 · Final price confirmed after assessment. This request will be sent for a quotation rather than charged automatically at checkout.</p>}
         </div>
         <label htmlFor={`artwork-${service.slug}`} className="mt-4 flex cursor-pointer flex-col items-center rounded-xl border border-dashed border-line bg-paper-2/60 px-4 py-6 text-center transition hover:border-service-accent">
-          <span className="text-sm font-semibold">{artworkUploading ? "Uploading your file…" : "Upload print-ready file"}</span>
+          <span className="text-sm font-semibold">{artworkUploading ? "Uploading your file…" : "Upload document to detect pages"}</span>
           <span className="mt-1 text-xs text-muted-foreground">PDF, AI, PSD, JPG, PNG or TIFF · Max 50MB</span>
           <span className="mt-3 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold">Choose file</span>
           <input id={`artwork-${service.slug}`} type="file" accept=".pdf,.ai,.psd,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/jpeg,image/png,image/tiff" disabled={artworkUploading} className="sr-only" onChange={async event=>{
@@ -88,7 +88,7 @@ export function PrintServicePage({service}:{service:StudioService}) {
         </label>
         {(order.artworkFiles??[]).map(file=><div key={file.path} className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-service-tint px-3 py-2 text-xs"><span className="min-w-0 truncate font-medium">{file.name}</span><button type="button" className="shrink-0 text-muted-foreground underline" onClick={()=>{update({artworkFiles:(order.artworkFiles??[]).filter(item=>item.path!==file.path)});if(artworkPreview?.name===file.name)setArtworkPreview(null);}}>Remove</button></div>)}
         {pageAnalysisMessage&&<p role="status" aria-live="polite" className="mt-2 text-xs text-service-accent">{pageAnalysisMessage}</p>}{artworkError&&<p role="alert" className="mt-2 text-xs text-destructive">{artworkError}</p>}
-        <p className="mt-3 text-xs text-muted-foreground">You can skip uploading only when ordering through WhatsApp. Online checkout requires the file to be uploaded first.</p>
+        <p className="mt-3 text-xs text-muted-foreground">No upload is needed to calculate an estimate or prepare a WhatsApp order. Upload your print-ready file before secure online checkout.</p>
       </section>) : undefined} /></div>}
     <div className={`mt-5 grid gap-8 bg-paper md:rounded-lg md:border md:border-line md:p-6 ${isBulkService ? "grid-cols-1" : "lg:grid-cols-[.44fr_.56fr]"}`}>
       {!isBulkService && <>
