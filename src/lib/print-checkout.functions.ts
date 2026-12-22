@@ -127,7 +127,8 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
     if (previous?.created_at && Date.now() - new Date(previous.created_at).getTime() < 60_000) {
       throw new Error("Please wait one minute before requesting another verification code.");
     }
-    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
+    const randomValues = crypto.getRandomValues(new Uint32Array(1));
+    const code = String(randomValues[0]! % 1_000_000).padStart(6, "0");
     const codeHash = await hashPrintDiscountCode(email, code);
     const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
     const { error } = await db.from("print_discount_verifications").upsert({
