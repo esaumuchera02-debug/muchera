@@ -241,6 +241,11 @@ function CheckoutPage() {
   // Once an order exists, use its immutable item snapshot for eligibility too.
   const displayItems = createdOrderId ? completedItems : items;
   const hasBulkItems = displayItems.some(item => Boolean(item.bulkDetails));
+  useEffect(() => {
+    if (!ready) return;
+    const selectedBulkSpeed = items.find(item => item.bulkDetails)?.speed;
+    if (selectedBulkSpeed === "Standard" || selectedBulkSpeed === "Express" || selectedBulkSpeed === "Rush") setSpeed(selectedBulkSpeed);
+  }, [ready, items]);
   const displayEstimate = useMemo(() => cartEstimate(displayItems.map(item => ({ ...item, speed: "Standard" }))), [displayItems]);
   const freeNairobiDelivery = fulfilment === "delivery" &&
     qualifiesForFreeNairobiDelivery(displayEstimate.knownTotal, zone);
