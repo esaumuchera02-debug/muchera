@@ -442,6 +442,7 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
     const {data:order,error}=await db.from("print_orders").select("id,order_number,total_amount,status,payment_phone,status_token_hash").eq("id",data.orderId).maybeSingle();
     if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order not found.");
     if(order.status==="paid" || order.status==="processing" || order.status==="completed") throw new Error("This order has already been paid.");
+    if(!["awaiting_payment","payment_pending","payment_failed"].includes(String(order.status))) throw new Error("This order is not eligible for another M-Pesa payment attempt. Contact Muchera if you need help.");
     const {data:pending,error:pendingError}=await db.from("print_order_payments").select("id").eq("order_id",order.id).eq("status","pending").maybeSingle();
     if(pendingError) throw new Error("Could not verify an existing M-PESA prompt. Please try again.");
     if(pending) throw new Error("An M-PESA prompt is already pending. Check your phone before requesting another.");
