@@ -56,7 +56,7 @@ export function ServicesCatalog() {
             const total = serviceCatalog.filter(service => service.department === studio.key).length;
             return <Reveal key={studio.key} delay={index * 0.08}>
               <Link to={studio.to} className="catalog-studio-card group relative flex min-h-[19rem] flex-col justify-end overflow-hidden rounded-xl border border-line bg-ink p-6 text-paper sm:min-h-[22rem]">
-                <img src={department.image} alt={department.alt} width={900} height={1100} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-70 transition-transform duration-700 ease-out group-hover:scale-105" />
+                <img src={department.image} {...responsiveServiceImage(department.image)} alt={department.alt} width={900} height={1100} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-70 transition-transform duration-700 ease-out group-hover:scale-105" />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/10" />
                 <span className="relative z-10 mb-auto flex items-center justify-between text-[10px] font-semibold tracking-[.18em] text-white/80"><span>{studio.label}</span><span>{String(total).padStart(2, "0")} SERVICES</span></span>
                 <span className="relative z-10 block font-display text-3xl leading-tight text-white sm:text-4xl">{department.name}</span>
@@ -93,7 +93,7 @@ export function CatalogCard({ service }: { service: typeof serviceCatalog[number
     <article className="catalog-card group flex min-w-0 flex-col overflow-hidden text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]">
       <ServiceLink service={service} className="flex min-w-0 flex-1 flex-col">
         <div className="relative aspect-[4/3] overflow-hidden">
-          <img src={media?.image ?? service.image} alt={media?.alt ?? service.name} width={1024} height={768} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+          <img src={media?.image ?? service.image} {...responsiveServiceImage(media?.image ?? service.image)} alt={media?.alt ?? service.name} width={1024} height={768} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
           {price && <span className="absolute left-3 top-3 rounded-md bg-catalog-accent px-3 py-1 text-xs font-bold text-primary-foreground">From {currency} {amount}</span>}
         </div>
         <div className="flex flex-1 flex-col p-5 sm:p-6">
