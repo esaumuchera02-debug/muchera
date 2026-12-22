@@ -153,6 +153,8 @@ function RootComponent() {
   const isHomeRoute = useRouterState({ select: (state) => state.location.pathname === "/" });
   const isServiceOrderRoute = useRouterState({ select: (state) => /^\/services\/(printing|design|motion)\/[^/]+$/.test(state.location.pathname) });
   const isStandaloneWorkspace = isAdminRoute || isClientPortalRoute;
+  const nairobiDate = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Nairobi" });
+  const isChristmasSeason = nairobiDate >= "2026-12-22" && nairobiDate <= "2027-01-05";
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
