@@ -142,7 +142,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                     <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-service-accent" />
                     <div className="min-w-0">
                       <p className="text-xs font-semibold">A little more unlocks free delivery</p>
-                      <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">Each option is priced from the live catalogue and sized to cover the remaining gap. No need to leave your cart.</p>
+                      <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">Each suggestion uses the current catalogue rate. Add only what you need; the cart recalculates the threshold as quantities change.</p>
                     </div>
                   </div>
                   <div className="mt-3 grid gap-2">
