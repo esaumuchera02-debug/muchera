@@ -29,7 +29,7 @@ const aliases: Record<string, string[]> = {
   "social-media-graphics": ["social media design", "instagram graphics", "social media posts"],
   "website-design-development": ["website", "web design", "website development", "web development"],
   "roll-up-banners": ["banner design", "roll up banner design"],
-  "book-printing-and-binding": ["book printing", "print a book", "print books", "books", "book binding", "publish a book", "self publishing", "self-publishing", "novel printing"],
+  "book-printing-and-binding": ["book printing", "print a book", "print my book", "print books", "books", "book binding", "book", "publish a book", "self publishing", "self-publishing", "novel printing"],
   "training-manuals": ["training manual", "workbook printing", "manual printing"],
   "church-hymn-books-printing": ["hymn book", "hymnal", "church songbook"],
   "coffee-table-books": ["coffee table book", "photography book", "art book"],
@@ -97,13 +97,18 @@ function faqAnswer(service: StudioService, question: string): string | undefined
   return ranked[0]?.score && ranked[0].score >= 2 ? ranked[0].faq.answer : undefined;
 }
 
-function answerQuestion(raw: string): Message {
+function answerQuestion(raw: string, previousService?: StudioService): Message {
   const q = normalize(raw);
   const has = (...terms: string[]) => terms.some(term => q.includes(normalize(term)));
-  const service = findService(raw);
+  const service = findService(raw) ?? previousService;
 
   if (/^(hi|hello|hey|habari|sasa|good morning|good afternoon|good evening)$/.test(q)) {
     return { role: "assistant", text: "Hello! Welcome to MUCHERA ORIGIN. Tell me what you are trying to create, print or edit. I can help with services, starting prices, files, timelines and how to order." };
+  }
+
+  if (service && has("near me", "nearby", "outside ngara", "outside nairobi", "where can i get", "where can i print")) {
+    const answer = faqAnswer(service, raw);
+    if (answer) return { role: "assistant", text: answer, link: { label: `View ${service.name}`, href: linkFor(service) } };
   }
 
   if (has("where are you", "where are you located", "where is your studio", "where can i find you", "location", "address", "directions", "find you", "visit", "ngara", "near me", "nearby")) {
@@ -126,6 +131,10 @@ function answerQuestion(raw: string): Message {
 
   if (service && has("order", "buy", "book", "start", "get", "need", "want", "interested", "do you", "can you")) {
     return { role: "assistant", text: `${service.description}\n\nTo get started, share the quantity or deliverables, size or duration, any artwork/footage you already have and your deadline. We will confirm scope, price and next steps before production.`, link: { label: `Explore ${service.name}`, href: linkFor(service) } };
+  }
+
+  if (has("thank", "thanks", "asante")) {
+    return { role: "assistant", text: "You're welcome. If you share what you need, the quantity and your deadline, I can point you to the right service and the information to prepare." };
   }
 
   if (service) {
@@ -161,10 +170,6 @@ function answerQuestion(raw: string): Message {
     return { role: "assistant", text: `You can reach MUCHERA ORIGIN on WhatsApp or phone at ${contact.phone}, or email ${contact.email}. Include the service you need and your deadline so we can direct your enquiry.`, link: { label: "Contact the studio", href: "/contact" } };
   }
 
-  if (has("thank", "thanks", "asante")) {
-    return { role: "assistant", text: "You're welcome. If you share what you need, the quantity and your deadline, I can point you to the right service and the information to prepare." };
-  }
-
   return { role: "assistant", text: "I don't want to guess and give you the wrong information. Could you tell me which service you mean and what you need to know — price, turnaround, requirements or how to order? You can also message the studio directly for a confirmed answer.", link: { label: "Chat with us on WhatsApp", href: `${contact.whatsapp}?text=${encodeURIComponent("Hello MUCHERA ORIGIN, I have a question about your services.")}` } };
 }
 
@@ -176,6 +181,7 @@ export function ChatAssistant() {
     text: "Hi! I'm the MUCHERA ORIGIN assistant. Ask me about a specific service, its price, turnaround, file requirements or how to order. I will distinguish published prices from custom quotations.",
   }]);
   const endRef = useRef<HTMLDivElement>(null);
+  const previousServiceRef = useRef<StudioService | undefined>(undefined);
 
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -184,7 +190,9 @@ export function ChatAssistant() {
   const send = (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
-    setMessages(current => [...current, { role: "user", text: trimmed }, answerQuestion(trimmed)]);
+    const matchedService = findService(trimmed);
+    if (matchedService) previousServiceRef.current = matchedService;
+    setMessages(current => [...current, { role: "user", text: trimmed }, answerQuestion(trimmed, previousServiceRef.current)]);
     setDraft("");
   };
 
