@@ -9,7 +9,7 @@ import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
 import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
-import { shouldReconcilePendingPayment, isTerminalSafaricomFailure } from "./print-payment-status";
+import { shouldReconcilePendingPayment, isOverdue, OVERDUE_PAYMENT_MESSAGE } from "./print-payment-status";
 
 const artworkFileSchema = z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) });
 const itemSchema = z.object({
@@ -481,52 +481,17 @@ export const getPrintOrderPaymentStatus = createServerFn({ method:"POST" })
     const {data:order,error}=await db.from("print_orders").select("status,order_number,status_token_hash").eq("id",data.orderId).maybeSingle();
     if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order status is unavailable.");
 
-    const {data:payment,error:paymentError}=await db.from("print_order_payments")
+    const latestPayment = () => db.from("print_order_payments")
       .select("id,status,result_code,result_description,updated_at,created_at,checkout_request_id")
       .eq("order_id",data.orderId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+    let {data:payment,error:paymentError}=await latestPayment();
     if(paymentError) throw new Error("Payment status is temporarily unavailable.");
-    if (payment?.status === "pending" && shouldReconcilePendingPayment(payment)) {
-      const checkedAt = new Date().toISOString();
-      try {
-        if (payment.checkout_request_id) {
-          const { verifyStkPayment } = await import("./mpesa.server");
-          const safaricom = await verifyStkPayment(String(payment.checkout_request_id));
-          if (isTerminalSafaricomFailure(safaricom.ResultCode)) {
-            const resultCode = String(safaricom.ResultCode);
-            const resultDescription = String(safaricom.ResultDesc || "Safaricom did not complete this M-PESA prompt.");
-            const { data: failedAttempt } = await db.from("print_order_payments").update({
-              status: "failed",
-              result_code: resultCode,
-              result_description: resultDescription,
-              updated_at: checkedAt,
-            }).eq("id", payment.id).eq("status", "pending")
-              .select("status,result_code,result_description,updated_at").maybeSingle();
-            if (failedAttempt) {
-              await db.from("print_orders").update({
-                status: "payment_failed",
-                updated_at: checkedAt,
-              }).eq("id", data.orderId).eq("status", "payment_pending");
-              Object.assign(payment, failedAttempt);
-            } else {
-              const { data: latestAttempt } = await db.from("print_order_payments")
-                .select("status,result_code,result_description,updated_at")
-                .eq("id", payment.id).maybeSingle();
-              if (latestAttempt) Object.assign(payment, latestAttempt);
-            }
-          } else {
-            // Safaricom reports success or an active request. Keep the retry lock
-            // until the signed callback supplies the receipt and amount metadata.
-            await db.from("print_order_payments").update({ updated_at: checkedAt })
-              .eq("id", payment.id).eq("status", "pending");
-          }
-        }
-      } catch (reconciliationError) {
-        // A status-query outage is not proof of failure; retain the lock to avoid
-        // a duplicate charge, but throttle the next reconciliation attempt.
-        console.warn("[PRINT ORDER PAYMENT] Safaricom status reconciliation failed:", reconciliationError);
-        await db.from("print_order_payments").update({ updated_at: checkedAt })
-          .eq("id", payment.id).eq("status", "pending");
-      }
+    if (payment && shouldReconcilePendingPayment(payment)) {
+      const { reconcilePayment } = await import("./mpesa.server");
+      await reconcilePayment("print", payment.id);
+      ({ data: payment } = await latestPayment());
+      const { data: fresh } = await db.from("print_orders").select("status").eq("id", data.orderId).maybeSingle();
+      if (fresh) order.status = fresh.status;
     }
     if (payment?.status === "paid") {
       await db.from("print_discount_redemptions").update({ redeemed_at: new Date().toISOString() }).eq("order_id", data.orderId).is("redeemed_at", null);
@@ -537,7 +502,9 @@ export const getPrintOrderPaymentStatus = createServerFn({ method:"POST" })
     if(status!=="paid" && status!=="processing" && status!=="ready" && status!=="completed" && payment){
       if(payment.status==="pending"){
         status="payment_pending";
-        message="Your M-Pesa request is active. Check your phone and enter your PIN. We are checking for Safaricom's confirmation.";
+        message=isOverdue(payment)
+          ? OVERDUE_PAYMENT_MESSAGE
+          : "Your M-Pesa request is active. Check your phone and enter your PIN. We are checking for Safaricom's confirmation.";
       } else if(payment.status==="paid"){
         status="paid";
       } else if(payment.status==="failed"){
@@ -577,6 +544,15 @@ export const getPrintOrderTracking = createServerFn({ method: "POST" })
 
     if (error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken, order.status_token_hash))) {
       throw new Error("We couldn't find an order for this secure tracking link. Check the link or contact Muchera for help.");
+    }
+
+    const { data: openPayment } = await db.from("print_order_payments")
+      .select("id").eq("order_id", order.id).eq("status", "pending").maybeSingle();
+    if (openPayment) {
+      const { reconcilePayment } = await import("./mpesa.server");
+      await reconcilePayment("print", openPayment.id);
+      const { data: fresh } = await db.from("print_orders").select("status").eq("id", order.id).maybeSingle();
+      if (fresh) order.status = fresh.status;
     }
 
     const { data: latestPayment, error: paymentError } = await db.from("print_order_payments")

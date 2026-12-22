@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { requestProjectPayment } from "@/lib/project-payments.functions";
+import { reconcileProjectPayments, requestProjectPayment } from "@/lib/project-payments.functions";
 
 const quoteDb = supabase as any;
 
@@ -15,6 +15,7 @@ const money = (value: number) => new Intl.NumberFormat("en-KE", { style: "curren
 export function ProjectPayments({ projectId, studio }: { projectId: string; studio: boolean }) {
   const client = useQueryClient();
   const request = useServerFn(requestProjectPayment);
+  const reconcile = useServerFn(reconcileProjectPayments);
   const quotes = useQuery({
     queryKey: ["project-payment-quotes", projectId],
     queryFn: async () => {
@@ -27,6 +28,8 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
   const payments = useQuery({
     queryKey: ["project-payments", projectId],
     queryFn: async () => {
+      // Recover from a lost Safaricom callback; the list still loads if this check fails.
+      await reconcile({ data: { projectId } }).catch(() => undefined);
       const { data, error } = await (supabase as any).from("project_payments").select("id,quote_id,payment_type,amount,status,mpesa_receipt,receipt_email_status,result_description,created_at,paid_at").eq("project_id", projectId).order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Payment[];

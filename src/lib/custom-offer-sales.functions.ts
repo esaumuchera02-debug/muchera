@@ -95,6 +95,11 @@ export const getCustomOfferSaleStatus = createServerFn({ method: "GET" })
     await assertAdmin(context);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
+    const { data: openPayment } = await db.from("custom_offer_sale_payments").select("id").eq("sale_id", data.saleId).eq("status", "pending").maybeSingle();
+    if (openPayment) {
+      const { reconcilePayment } = await import("./mpesa.server");
+      await reconcilePayment("sale", openPayment.id);
+    }
     const { data: sale, error } = await db.from("custom_offer_sales").select("*").eq("id", data.saleId).maybeSingle();
     if (error || !sale) throw new Error("Custom offer sale not found.");
     const { data: payments } = await db.from("custom_offer_sale_payments").select("status,mpesa_receipt,phone,amount,paid_at,result_code,result_description").eq("sale_id", sale.id).order("created_at", { ascending: false }).limit(1);

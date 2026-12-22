@@ -572,7 +572,7 @@ function CheckoutPage() {
                   <div className="min-w-0">
                     <p className="font-semibold">M-Pesa payment · Live status</p>
                     <p className="mt-1 text-xs leading-5 text-muted-foreground">{paymentMessage}</p>
-                    {slowPending && <p className="mt-2 text-xs leading-5 text-muted-foreground">Still waiting? Make sure your phone has network and is unlocked. We will keep checking for Safaricom's callback. If it expires, the status below will update and you can retry without creating another order.</p>}
+                    {slowPending && <p className="mt-2 text-xs leading-5 text-muted-foreground">Still waiting? Do not pay again yet. Check your M-Pesa messages. If money was deducted, contact Muchera with your order number and the M-Pesa code. If not, keep this page open while we check with Safaricom.</p>}
                   </div>
                 </div>
               ) : (
