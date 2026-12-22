@@ -3322,6 +3322,3 @@ button:active, [role="button"]:active {
   55% { transform: translateX(105%); }
   100% { transform: translateX(320%); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .mpesa-pending-animation { animation: none !important; }
-}
