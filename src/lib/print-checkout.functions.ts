@@ -23,7 +23,7 @@ const checkoutSchema = z.object({
   zone: z.string().max(160).optional(), deliveryNotes: z.string().max(1000).optional(),
   matatuDestination: z.string().trim().max(160).optional(), matatuRoute: z.string().trim().max(160).optional(),
   matatuRecipient: z.string().trim().max(160).optional(), matatuRecipientPhone: z.string().trim().max(20).optional(),
-  speed: z.enum(["Standard","Rush"]), preferredDate: z.string().optional(),
+  speed: z.enum(["Standard","Express","Rush"]), preferredDate: z.string().optional(),
   items: z.array(itemSchema).min(1).max(30),
   artworkFiles: z.array(z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) })).max(10).default([]),
 }).superRefine((data, ctx) => {
@@ -203,7 +203,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const phone = kenyanPhoneSchema.parse(data.phone);
     if(data.fulfilment==="delivery" && (!data.address?.trim() || !data.zone?.trim())) throw new Error("Enter your delivery address and area.");
     if(data.fulfilment==="matatu" && (!data.matatuDestination?.trim() || !data.matatuRoute?.trim() || !data.matatuRecipient?.trim() || !data.matatuRecipientPhone?.trim())) throw new Error("Complete the matatu destination and recipient details.");
-    const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:0};
+    const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:data.fulfilment==="matatu"?200:0};
     if(data.preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.preferredDate)) throw new Error("Choose a valid preferred date.");
     for(const file of data.artworkFiles){
       const {data:object,error} = await db.storage.from("print-artwork").list(file.path.split("/").slice(0,2).join("/"));
@@ -244,16 +244,16 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const originalDeliveryFee = deliveryQuote.deliveryFee;
     const freeNairobiDelivery = data.fulfilment === "delivery" &&
       qualifiesForFreeNairobiDelivery(subtotal, data.zone ?? "");
-    const deliveryFee = freeNairobiDelivery ? 0 : originalDeliveryFee;
+    const deliveryFee = data.fulfilment === "matatu" ? 200 : freeNairobiDelivery ? 0 : originalDeliveryFee;
     const isNairobiArea = (value: string) => {
       const normalized = value.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
       return ["nairobi", "ngara", "parklands", "westlands", "kilimani", "kileleshwa", "lavington", "karen", "langata", "south b", "south c", "eastleigh", "kasarani", "roysambu", "zimmerman", "embakasi", "donholm", "umoja", "buruburu", "cbd"].some(area => normalized.includes(area));
     };
     if (data.speed === "Rush") {
       const rushDestination = data.fulfilment === "delivery" ? data.zone ?? "" : data.fulfilment === "matatu" ? data.matatuDestination ?? "" : "Ngara, Nairobi";
-      if (!isNairobiArea(rushDestination)) throw new Error("Rush turnaround (same-day, within 4 hours) is available in Nairobi only. Choose Standard or contact the studio.");
+      if (!isNairobiArea(rushDestination)) throw new Error("Rush turnaround (24 hours) is available in Nairobi only. Choose Standard or contact the studio.");
     }
-    const turnaroundFee = data.speed === "Rush" ? 300 : 0;
+    const turnaroundFee = data.speed === "Express" ? 500 : data.speed === "Rush" ? 1500 : 0;
     const total = subtotal-discountAmount+deliveryFee+turnaroundFee;
     if(!Number.isSafeInteger(total) || total<1 || total>250000) throw new Error("The order total is outside the supported online payment range. Please contact the studio.");
     const orderNumber = "MOR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
