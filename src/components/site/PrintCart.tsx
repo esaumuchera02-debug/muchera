@@ -227,7 +227,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                   <Button variant="outline" asChild className="h-11 rounded-full border-line"><Link to="/services/printing" onClick={() => setOpen(false)}>Continue shopping</Link></Button>
                   {total.needsQuote ? <Button variant="brand" asChild className="h-11 rounded-full"><a href={cartWhatsApp(items)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>Request quote <ArrowRight className="ml-1 h-4 w-4" /></a></Button> : <Button variant="brand" asChild className="h-11 rounded-full"><Link to="/checkout" onClick={() => setOpen(false)}>Checkout <ArrowRight className="ml-1 h-4 w-4" /></Link></Button>}
                 </div>
-                <p className="mt-3 text-center text-[11px] text-muted-foreground">Checkout · Payment instructions confirmed after order review</p>
+                <p className="mt-3 text-center text-[11px] leading-4 text-muted-foreground">Online checkout is the recommended way to place and pay for priced orders. Eligible online offers are shown at checkout. Use WhatsApp for custom quotations or help before ordering.</p>
               </div>
             </>
           )}
