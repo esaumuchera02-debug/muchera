@@ -61,7 +61,7 @@ export function ChatAssistant() {
   return (
     <div className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-3 z-[60] md:bottom-6 md:right-6">
       {open && (
-        <section role="dialog" aria-label="Chat with Muchera assistant" aria-modal="false" className="mb-3 flex h-[min( min( 72dvh, 610px), 610px)] w-[min( calc(100vw-1.5rem), 390px)] flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_24px_80px_rgba(0,0,0,0.24)]">
+        <section role="dialog" aria-label="Chat with Muchera assistant" aria-modal="false" className="mb-3 flex h-[min(72dvh,610px)] w-[min( calc(100vw-1.5rem), 390px)] flex-col overflow-hidden rounded-2xl border border-line bg-paper shadow-[0_24px_80px_rgba(0,0,0,0.24)]">
           <header className="flex items-center justify-between gap-3 bg-ink px-4 py-4 text-paper">
             <div className="flex min-w-0 items-center gap-3">
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-paper/10"><Sparkles className="h-5 w-5" /></span>
