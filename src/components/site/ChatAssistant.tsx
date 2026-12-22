@@ -180,6 +180,8 @@ function answerQuestion(raw: string, previousService?: StudioService): Message {
 export function ChatAssistant() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  const [isTyping, setIsTyping] = useState(false);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [messages, setMessages] = useState<Message[]>([{
     role: "assistant",
     text: "Hi! I’m Lulu, your MUCHERA ORIGIN assistant. Ask me about a specific service, its price, turnaround, file requirements or how to order. I’ll distinguish published prices from custom quotations.",
@@ -189,15 +191,26 @@ export function ChatAssistant() {
 
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, open]);
+  }, [messages, open, isTyping]);
+
+  useEffect(() => () => {
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+  }, []);
 
   const send = (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
     const matchedService = findService(trimmed);
     if (matchedService) previousServiceRef.current = matchedService;
-    setMessages(current => [...current, { role: "user", text: trimmed }, answerQuestion(trimmed, previousServiceRef.current)]);
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+    setMessages(current => [...current, { role: "user", text: trimmed }]);
+    setIsTyping(true);
     setDraft("");
+    typingTimerRef.current = setTimeout(() => {
+      setMessages(current => [...current, answerQuestion(trimmed, previousServiceRef.current)]);
+      setIsTyping(false);
+      typingTimerRef.current = undefined;
+    }, 850);
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -226,7 +239,7 @@ export function ChatAssistant() {
               </div>
             ))}
             {messages.length === 1 && <div className="flex flex-wrap gap-2">{quickQuestions.map(question => <button key={question} type="button" onClick={() => send(question)} className="rounded-full border border-line bg-paper px-3 py-2 text-left text-xs text-ink transition-colors hover:bg-paper-2">{question}</button>)}</div>}
-            <div ref={endRef} />
+            {isTyping && <div className="mr-auto flex items-center gap-2 rounded-2xl rounded-bl-sm border border-line bg-paper px-4 py-3 text-xs text-muted-foreground" role="status" aria-label="Lulu is typing">\n              <span>Lulu is typing</span>\n              <span className="lulu-typing-dots" aria-hidden="true"><i /><i /><i /></span>\n            </div>}\n            <div ref={endRef} />
           </div>
           <div className="border-t border-line bg-paper p-3">
             <form onSubmit={onSubmit} className="flex items-center gap-2">
