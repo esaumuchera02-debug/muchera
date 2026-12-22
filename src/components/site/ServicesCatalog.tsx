@@ -103,7 +103,7 @@ export function CatalogCard({ service }: { service: typeof serviceCatalog[number
         </span>
       </ServiceLink>
       <div className="flex flex-1 flex-col p-5 sm:p-6">
-        {price && <p className="mb-3 text-sm font-bold text-foreground">From KSh {amount}</p>}
+        {price && <p className="mb-3 text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">From KSh {amount}</p>}
         <div className="mb-2"><span className="rounded-full border border-line px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{departmentLabel}</span></div>
         <h3 className="text-lg font-bold">{displayName}</h3>
         <p className="mt-2 line-clamp-2 min-h-10 flex-1 text-sm leading-relaxed text-muted-foreground">{service.description}</p>
