@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { reservePublicIntakeRateLimit } from "./public-intake-rate-limit.server";
 
 export const privacyDataRequestSchema = z.object({
   requestType: z.enum(["access", "correction", "deletion", "objection", "restriction", "withdrawal", "other"]),
@@ -17,6 +18,7 @@ export const submitPrivacyDataRequest = createServerFn({ method: "POST" })
     // Honeypot: silently accept automated submissions without storing them.
     if (data.website) return { received: true, reference: null };
 
+    await reservePublicIntakeRateLimit("privacy_data_request");
     const email = data.email.toLowerCase();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
