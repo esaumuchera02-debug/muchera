@@ -3,7 +3,7 @@ import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { qualifiesForFreeNairobiDelivery } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { optionalVerifiedSupabaseAuth } from "@/integrations/supabase/optional-verified-auth";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
 
 const itemSchema = z.object({
@@ -87,8 +87,9 @@ export const createPrintArtworkUpload = createServerFn({ method:"POST" })
   });
 
 export const createPrintOrder = createServerFn({ method:"POST" })
+  .middleware([optionalVerifiedSupabaseAuth])
   .inputValidator((input:unknown)=>checkoutSchema.parse(input))
-  .handler(async ({data})=>{
+  .handler(async ({data,context})=>{
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const db=supabaseAdmin as any;
     const phone = kenyanPhoneSchema.parse(data.phone);
@@ -114,7 +115,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const statusToken = generateOrderAccessToken();
     const statusTokenHash = await hashOrderAccessToken(statusToken);
     const {data:row,error} = await db.from("print_orders").insert({
-      order_number:orderNumber, status_token_hash:statusTokenHash, customer_name:data.name, customer_email:data.email, customer_phone:phone,
+      order_number:orderNumber, status_token_hash:statusTokenHash, user_id:context.userId, customer_name:data.name, customer_email:data.email, customer_phone:phone,
       offers_opt_in:data.offers, company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
       fulfilment_method:data.fulfilment, delivery_address:data.fulfilment==="delivery"?data.address:null,
       delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null, delivery_distance_km:data.fulfilment==="delivery"?deliveryQuote.distanceKm:null,
