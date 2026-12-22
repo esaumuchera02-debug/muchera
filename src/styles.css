@@ -3417,3 +3417,112 @@ body { min-width: 320px; }
 @media (prefers-reduced-motion: reduce) {
   #main-content :where(*) { scroll-behavior: auto; }
 }
+
+/* Desktop viewport fit: let the homepage hero use the available screen width
+   and keep its key content comfortably within the first desktop view. */
+@media (min-width: 1200px) {
+  :root {
+    --page-gutter: clamp(2rem, 3.4vw, 4.25rem);
+    --content-max: 100rem;
+  }
+
+  #main-content :where(.container-x) {
+    max-width: 100rem;
+  }
+
+  .origin-hero {
+    min-height: max(580px, calc(100svh - 148px));
+  }
+
+  .origin-hero-grid {
+    width: min(100%, 100rem);
+    max-width: 100rem;
+    grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
+    gap: clamp(2.5rem, 4vw, 4.75rem);
+    padding-block: clamp(2.25rem, 4.5vh, 4rem);
+  }
+
+  .origin-hero-copy {
+    max-width: 48rem;
+  }
+
+  .origin-title {
+    max-width: 14ch;
+    margin-block: .25rem 1rem;
+    font-size: clamp(3.25rem, 4.45vw, 5.2rem);
+    line-height: 1.02;
+  }
+
+  .origin-lead {
+    max-width: 38rem;
+    margin-bottom: 1.5rem;
+    font-size: clamp(1rem, 1.2vw, 1.16rem);
+    line-height: 1.65;
+  }
+
+  .origin-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .55rem;
+    margin-top: 1.45rem;
+  }
+
+  .origin-chip {
+    min-width: 0;
+    gap: .55rem;
+    padding: .6rem .65rem;
+  }
+
+  .origin-chip > span {
+    width: 34px;
+    height: 34px;
+  }
+
+  .origin-chip b {
+    font-size: .74rem;
+    line-height: 1.25;
+  }
+
+  .origin-chip small {
+    font-size: .63rem;
+    line-height: 1.35;
+  }
+
+  .origin-hero-visual {
+    width: 100%;
+    max-width: 48rem;
+    justify-self: end;
+    padding: clamp(1.25rem, 2.1vw, 2rem);
+  }
+
+  .origin-tiles {
+    gap: clamp(10px, 1.2vw, 18px);
+  }
+
+  .origin-float-top {
+    top: -16px;
+    left: -16px;
+  }
+
+  .origin-float-bottom {
+    right: -14px;
+    bottom: -16px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .origin-hero-grid {
+    gap: 5rem;
+  }
+
+  .origin-title {
+    font-size: clamp(5rem, 4.2vw, 5.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .origin-hero-visual,
+  .origin-tile {
+    transition: none;
+  }
+}
