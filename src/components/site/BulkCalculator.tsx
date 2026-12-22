@@ -31,8 +31,9 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
         if (!response.ok) throw new Error("The uploaded PDF could not be read.");
         const data = await response.arrayBuffer();
         if (cancelled) return;
-        loadingTask = pdfjs.getDocument({ data });
-        const pdf = await loadingTask.promise;
+        const task = pdfjs.getDocument({ data });
+        loadingTask = task;
+        const pdf = await task.promise;
         if (cancelled) return;
         const page = await pdf.getPage(1);
         if (cancelled) return;
@@ -52,8 +53,9 @@ function PdfFirstPagePreview({ url, name }: { url: string; name: string }) {
         canvas.style.width = `${viewport.width}px`;
         canvas.style.height = `${viewport.height}px`;
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        renderTask = page.render({ canvasContext: context, viewport });
-        await renderTask.promise;
+        const task = page.render({ canvasContext: context, viewport });
+        renderTask = task;
+        await task.promise;
         if (!cancelled) setStatus("ready");
       } catch (error) {
         if (!cancelled) {
