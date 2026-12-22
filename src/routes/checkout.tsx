@@ -447,11 +447,13 @@ function CheckoutPage() {
           { label: fulfilment === "delivery" ? "Delivery" : "Fulfilment", value: fulfilment === "delivery" ? money(deliveryFee) : fulfilment === "matatu" ? money(MATATU_DELIVERY_FEE_KES) + " · Matatu delivery" : "Free Ngara studio pickup" },
           { label: speed + " turnaround", value: speedFee ? money(speedFee) : "No extra charge" },
           { label: "Validity", value: "Until " + validUntilLabel },
+          { label: "Payment method", value: "M-PESA Buy Goods" },
+          { label: "M-PESA Till number", value: "4713044" },
           { label: "Tax document status", value: "Proforma only · not an eTIMS tax invoice" },
         ],
         totalLabel: "ESTIMATED TOTAL",
         total: money(displayTotal),
-        note: "Payment instructions and the business KRA PIN are not configured in this online proforma yet. Contact Muchera Origin on the verified website contact details to obtain the official bank-transfer instructions and tax details before making a payment. Final pricing, delivery and production availability remain subject to written confirmation.",
+        note: "To pay by M-PESA, select Buy Goods and enter Till Number 4713044. Use the proforma document number as the account/reference if prompted. This is a proforma estimate, not an eTIMS tax invoice or proof of payment. Final pricing, delivery and production availability remain subject to written confirmation.",
       });
       setPaymentMessage("Your proforma invoice has opened in a new tab. Use the browser print dialog to save it as a PDF. It is valid for 7 days and is not a tax invoice.");
     } catch (error) {
