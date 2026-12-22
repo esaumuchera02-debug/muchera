@@ -15,7 +15,7 @@ export function reconciliationIntervalForPayment(payment: PendingPayment, now = 
   const age = Math.max(0, now - created);
   if (age < 2 * 60_000) return SAFARICOM_RECONCILIATION_INTERVAL_MS;
   if (age < 10 * 60_000) return 60_000;
-  if (age < 60 * 60_000) return 5 * 60_000;
+  if (age < 20 * 60_000) return 5 * 60_000;
   return SAFARICOM_RECONCILIATION_MAX_INTERVAL_MS;
 }
 
