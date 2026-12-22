@@ -89,7 +89,7 @@ function servicePrice(service: StudioService): string {
 }
 
 function serviceCardForHref(href: string): Message["card"] {
-  const match = href.match(/^\\/services\\/(design|printing|motion)\\/([^/?#]+)/);
+  const match = href.match(/^\/services\/(design|printing|motion)\/([^/?#]+)/);
   if (!match) return undefined;
   const service = serviceCatalog.find(item => item.department === match[1] && item.slug === match[2]);
   if (!service || service.slug === "phone-accessories") return undefined;
