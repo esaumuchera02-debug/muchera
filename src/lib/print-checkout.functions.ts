@@ -1,4 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
+import { isVerifiedSupabaseUser } from "./verified-supabase-user";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { printConfigs } from "./print-configs";
@@ -195,9 +197,35 @@ export const createPrintArtworkUpload = createServerFn({ method:"POST" })
     return {path,token:signed.token};
   });
 
+async function getVerifiedPrintOrderCustomerId(): Promise<string | null> {
+  const request = getRequest();
+  const authorization = request?.headers.get("authorization");
+  if (!authorization) return null;
+  if (!authorization.startsWith("Bearer ")) {
+    throw new Error("Your sign-in session is invalid. Sign in again or continue as a guest.");
+  }
+
+  const token = authorization.slice("Bearer ".length).trim();
+  if (!token || token.split(".").length !== 3) {
+    throw new Error("Your sign-in session is invalid. Sign in again or continue as a guest.");
+  }
+
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.auth.getUser(token);
+  if (error || !data.user) {
+    throw new Error("Your sign-in session has expired. Sign in again or continue as a guest.");
+  }
+  if (!isVerifiedSupabaseUser(data.user)) {
+    throw new Error("Verify your account email before placing an order while signed in, or sign out to continue as a guest.");
+  }
+
+  return data.user.id;
+}
+
 export const createPrintOrder = createServerFn({ method:"POST" })
   .inputValidator((input:unknown)=>checkoutSchema.parse(input))
   .handler(async ({data})=>{
+    const customerUserId = await getVerifiedPrintOrderCustomerId();
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const db=supabaseAdmin as any;
     const phone = kenyanPhoneSchema.parse(data.phone);
@@ -260,7 +288,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const statusToken = generateOrderAccessToken();
     const statusTokenHash = await hashOrderAccessToken(statusToken);
     const {data:row,error} = await db.from("print_orders").insert({
-      order_number:orderNumber, status_token_hash:statusTokenHash, customer_name:data.name, customer_email:data.email.trim().toLowerCase(), customer_phone:phone,
+      order_number:orderNumber, status_token_hash:statusTokenHash, customer_user_id:customerUserId, customer_name:data.name, customer_email:data.email.trim().toLowerCase(), customer_phone:phone,
       offers_opt_in:data.offers, company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
       fulfilment_method:data.fulfilment, delivery_address:data.fulfilment==="delivery"?data.address:null,
       delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null, delivery_distance_km:data.fulfilment==="delivery"?deliveryQuote.distanceKm:null,
