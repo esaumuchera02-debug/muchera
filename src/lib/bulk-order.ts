@@ -6,7 +6,7 @@ export type BulkFulfilment = { speed: string; delivery: string; artwork: string 
 export function bulkOrderEstimate(selection: BulkSelection, fulfilment: BulkFulfilment) {
   const result = bulkEstimate(selection.job, selection.sides);
   if (!result?.bindingAllowed || (fulfilment.speed === "Rush" && fulfilment.delivery === "Outside Nairobi")) return null;
-  const rush = fulfilment.speed === "Rush" ? 300 : 0;
+  const rush = fulfilment.speed === "Rush" ? 1500 : fulfilment.speed === "Express" ? 500 : 0;
   return { ...result, rush, total: result.total + rush };
 }
 export function bulkOrderQuote(selection: BulkSelection, service: string, fulfilment: BulkFulfilment) {
