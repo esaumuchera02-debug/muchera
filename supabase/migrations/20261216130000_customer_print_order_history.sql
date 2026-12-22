@@ -24,6 +24,7 @@ as $$
     ), '[]'::jsonb)
   from public.print_orders o
   where auth.uid() is not null
+    and coalesce(auth.jwt() ->> 'email_verified', 'false') = 'true'
     and lower(o.customer_email) = lower(coalesce(auth.jwt() ->> 'email',''))
   order by o.created_at desc
   limit 50;
