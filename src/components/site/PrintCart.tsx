@@ -186,7 +186,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                       <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-paper-2 text-muted-foreground"><ShoppingCart className="h-5 w-5" /></div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0"><p className="break-words text-sm font-semibold leading-5">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.speed} turnaround</p></div>
+                          <div className="min-w-0"><p className="break-words text-sm font-semibold leading-5">{item.name}</p></div>
                           <p className="shrink-0 text-sm font-semibold">{estimate.total === null ? "Quote" : money(estimate.total)}</p>
                         </div>
                         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{Object.values(item.selections).filter(Boolean).join(" · ") || item.unit}</p>

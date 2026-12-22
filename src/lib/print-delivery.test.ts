@@ -3,7 +3,14 @@ import {
   FREE_NAIROBI_DELIVERY_THRESHOLD,
   isNairobiDeliveryZone,
   qualifiesForFreeNairobiDelivery,
+  MATATU_DELIVERY_FEE_KES,
 } from "./print-delivery";
+
+describe("matatu delivery pricing", () => {
+  it("uses a flat KES 200 delivery fee", () => {
+    expect(MATATU_DELIVERY_FEE_KES).toBe(200);
+  });
+});
 
 describe("free Nairobi delivery eligibility", () => {
   it("uses a KES 10,000 print subtotal threshold", () => {

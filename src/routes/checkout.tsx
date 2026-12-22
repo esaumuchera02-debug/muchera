@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment, requestPrintDiscountCode, verifyPrintDiscountCode } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate } from "@/lib/print-cart";
-import { FREE_NAIROBI_DELIVERY_THRESHOLD, qualifiesForFreeNairobiDelivery } from "@/lib/print-delivery";
+import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES, qualifiesForFreeNairobiDelivery } from "@/lib/print-delivery";
 import { orderEstimate } from "@/lib/print-order";
 import { downloadBrandedDocument } from "@/lib/branded-document";
 import { supabase } from "@/integrations/supabase/client";
@@ -238,13 +238,15 @@ function CheckoutPage() {
   const displayEstimate = useMemo(() => cartEstimate(displayItems.map(item => ({ ...item, speed: "Standard" }))), [displayItems]);
   const freeNairobiDelivery = fulfilment === "delivery" &&
     qualifiesForFreeNairobiDelivery(displayEstimate.knownTotal, zone);
-  const deliveryFee = fulfilment === "delivery"
-    ? freeNairobiDelivery ? 0 : deliveryQuote?.deliveryFee ?? 0
-    : 0;
+  const deliveryFee = fulfilment === "matatu"
+    ? MATATU_DELIVERY_FEE_KES
+    : fulfilment === "delivery"
+      ? freeNairobiDelivery ? 0 : deliveryQuote?.deliveryFee ?? 0
+      : 0;
   const deliverySummary = fulfilment === "pickup"
     ? "Free pickup"
     : fulfilment === "matatu"
-      ? "Matatu fare paid separately"
+      ? money(MATATU_DELIVERY_FEE_KES) + " · Flat-rate matatu delivery"
       : !deliveryQuote
       ? "Calculate first"
       : freeNairobiDelivery
@@ -433,7 +435,7 @@ function CheckoutPage() {
             return { label: item.name + " · " + item.quantity.toLocaleString("en-KE") + " " + item.unit, value: estimate.total === null ? "Quote required" : money(estimate.total) };
           }),
           { label: "Print subtotal", value: money(displayEstimate.knownTotal) },
-          { label: fulfilment === "delivery" ? "Delivery" : "Fulfilment", value: fulfilment === "delivery" ? money(deliveryFee) : "Free Ngara studio pickup" },
+          { label: fulfilment === "delivery" ? "Delivery" : "Fulfilment", value: fulfilment === "delivery" ? money(deliveryFee) : fulfilment === "matatu" ? money(MATATU_DELIVERY_FEE_KES) + " · Matatu delivery" : "Free Ngara studio pickup" },
           { label: speed + " turnaround", value: speedFee ? money(speedFee) : "No extra charge" },
           { label: "Validity", value: "Until " + validUntilLabel },
           { label: "Tax document status", value: "Proforma only · not an eTIMS tax invoice" },
@@ -670,7 +672,7 @@ function CheckoutPage() {
                 </div> : fulfilment === "matatu" ? <div className="mt-5 grid gap-4">
                   <div className="rounded-xl border border-line bg-paper-2/60 p-4">
                     <p className="text-sm font-semibold">Affordable parcel delivery by matatu</p>
-                    <p className="mt-1 text-xs leading-5 text-muted-foreground">We’ll confirm the route, parcel office and dispatch arrangement with you before sending. The matatu/parcel fare is paid separately to the parcel operator on dispatch or collection; it is not included in your Muchera M-Pesa payment.</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">We’ll confirm the route, parcel office and dispatch arrangement with you before sending. A flat KSh 200 matatu delivery fee is included in your Muchera order total. We’ll confirm the route and parcel handover details with you before dispatch.</p>
                   </div>
                   <div className="space-y-2"><Label htmlFor="checkout-matatu-destination" className={labelClass}>Destination town / area</Label><Input id="checkout-matatu-destination" required value={matatuDestination} onChange={event=>setMatatuDestination(event.target.value)} placeholder="e.g. Nakuru, Thika, Nyeri" className={fieldClass}/></div>
                   <div className="space-y-2"><Label htmlFor="checkout-matatu-route" className={labelClass}>Preferred matatu route / parcel stage</Label><Input id="checkout-matatu-route" required value={matatuRoute} onChange={event=>setMatatuRoute(event.target.value)} placeholder="e.g. route, sacco or preferred parcel office" className={fieldClass}/></div>
@@ -719,7 +721,7 @@ function CheckoutPage() {
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(displayTotal)}</span></div>
               {displayEstimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
-              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>{activeStep === 2 && <p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Free studio pickup or delivery fee confirmed before payment.</p>}
+              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>{activeStep === 2 && <p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Pickup is free; matatu delivery is KES 200; rider delivery is calculated at checkout.</p>}
               {displayEstimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
                 try {
@@ -733,7 +735,7 @@ function CheckoutPage() {
                     description: "Payment for your Muchera Origin online print order has been verified by Safaricom.",
                     lines: [
                       ...displayItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })),
-                      { label: "Fulfilment", value: fulfilment === "delivery" ? "Delivery" : "Free studio pickup" },
+                      { label: "Fulfilment", value: fulfilment === "delivery" ? "Delivery" : fulfilment === "matatu" ? "Matatu delivery" : "Free studio pickup" },
                       { label: "Turnaround", value: speed },
                       { label: "Payment method", value: "M-Pesa STK Push · Verified" },
                     ],

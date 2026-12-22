@@ -13,7 +13,7 @@ export function readPrintCart(raw: string | null): PrintOrder[] {
   try { const value: unknown = JSON.parse(raw ?? "[]"); return Array.isArray(value) ? value.filter(isPrintOrder) : []; } catch { return []; }
 }
 export function cartEstimate(items: PrintOrder[]) {
-  const totals = items.map(item => orderEstimate(item).total);
+  const totals = items.map(item => orderEstimate({ ...item, speed: "Standard" }).total);
   return { knownTotal: totals.reduce<number>((sum, value) => sum + (value ?? 0), 0), needsQuote: totals.some(value => value === null) };
 }
 /** Print-product subtotal used for the free-delivery threshold; excludes Express/Rush surcharges. */
