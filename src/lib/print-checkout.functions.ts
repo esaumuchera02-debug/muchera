@@ -11,7 +11,7 @@ import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken 
 import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
 import { shouldReconcilePendingPayment, isTerminalSafaricomFailure } from "./print-payment-status";
 
-const artworkFileSchema = z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) });
+const artworkFileSchema = z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120), documentId:z.string().max(100).optional() });
 const itemSchema = z.object({
   artworkFiles: z.array(artworkFileSchema).min(1, "Upload at least one print-ready file for each online print job.").max(10),
   slug: z.string().min(1).max(120), name: z.string().min(1).max(180),
@@ -19,7 +19,7 @@ const itemSchema = z.object({
   selections: z.record(z.string(), z.string().max(200)), laminate: z.boolean(),
   speed: z.string().max(30), delivery: z.string().max(100), artwork: z.string().max(100),
   notes: z.string().max(3000), width: z.string().max(30), height: z.string().max(30),
-  bulkDetails: z.object({ job: z.object({ documents: z.array(z.object({ pages:z.number().int().min(1).max(100000), copies:z.number().int().min(1).max(100000) })).min(1).max(30), colour:z.enum(["bw","colour"]), paper:z.enum(["white80","cream80","white100","glossy150"]), binding:z.enum(["none","tape","thread","spiral"]), size:z.enum(["A4","A3"]).optional(), notes:z.string().max(3000).optional() }), sides:z.union([z.literal(1),z.literal(2)]) }).optional(),
+  bulkDetails: z.object({ job: z.object({ documents: z.array(z.object({ id:z.string().max(100).optional(), pages:z.number().int().min(1).max(100000), copies:z.number().int().min(1).max(100000) })).min(1).max(30), colour:z.enum(["bw","colour"]), paper:z.enum(["white80","cream80","white100","glossy150"]), binding:z.enum(["none","tape","thread","spiral"]), size:z.enum(["A4","A3"]).optional(), notes:z.string().max(3000).optional() }), sides:z.union([z.literal(1),z.literal(2)]) }).optional(),
 });
 const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(254),
@@ -30,7 +30,7 @@ const checkoutSchema = z.object({
   zone: z.string().max(160).optional(), deliveryNotes: z.string().max(1000).optional(),
   matatuDestination: z.string().trim().max(160).optional(), matatuRoute: z.string().trim().max(160).optional(),
   matatuRecipient: z.string().trim().max(160).optional(), matatuRecipientPhone: z.string().trim().max(20).optional(),
-  speed: z.enum(["Standard","Rush"]), preferredDate: z.string().optional(),
+  speed: z.enum(["Standard","Express","Rush"]), preferredDate: z.string().optional(),
   items: z.array(itemSchema).min(1).max(30),
   artworkFiles: z.array(artworkFileSchema).max(10).default([]),
 }).superRefine((data, ctx) => {
@@ -53,6 +53,16 @@ const checkoutSchema = z.object({
     ctx.addIssue({ code: "custom", path: ["artworkFiles"], message: "Every print job must have its own uploaded file attached. Please return to the service page and upload the file again." });
   }
   if (data.items.some(item => item.bulkDetails?.job.size === "A3")) ctx.addIssue({ code: "custom", path: ["items"], message: "A3 bulk jobs require a manual quote and cannot be paid online yet." });
+  for (const [itemIndex, item] of data.items.entries()) {
+    if (!item.bulkDetails) continue;
+    const uploadedDocumentIds = new Set(item.artworkFiles.map(file => file.documentId).filter((id): id is string => Boolean(id)));
+    item.bulkDetails.job.documents.forEach((document, documentIndex) => {
+      const documentId = document.id ?? `document-${documentIndex + 1}`;
+      if (!uploadedDocumentIds.has(documentId)) {
+        ctx.addIssue({ code: "custom", path: ["items", itemIndex, "artworkFiles"], message: "Upload a print-ready file for every document in a bulk print job." });
+      }
+    });
+  }
   const artworkBytes = data.artworkFiles.reduce((sum, file) => sum + file.size, 0);
   if (artworkBytes > 100 * 1024 * 1024) {
     ctx.addIssue({ code: "custom", path: ["artworkFiles"], message: "Artwork uploads for one order cannot exceed 100 MB in total." });
@@ -380,11 +390,12 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       const normalized = value.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
       return ["nairobi", "ngara", "parklands", "westlands", "kilimani", "kileleshwa", "lavington", "karen", "langata", "south b", "south c", "eastleigh", "kasarani", "roysambu", "zimmerman", "embakasi", "donholm", "umoja", "buruburu", "cbd"].some(area => normalized.includes(area));
     };
+    const hasBulkItems = normalizedItems.some(item => Boolean(item.bulkDetails));
     if (data.speed === "Rush") {
       const rushDestination = data.fulfilment === "delivery" ? data.zone ?? "" : data.fulfilment === "matatu" ? data.matatuDestination ?? "" : "Ngara, Nairobi";
-      if (!isNairobiArea(rushDestination)) throw new Error("Rush turnaround (within 4 hours) is available in Nairobi only. Choose Standard or contact the studio.");
+      if (!isNairobiArea(rushDestination)) throw new Error(hasBulkItems ? "Bulk Rush turnaround (within 24 hours) is available in Nairobi only. Choose Standard or Express." : "Rush turnaround (within 4 hours) is available in Nairobi only. Choose Standard or contact the studio.");
     }
-    const turnaroundFee = data.speed === "Rush" ? 300 : 0;
+    const turnaroundFee = hasBulkItems ? (data.speed === "Rush" ? 1500 : data.speed === "Express" ? 500 : 0) : data.speed === "Rush" ? 300 : 0;
     const total = subtotal-discountAmount+deliveryFee+turnaroundFee;
     if(!Number.isSafeInteger(total) || total<1 || total>250000) throw new Error("The order total is outside the supported online payment range. Please contact the studio.");
     const orderNumber = "MOR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
