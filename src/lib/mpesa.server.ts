@@ -246,7 +246,7 @@ const LEDGER_TABLES: Record<PaymentLedger, string> = {
 };
 
 function maskPhoneNumber(value: unknown): string {
-  const digits = String(value ?? "").replace(/\\D/g, "");
+  const digits = String(value ?? "").replace(/\D/g, "");
   return digits.length >= 4 ? `••••${digits.slice(-4)}` : "[invalid]";
 }
 
