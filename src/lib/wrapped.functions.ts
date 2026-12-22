@@ -15,12 +15,12 @@ function pageCount(items: unknown): number {
   return items.reduce((sum, raw) => {
     if (!raw || typeof raw !== "object") return sum;
     const item = raw as Record<string, unknown>;
-    const bulk = item.bulkDetails as { job?: { documents?: Array<{ pages?: number; copies?: number }> } } | undefined;
+    const bulk = item["bulkDetails"] as { job?: { documents?: Array<{ pages?: number; copies?: number }> } } | undefined;
     if (bulk?.job?.documents?.length) {
       return sum + bulk.job.documents.reduce((n, doc) => n + Math.max(0, Number(doc.pages) || 0) * Math.max(0, Number(doc.copies) || 0), 0);
     }
-    const quantity = Math.max(0, Number(item.quantity) || 0);
-    const unit = String(item.unit ?? "").toLowerCase();
+    const quantity = Math.max(0, Number(item["quantity"]) || 0);
+    const unit = String(item["unit"] ?? "").toLowerCase();
     return sum + (unit.includes("page") || unit.includes("copy") ? quantity : 0);
   }, 0);
 }
@@ -38,7 +38,7 @@ function summarize(rows: PrintRow[]) {
     pages: rows.reduce((sum, row) => sum + pageCount(row.items), 0),
     spentKes: paid.reduce((sum, row) => sum + Number(row.total_amount ?? 0), 0),
     favouriteMonth,
-    firstOrderAt: rows.length ? rows[rows.length - 1].created_at : null,
+    firstOrderAt: rows.at(-1)?.created_at ?? null,
     latestOrderAt: rows[0]?.created_at ?? null,
     isLimited: rows.length >= 1000,
   };
@@ -50,7 +50,7 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data: auth, error: authError } = await context.supabase.auth.getUser();
     const user = auth?.user;
-    if (authError || !isVerifiedSupabaseUser(user)) {
+    if (authError || !user || !isVerifiedSupabaseUser(user)) {
       throw new Error("Sign in with a verified email to open your Muchera Wrapped.");
     }
     const email = user.email!.trim().toLowerCase();
