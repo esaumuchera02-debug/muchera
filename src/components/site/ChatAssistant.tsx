@@ -1,63 +1,212 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, MessageCircle, Send, Sparkles, X } from "lucide-react";
 import { contact } from "@/lib/site";
-import { servicePrices } from "@/lib/service-prices";
+import { serviceCatalog, type StudioService } from "@/lib/service-catalog";
+import { priceFor } from "@/lib/service-prices";
+import { serviceFaqs } from "@/lib/service-faqs";
 
-type Message = { role: "assistant" | "user"; text: string; link?: { label: string; to: "/" | "/services" | "/contact" | "/services/design" | "/services/motion" } };
-const quickQuestions = ["What services do you offer?", "How much is printing?", "How do I place an order?", "Where are you located?"];
+type Message = {
+  role: "assistant" | "user";
+  text: string;
+  link?: { label: string; href: string };
+};
 
-function answerQuestion(raw: string): Message {
-  const q = raw.toLowerCase();
-  if (/hello|hi there|hey|habari|sasa|good morning|good afternoon/.test(q)) {
-    return { role: "assistant", text: "Hello! Welcome to MUCHERA ORIGIN. I can help you explore our design, printing and video services, understand starting prices, or get an order started. What are you looking for?" };
+const quickQuestions = [
+  "What services do you offer?",
+  "How much is printing?",
+  "Do you print books?",
+  "How do I place an order?",
+];
+
+const aliases: Record<string, string[]> = {
+  "logo-design": ["logo", "logos", "company logo", "business logo"],
+  "brand-identity": ["branding", "brand identity", "brand guidelines"],
+  "flyers-and-posters": ["flyer design", "poster design", "design a flyer", "design a poster"],
+  "business-cards": ["business card design", "design business cards"],
+  "wedding-invitations": ["wedding invitation", "wedding invite"],
+  "menus": ["menu design", "restaurant menu"],
+  "company-profiles": ["company profile", "business profile"],
+  "social-media-graphics": ["social media design", "instagram graphics", "social media posts"],
+  "website-design-development": ["website", "web design", "website development", "web development"],
+  "roll-up-banners": ["banner design", "roll up banner design"],
+  "book-printing-and-binding": ["book printing", "print a book", "print my book", "print books", "books", "book binding", "book", "publish a book", "self publishing", "self-publishing", "novel printing"],
+  "training-manuals": ["training manual", "workbook printing", "manual printing"],
+  "church-hymn-books-printing": ["hymn book", "hymnal", "church songbook"],
+  "coffee-table-books": ["coffee table book", "photography book", "art book"],
+  "roll-up-banner-printing": ["roll up banner", "roll-up banner", "pull up banner", "banner printing"],
+  "bulk-printing": ["bulk print", "bulk printing", "many pages", "large print run"],
+  "bulk-photocopying": ["bulk photocopy", "bulk photocopying", "many copies"],
+  "bulk-photocopy-and-printing": ["bulk photocopy and printing"],
+  "photocopying": ["photocopy", "photocopying", "copy documents", "document copies"],
+  "business-card-printing": ["business card printing", "print business cards", "visiting cards"],
+  "flyer-printing": ["flyer printing", "print flyers"],
+  "poster-printing": ["poster printing", "print posters"],
+  "colour-printing": ["color printing", "colour printing", "full colour printing"],
+  "document-printing": ["document printing", "print documents", "print pdf", "print assignment", "print notes", "cv printing"],
+  "wedding-card-printing": ["wedding card printing", "print wedding invitations"],
+  "lamination": ["lamination", "laminate", "laminating"],
+  "custom-printing": ["custom print", "custom printing"],
+  "print-bundles-and-packages": ["print bundle", "business bundle", "startup pack", "event kit"],
+  "photo-printing": ["photo printing", "print photos", "print pictures"],
+  "a3-printing": ["a3 printing", "print a3"],
+  "reels-editing": ["reel editing", "instagram reel", "reels", "edit a reel"],
+  "tiktok-video-editing": ["tiktok editing", "edit tiktok", "tiktok video"],
+  "youtube-editing": ["youtube editing", "edit youtube video", "youtube video"],
+  "promotional-videos": ["promo video", "promotional video", "product video"],
+  "b-roll-editing": ["b-roll", "b roll editing"],
+  "video-advertisements": ["video ad", "video advert", "advertisement video"],
+  "short-form-content-editing": ["short form video", "short-form video", "short video editing"],
+};
+
+const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const money = (value: number) => `KES ${value.toLocaleString("en-KE")}`;
+const linkFor = (service: StudioService) => `/services/${service.department}/${service.slug}`;
+
+function findService(question: string): StudioService | undefined {
+  const q = normalize(question);
+  const matches = serviceCatalog.flatMap(service => {
+    const terms = [service.name, service.slug.replace(/-/g, " "), ...(aliases[service.slug] ?? [])]
+      .map(normalize)
+      .filter(term => term.length > 2);
+    const matched = terms.some(term => q.includes(term));
+    return matched ? [{ service, score: Math.max(...terms.filter(term => q.includes(term)).map(term => term.length)) }] : [];
+  });
+  return matches.sort((a, b) => b.score - a.score)[0]?.service;
+}
+
+function servicePrice(service: StudioService): string {
+  const price = priceFor(service.department, service.slug);
+  if (!price) return "This service is quoted individually after we review your brief and specifications.";
+  const options = price.options.filter(option => option.amount > 0);
+  if (!options.length) return "Please request a quote so the studio can confirm the current price.";
+  if (service.slug === "bulk-printing" || service.slug === "bulk-photocopying" || service.slug === "bulk-photocopy-and-printing") {
+    return `Bulk rates start from ${money(2)} per B&W double-sided page or ${money(2.5)} per B&W single-sided page, and ${money(5.5)} per colour double-sided page or ${money(6)} per colour single-sided page at the 2,500+ volume tier. Smaller bulk tiers cost more; the minimum is 200 printed sides. The exact rate depends on quantity and print sides.`;
   }
-  if (/service|what do you do|offer|can you help/.test(q)) {
-    return { role: "assistant", text: "We work across three studios:\n\n• Design Studio — logos, brand identity, marketing graphics and layouts.\n• Print Studio — document printing, photocopying, business cards, flyers, banners and more.\n• Motion Studio — Reels, TikTok, YouTube edits and promotional videos.", link: { label: "Explore all services", to: "/services" } };
+  const listed = options.map(option => `${option.label ? `${option.label}: ` : ""}${money(option.amount)} per ${option.unit}`).join("; ");
+  return `Published starting/listed rates: ${listed}.${price.note ? ` ${price.note}` : ""} The final amount may change with quantity, artwork, finishing and fulfilment.`;
+}
+
+function faqAnswer(service: StudioService, question: string): string | undefined {
+  const q = normalize(question);
+  const faqs = serviceFaqs(service);
+  const ranked = faqs.map(faq => {
+    const words = normalize(faq.question).split(" ").filter(word => word.length > 3);
+    const score = words.reduce((total, word) => total + (q.includes(word) ? 1 : 0), 0);
+    return { faq, score };
+  }).sort((a, b) => b.score - a.score);
+  return ranked[0]?.score && ranked[0].score >= 2 ? ranked[0].faq.answer : undefined;
+}
+
+function answerQuestion(raw: string, previousService?: StudioService): Message {
+  const q = normalize(raw);
+  const has = (...terms: string[]) => terms.some(term => q.includes(normalize(term)));
+  const service = findService(raw) ?? previousService;
+
+  if (/^(hi|hello|hey|habari|sasa|good morning|good afternoon|good evening)$/.test(q)) {
+    return { role: "assistant", text: "Hello! Welcome to MUCHERA ORIGIN. Tell me what you are trying to create, print or edit. I can help with services, starting prices, files, timelines and how to order." };
   }
-  if (/price|cost|how much|rate|charge|quote|quotation/.test(q)) {
-    const p = servicePrices["document-printing"];
-    const bulk = servicePrices["bulk-printing"];
-    return { role: "assistant", text: `Here are a few published starting rates (KES):\n\n• Document printing: B&W KES ${p.options[0].amount}/page; colour KES ${p.options[1].amount}/page.\n• Bulk printing (from 200 sides): B&W from KES ${bulk.options[0].amount}/side; colour from KES ${bulk.options[2].amount}/side.\n• Logo design: KES ${servicePrices["logo-design"].options[0].amount} starting.\n• Reel editing: KES ${servicePrices["reels-editing"].options[0].amount} starting.\n\nFinal pricing depends on quantity, specifications and finishing. Tell us what you need for an accurate quote.`, link: { label: "View services and prices", to: "/services" } };
+
+  if (service && has("near me", "nearby", "outside ngara", "outside nairobi", "where can i get", "where can i print")) {
+    const answer = faqAnswer(service, raw);
+    if (answer) return { role: "assistant", text: answer, link: { label: `View ${service.name}`, href: linkFor(service) } };
   }
-  if (/order|buy|checkout|place|cart|pay|mpesa|m-pesa/.test(q)) {
-    return { role: "assistant", text: "For eligible print services, choose your specifications and add the item to your print cart, then continue to checkout. For custom design, video or anything not listed, send us a brief and we'll confirm the scope and quote before you proceed.", link: { label: "Browse services", to: "/services" } };
+
+  if (has("where are you", "where are you located", "where is your studio", "where can i find you", "location", "address", "directions", "find you", "visit", "ngara", "near me", "nearby")) {
+    return { role: "assistant", text: "MUCHERA ORIGIN is based in Ngara, Nairobi, Kenya. For directions, open our Google Maps listing. Please contact us before making a special trip so we can confirm arrangements.", link: { label: "Get directions", href: "https://maps.app.goo.gl/MT26hwy7cs2oDkgE9" } };
   }
-  if (/where|location|address|find you|visit|ngara/.test(q)) {
-    return { role: "assistant", text: "MUCHERA ORIGIN serves customers in Ngara, Nairobi, Kenya. Message us before travelling so we can confirm the best way to reach us and current availability.", link: { label: "Contact the studio", to: "/contact" } };
+
+  if (service && has("price", "cost", "how much", "rate", "charge", "budget", "quote", "quotation", "fee", "pricing")) {
+    return { role: "assistant", text: `For ${service.name}: ${servicePrice(service)}\n\nTo narrow down a quote, send the quantity, size or duration, preferred finish and your deadline.`, link: { label: `View ${service.name}`, href: linkFor(service) } };
   }
-  if (/delivery|pickup|pick up|collect|courier/.test(q)) {
-    return { role: "assistant", text: "Delivery options and charges depend on the order and destination. The checkout displays available fulfilment options for eligible print orders. For a custom delivery request, contact the studio before paying." };
+
+  if (service && has("how long", "turnaround", "ready", "urgent", "rush", "express", "deadline", "delivery time", "take")) {
+    const answer = faqAnswer(service, raw);
+    return { role: "assistant", text: answer ?? `The timeline for ${service.name} depends on the quantity, complexity, supplied files and finishing. Tell us your deadline and specifications; the studio will confirm a realistic schedule before you commit.`, link: { label: `View ${service.name}`, href: linkFor(service) } };
   }
-  if (/turnaround|how long|urgent|rush|express|same.day|when.*ready/.test(q)) {
-    return { role: "assistant", text: "Turnaround depends on the service, quantity and finishing. Some eligible print jobs have express or rush options, but availability must be confirmed before production. Share your deadline and specifications for a realistic estimate." };
+
+  if (service && has("file", "send", "upload", "format", "pdf", "document", "artwork", "footage", "video clips", "requirements", "need", "prepare")) {
+    const answer = faqAnswer(service, raw);
+    return { role: "assistant", text: answer ?? `For ${service.name}, share your brief, any reference files, quantity or deliverables, preferred format and deadline. The studio will confirm what is needed for your particular job.`, link: { label: `View ${service.name}`, href: linkFor(service) } };
   }
-  if (/design|logo|brand|flyer|poster|profile|website/.test(q)) {
-    return { role: "assistant", text: "Our Design Studio handles logos, brand identity, flyers, posters, company profiles, websites and other visual materials. Prices shown online are starting rates; the final quote depends on the brief and deliverables.", link: { label: "Explore Design Studio", to: "/services/design" } };
+
+  if (service && has("order", "buy", "book", "start", "get", "need", "want", "interested", "do you", "can you")) {
+    return { role: "assistant", text: `${service.description}\n\nTo get started, share the quantity or deliverables, size or duration, any artwork/footage you already have and your deadline. We will confirm scope, price and next steps before production.`, link: { label: `Explore ${service.name}`, href: linkFor(service) } };
   }
-  if (/video|edit|reel|tiktok|youtube|motion/.test(q)) {
-    return { role: "assistant", text: "Our Motion Studio offers short-form edits, TikTok and Reels, YouTube editing, promotional videos and supporting B-roll edits. Send your footage, target length and deadline for a tailored quote.", link: { label: "Explore Motion Studio", to: "/services/motion" } };
+
+  if (has("thank", "thanks", "asante")) {
+    return { role: "assistant", text: "You're welcome. If you share what you need, the quantity and your deadline, I can point you to the right service and the information to prepare." };
   }
-  if (/print|photocopy|banner|business card|laminat|document|bulk/.test(q)) {
-    return { role: "assistant", text: "Our Print Studio handles document printing, photocopying, bulk runs, business cards, flyers, brochures, certificates, lamination and roll-up banners. You can configure eligible print jobs online or ask us for a custom quote.", link: { label: "Explore Print Studio", to: "/services" } };
+
+  if (service) {
+    return { role: "assistant", text: `${service.description}\n\nTypical details we confirm: ${service.features.join("; ")}. Ask me about its price, turnaround, files or how to order.`, link: { label: `View ${service.name}`, href: linkFor(service) } };
   }
-  return { role: "assistant", text: "I don't have a reliable answer for that yet. I can connect you with the studio on WhatsApp so you can get a confirmed answer. Please include the service and any deadline or quantity you have in mind." };
+
+  if (has("what services", "services do you", "what do you do", "what can you", "service list", "offer", "do you do design", "do you do printing", "do you do video", "do you print", "do you edit videos", "graphic design", "printing services", "video editing services")) {
+    return { role: "assistant", text: "MUCHERA ORIGIN has three creative studios:\n\n• Design Studio — logos, brand identity, flyers, posters, business profiles, websites and social graphics.\n• Print Studio — documents, photocopying, books, manuals, business stationery, banners, stickers, labels and custom printing.\n• Motion Studio — Reels, TikTok, YouTube, promotional videos, advertisements and short-form editing.", link: { label: "Browse all services", href: "/services" } };
+  }
+
+  if (has("price", "prices", "cost", "how much", "rate", "rates", "pricing", "budget")) {
+    const rate = (department: string, slug: string) => {
+      const item = serviceCatalog.find(entry => entry.department === department && entry.slug === slug);
+      return item ? servicePrice(item) : "Ask the studio for a quote.";
+    };
+    return { role: "assistant", text: `Here are published rates and starting points in Kenya shillings:\n\n• Document printing: ${rate("printing", "document-printing")}\n• Photocopying: ${rate("printing", "photocopying")}\n• Bulk printing: ${rate("printing", "bulk-printing")}\n• Logo design: ${rate("design", "logo-design")}\n• Reel editing: ${rate("motion", "reels-editing")}\n• Roll-up banner printing: ${rate("printing", "roll-up-banner-printing")}\n\nThese are listed rates or starting points, not a final quote for every specification. Tell me which service and quantity you need.`, link: { label: "See services and prices", href: "/services" } };
+  }
+
+  if (has("order", "checkout", "cart", "pay", "payment", "mpesa", "m pesa", "place an order")) {
+    return { role: "assistant", text: "For supported print products, open the service page, choose the available specifications and add the job to your print cart. Continue to checkout to see the available payment and fulfilment steps. For design, video, book projects or custom work, request a quote first. Do not pay based on an unconfirmed chat estimate.", link: { label: "Browse services", href: "/services" } };
+  }
+
+  if (has("delivery", "deliver", "pickup", "pick up", "collect", "courier", "shipping")) {
+    return { role: "assistant", text: "Printing orders can be collected in Ngara or sent by arranged delivery. Delivery charges depend on the destination and order and should be confirmed before payment. The checkout shows fulfilment choices for eligible print orders." };
+  }
+
+  if (has("book", "publishing", "publish", "isbn", "ebook", "novel", "manuscript")) {
+    const book = serviceCatalog.find(item => item.slug === "book-printing-and-binding")!;
+    return { role: "assistant", text: "We list Book Printing & Binding for novels, workbooks, manuals, reports and self-published titles. We can discuss the book's size, page count, paper, cover, binding, quantity and whether you also need editing, design or an ebook. ISBN and publishing support should be confirmed as part of the project brief; don't assume they are included in a print-only quote.", link: { label: "Book printing & binding", href: linkFor(book) } };
+  }
+
+  if (has("turnaround", "how long", "how many days", "time frame", "timeline", "urgent", "rush", "express", "same day", "when ready")) {
+    return { role: "assistant", text: "For eligible print orders, the published options are Standard (about 3 days), Express (about 2 days) and Rush (about 24 hours). These are not guaranteed for every job; availability depends on the service, quantity, artwork and finishing. Confirm your deadline with the studio before ordering." };
+  }
+
+  if (has("contact", "whatsapp", "phone", "call", "email", "talk to someone", "human", "person")) {
+    return { role: "assistant", text: `You can reach MUCHERA ORIGIN on WhatsApp or phone at ${contact.phone}, or email ${contact.email}. Include the service you need and your deadline so we can direct your enquiry.`, link: { label: "Contact the studio", href: "/contact" } };
+  }
+
+  return { role: "assistant", text: "I don't want to guess and give you the wrong information. Could you tell me which service you mean and what you need to know — price, turnaround, requirements or how to order? You can also message the studio directly for a confirmed answer.", link: { label: "Chat with us on WhatsApp", href: `${contact.whatsapp}?text=${encodeURIComponent("Hello MUCHERA ORIGIN, I have a question about your services.")}` } };
 }
 
 export function ChatAssistant() {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState<Message[]>([{ role: "assistant", text: "Hi! I'm the MUCHERA ORIGIN assistant. Ask me about services, prices, ordering or delivery. For a confirmed custom quote, I can connect you to the studio." }]);
+  const [messages, setMessages] = useState<Message[]>([{
+    role: "assistant",
+    text: "Hi! I'm the MUCHERA ORIGIN assistant. Ask me about a specific service, its price, turnaround, file requirements or how to order. I will distinguish published prices from custom quotations.",
+  }]);
   const endRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (open) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages, open]);
+  const previousServiceRef = useRef<StudioService | undefined>(undefined);
+
+  useEffect(() => {
+    if (open) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages, open]);
+
   const send = (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
-    setMessages(current => [...current, { role: "user", text: trimmed }, answerQuestion(trimmed)]);
+    const matchedService = findService(trimmed);
+    if (matchedService) previousServiceRef.current = matchedService;
+    setMessages(current => [...current, { role: "user", text: trimmed }, answerQuestion(trimmed, previousServiceRef.current)]);
     setDraft("");
   };
-  const onSubmit = (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); send(draft); };
+
+  const onSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    send(draft);
+  };
+
   const whatsappHref = `${contact.whatsapp}?text=${encodeURIComponent("Hello MUCHERA ORIGIN, I need help with a service or quotation.")}`;
+
   return (
     <div className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-3 z-[60] md:bottom-6 md:right-6">
       {open && (
@@ -73,7 +222,7 @@ export function ChatAssistant() {
             {messages.map((message, index) => (
               <div key={index} className={message.role === "user" ? "ml-8 rounded-2xl rounded-br-sm bg-ink px-3.5 py-3 text-sm text-paper" : "mr-5 rounded-2xl rounded-bl-sm border border-line bg-paper px-3.5 py-3 text-sm text-ink"}>
                 <p className="whitespace-pre-line leading-relaxed">{message.text}</p>
-                {message.link && <Link to={message.link.to} onClick={() => setOpen(false)} className="mt-3 inline-flex items-center gap-1 font-semibold underline underline-offset-4">{message.link.label}<ArrowUpRight className="h-3.5 w-3.5" /></Link>}
+                {message.link && <a href={message.link.href} onClick={() => setOpen(false)} className="mt-3 inline-flex items-center gap-1 font-semibold underline underline-offset-4">{message.link.label}<ArrowUpRight className="h-3.5 w-3.5" /></a>}
               </div>
             ))}
             {messages.length === 1 && <div className="flex flex-wrap gap-2">{quickQuestions.map(question => <button key={question} type="button" onClick={() => send(question)} className="rounded-full border border-line bg-paper px-3 py-2 text-left text-xs text-ink transition-colors hover:bg-paper-2">{question}</button>)}</div>}
