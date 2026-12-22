@@ -105,7 +105,7 @@ function PrintOrderTrackingPage() {
               </div>
 
               <div className="grid gap-4 p-5 sm:grid-cols-3 sm:p-7">
-                <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Order total</p><p className="mt-1 text-xl font-bold tabular-nums">{money(data.totalAmount)}</p></div>
+                <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Order total</p><p className="mt-1 text-xl font-bold tabular-nums">{money(data.totalAmount)}</p></div>{data.discountAmount>0&&<div className="mt-2"><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Welcome discount</p><p className="mt-1 text-sm font-semibold text-emerald-700">−{money(data.discountAmount)}</p></div>}
                 <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Fulfilment</p><p className="mt-1 text-sm font-semibold">{data.fulfilmentMethod === "delivery" ? "Rider delivery" : data.fulfilmentMethod === "matatu" ? "Matatu parcel" : "Studio pickup"}</p></div>
                 <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Turnaround</p><p className="mt-1 text-sm font-semibold">{data.turnaround || "To be confirmed"}</p></div>
               </div>
