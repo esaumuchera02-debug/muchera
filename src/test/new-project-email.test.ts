@@ -8,6 +8,7 @@ vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth:
 vi.mock("@/lib/email-templates/send-email", () => ({ sendTemplateEmail: vi.fn() }));
 
 import { submitProject } from "@/lib/projects.functions";
+import { projectInput } from "@/lib/project-schemas";
 import { sendTemplateEmail } from "@/lib/email-templates/send-email";
 import { template } from "@/lib/email-templates/new-project";
 
@@ -25,9 +26,11 @@ describe("Studio email for new project submissions", () => {
     single.mockResolvedValue({ data: { id }, error: null });
     vi.mocked(sendTemplateEmail).mockResolvedValue({ sent: true });
   });
-  it("notifies only the fixed admin address after saving a client brief", async () => {
+  it("validates and saves the required client phone number with the project brief", async () => {
+    expect(projectInput.safeParse(data).success).toBe(true);
     expect(await run()).toEqual({ id, notificationEmail: "sent" });
     expect(insert).toHaveBeenCalledWith({ ...data, user_id: "client-user" });
+    expect(data.contact_phone).toBe("0712345678");
     expect(template.to).toBe("mucheramodani@outlook.com");
     expect(sendTemplateEmail).toHaveBeenCalledWith("new-project", "mucheramodani@outlook.com", {
       idempotencyKey: `new-project:${id}`,
