@@ -33,10 +33,30 @@ function config() {
 async function accessToken() {
   const c = config();
   const auth = btoa(`${c.consumerKey}:${c.consumerSecret}`);
-  const response = await fetch(`${c.root}/oauth/v1/generate?grant_type=client_credentials`, { headers: { Authorization: `Basic ${auth}` } });
-  const data = await response.json() as DarajaToken & { errorMessage?: string };
-  if (!response.ok || !data.access_token) throw new Error(data.errorMessage || "Could not authenticate with M-PESA.");
-  return data.access_token;
+  let response: Response;
+  try {
+    response = await fetch(`${c.root}/oauth/v1/generate?grant_type=client_credentials`, {
+      headers: { Authorization: `Basic ${auth}` },
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    throw new Error("Daraja OAuth network or timeout failure; authentication can be retried.");
+  }
+  let payload: unknown = null;
+  try {
+    payload = JSON.parse(await response.text()) as unknown;
+  } catch {
+    // The status code is still useful when Daraja returns a gateway or proxy error page.
+  }
+  const data = payload && typeof payload === "object" && !Array.isArray(payload)
+    ? payload as Record<string, unknown>
+    : {};
+  const token = data["access_token"];
+  if (!response.ok || typeof token !== "string" || !token) {
+    const code = typeof data["errorCode"] === "string" ? `, code ${data["errorCode"]}` : "";
+    throw new Error(`Daraja OAuth authentication failed (HTTP ${response.status}${code}). Check production app credentials and API product access.`);
+  }
+  return token;
 }
 
 function darajaTimestamp() {
@@ -133,7 +153,9 @@ export async function verifyStkPayment(checkoutRequestId: string, expectedMercha
     try {
       payload = JSON.parse(raw) as unknown;
     } catch {
-      throw new Error(`Daraja STK Query returned a non-JSON response (HTTP ${response.status}); retry is required.`);
+      if (response.status !== 429 && response.status !== 408 && response.status < 500) {
+        throw new Error(`Daraja STK Query returned a non-JSON response (HTTP ${response.status}); retry is required.`);
+      }
     }
   }
 
