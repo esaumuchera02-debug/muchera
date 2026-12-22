@@ -28,7 +28,7 @@ const entries = {
     ["church-hymn-books-printing", "Church Hymn Books", "Custom hymnals and church songbooks with your congregation name, song sequence and durable binding.", "Song order, size and page count", "Church-branded cover and binding", "Congregation quantity and delivery"],
     ["coffee-table-books", "Coffee-Table Books", "Premium image-led books for photography, art, architecture, hospitality, heritage and corporate storytelling.", "Large-format size and page extent", "Full-colour image reproduction and premium stock", "Hardcover finish, proofing and delivery"],
     ["roll-up-banner-printing", "Roll-Up Banner Printing", "Make your brand stand out with professional roll-up banner printing for business promotions, corporate events, exhibitions and trade shows, product launches and marketing campaigns.", "Business promotions and marketing campaigns", "Corporate events, exhibitions and trade shows", "Product launches and branded displays"],
-    ["bulk-photocopy-and-printing", "Bulk photocopy and printing", "Everyday copying and printing for larger document runs.", "Quantity and page count", "Colour or monochrome", "Paper size and finishing"],
+    ["bulk-photocopy-and-printing", "Bulk photocopy and printing", "Bring your original physical documents to our Ngara shop for high-volume photocopying. We inspect the originals, confirm the page count and copy them for you.", "Bring the original physical document to the shop", "Choose black & white or colour and single- or double-sided copies", "We confirm the final count, paper and finishing before copying"],
     ["business-card-printing", "Business Card Printing", "Turn your business card artwork into polished physical stationery.", "Quantity and card dimensions", "Paper stock selection", "Single or double-sided printing"],
     ["flyer-printing", "Flyer Printing", "Printed flyers for promotions, events and everyday business communication.", "A5, A4 or custom dimensions", "Paper type and quantity", "Single or double-sided artwork"],
     ["poster-printing", "Poster Printing", "Bring announcements and campaign visuals to life in print.", "Poster dimensions", "Colour or monochrome", "Paper and production requirements"],
@@ -52,7 +52,7 @@ const entries = {
 
 const additionalPrintServices = [
   ["bulk-printing", "Bulk Printing", "High-volume printing for notes, reports, assignments and office documents.", documents],
-  ["bulk-photocopying", "Bulk Photocopying", "Large copy runs for handouts, past papers, notes and forms.", documents],
+  ["bulk-photocopying", "Bulk Photocopying", "Bring your original physical documents to our Ngara shop. We inspect and photocopy them on site.", documents],
   ["photocopying", "Photocopying", "Clear copies of your documents in single or multiple runs.", documents],
   ["a3-printing", "A3 Printing", "Larger prints for drawings, charts, notices and posters.", documents],
   ["photo-printing", "Photo Printing", "Printed photographs for portraits, events and family memories.", documents],
