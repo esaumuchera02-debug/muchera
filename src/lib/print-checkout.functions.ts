@@ -333,8 +333,11 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const orderNumber = "MOR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
     const statusToken = generateOrderAccessToken();
     const statusTokenHash = await hashOrderAccessToken(statusToken);
+    const consentRecordedAt = new Date().toISOString();
     const {data:row,error} = await db.from("print_orders").insert({
       order_number:orderNumber, status_token_hash:statusTokenHash, customer_user_id:customerUserId, customer_name:data.name, customer_email:data.email.trim().toLowerCase(), customer_phone:phone,
+      privacy_acknowledged_at:consentRecordedAt, terms_accepted_at:consentRecordedAt,
+      age_or_guardian_confirmed_at:consentRecordedAt, privacy_notice_version:"2026-12-22", terms_version:"2026-12-22",
       offers_opt_in:data.offers, company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
       fulfilment_method:data.fulfilment, delivery_address:data.fulfilment==="delivery"?data.address:null,
       delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null, delivery_distance_km:data.fulfilment==="delivery"?deliveryQuote.distanceKm:null,
