@@ -290,6 +290,7 @@ export function ChatAssistant() {
   }]);
   const endRef = useRef<HTMLDivElement>(null);
   const previousServiceRef = useRef<StudioService | undefined>(undefined);
+  const unresolvedAttemptsRef = useRef(0);
 
   useEffect(() => {
     if (open) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -302,6 +303,29 @@ export function ChatAssistant() {
   const send = (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
+    const wantsHuman = /\b(human|person|agent|real person|talk to someone|speak to someone|customer service|call me)\b/i.test(trimmed);
+    const unresolved = /\b(not solved|not resolved|didn.t help|still stuck|same problem|not helpful|you are not helping)\b/i.test(trimmed);
+    if (wantsHuman) {
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      const next = [...messages, { role: "user" as const, text: trimmed }, { role: "assistant" as const, text: "Absolutely. You can speak to our team directly. I’ll include the recent chat so you don’t have to explain everything again." }];
+      setMessages(next);
+      setIsTyping(false);
+      setDraft("");
+      const context = next.slice(-10).map(message => `${message.role === "user" ? "Customer" : "Lulu"}: ${message.text}`).join("\n\n");
+      window.open(`${contact.whatsapp}?text=${encodeURIComponent("Hello MUCHERA ORIGIN, I need help from a person. Please review this conversation:\n\n" + context)}`, "_blank", "noopener,noreferrer");
+      return;
+    }
+    unresolvedAttemptsRef.current = unresolved ? unresolvedAttemptsRef.current + 1 : 0;
+    if (unresolvedAttemptsRef.current >= 2) {
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      const next = [...messages, { role: "user" as const, text: trimmed }, { role: "assistant" as const, text: "I’m sorry this is taking too much effort. Let’s get a person to help, and I’ll pass along this conversation." }];
+      setMessages(next);
+      setIsTyping(false);
+      setDraft("");
+      const context = next.slice(-10).map(message => `${message.role === "user" ? "Customer" : "Lulu"}: ${message.text}`).join("\n\n");
+      window.open(`${contact.whatsapp}?text=${encodeURIComponent("Hello MUCHERA ORIGIN, Lulu could not resolve my issue. Please review this conversation:\n\n" + context)}`, "_blank", "noopener,noreferrer");
+      return;
+    }
     const matchedService = findService(trimmed);
     if (matchedService) previousServiceRef.current = matchedService;
     if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
@@ -322,7 +346,8 @@ export function ChatAssistant() {
     send(draft);
   };
 
-  const whatsappHref = `${contact.whatsapp}?text=${encodeURIComponent("Hello MUCHERA ORIGIN, I need help with a service or quotation.")}`;
+  const handoverContext = messages.slice(-8).map(message => `${message.role === "user" ? "Customer" : "Lulu"}: ${message.text}`).join("\n\n");
+  const whatsappHref = `${contact.whatsapp}?text=${encodeURIComponent("Hello MUCHERA ORIGIN, I would like human assistance. Please review this conversation so I do not have to repeat myself:\n\n" + handoverContext)}`;
 
   return (
     <div data-open={open} className="lulu-floating fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom))] right-3 z-[60] md:bottom-6 md:right-6">
@@ -372,7 +397,7 @@ export function ChatAssistant() {
               <input id="muchera-chat-message" value={draft} onChange={event => setDraft(event.target.value)} placeholder="Type your question…" maxLength={600} className="h-11 min-w-0 flex-1 rounded-full border border-line bg-paper-2 px-4 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-ink/30" />
               <button type="submit" disabled={!draft.trim()} aria-label="Send message" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-paper transition-opacity disabled:opacity-40"><Send className="h-4 w-4" /></button>
             </form>
-            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 px-1 text-xs font-medium text-muted-foreground underline underline-offset-4"><MessageCircle className="h-3.5 w-3.5" />Need a person? Chat on WhatsApp</a>
+            <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-full border border-line bg-paper-2 px-3 text-sm font-semibold text-ink transition-colors hover:bg-paper"><MessageCircle className="h-4 w-4" />Talk to a human</a>
             <p className="mt-1 px-1 text-[10px] leading-relaxed text-muted-foreground">Automated guidance only. Confirmed prices, availability and timelines come from the studio.</p>
           </div>
         </section>
