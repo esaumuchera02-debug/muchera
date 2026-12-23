@@ -2,10 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isVerifiedSupabaseUser } from "@/lib/verified-supabase-user";
+import { wrappedPeriod } from "@/lib/wrapped-year";
 
 const EMPTY = z.object({});
-const YEAR_START = "2026-01-01T00:00:00.000Z";
-const YEAR_END = "2027-01-01T00:00:00.000Z";
 const PAID = ["paid", "processing", "ready", "completed", "ready_for_collection"];
 
 type PrintRow = { id: string; status: string; created_at: string; customer_name?: string; total_amount: number | string | null; items: unknown };
@@ -73,10 +72,11 @@ function summarize(rows: PrintRow[]) {
   };
 }
 
-export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
+export const getMucheraWrapped = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => EMPTY.parse(input))
   .handler(async ({ context }) => {
+    const { year, start, end } = wrappedPeriod();
     const { data: auth, error: authError } = await context.supabase.auth.getUser();
     const user = auth?.user;
     if (authError || !user || !isVerifiedSupabaseUser(user)) {
@@ -87,17 +87,17 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const [customerRowsResult, projectResult, offerResult] = await Promise.all([
       db.from("print_orders").select("id,status,created_at,customer_name,total_amount,items")
-        .ilike("customer_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .ilike("customer_email", email).gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(1000),
       db.from("client_projects").select("id,service_slug,status,payment_stage,created_at")
-        .ilike("contact_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .ilike("contact_email", email).gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(1000),
       db.from("custom_offers").select("id,status,created_at")
-        .ilike("client_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .ilike("client_email", email).gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(1000),
     ]);
     if (customerRowsResult.error || projectResult.error || offerResult.error) {
-      throw new Error("Your 2026 Muchera activity is temporarily unavailable. Please try again.");
+      throw new Error(`Your ${year} Muchera activity is temporarily unavailable. Please try again.`);
     }
     const printRows = (customerRowsResult.data ?? []) as PrintRow[];
     const projects = (projectResult.data ?? []) as Array<{ id: string; created_at: string; service_slug: string; status: string; payment_stage: string }>;
@@ -157,20 +157,20 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       _user_id: context.userId, _role: "admin",
     });
     const isAdmin = !roleError && adminResult === true;
-    if (!isAdmin) return { year: 2026, brand: "Muchera Origin", personal, isAdmin: false };
+    if (!isAdmin) return { year, brand: "Muchera Origin", personal, isAdmin: false };
 
     const [allPrintResult, allProjectsResult, allOffersResult, quickSalesResult] = await Promise.all([
       db.from("print_orders").select("id,status,created_at,total_amount,items")
-        .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(10000),
       db.from("client_projects").select("id,created_at,payment_stage")
-        .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(5000),
       db.from("custom_offers").select("id,created_at")
-        .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(5000),
       db.from("custom_offer_sales").select("id,status,amount_kes,created_at")
-        .gte("created_at", YEAR_START).lt("created_at", YEAR_END)
+        .gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(5000),
     ]);
     if (allPrintResult.error || allProjectsResult.error || allOffersResult.error || quickSalesResult.error) {
@@ -203,7 +203,7 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       + allOfferPaymentRows.filter(row => row.status === "paid").reduce((sum, row) => sum + Number(row.amount ?? 0), 0)
       + paidQuickSales.reduce((sum, row) => sum + Number(row.amount_kes ?? 0), 0);
     return {
-      year: 2026, brand: "Muchera Origin", personal, isAdmin: true,
+      year, brand: "Muchera Origin", personal, isAdmin: true,
       business: {
         activities: businessActivities.length,
         orders: rows.length,
