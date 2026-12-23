@@ -187,14 +187,14 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       throw new Error("The private Muchera custom-offer payment summary could not be loaded.");
     }
     const paid = rows.filter(row => PAID.includes(row.status));
-    const activities = [
+    const businessActivities = [
       ...rows.map(row => ({ created_at: row.created_at })),
       ...allProjects.map(row => ({ created_at: row.created_at })),
       ...allOffers.map(row => ({ created_at: row.created_at })),
       ...paidQuickSales.map(row => ({ created_at: row.created_at })),
     ];
     const monthly = new Map<string, number>();
-    for (const row of activities) {
+    for (const row of businessActivities) {
       const month = new Intl.DateTimeFormat("en", { month: "short", timeZone: "Africa/Nairobi" }).format(new Date(row.created_at));
       monthly.set(month, (monthly.get(month) ?? 0) + 1);
     }
@@ -205,7 +205,7 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     return {
       year: 2026, brand: "Muchera Origin", personal, isAdmin: true,
       business: {
-        activities: activities.length,
+        activities: businessActivities.length,
         orders: rows.length,
         projects: allProjects.length,
         offers: allOffers.length,
