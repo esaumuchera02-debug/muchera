@@ -327,8 +327,8 @@ export function ChatAssistant() {
       window.open(`${contact.whatsapp}?text=${encodeURIComponent("Hello MUCHERA ORIGIN, Lulu could not resolve my issue. Please review this conversation:\n\n" + context)}`, "_blank", "noopener,noreferrer");
       return;
     }
-    const orderQuestion = /\\b(where is my order|track my order|order status|check my order|my order status|has my order|is my order ready|ready for collection|has it been dispatched|order payment status)\\b/i.test(trimmed);
-    const trackingUrlText = trimmed.match(/https?:\\/\\/[^\\s]+/i)?.[0]?.replace(/[),.!?]+$/, "");
+    const orderQuestion = /\b(where is my order|track my order|order status|check my order|my order status|has my order|is my order ready|ready for collection|has it been dispatched|order payment status)\b/i.test(trimmed);
+    const trackingUrlText = trimmed.match(/https?:\/\/[^\s]+/i)?.[0]?.replace(/[),.!?]+$/, "");
     if (orderQuestion || trackingUrlText) {
       if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
       setMessages(current => [...current, { role: "user", text: trimmed }]);
@@ -350,8 +350,8 @@ export function ChatAssistant() {
           const statusLabel = order.status.replace(/_/g, " ");
           const paymentLabel = order.paymentStatus === "paid" ? "confirmed" : order.paymentStatus === "failed" ? "not completed" : "awaiting confirmation";
           const fulfilmentLabel = order.fulfilmentMethod === "delivery" ? "delivery" : "collection";
-          const receipt = order.receiptNumber ? "\\nM-PESA receipt: " + order.receiptNumber : "";
-          setMessages(current => [...current, { role: "assistant", text: "Here’s the latest update for order " + order.reference + ":\\n\\n• Order status: " + statusLabel + "\\n• Payment: " + paymentLabel + "\\n• Total: KES " + Number(order.amountKes).toLocaleString("en-KE") + "\\n• Fulfilment: " + fulfilmentLabel + "\\n• Turnaround: " + order.turnaround + receipt + "\\n\\nThis is the latest status recorded in our order system." }]);
+          const receipt = order.receiptNumber ? "\nM-PESA receipt: " + order.receiptNumber : "";
+          setMessages(current => [...current, { role: "assistant", text: "Here’s the latest update for order " + order.reference + ":\n\n• Order status: " + statusLabel + "\n• Payment: " + paymentLabel + "\n• Total: KES " + Number(order.amountKes).toLocaleString("en-KE") + "\n• Fulfilment: " + fulfilmentLabel + "\n• Turnaround: " + order.turnaround + receipt + "\n\nThis is the latest status recorded in our order system." }]);
         } catch (error) {
           const message = error instanceof Error ? error.message : "I couldn't retrieve that order right now.";
           setMessages(current => [...current, { role: "assistant", text: message + " If you need help, tap Talk to a human and our team will assist." }]);
