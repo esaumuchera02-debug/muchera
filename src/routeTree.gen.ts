@@ -24,8 +24,8 @@ import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrackRouteImport } from './routes/track'
-import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as WorkRouteImport } from './routes/work'
+import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
 import { Route as OfferTokenRouteImport } from './routes/offer.$token'
@@ -120,14 +120,14 @@ const TrackRoute = TrackRouteImport.update({
   path: '/track',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WrappedRoute = WrappedRouteImport.update({
-  id: '/wrapped',
-  path: '/wrapped',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const WorkRoute = WorkRouteImport.update({
   id: '/work',
   path: '/work',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WrappedRoute = WrappedRouteImport.update({
+  id: '/wrapped',
+  path: '/wrapped',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -244,8 +244,8 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
-  '/wrapped': typeof WrappedRoute
   '/work': typeof WorkRouteWithChildren
+  '/wrapped': typeof WrappedRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/projects': typeof AuthenticatedProjectsRouteWithChildren
   '/offer/$token': typeof OfferTokenRoute
@@ -314,8 +314,8 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
-  '/wrapped': typeof WrappedRoute
   '/work': typeof WorkRouteWithChildren
+  '/wrapped': typeof WrappedRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRouteWithChildren
   '/offer/$token': typeof OfferTokenRoute
@@ -353,8 +353,8 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/track'
-    | '/wrapped'
     | '/work'
+    | '/wrapped'
     | '/admin'
     | '/projects'
     | '/offer/$token'
@@ -422,8 +422,8 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/track'
-    | '/wrapped'
     | '/work'
+    | '/wrapped'
     | '/_authenticated/admin'
     | '/_authenticated/projects'
     | '/offer/$token'
@@ -461,8 +461,8 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   TrackRoute: typeof TrackRoute
-  WrappedRoute: typeof WrappedRoute
   WorkRoute: typeof WorkRouteWithChildren
+  WrappedRoute: typeof WrappedRoute
   OfferTokenRoute: typeof OfferTokenRoute
   ApiMpesaCallbackRoute: typeof ApiMpesaCallbackRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -575,18 +575,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TrackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/wrapped': {
-      id: '/wrapped'
-      path: '/wrapped'
-      fullPath: '/wrapped'
-      preLoaderRoute: typeof WrappedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/work': {
       id: '/work'
       path: '/work'
       fullPath: '/work'
       preLoaderRoute: typeof WorkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wrapped': {
+      id: '/wrapped'
+      path: '/wrapped'
+      fullPath: '/wrapped'
+      preLoaderRoute: typeof WrappedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -840,8 +840,8 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   TrackRoute: TrackRoute,
-  WrappedRoute: WrappedRoute,
   WorkRoute: WorkRouteWithChildren,
+  WrappedRoute: WrappedRoute,
   OfferTokenRoute: OfferTokenRoute,
   ApiMpesaCallbackRoute: ApiMpesaCallbackRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
