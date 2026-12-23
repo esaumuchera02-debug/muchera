@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getMucheraWrapped } from "@/lib/wrapped.functions";
 import { isVerifiedSupabaseUser } from "@/lib/verified-supabase-user";
 import { wrappedPeriod } from "@/lib/wrapped-year";
+import mucheraLogo from "@/assets/muchera-logo.png.asset.json";
 
 export const Route = createFileRoute("/wrapped")({
   staticData: { sitemap: "exclude-subtree" },
@@ -40,7 +41,7 @@ type WrappedPersonal = {
   spentKes: number;
 };
 
-function downloadCard(personal: WrappedPersonal, year: number) {
+async function downloadCard(personal: WrappedPersonal, year: number) {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1920;
@@ -67,6 +68,14 @@ function downloadCard(personal: WrappedPersonal, year: number) {
     ctx.font = `900 ${size}px "Avenir Next", Montserrat, Arial, sans-serif`;
     ctx.fillText(String(value), x, y, maxWidth);
   };
+  const brandLogo = new Image();
+  brandLogo.src = mucheraLogo.url;
+  try {
+    await brandLogo.decode();
+    ctx.drawImage(brandLogo, 130, 72, 190, 110);
+  } catch {
+    write("MUCHERA ORIGIN", 130, 160, 34, ink, 500);
+  }
   write(`MUCHERA WRAPPED ${year}`, 130, 390, 38);
   write(personal.name || "Creator", 130, 520, 88, ink, 800);
   write(personal.persona, 130, 610, 48, magenta, 800);
@@ -177,6 +186,7 @@ function MucheraWrappedStories({ data }: { data: any }) {
   return <main className="grid min-h-[calc(100svh-8rem)] place-items-center bg-[#08070a] px-0 py-3 sm:px-4 sm:py-6">
     <section ref={appRef} aria-label="Muchera Wrapped story" aria-live="polite" className="relative h-[min(82svh,764px)] min-h-[570px] w-full max-w-[430px] touch-pan-y overflow-hidden bg-[#141218] shadow-2xl sm:rounded-3xl" onPointerDown={event => { if ((event.target as HTMLElement).closest("button")) return; pointerDownAt.current = Date.now(); setPaused(true); }} onPointerUp={onPointerUp} onPointerCancel={() => { pointerDownAt.current = 0; setPaused(false); }}>
       <div className="absolute inset-x-3 top-3 z-20 flex gap-1.5" aria-label={`Story ${index + 1} of ${stories.length}`}>{stories.map((story, storyIndex) => <div key={story.key} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/30"><div className="h-full bg-white transition-[width] duration-75" style={{width:storyIndex<index?"100%":storyIndex===index?`${progress}%`:"0%"}}/></div>)}</div>
+      <div className="absolute left-6 top-7 z-20 rounded-xl bg-[#f6f1e7]/95 px-2.5 py-1.5 shadow-lg"><img src={mucheraLogo.url} alt="Muchera Origin" className="h-8 w-auto max-w-[132px] object-contain" /></div>
       <div className="pointer-events-none absolute -right-[120px] -top-[60px] h-[300px] w-[300px] rounded-full mix-blend-multiply" style={{background:current.a,opacity:.72}}/><div className="pointer-events-none absolute -bottom-[110px] -left-[140px] h-[300px] w-[300px] rounded-full mix-blend-multiply" style={{background:current.b,opacity:.72}}/>
       <AnimatePresence mode="wait"><motion.div key={current.key} initial={reduceMotion?false:{opacity:0,y:26}} animate={{opacity:1,y:0}} {...(reduceMotion ? {} : { exit: { opacity: 0, y: -18 } })} transition={{duration:reduceMotion?0:.45,ease:[.2,.8,.2,1]}} className="absolute inset-0 flex flex-col justify-center overflow-hidden px-7 pb-28 pt-16" style={{background:current.background,color:current.foreground}}>
         {index===0 && <><div className="relative mb-4 text-[13px] font-bold uppercase tracking-[.14em]">Muchera Wrapped {year}</div><h1 className="relative text-[clamp(2.45rem,10vw,3.3rem)] font-black leading-[1.04] tracking-tight">Hey {personal.name || "Creator"}, you brought the ideas.</h1><p className="relative mt-4 text-lg leading-relaxed">Here's what we made together. Tap to begin.</p></>}
