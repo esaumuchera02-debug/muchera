@@ -7,6 +7,7 @@ import { serviceFaqs } from "@/lib/service-faqs";
 import { responsiveServiceImage, serviceImages } from "@/lib/service-images";
 import { serviceTurnaround } from "@/lib/service-turnaround";
 import { useOptionalPrintCart } from "@/components/site/PrintCart";
+import { getGuestPrintOrderChatStatus } from "@/lib/lulu-order-tracking.functions";
 
 type GuideStep = { title: string; description: string; detail: string; href?: string; action?: string; actionType?: "cart"; icon: typeof Printer };
 type Guide = { title: string; intro: string; steps: GuideStep[] };
@@ -19,6 +20,7 @@ type Message = {
 };
 
 const quickQuestions = [
+  "Where is my order?",
   "What services do you offer?",
   "How much is printing?",
   "Do you print books?",
@@ -324,6 +326,40 @@ export function ChatAssistant() {
       setDraft("");
       const context = next.slice(-10).map(message => `${message.role === "user" ? "Customer" : "Lulu"}: ${message.text}`).join("\n\n");
       window.open(`${contact.whatsapp}?text=${encodeURIComponent("Hello MUCHERA ORIGIN, Lulu could not resolve my issue. Please review this conversation:\n\n" + context)}`, "_blank", "noopener,noreferrer");
+      return;
+    }
+    const orderQuestion = /\b(where is my order|track my order|order status|check my order|my order status|has my order|is my order ready|ready for collection|has it been dispatched|order payment status)\b/i.test(trimmed);
+    const trackingUrlText = trimmed.match(/https?:\/\/[^\s]+/i)?.[0]?.replace(/[),.!?]+$/, "");
+    if (orderQuestion || trackingUrlText) {
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
+      setMessages(current => [...current, { role: "user", text: trimmed }]);
+      setDraft("");
+      setIsTyping(true);
+      void (async () => {
+        try {
+          if (!trackingUrlText) {
+            setMessages(current => [...current, { role: "assistant", text: "Absolutely — I can check that for you. For your privacy, please paste the secure order-tracking link from your order confirmation email. An order number, name or phone number alone isn't enough for me to access an order." }]);
+            return;
+          }
+          const url = new URL(trackingUrlText);
+          if (url.hostname !== "muchera.co.ke" && url.hostname !== "www.muchera.co.ke") throw new Error("Please use the secure tracking link from your Muchera order confirmation email.");
+          const orderId = url.searchParams.get("order");
+          const token = url.searchParams.get("token");
+          if (!orderId || !token) throw new Error("That link doesn't contain the secure order details. Please open the tracking link from your confirmation email.");
+          const order = await getGuestPrintOrderChatStatus({ data: { orderId, token } });
+          if (!order) throw new Error("I couldn't verify that tracking link. Please check that it is the original link from your confirmation email.");
+          const statusLabel = order.status.replace(/_/g, " ");
+          const paymentLabel = order.paymentStatus === "paid" ? "confirmed" : order.paymentStatus === "failed" ? "not completed" : "awaiting confirmation";
+          const fulfilmentLabel = order.fulfilmentMethod === "delivery" ? "delivery" : "collection";
+          const receipt = order.receiptNumber ? "\nM-PESA receipt: " + order.receiptNumber : "";
+          setMessages(current => [...current, { role: "assistant", text: "Here’s the latest update for order " + order.reference + ":\n\n• Order status: " + statusLabel + "\n• Payment: " + paymentLabel + "\n• Total: KES " + Number(order.amountKes).toLocaleString("en-KE") + "\n• Fulfilment: " + fulfilmentLabel + "\n• Turnaround: " + order.turnaround + receipt + "\n\nThis is the latest status recorded in our order system." }]);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "I couldn't retrieve that order right now.";
+          setMessages(current => [...current, { role: "assistant", text: message + " If you need help, tap Talk to a human and our team will assist." }]);
+        } finally {
+          setIsTyping(false);
+        }
+      })();
       return;
     }
     const matchedService = findService(trimmed);
