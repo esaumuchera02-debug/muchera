@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { hashOrderAccessToken } from "@/lib/print-order-access";
 
 const inputSchema = z.object({
@@ -17,6 +16,7 @@ export const getGuestPrintOrderChatStatus = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => inputSchema.parse(input))
   .handler(async ({ data }) => {
     const tokenHash = await hashOrderAccessToken(data.token);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: order, error } = await db.from("print_orders")
       .select("id,order_number,status,total_amount,fulfilment_method,turnaround,created_at,updated_at,paid_at,status_token_hash")
