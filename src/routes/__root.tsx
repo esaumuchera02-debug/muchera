@@ -19,6 +19,7 @@ import appCss from "../styles.css?url";
 import "../accessibility.css";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
+import { WrappedPromoBanner } from "@/components/site/WrappedPromoBanner";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { FloatingWhatsApp } from "@/components/site/FloatingWhatsApp";
 import { ChatAssistant } from "@/components/site/ChatAssistant";
@@ -206,6 +207,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <a href="#main-content" className="skip-to-content">Skip to main content</a>
       {!isStandaloneWorkspace && <SiteHeader />}
+      {!isStandaloneWorkspace && <WrappedPromoBanner />}
       {!isStandaloneWorkspace && isChristmasSeason && (
         <div className="christmas-seasonal-layer">
           <div className="christmas-snowfall" aria-hidden="true">
