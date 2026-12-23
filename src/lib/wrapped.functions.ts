@@ -8,7 +8,7 @@ const YEAR_START = "2026-01-01T00:00:00.000Z";
 const YEAR_END = "2027-01-01T00:00:00.000Z";
 const PAID = ["paid", "processing", "ready", "completed", "ready_for_collection"];
 
-type PrintRow = { id: string; status: string; created_at: string; total_amount: number | string | null; items: unknown };
+type PrintRow = { id: string; status: string; created_at: string; customer_name?: string; total_amount: number | string | null; items: unknown };
 
 function pageCount(items: unknown): number {
   if (!Array.isArray(items)) return 0;
@@ -23,6 +23,35 @@ function pageCount(items: unknown): number {
     const unit = String(item["unit"] ?? "").toLowerCase();
     return sum + (unit.includes("page") || unit.includes("copy") ? quantity : 0);
   }, 0);
+}
+
+function pieceCount(items: unknown): number {
+  if (!Array.isArray(items)) return 0;
+  return items.reduce((sum, raw) => {
+    if (!raw || typeof raw !== "object") return sum;
+    const item = raw as Record<string, unknown>;
+    const documents = (item["bulkDetails"] as { job?: { documents?: Array<{ pages?: number; copies?: number }> } } | undefined)?.job?.documents;
+    if (documents?.length) {
+      return sum + documents.reduce((total, doc) => total + Math.max(0, Number(doc.pages) || 0) * Math.max(0, Number(doc.copies) || 0), 0);
+    }
+    return sum + Math.max(0, Number(item["quantity"]) || 0);
+  }, 0);
+}
+
+function topProduct(rows: PrintRow[]): string {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (!Array.isArray(row.items)) continue;
+    for (const raw of row.items) {
+      if (!raw || typeof raw !== "object") continue;
+      const item = raw as Record<string, unknown>;
+      const name = typeof item["name"] === "string" ? item["name"].trim() : "";
+      if (!name) continue;
+      const quantity = pieceCount([item]);
+      counts.set(name, (counts.get(name) ?? 0) + Math.max(1, quantity));
+    }
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "Your next big idea";
 }
 
 function summarize(rows: PrintRow[]) {
@@ -57,7 +86,7 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const [customerRowsResult, projectResult, offerResult] = await Promise.all([
-      db.from("print_orders").select("id,status,created_at,total_amount,items")
+      db.from("print_orders").select("id,status,created_at,customer_name,total_amount,items")
         .ilike("customer_email", email).gte("created_at", YEAR_START).lt("created_at", YEAR_END)
         .order("created_at", { ascending: false }).limit(1000),
       db.from("client_projects").select("id,service_slug,status,payment_stage,created_at")
@@ -94,12 +123,33 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       const month = new Intl.DateTimeFormat("en", { month: "long", timeZone: "Africa/Nairobi" }).format(new Date(row.created_at));
       monthCounts.set(month, (monthCounts.get(month) ?? 0) + 1);
     }
+    const pieces = printRows.reduce((sum, row) => sum + pieceCount(row.items), 0);
+    const activities = personalActivity.length;
+    const persona = activities >= 10 || pieces >= 1000
+      ? "The Brand Builder"
+      : activities >= 5
+        ? "The Creative Regular"
+        : activities > 0
+          ? "The Idea Starter"
+          : "The Next Big Thing";
+    const personaLine = persona === "The Brand Builder"
+      ? "You turn ideas into real things, again and again."
+      : persona === "The Creative Regular"
+        ? "You keep the ideas moving and the details coming together."
+        : persona === "The Idea Starter"
+          ? "Every great creative journey starts with one good idea."
+          : "Your next idea could be the one that changes everything.";
     const personal = {
       ...printSummary,
+      name: printRows[0]?.customer_name ?? "Creator",
+      pieces,
+      topProduct: topProduct(printRows),
+      persona,
+      personaLine,
       projects: projects.length,
       fundedProjects: projects.filter(row => ["funded", "final_due", "settled"].includes(row.payment_stage)).length,
       offers: offers.length,
-      activities: personalActivity.length,
+      activities,
       spentKes: printSummary.spentKes + offerPaidKes,
       favouriteMonth: [...monthCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
     };
@@ -137,14 +187,14 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
       throw new Error("The private Muchera custom-offer payment summary could not be loaded.");
     }
     const paid = rows.filter(row => PAID.includes(row.status));
-    const activities = [
+    const businessActivities = [
       ...rows.map(row => ({ created_at: row.created_at })),
       ...allProjects.map(row => ({ created_at: row.created_at })),
       ...allOffers.map(row => ({ created_at: row.created_at })),
       ...paidQuickSales.map(row => ({ created_at: row.created_at })),
     ];
     const monthly = new Map<string, number>();
-    for (const row of activities) {
+    for (const row of businessActivities) {
       const month = new Intl.DateTimeFormat("en", { month: "short", timeZone: "Africa/Nairobi" }).format(new Date(row.created_at));
       monthly.set(month, (monthly.get(month) ?? 0) + 1);
     }
@@ -155,7 +205,7 @@ export const getMucheraWrapped2026 = createServerFn({ method: "GET" })
     return {
       year: 2026, brand: "Muchera Origin", personal, isAdmin: true,
       business: {
-        activities: activities.length,
+        activities: businessActivities.length,
         orders: rows.length,
         projects: allProjects.length,
         offers: allOffers.length,
