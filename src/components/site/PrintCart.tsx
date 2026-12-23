@@ -147,7 +147,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                     ))}
                   </div>
                 </section>
-              )} )}
+              )}
             </div>
           )}
 
