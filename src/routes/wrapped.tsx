@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Download, Sparkles, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, Share2, Sparkles, Trophy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMucheraWrapped } from "@/lib/wrapped.functions";
 import { isVerifiedSupabaseUser } from "@/lib/verified-supabase-user";
@@ -170,6 +170,13 @@ function MucheraWrappedStories({ data }: { data: any }) {
     setIndex(Math.max(0, Math.min(last, next)));
     setProgress(0);
   };
+  const shareWrapped = async () => {
+    const message = `My Muchera Wrapped: I am ${personal.persona}. ${personal.orders} orders and ${personal.pieces} pieces made this year. #MucheraWrapped`;
+    try {
+      if (navigator.share) await navigator.share({ title: "My Muchera Wrapped", text: message, url: window.location.href });
+      else await navigator.clipboard.writeText(`${message} ${window.location.href}`);
+    } catch { /* The visitor closed the share sheet. */ }
+  };
   const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     if (!pointerDownAt.current) return;
     const heldFor = Date.now() - pointerDownAt.current;
@@ -186,7 +193,7 @@ function MucheraWrappedStories({ data }: { data: any }) {
 
   return <main className="relative grid min-h-[100svh] place-items-center overflow-hidden bg-[#08070a] px-0 py-0 sm:px-4 sm:py-6">
     <section ref={appRef} aria-label="Muchera Wrapped story" aria-live="polite" className="relative h-[100svh] min-h-[620px] w-full max-w-[460px] touch-pan-y overflow-hidden bg-[#141218] shadow-2xl sm:h-[min(88svh,820px)] sm:rounded-[2rem] sm:ring-1 sm:ring-white/10" onPointerDown={event => { if ((event.target as HTMLElement).closest("button")) return; pointerDownAt.current = Date.now(); setPaused(true); }} onPointerUp={onPointerUp} onPointerCancel={() => { pointerDownAt.current = 0; setPaused(false); }}>
-      <div className="absolute inset-x-5 top-4 z-40 flex gap-1.5" aria-label={`Story ${index + 1} of ${stories.length}`}>{stories.map((story, storyIndex) => <div key={story.key} className="h-1 flex-1 overflow-hidden rounded-full bg-current/20"><div className="h-full rounded-full transition-[width] duration-75" style={{width:storyIndex<index?"100%":storyIndex===index?`${progress}%`:"0%",background:current.b}}/></div>)}</div>
+      <div className="absolute inset-x-5 top-4 z-40 flex gap-1.5" aria-label={`Story ${index + 1} of ${stories.length}`}>{stories.map((story, storyIndex) => <div key={story.key} className="h-1 flex-1 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full transition-[width] duration-75" style={{width:storyIndex<index?"100%":storyIndex===index?`${progress}%`:"0%",background:current.b}}/></div>)}</div>
       
       <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-24 h-80 w-80 rounded-full blur-[1px]" style={{background:`radial-gradient(circle, ${current.a}88 0%, ${current.a}00 70%)`}}/><div aria-hidden="true" className="pointer-events-none absolute -bottom-32 -left-32 h-96 w-96 rounded-full" style={{background:`radial-gradient(circle, ${current.b}66 0%, ${current.b}00 68%)`}}/><div aria-hidden="true" className="pointer-events-none absolute right-7 top-28 h-20 w-20 rotate-12 rounded-[1.8rem] border-2 border-current/15"/>
       <AnimatePresence mode="wait"><motion.div key={current.key} initial={reduceMotion?false:{opacity:0,y:26}} animate={{opacity:1,y:0}} {...(reduceMotion ? {} : { exit: { opacity: 0, y: -18 } })} transition={{duration:reduceMotion?0:.45,ease:[.2,.8,.2,1]}} className="absolute inset-0 flex flex-col justify-center overflow-hidden px-7 pb-28 pt-16" style={{background:current.background,color:current.foreground}}>
@@ -199,10 +206,10 @@ function MucheraWrappedStories({ data }: { data: any }) {
         {index===5 && <div className="relative rounded-[1.8rem] bg-[#f6f1e7] p-5 text-[#141218] shadow-[10px_10px_0_#141218] ring-1 ring-black/10 sm:p-6"><div className="mb-4 flex h-2.5"><i className="flex-1 bg-[#00a7d8]"/><i className="flex-1 bg-[#e5196f]"/><i className="flex-1 bg-[#ffd21f]"/><i className="flex-1 bg-[#141218]"/></div><div className="text-xs font-bold uppercase tracking-[.14em]">Muchera Wrapped {year}</div><h2 className="mt-3 break-words text-3xl font-black leading-tight">{personal.name || "Creator"}</h2><p className="mt-2 text-lg font-bold text-[#e5196f]">{personal.persona}</p><div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-5"><div><small className="block text-[10px] font-bold uppercase tracking-[.08em] opacity-60">Orders</small><strong className="text-xl">{personal.orders.toLocaleString("en-KE")}</strong></div><div><small className="block text-[10px] font-bold uppercase tracking-[.08em] opacity-60">Pieces</small><strong className="text-xl">{personal.pieces.toLocaleString("en-KE")}</strong></div><div><small className="block text-[10px] font-bold uppercase tracking-[.08em] opacity-60">Top pick</small><strong className="break-words text-lg">{personal.topProduct}</strong></div><div><small className="block text-[10px] font-bold uppercase tracking-[.08em] opacity-60">Busiest month</small><strong className="text-lg">{personal.favouriteMonth ?? "—"}</strong></div></div><p className="mt-6 text-sm font-black">muchera.co.ke</p></div>}
       </motion.div></AnimatePresence>
       <div className="absolute bottom-5 left-6 right-6 z-30 flex items-center justify-between gap-3">
-        {index===last ? <><button type="button" onClick={() => downloadCard(personal, year)} className="flex-1 rounded-full bg-[#141218] px-4 py-3.5 text-sm font-extrabold text-white"><span className="inline-flex items-center justify-center gap-2"><Download className="h-4 w-4"/> Save my card</span></button><button type="button" onClick={() => goTo(0)} className="flex-1 rounded-full bg-white px-4 py-3.5 text-sm font-extrabold text-[#141218]">Replay</button></> : <><button type="button" onClick={() => goTo(index-1)} disabled={index===0} className="rounded-full border border-current/30 px-4 py-3 text-sm font-bold disabled:opacity-30">Back</button><span className="text-xs font-semibold opacity-60">Tap to continue</span><button type="button" onClick={() => goTo(index+1)} className="inline-flex items-center gap-2 rounded-full bg-white/90 px-5 py-3 text-sm font-extrabold text-[#141218]">Next <ArrowRight className="h-4 w-4"/></button></>}
+        {index===last ? <><button type="button" onClick={() => downloadCard(personal, year)} className="flex-1 rounded-full bg-[#141218] px-3 py-3.5 text-xs font-extrabold text-white"><span className="inline-flex items-center justify-center gap-1.5"><Download className="h-4 w-4"/> Save</span></button><button type="button" onClick={shareWrapped} className="flex-1 rounded-full border border-[#141218]/25 bg-white/80 px-3 py-3.5 text-xs font-extrabold text-[#141218]"><span className="inline-flex items-center justify-center gap-1.5"><Share2 className="h-4 w-4"/> Share</span></button><button type="button" onClick={() => goTo(0)} className="flex-1 rounded-full bg-[#141218] px-3 py-3.5 text-xs font-extrabold text-white">Replay</button></> : <><button type="button" onClick={() => goTo(index-1)} disabled={index===0} className="rounded-full border border-current/30 px-4 py-3 text-sm font-bold disabled:opacity-30">Back</button><span className="text-xs font-semibold opacity-60">Tap to continue</span><button type="button" onClick={() => goTo(index+1)} className="inline-flex items-center gap-2 rounded-full bg-white/90 px-5 py-3 text-sm font-extrabold text-[#141218]">Next <ArrowRight className="h-4 w-4"/></button></>}
       </div>
     </section>
     {data.isAdmin && <div className="mt-3 flex items-center justify-center"><button type="button" onClick={() => setBusinessView(true)} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/70 hover:text-white"><Trophy className="h-3.5 w-3.5"/> View private business recap</button></div>}
-    <p className="mt-3 flex items-center justify-center gap-2 text-center text-[10px] text-white/40"><Sparkles className="h-3 w-3"/> Your personal Muchera story · {year}</p>
+    <p className="mt-3 hidden items-center justify-center gap-2 text-center text-[10px] text-white/40 sm:flex"><Sparkles className="h-3 w-3"/> Your personal Muchera story · {year}</p>
   </main>;
 }
