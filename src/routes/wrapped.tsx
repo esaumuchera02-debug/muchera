@@ -1,7 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, Download, Share2, Sparkles, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, Sparkles, Trophy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMucheraWrapped2026 } from "@/lib/wrapped.functions";
 import { isVerifiedSupabaseUser } from "@/lib/verified-supabase-user";
@@ -23,10 +23,70 @@ export const Route = createFileRoute("/wrapped")({
   component: MucheraWrappedPage,
 });
 
-function downloadCard(brand: string, orders: number, pages: number) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#171717"/><stop offset=".58" stop-color="#32145e"/><stop offset="1" stop-color="#7c3aed"/></linearGradient></defs><rect width="1080" height="1350" rx="64" fill="url(#g)"/><circle cx="900" cy="220" r="230" fill="#f59e0b" opacity=".16"/><circle cx="170" cy="1120" r="270" fill="#a78bfa" opacity=".16"/><g fill="#fff" font-family="Arial,sans-serif"><text x="88" y="160" font-size="42" font-weight="700" letter-spacing="8">2026 RECAP</text><text x="88" y="350" font-size="100" font-weight="800">${brand}</text><text x="88" y="470" font-size="54">YOUR YEAR AT MUCHERA.</text><text x="88" y="720" font-size="170" font-weight="800">${orders.toLocaleString("en-KE")}</text><text x="96" y="790" font-size="42" >ACTIVITIES</text><text x="88" y="1010" font-size="150" font-weight="800">${pages.toLocaleString("en-KE")}</text><text x="96" y="1080" font-size="42">PAGES &amp; COPIES</text><text x="88" y="1240" font-size="34" opacity=".85">#MucheraWrapped2026 · muchera.co.ke</text></g></svg>`;
-  const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
-  const anchor = document.createElement("a"); anchor.href = url; anchor.download = "muchera-wrapped-2026.svg"; anchor.click(); URL.revokeObjectURL(url);
+type WrappedPersonal = {
+  name: string;
+  orders: number;
+  pieces: number;
+  topProduct: string;
+  favouriteMonth: string | null;
+  persona: string;
+  personaLine: string;
+  activities: number;
+  projects: number;
+  fundedProjects: number;
+  offers: number;
+  pages: number;
+  spentKes: number;
+};
+
+function downloadCard(personal: WrappedPersonal) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const ctx = context;
+  const ink = "#141218";
+  const paper = "#f6f1e7";
+  const cyan = "#00a7d8";
+  const magenta = "#e5196f";
+  const yellow = "#ffd21f";
+  ctx.fillStyle = magenta;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = ink;
+  ctx.fillRect(100, 230, 920, 1500);
+  ctx.fillStyle = paper;
+  ctx.fillRect(70, 200, 920, 1500);
+  [cyan, magenta, yellow, ink].forEach((colour, index) => {
+    ctx.fillStyle = colour;
+    ctx.fillRect(130 + index * 200, 260, 200, 30);
+  });
+  const write = (value: string | number, x: number, y: number, size: number, colour = ink, maxWidth = 800) => {
+    ctx.fillStyle = colour;
+    ctx.font = `900 ${size}px "Avenir Next", Montserrat, Arial, sans-serif`;
+    ctx.fillText(String(value), x, y, maxWidth);
+  };
+  write("MUCHERA WRAPPED 2026", 130, 390, 38);
+  write(personal.name || "Creator", 130, 520, 88, ink, 800);
+  write(personal.persona, 130, 610, 48, magenta, 800);
+  write("ORDERS", 130, 760, 30, "#77727c");
+  write(personal.orders.toLocaleString("en-KE"), 130, 850, 78);
+  write("PIECES PRINTED", 560, 760, 30, "#77727c");
+  write(personal.pieces.toLocaleString("en-KE"), 560, 850, 78);
+  write("TOP PICK", 130, 1010, 30, "#77727c");
+  write(personal.topProduct, 130, 1090, 46, ink, 790);
+  write("BUSIEST MONTH", 130, 1270, 30, "#77727c");
+  write(personal.favouriteMonth ?? "Your next chapter", 130, 1350, 54, ink, 790);
+  write("muchera.co.ke", 130, 1580, 42);
+  canvas.toBlob(blob => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "muchera-wrapped-2026.png";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }, "image/png");
 }
 
 function MucheraWrappedPage() {
@@ -50,57 +110,85 @@ function WrappedVerificationPrompt({ email }: { email: string | null }) {
 }
 
 function MucheraWrappedStories({ data }: { data: any }) {
+  const personal = data.personal as WrappedPersonal;
   const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [businessView, setBusinessView] = useState(false);
+  const pointerDownAt = useRef(0);
   const reduceMotion = useReducedMotion();
-  const p = data.personal;
-  const stories = useMemo(() => [
-    { eyebrow: "YOUR 2026, IN REVIEW", title: "You made this year count.", value: p.activities.toLocaleString("en-KE"), label: "orders, projects and offers recorded", note: p.orders ? "Every project started with an idea." : "Your next project can start here.", accent: "from-violet-600 to-fuchsia-500" },
-    { eyebrow: "THE BIG NUMBER", title: "Look at all those pages.", value: p.pages.toLocaleString("en-KE"), label: "pages and copies counted", note: "Calculated from the print specifications attached to your orders.", accent: "from-amber-500 to-orange-600" },
-    { eyebrow: "CREATIVE MOMENTUM", title: `${p.projects} creative projects. ${p.offers} custom offers.`, value: (p.projects + p.offers).toLocaleString("en-KE"), label: "creative projects and custom offers", note: "Your design, motion and bespoke work alongside your print orders.", accent: "from-cyan-500 to-blue-600" },
-    { eyebrow: "YOUR RHYTHM", title: p.favouriteMonth ? `${p.favouriteMonth} was your month.` : "Your story is just beginning.", value: p.favouriteMonth ?? "2026", label: "your busiest month", note: "Based on your recorded orders, projects and offers.", accent: "from-amber-500 to-orange-600" },
-    { eyebrow: "THANK YOU", title: "Ideas become real here.", value: "MUCHERA", label: "origin of your next big idea", note: "Thank you for choosing Muchera Origin in 2026.", accent: "from-violet-700 to-purple-500" },
-  ], [p]);
+  const appRef = useRef<HTMLElement>(null);
+  const stories = [
+    { key: "welcome", background: "#141218", foreground: "#f6f1e7", a: "#00a7d8", b: "#e5196f" },
+    { key: "orders", background: "#ffd21f", foreground: "#141218", a: "#e5196f", b: "#00a7d8" },
+    { key: "pieces", background: "#e5196f", foreground: "#ffffff", a: "#ffd21f", b: "#00a7d8" },
+    { key: "favourites", background: "#00a7d8", foreground: "#141218", a: "#ffd21f", b: "#e5196f" },
+    { key: "persona", background: "#f6f1e7", foreground: "#141218", a: "#00a7d8", b: "#ffd21f" },
+    { key: "card", background: "#e5196f", foreground: "#141218", a: "#ffd21f", b: "#00a7d8" },
+  ];
+  const last = stories.length - 1;
   const business = data.business;
+
+  useEffect(() => {
+    if (reduceMotion || paused || index === last || businessView) return;
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      const next = Math.min(100, ((Date.now() - started) / 5000) * 100);
+      setProgress(next);
+      if (next >= 100) {
+        window.clearInterval(timer);
+        setIndex(current => Math.min(last, current + 1));
+        setProgress(0);
+      }
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [index, paused, reduceMotion, last, businessView]);
+
+  useEffect(() => {
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "ArrowRight") { setIndex(current => Math.min(last, current + 1)); setProgress(0); }
+      if (event.key === "ArrowLeft") { setIndex(current => Math.max(0, current - 1)); setProgress(0); }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [last]);
+
   const current = stories[index]!;
-  const share = async () => {
-    const text = `My Muchera Wrapped 2026: ${p.activities} activities and ${p.pages.toLocaleString("en-KE")} pages/copies. #MucheraWrapped2026`;
-    if (navigator.share) await navigator.share({ title: "My Muchera Wrapped 2026", text, url: window.location.href });
-    else if (navigator.clipboard) await navigator.clipboard.writeText(text + " " + window.location.href);
+  const goTo = (next: number) => {
+    setIndex(Math.max(0, Math.min(last, next)));
+    setProgress(0);
   };
-  return <main className="min-h-[calc(100svh-5rem)] bg-[#09090b] px-4 py-8 text-white md:px-8">
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <a href="/" className="inline-flex items-center gap-2 text-sm text-white/70 hover:text-white"><ArrowLeft className="h-4 w-4"/> Muchera Origin</a>
-        <div className="text-xs font-semibold tracking-[.24em] text-violet-300">MUCHERA WRAPPED · 2026</div>
-        {data.isAdmin && <button onClick={() => setBusinessView(v => !v)} className="rounded-full border border-white/20 px-4 py-2 text-sm">{businessView ? "My personal recap" : "Business owner recap"}</button>}
-      </header>
-      {businessView && business ? <section className="grid gap-5 md:grid-cols-[.8fr_1.2fr]">
-        <div className="rounded-3xl bg-gradient-to-br from-violet-700 via-purple-800 to-zinc-950 p-7 md:p-10"><Trophy className="mb-8 h-9 w-9 text-amber-300"/><p className="text-sm font-bold tracking-[.2em] text-violet-200">PRIVATE OWNER RECAP</p><h1 className="mt-4 text-4xl font-black md:text-6xl">Your year, built page by page.</h1><p className="mt-4 text-white/70">Business-wide figures from recorded Muchera print orders in 2026.</p></div>
-        <div className="grid grid-cols-2 gap-3">
-          {[["All activities",business.activities],["Print orders",business.orders],["Creative projects",business.projects],["Funded creative projects",business.fundedProjects],["Custom offers",business.offers],["Walk-in quick sales",business.quickSales],["Pages & copies",business.pages.toLocaleString("en-KE")],["Collected (KES)",business.collectedKes.toLocaleString("en-KE")]].map(([label,value])=><div key={String(label)} className="rounded-3xl border border-white/10 bg-white/[.06] p-5"><p className="text-sm text-white/60">{label}</p><p className="mt-3 text-3xl font-black md:text-4xl">{value}</p></div>)}
-          <div className="col-span-2 rounded-3xl border border-white/10 bg-white/[.06] p-5"><p className="mb-4 text-sm text-white/60">Monthly order activity</p><div className="flex h-40 items-end gap-2">{business.monthly.map(([month,count]:[string,number])=><div key={month} className="flex min-w-0 flex-1 flex-col items-center gap-2"><div className="w-full rounded-t-lg bg-gradient-to-t from-violet-700 to-fuchsia-400" style={{height:`${Math.max(8,count/Math.max(1,...business.monthly.map((x:any)=>x[1]))*112)}px`}}/><span className="text-[10px] text-white/60">{month}</span></div>)}</div><p className="mt-3 text-sm text-violet-200">Busiest month: {business.busiestMonth ?? "No orders recorded"}</p>{business.dataNote && <p className="mt-2 text-xs text-amber-200">{business.dataNote}</p>}<p className="mt-2 text-xs text-white/45">{business.collectionNote}</p></div>
-        </div>
-      </section> : <>
-        <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-          <section className="relative flex min-h-[590px] flex-col justify-between overflow-hidden rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#261044] via-[#171020] to-[#09090b] p-7 shadow-2xl md:min-h-[680px] md:p-12">
-            <div className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-violet-500/25 blur-3xl"/><div className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-orange-500/15 blur-3xl"/>
-            <div className="relative flex items-center justify-between gap-3"><div className="flex gap-1.5">{stories.map((s,i)=><span key={s.eyebrow} className="h-1.5 flex-1 rounded-full bg-white/15"><span className={`block h-full rounded-full ${i<=index ? "bg-white" : "bg-transparent"}`}/></span>)}</div><span className="ml-3 text-xs text-white/50">{index+1}/{stories.length}</span></div>
-            <AnimatePresence mode="wait"><motion.div key={index} initial={reduceMotion ? false : {opacity:0,y:24}} animate={{opacity:1,y:0}} {...(!reduceMotion ? { exit: { opacity: 0, y: -18 } } : {})} transition={{duration:.35}} className="relative py-12">
-              <p className="text-xs font-bold tracking-[.24em] text-violet-200">{current.eyebrow}</p><h1 className="mt-6 max-w-3xl text-4xl font-black leading-[1.02] tracking-tight md:text-6xl">{current.title}</h1>
-              <div className={`mt-12 inline-block bg-gradient-to-r ${current.accent} bg-clip-text text-7xl font-black tracking-tight text-transparent md:text-9xl`}>{current.value}</div>
-              <p className="mt-3 text-lg font-semibold text-white/90">{current.label}</p><p className="mt-4 max-w-xl text-sm leading-6 text-white/55">{current.note}</p>
-            </motion.div></AnimatePresence>
-            <div className="relative flex items-center justify-between gap-3"><button onClick={()=>setIndex(i=>Math.max(0,i-1))} disabled={index===0} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-3 text-sm disabled:opacity-30"><ArrowLeft className="h-4 w-4"/> Back</button><button onClick={()=>setIndex(i=>Math.min(stories.length-1,i+1))} disabled={index===stories.length-1} className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-black disabled:opacity-30">Next <ArrowRight className="h-4 w-4"/></button></div>
-          </section>
-          <aside className="flex flex-col gap-3">
-            <div className="rounded-3xl border border-white/10 bg-white/[.05] p-6"><Sparkles className="h-6 w-6 text-amber-300"/><h2 className="mt-4 text-xl font-bold">Your year at a glance</h2><div className="mt-5 space-y-4">{[["All activities",p.activities],["Print orders",p.orders],["Creative projects",p.projects],["Funded creative projects",p.fundedProjects],["Custom offers",p.offers],["Pages & copies",p.pages.toLocaleString("en-KE")],["Recorded paid spend",`KES ${p.spentKes.toLocaleString("en-KE")}`],["Busiest month",p.favouriteMonth ?? "—"]].map(([label,value])=><div key={String(label)} className="flex items-center justify-between gap-3 border-b border-white/10 pb-3 text-sm"><span className="text-white/55">{label}</span><strong>{value}</strong></div>)}</div></div>
-            <div className="rounded-3xl border border-white/10 bg-white/[.05] p-6"><h2 className="font-bold">Share your recap</h2><p className="mt-2 text-sm text-white/55">Your share card includes only your order count and page total. Your spending stays private.</p><button onClick={share} className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-3 text-sm font-bold text-black"><Share2 className="h-4 w-4"/> Share recap</button><button onClick={()=>downloadCard("MUCHERA",p.activities,p.pages)} className="mt-2 flex w-full items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-3 text-sm"><Download className="h-4 w-4"/> Download share card</button></div>
-          </aside>
-        </div>
-        {p.activities===0 && <p className="text-center text-sm text-white/50">No eligible Muchera orders, creative projects or custom offers were recorded under this verified account during 2026.</p>}
-      </>}
-      <footer className="text-center text-xs text-white/35">Personal data is shown only to the verified account owner. Business analytics are restricted to authorised administrators. Figures use available records dated within 2026 and update as new activity is recorded.</footer>
-    </div>
+  const onPointerUp = (event: React.PointerEvent<HTMLElement>) => {
+    if (!pointerDownAt.current) return;
+    const heldFor = Date.now() - pointerDownAt.current;
+    pointerDownAt.current = 0;
+    setPaused(false);
+    if (heldFor > 300 || (event.target as HTMLElement).closest("button")) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    goTo(event.clientX - bounds.left < bounds.width * 0.3 ? index - 1 : index + 1);
+  };
+
+  if (businessView && business) {
+    return <main className="min-h-[calc(100svh-8rem)] bg-[#08070a] px-4 py-8 text-white md:px-8"><div className="mx-auto max-w-6xl"><header className="mb-7 flex flex-wrap items-center justify-between gap-3"><button onClick={() => setBusinessView(false)} className="inline-flex items-center gap-2 text-sm text-white/70"><ArrowLeft className="h-4 w-4"/> My personal Wrapped</button><p className="text-xs font-bold tracking-[.2em] text-white/55">MUCHERA ORIGIN · PRIVATE BUSINESS RECAP</p></header><div className="grid gap-5 md:grid-cols-[.8fr_1.2fr]"><section className="rounded-3xl bg-gradient-to-br from-[#e5196f] via-[#9f155c] to-[#141218] p-7 md:p-10"><Trophy className="mb-8 h-9 w-9 text-[#ffd21f]"/><p className="text-xs font-bold tracking-[.2em] text-white/70">2026 BUSINESS RECAP</p><h1 className="mt-4 text-4xl font-black md:text-6xl">A year of ideas made real.</h1><p className="mt-4 text-white/75">Business-wide figures from recorded Muchera activity.</p></section><div className="grid grid-cols-2 gap-3">{[["All activities",business.activities],["Print orders",business.orders],["Creative projects",business.projects],["Funded creative projects",business.fundedProjects],["Custom offers",business.offers],["Walk-in quick sales",business.quickSales],["Pages & copies",business.pages.toLocaleString("en-KE")],["Collected (KES)",business.collectedKes.toLocaleString("en-KE")]].map(([label,value])=><div key={String(label)} className="rounded-3xl border border-white/10 bg-white/[.06] p-5"><p className="text-sm text-white/60">{label}</p><p className="mt-3 text-3xl font-black md:text-4xl">{value}</p></div>)}</div><div className="rounded-3xl border border-white/10 bg-white/[.06] p-5 md:col-span-2"><p className="mb-4 text-sm text-white/60">Monthly activity</p><div className="flex h-40 items-end gap-2">{business.monthly.map(([month,count]:[string,number])=><div key={month} className="flex min-w-0 flex-1 flex-col items-center gap-2"><div className="w-full rounded-t-lg bg-gradient-to-t from-[#e5196f] to-[#ffd21f]" style={{height:`${Math.max(8,count/Math.max(1,...business.monthly.map((x:any)=>x[1]))*112)}px`}}/><span className="text-[10px] text-white/60">{month}</span></div>)}</div><p className="mt-3 text-sm text-[#ffd21f]">Busiest month: {business.busiestMonth ?? "No activity recorded"}</p>{business.dataNote && <p className="mt-2 text-xs text-amber-200">{business.dataNote}</p>}<p className="mt-2 text-xs text-white/45">{business.collectionNote}</p></div></div></div></main>;
+  }
+
+  return <main className="grid min-h-[calc(100svh-8rem)] place-items-center bg-[#08070a] px-0 py-3 sm:px-4 sm:py-6">
+    <section ref={appRef} aria-label="Muchera Wrapped story" aria-live="polite" className="relative h-[min(82svh,764px)] min-h-[570px] w-full max-w-[430px] touch-pan-y overflow-hidden bg-[#141218] shadow-2xl sm:rounded-3xl" onPointerDown={event => { if ((event.target as HTMLElement).closest("button")) return; pointerDownAt.current = Date.now(); setPaused(true); }} onPointerUp={onPointerUp} onPointerCancel={() => { pointerDownAt.current = 0; setPaused(false); }}>
+      <div className="absolute inset-x-3 top-3 z-20 flex gap-1.5" aria-label={`Story ${index + 1} of ${stories.length}`}>{stories.map((story, storyIndex) => <div key={story.key} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/30"><div className="h-full bg-white transition-[width] duration-75" style={{width:storyIndex<index?"100%":storyIndex===index?`${progress}%`:"0%"}}/></div>)}</div>
+      <div className="pointer-events-none absolute -right-[120px] -top-[60px] h-[300px] w-[300px] rounded-full mix-blend-multiply" style={{background:current.a,opacity:.72}}/><div className="pointer-events-none absolute -bottom-[110px] -left-[140px] h-[300px] w-[300px] rounded-full mix-blend-multiply" style={{background:current.b,opacity:.72}}/>
+      <AnimatePresence mode="wait"><motion.div key={current.key} initial={reduceMotion?false:{opacity:0,y:26}} animate={{opacity:1,y:0}} exit={reduceMotion?undefined:{opacity:0,y:-18}} transition={{duration:reduceMotion?0:.45,ease:[.2,.8,.2,1]}} className="absolute inset-0 flex flex-col justify-center overflow-hidden px-7 pb-28 pt-16" style={{background:current.background,color:current.foreground}}>
+        {index===0 && <><div className="relative mb-4 text-[13px] font-bold uppercase tracking-[.14em]">Muchera Wrapped 2026</div><h1 className="relative text-[clamp(2.45rem,10vw,3.3rem)] font-black leading-[1.04] tracking-tight">Hey {personal.name || "Creator"}, you brought the ideas.</h1><p className="relative mt-4 text-lg leading-relaxed">Here's what we made together. Tap to begin.</p></>}
+        {index===1 && <><h2 className="relative text-4xl font-black leading-tight">You placed</h2><div className="relative my-3 break-words text-[clamp(5.5rem,25vw,7rem)] font-black leading-none tracking-[-.05em]">{personal.orders.toLocaleString("en-KE")}</div><h2 className="relative text-4xl font-black leading-tight">orders this year.</h2></>}
+        {index===2 && <><h2 className="relative text-4xl font-black leading-tight">That's</h2><div className="relative my-3 break-words text-[clamp(5rem,23vw,7rem)] font-black leading-none tracking-[-.05em]">{personal.pieces.toLocaleString("en-KE")}</div><h2 className="relative text-4xl font-black leading-tight">pieces off the press.</h2><p className="relative mt-4 text-base leading-relaxed">Prints, copies and creative work made real with your name on them.</p></>}
+        {index===3 && <><h2 className="relative text-4xl font-black leading-tight">Your go-to was</h2><div className="relative my-4 break-words text-[clamp(2.6rem,12vw,3.8rem)] font-black leading-[1.02] tracking-tight">{personal.topProduct}</div><p className="relative mt-3 text-lg leading-relaxed">Your busiest month was <strong>{personal.favouriteMonth ?? "still to come"}</strong>.</p></>}
+        {index===4 && <><div className="relative mb-4 text-[13px] font-bold uppercase tracking-[.14em]">Your creative persona</div><div className="relative my-3 break-words text-[clamp(2.8rem,13vw,3.8rem)] font-black leading-[1.02] tracking-tight">{personal.persona}</div><p className="relative mt-4 text-lg leading-relaxed">{personal.personaLine}</p></>}
+        {index===5 && <div className="relative rounded-[18px] bg-[#f6f1e7] p-5 text-[#141218] shadow-[10px_10px_0_#141218] sm:p-6"><div className="mb-4 flex h-2.5"><i className="flex-1 bg-[#00a7d8]"/><i className="flex-1 bg-[#e5196f]"/><i className="flex-1 bg-[#ffd21f]"/><i className="flex-1 bg-[#141218]"/></div><div className="text-xs font-bold uppercase tracking-[.14em]">Muchera Wrapped 2026</div><h2 className="mt-3 break-words text-3xl font-black leading-tight">{personal.name || "Creator"}</h2><p className="mt-2 text-lg font-bold text-[#e5196f]">{personal.persona}</p><div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-5"><div><small className="block text-[10px] font-bold uppercase tracking-[.08em] opacity-60">Orders</small><strong className="text-xl">{personal.orders.toLocaleString("en-KE")}</strong></div><div><small className="block text-[10px] font-bold uppercase tracking-[.08em] opacity-60">Pieces</small><strong className="text-xl">{personal.pieces.toLocaleString("en-KE")}</strong></div><div><small className="block text-[10px] font-bold uppercase tracking-[.08em] opacity-60">Top pick</small><strong className="break-words text-lg">{personal.topProduct}</strong></div><div><small className="block text-[10px] font-bold uppercase tracking-[.08em] opacity-60">Busiest month</small><strong className="text-lg">{personal.favouriteMonth ?? "—"}</strong></div></div><p className="mt-6 text-sm font-black">muchera.co.ke</p></div>}
+      </motion.div></AnimatePresence>
+      <div className="absolute bottom-5 left-6 right-6 z-30 flex items-center justify-between gap-3">
+        {index===last ? <><button type="button" onClick={() => downloadCard(personal)} className="flex-1 rounded-full bg-[#141218] px-4 py-3.5 text-sm font-extrabold text-white"><span className="inline-flex items-center justify-center gap-2"><Download className="h-4 w-4"/> Save my card</span></button><button type="button" onClick={() => goTo(0)} className="flex-1 rounded-full bg-white px-4 py-3.5 text-sm font-extrabold text-[#141218]">Replay</button></> : <><button type="button" onClick={() => goTo(index-1)} disabled={index===0} className="rounded-full border border-current/30 px-4 py-3 text-sm font-bold disabled:opacity-30">Back</button><span className="text-xs font-semibold opacity-60">Tap to continue</span><button type="button" onClick={() => goTo(index+1)} className="inline-flex items-center gap-2 rounded-full bg-white/90 px-5 py-3 text-sm font-extrabold text-[#141218]">Next <ArrowRight className="h-4 w-4"/></button></>}
+      </div>
+    </section>
+    {data.isAdmin && <div className="mt-3 flex items-center justify-center"><button type="button" onClick={() => setBusinessView(true)} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-4 py-2 text-xs font-semibold text-white/70 hover:text-white"><Trophy className="h-3.5 w-3.5"/> View private business recap</button></div>}
+    <p className="mt-3 flex items-center justify-center gap-2 text-center text-[10px] text-white/40"><Sparkles className="h-3 w-3"/> Your personal Muchera story · 2026</p>
   </main>;
 }
