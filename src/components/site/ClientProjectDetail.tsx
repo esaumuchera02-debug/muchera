@@ -35,14 +35,47 @@ export function ClientProjectDetail({ id }: { id: string }) {
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<{ url: string; label: string } | null>(null);
   const save = useServerFn(updateProject);
-  const mutation = useMutation({ mutationFn: save, onSuccess: async () => { await qc.invalidateQueries({ queryKey: ["project", id] }); await qc.invalidateQueries({ queryKey: ["projects"] }); } });
+  const mutation = useMutation({
+    mutationFn: save,
+    onMutate: async (variables) => {
+      await qc.cancelQueries({ queryKey: ["project", id] });
+      const previous = qc.getQueryData(projectQuery(id).queryKey);
+      qc.setQueryData(projectQuery(id).queryKey, (current) =>
+        current ? { ...current, ...variables, updated_at: new Date().toISOString() } : current,
+      );
+      return { previous };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) qc.setQueryData(projectQuery(id).queryKey, context.previous);
+    },
+    onSettled: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["project", id] }),
+        qc.invalidateQueries({ queryKey: ["projects"] }),
+      ]);
+    },
+  });
   const visibleFiles = deliveryFiles(project.delivery_files);
   useEffect(() => {
     let active = true;
-    void Promise.all(visibleFiles.filter(file => /\.(png|jpe?g|webp)$/i.test(file.name)).map(async file => {
-      const { data } = await supabase.storage.from("project-deliveries").createSignedUrl(file.path, 3600);
-      return data?.signedUrl ? [file.path, data.signedUrl] as const : null;
-    })).then(rows => { if (active) setImageUrls(Object.fromEntries(rows.filter((row): row is readonly [string, string] => !!row))); });
+    const imageFiles = visibleFiles.filter(file => /\.(png|jpe?g|webp)$/i.test(file.name));
+    if (!imageFiles.length) {
+      setImageUrls({});
+      return () => { active = false; };
+    }
+    // Supabase Storage supports signing multiple paths in one request.
+    void supabase.storage.from("project-deliveries")
+      .createSignedUrls(imageFiles.map(file => file.path), 3600)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          setImageUrls({});
+          return;
+        }
+        setImageUrls(Object.fromEntries((data ?? []).flatMap((entry, index) =>
+          entry.signedUrl ? [[imageFiles[index]!.path, entry.signedUrl] as const] : [],
+        )));
+      });
     return () => { active = false; };
   }, [project.delivery_files]);
   const currentStep = projectStatuses.findIndex(s => s === project.status);
