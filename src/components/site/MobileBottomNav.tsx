@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ClipboardList, House, Layers3, MessageCircle, ShoppingCart } from "lucide-react";
+import { ClipboardList, House, Layers3, MessageCircle, ShoppingCart, Sparkles } from "lucide-react";
 import { useAccess } from "@/components/site/HeaderAccount";
 import { useOptionalPrintCart } from "@/components/site/PrintCart";
 
@@ -65,6 +65,15 @@ export function MobileBottomNav() {
         >
           <span className="mobile-bottom-nav__icon"><ClipboardList aria-hidden="true" /></span>
           <span className="mobile-bottom-nav__label">{portalLabel}</span>
+        </Link>
+        <Link
+          to="/wrapped"
+          className="mobile-bottom-nav__link"
+          activeProps={{ className: "mobile-bottom-nav__link is-active" }}
+          aria-label="Open Muchera Wrapped 2026"
+        >
+          <span className="mobile-bottom-nav__icon"><Sparkles aria-hidden="true" /></span>
+          <span className="mobile-bottom-nav__label">Wrapped</span>
         </Link>
         <Link
           to="/contact"
