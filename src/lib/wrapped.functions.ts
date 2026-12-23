@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isVerifiedSupabaseUser } from "@/lib/verified-supabase-user";
+import { optionalTable } from "@/lib/optional-table";
 import { wrappedPeriod } from "@/lib/wrapped-year";
 
 const EMPTY = z.object({});
@@ -94,7 +95,7 @@ export const getMucheraWrapped = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false }).limit(1000),
       db.from("custom_offers").select("id,status,created_at")
         .ilike("client_email", email).gte("created_at", start).lt("created_at", end)
-        .order("created_at", { ascending: false }).limit(1000),
+        .order("created_at", { ascending: false }).limit(1000).then(optionalTable),
     ]);
     if (customerRowsResult.error || projectResult.error || offerResult.error) {
       throw new Error(`Your ${year} Muchera activity is temporarily unavailable. Please try again.`);
@@ -168,7 +169,7 @@ export const getMucheraWrapped = createServerFn({ method: "GET" })
         .order("created_at", { ascending: false }).limit(5000),
       db.from("custom_offers").select("id,created_at")
         .gte("created_at", start).lt("created_at", end)
-        .order("created_at", { ascending: false }).limit(5000),
+        .order("created_at", { ascending: false }).limit(5000).then(optionalTable),
       db.from("custom_offer_sales").select("id,status,amount_kes,created_at")
         .gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(5000),
