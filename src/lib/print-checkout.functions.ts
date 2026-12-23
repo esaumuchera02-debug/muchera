@@ -378,7 +378,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const deliveryFee = data.fulfilment === "matatu" ? MATATU_DELIVERY_FEE_KES : freeNairobiDelivery ? 0 : originalDeliveryFee;
     const isNairobiArea = (value: string) => {
       const normalized = value.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
-      return ["nairobi", "ngara", "parklands", "westlands", "kilimani", "kileleshwa", "lavington", "karen", "langata", "south b", "south c", "eastleigh", "kasarani", "roysambu", "zimmerman", "embakasi", "donholm", "umoja", "buruburu", "cbd"].some(area => normalized.includes(area));
+      return ["nairobi", "other nairobi", "ngara", "parklands", "westlands", "kilimani", "kileleshwa", "lavington", "karen", "langata", "south b", "south c", "eastleigh", "kasarani", "roysambu", "zimmerman", "embakasi", "donholm", "umoja", "buruburu", "cbd"].some(area => normalized.includes(area));
     };
     if (data.speed === "Rush") {
       const rushDestination = data.fulfilment === "delivery" ? data.zone ?? "" : data.fulfilment === "matatu" ? data.matatuDestination ?? "" : "Ngara, Nairobi";

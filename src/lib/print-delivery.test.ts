@@ -17,12 +17,14 @@ describe("free Nairobi delivery eligibility", () => {
     expect(FREE_NAIROBI_DELIVERY_THRESHOLD).toBe(10_000);
     expect(qualifiesForFreeNairobiDelivery(9_999, "Westlands")).toBe(false);
     expect(qualifiesForFreeNairobiDelivery(10_000, "Westlands")).toBe(true);
+    expect(qualifiesForFreeNairobiDelivery(10_000, "Other Nairobi")).toBe(true);
   });
 
   it("recognises Nairobi areas and common formatting", () => {
     expect(isNairobiDeliveryZone("Westlands")).toBe(true);
     expect(isNairobiDeliveryZone("Parklands, Nairobi")).toBe(true);
     expect(isNairobiDeliveryZone("Nairobi CBD")).toBe(true);
+    expect(isNairobiDeliveryZone("Other Nairobi")).toBe(true);
   });
 
   it("does not waive delivery outside recognised Nairobi zones", () => {

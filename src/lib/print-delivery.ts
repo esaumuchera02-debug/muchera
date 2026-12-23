@@ -25,7 +25,7 @@ function normalizeZone(zone: string) {
 /** Only recognised Nairobi neighbourhoods qualify; other delivery destinations keep normal distance pricing. */
 export function isNairobiDeliveryZone(zone: string) {
   const normalized = normalizeZone(zone);
-  if (normalized === "nairobi" || normalized === "nairobi county" || normalized === "nairobi city county") return true;
+  if (normalized === "nairobi" || normalized === "nairobi county" || normalized === "nairobi city county" || normalized === "other nairobi") return true;
   return NAIROBI_DELIVERY_ZONES.some((knownZone) =>
     normalized === knownZone ||
     normalized.startsWith(`${knownZone} `) ||
