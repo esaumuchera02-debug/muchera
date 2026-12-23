@@ -20,6 +20,7 @@ type Message = {
 };
 
 const quickQuestions = [
+  "Where is my order?",
   "What services do you offer?",
   "How much is printing?",
   "Do you print books?",
