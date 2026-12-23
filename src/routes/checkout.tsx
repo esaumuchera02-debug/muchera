@@ -286,7 +286,7 @@ function CheckoutPage() {
 
   useEffect(() => {
     if (paymentStatus !== "payment_pending") { setSlowPending(false); return; }
-    const timer = window.setTimeout(() => setSlowPending(true), 30000);
+    const timer = window.setTimeout(() => setSlowPending(true), 2 * 60_000);
     return () => window.clearTimeout(timer);
   }, [paymentStatus]);
 
@@ -446,12 +446,15 @@ function CheckoutPage() {
           { label: "Print subtotal", value: money(displayEstimate.knownTotal) },
           { label: fulfilment === "delivery" ? "Delivery" : "Fulfilment", value: fulfilment === "delivery" ? money(deliveryFee) : fulfilment === "matatu" ? money(MATATU_DELIVERY_FEE_KES) + " · Matatu delivery" : "Free Ngara studio pickup" },
           { label: speed + " turnaround", value: speedFee ? money(speedFee) : "No extra charge" },
+          { label: "M-Pesa payment method", value: "Buy Goods · M-Pesa Till" },
+          { label: "M-Pesa Till number", value: "4713044" },
+          { label: "Account / payment reference", value: documentNumber },
           { label: "Validity", value: "Until " + validUntilLabel },
           { label: "Tax document status", value: "Proforma only · not an eTIMS tax invoice" },
         ],
         totalLabel: "ESTIMATED TOTAL",
         total: money(displayTotal),
-        note: "Payment instructions and the business KRA PIN are not configured in this online proforma yet. Contact Muchera Origin on the verified website contact details to obtain the official bank-transfer instructions and tax details before making a payment. Final pricing, delivery and production availability remain subject to written confirmation.",
+        note: "To pay, open M-Pesa and choose Lipa na M-Pesa → Buy Goods, then enter Till Number 4713044. Use " + documentNumber + " as the account/reference if prompted. Enter the exact estimated total shown above. Keep your M-Pesa confirmation message for your records. This proforma is not an eTIMS tax invoice or confirmation that production has started; final pricing, delivery and production availability remain subject to written confirmation.",
       });
       setPaymentMessage("Your proforma invoice has opened in a new tab. Use the browser print dialog to save it as a PDF. It is valid for 7 days and is not a tax invoice.");
     } catch (error) {
@@ -570,33 +573,28 @@ function CheckoutPage() {
                 <div role="status" aria-live="polite" className="overflow-hidden rounded-xl border border-line bg-paper-2 p-4 text-sm">
                   <div className="flex items-start gap-3">
                     <span className="relative mt-0.5 grid h-10 w-10 shrink-0 place-items-center" aria-hidden="true">
-                      <span className="absolute inset-0 rounded-full bg-emerald-500/15 motion-safe:animate-ping motion-reduce:animate-none" />
-                      <span className="absolute inset-1 rounded-full border border-emerald-600/30 motion-safe:animate-pulse motion-reduce:animate-none" />
+                      <span className={`absolute inset-0 rounded-full bg-emerald-500/15 ${slowPending ? "" : "motion-safe:animate-ping motion-reduce:animate-none"}`} />
+                      <span className={`absolute inset-1 rounded-full border border-emerald-600/30 ${slowPending ? "" : "motion-safe:animate-pulse motion-reduce:animate-none"}`} />
                       <span className="relative grid h-8 w-8 place-items-center rounded-full bg-emerald-600 text-white shadow-sm">
-                        <LoaderCircle className="h-4 w-4 motion-safe:animate-spin motion-reduce:animate-none" />
+                        <LoaderCircle className={`h-4 w-4 ${slowPending ? "" : "motion-safe:animate-spin motion-reduce:animate-none"}`} />
                       </span>
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-semibold">M-Pesa payment · Live status</p>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 motion-safe:animate-pulse motion-reduce:animate-none" />
-                          Checking with Safaricom
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] font-semibold ${slowPending ? "bg-amber-500/10 text-amber-700 dark:text-amber-400" : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${slowPending ? "bg-amber-500" : "bg-emerald-500 motion-safe:animate-pulse motion-reduce:animate-none"}`} />
+                          {slowPending ? "No response yet · unconfirmed" : "Checking with Safaricom"}
                         </span>
                       </div>
                       <p className="mt-1 text-xs leading-5 text-muted-foreground">{paymentMessage}</p>
                       <div className="mt-3 flex items-center gap-1.5" aria-hidden="true">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 motion-safe:animate-bounce motion-reduce:animate-none" />
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600/75 motion-safe:animate-bounce motion-reduce:animate-none [animation-delay:150ms]" />
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600/50 motion-safe:animate-bounce motion-reduce:animate-none [animation-delay:300ms]" />
-                        <span className="ml-1 text-[10px] text-muted-foreground">Waiting for payment confirmation</span>
+                        {slowPending ? <><CircleAlert className="h-3.5 w-3.5 text-amber-600" /><span className="ml-1 text-[10px] text-muted-foreground">Safaricom has not confirmed this attempt. We are still reconciling it.</span></> : <><span className="h-1.5 w-1.5 rounded-full bg-emerald-600 motion-safe:animate-bounce motion-reduce:animate-none" /><span className="h-1.5 w-1.5 rounded-full bg-emerald-600/75 motion-safe:animate-bounce motion-reduce:animate-none [animation-delay:150ms]" /><span className="h-1.5 w-1.5 rounded-full bg-emerald-600/50 motion-safe:animate-bounce motion-reduce:animate-none [animation-delay:300ms]" /><span className="ml-1 text-[10px] text-muted-foreground">Waiting for payment confirmation</span></>}
                       </div>
                     </div>
                   </div>
-                  <div className="mt-4 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
-                    <div className="h-full w-1/3 rounded-full bg-emerald-600 motion-safe:animate-[mpesa-progress_2.4s_ease-in-out_infinite] motion-reduce:animate-none" />
-                  </div>
-                  {slowPending && <p className="mt-3 border-t border-line pt-3 text-xs leading-5 text-muted-foreground">Still waiting? Do not pay again yet. Check your M-Pesa messages. If money was deducted, contact Muchera with your order number and the M-Pesa code. If not, keep this page open while we check with Safaricom.</p>}
+                  {!slowPending && <div className="mt-4 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true"><div className="h-full w-1/3 rounded-full bg-emerald-600 motion-safe:animate-[mpesa-progress_2.4s_ease-in-out_infinite] motion-reduce:animate-none" /></div>}
+                  {slowPending && <p className="mt-3 border-t border-line pt-3 text-xs leading-5 text-muted-foreground">No final response has arrived after two minutes. This does not prove the payment failed. Do not pay again yet. Check your M-Pesa messages. If money was deducted, contact Muchera with order {createdOrderNumber} and the M-Pesa code. We will keep checking Safaricom before releasing another attempt.</p>}
                 </div>
               ) : (
                 <div role="alert" className="flex gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
