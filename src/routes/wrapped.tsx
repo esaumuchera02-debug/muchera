@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Download, Sparkles, Trophy } from "lucide-react";
@@ -158,7 +158,7 @@ function MucheraWrappedStories({ data }: { data: any }) {
     setIndex(Math.max(0, Math.min(last, next)));
     setProgress(0);
   };
-  const onPointerUp = (event: React.PointerEvent<HTMLElement>) => {
+  const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     if (!pointerDownAt.current) return;
     const heldFor = Date.now() - pointerDownAt.current;
     pointerDownAt.current = 0;
