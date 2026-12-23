@@ -70,7 +70,7 @@ export function MobileBottomNav() {
           to="/wrapped"
           className="mobile-bottom-nav__link"
           activeProps={{ className: "mobile-bottom-nav__link is-active" }}
-          aria-label="Open Muchera Wrapped 2026"
+          aria-label="Open Muchera Wrapped"
         >
           <span className="mobile-bottom-nav__icon"><Sparkles aria-hidden="true" /></span>
           <span className="mobile-bottom-nav__label">Wrapped</span>
