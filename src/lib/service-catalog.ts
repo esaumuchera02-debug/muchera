@@ -105,7 +105,10 @@ export function serviceHead(service: StudioService | undefined): ReturnType<type
   if (!service) return { meta: [{ title: "Service unavailable — MUCHERA ORIGIN" }, { name: "robots", content: "noindex" }], links: [] };
   const departmentPath = `/services/${service.department}`;
   const path = `${departmentPath}/${service.slug}`;
-  const [topic, market, description] = serviceEditorial[service.slug] ?? [service.name, "Nairobi", service.description];
+  const editorial = serviceEditorial[service.slug];
+  const topic = editorial?.[0] ?? service.name;
+  const market = editorial?.[1] ?? (service.department === "printing" ? "Ngara, Nairobi" : "Nairobi");
+  const description = editorial?.[2] ?? `${service.name} from MUCHERA ORIGIN in ${market}. ${service.description} Share your requirements, quantity and preferred specifications for a clear quotation before work begins.`;
   const url = `${siteOrigin}${path}`;
   const trail = breadcrumbs({ name: "Services", path: "/services" }, { name: departments[service.department].name, path: departmentPath }, { name: topic, path });
   const schema = {
