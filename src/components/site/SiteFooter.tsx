@@ -35,7 +35,7 @@ export function SiteFooter() {
             <Link to="/refunds" className="site-footer-meta-link text-sm">Refunds</Link>
             <Link to="/cookies" className="site-footer-meta-link text-sm">Cookies</Link>
             <Link to="/data-request" className="site-footer-meta-link text-sm">Data requests</Link>
-            <Link to="/wrapped" className="site-footer-meta-link text-sm">2026 Wrapped</Link>
+            <Link to="/wrapped" className="site-footer-meta-link text-sm">Wrapped</Link>
           </nav>
           <p className="site-footer-copyright text-xs">© {new Date().getFullYear()} MUCHERA ORIGIN. All rights reserved.</p>
         </div>
