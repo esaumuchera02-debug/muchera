@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Download, Share2, Sparkles, Trophy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMucheraWrapped2026 } from "@/lib/wrapped.functions";
+import { isVerifiedSupabaseUser } from "@/lib/verified-supabase-user";
 
 export const Route = createFileRoute("/wrapped")({
   staticData: { sitemap: "exclude-subtree" },
@@ -11,7 +12,13 @@ export const Route = createFileRoute("/wrapped")({
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
   },
-  loader: () => getMucheraWrapped2026({ data: {} }),
+  loader: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!isVerifiedSupabaseUser(data.user)) {
+      return { verificationRequired: true as const, email: data.user?.email ?? null };
+    }
+    return getMucheraWrapped2026({ data: {} });
+  },
   head: () => ({ meta: [{ title: "Muchera Wrapped 2026 | Muchera Origin" }, { name: "robots", content: "noindex,nofollow" }] }),
   component: MucheraWrappedPage,
 });
@@ -24,6 +31,25 @@ function downloadCard(brand: string, orders: number, pages: number) {
 
 function MucheraWrappedPage() {
   const data = Route.useLoaderData() as any;
+  if (data.verificationRequired) return <WrappedVerificationPrompt email={data.email} />;
+  return <MucheraWrappedStories data={data} />;
+}
+
+function WrappedVerificationPrompt({ email }: { email: string | null }) {
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState("");
+  const resend = async () => {
+    if (!email || sending) return;
+    setSending(true);
+    setMessage("");
+    const { error } = await supabase.auth.resend({ type: "signup", email });
+    setMessage(error ? error.message : "Verification email sent. Open the latest message from your inbox and follow its confirmation link, then return here.");
+    setSending(false);
+  };
+  return <main className="grid min-h-[75svh] place-items-center bg-[#09090b] px-4 py-10 text-white"><section className="w-full max-w-lg rounded-3xl border border-white/10 bg-white/[.06] p-7 shadow-2xl md:p-10"><div className="text-xs font-bold tracking-[.24em] text-violet-300">MUCHERA WRAPPED · 2026</div><h1 className="mt-5 text-3xl font-black md:text-4xl">One quick verification first.</h1><p className="mt-4 text-sm leading-6 text-white/70">Your personal recap is linked to your customer account. Confirm the email address on that account so we can show your own activity privately.</p>{email && <p className="mt-4 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm">{email}</p>}{email && <button type="button" onClick={resend} disabled={sending} className="mt-5 w-full rounded-full bg-white px-5 py-3 text-sm font-bold text-black disabled:opacity-50">{sending ? "Sending…" : "Resend verification email"}</button>}{!email && <p className="mt-5 text-sm text-amber-200">This account has no email address available for verification. Sign in with the customer account that has your verified email.</p>}{message && <p role="status" className="mt-4 text-sm text-violet-200">{message}</p>}<a href="/auth" className="mt-5 block text-center text-sm text-white/60 underline underline-offset-4">Return to sign in</a></section></main>;
+}
+
+function MucheraWrappedStories({ data }: { data: any }) {
   const [index, setIndex] = useState(0);
   const [businessView, setBusinessView] = useState(false);
   const reduceMotion = useReducedMotion();
