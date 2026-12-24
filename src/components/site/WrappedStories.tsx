@@ -705,7 +705,7 @@ export function WrappedStories({
       }
       setSaveProgress({ current: cards.length, total: cards.length });
       const archive = await createWrappedZip(exported);
-      downloadBlob(archive, `${fileName.replace(/\\.png$/i, "")}-all-cards.zip`);
+      downloadBlob(archive, `${fileName.replace(/\.png$/i, "")}-all-cards.zip`);
     } catch (error) {
       console.error("Wrapped ZIP export failed", error);
       window.alert(error instanceof Error ? error.message : "The Wrapped ZIP could not be created. Please try again.");
