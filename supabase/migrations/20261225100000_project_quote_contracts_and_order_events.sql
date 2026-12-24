@@ -15,7 +15,7 @@ create index if not exists project_messages_project_kind_created_idx
 alter table public.client_projects drop constraint if exists client_projects_status_check;
 alter table public.client_projects
   add constraint client_projects_status_check
-  check (status in ('submitted','reviewing','in_progress','client_review','approved','delivered'));
+  check (status in ('submitted','reviewing','quoted','in_progress','client_review','approved','delivered'));
 
 create table if not exists public.project_contracts (
   id uuid primary key default gen_random_uuid(),
@@ -243,10 +243,44 @@ create trigger project_quote_order_events
 after insert or update of status on public.project_quotes
 for each row execute function public.append_project_order_event();
 
+create or replace function public.sync_project_status_from_quote()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  if new.status = 'sent' then
+    update public.client_projects
+      set status = 'quoted'
+      where id = new.project_id and status in ('submitted','reviewing');
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists sync_project_status_from_quote on public.project_quotes;
+create trigger sync_project_status_from_quote
+after insert or update of status on public.project_quotes
+for each row execute function public.sync_project_status_from_quote();
+
 drop trigger if exists project_payment_order_events on public.project_payments;
 create trigger project_payment_order_events
 after update of status on public.project_payments
 for each row execute function public.append_project_order_event();
+
+create or replace function public.sync_project_status_from_payment()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  if new.status = 'paid' and new.status is distinct from old.status then
+    update public.client_projects
+      set status = 'in_progress'
+      where id = new.project_id and status in ('submitted','reviewing','quoted');
+  end if;
+  return new;
+end;
+$;
+drop trigger if exists sync_project_status_from_payment on public.project_payments;
+create trigger sync_project_status_from_payment
+after update of status on public.project_payments
+for each row execute function public.sync_project_status_from_payment();
 
 drop trigger if exists project_artwork_order_events on public.project_artwork_reviews;
 create trigger project_artwork_order_events
@@ -262,7 +296,7 @@ begin
     update public.client_projects
       set status = 'client_review'
       where id = new.project_id
-        and status in ('submitted','reviewing','in_progress','approved');
+        and status in ('submitted','reviewing','quoted','in_progress','approved');
   elsif new.status = 'changes_requested' and new.status is distinct from old.status then
     update public.client_projects
       set status = 'in_progress'
