@@ -1729,6 +1729,9 @@ body:has(.admin-shell) { padding-bottom: 0; }
 }
 .admin-tabs {
   position: relative;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+  overscroll-behavior-inline: contain;
   border-color: var(--admin-border);
   background: color-mix(in oklab, var(--admin-raised) 92%, transparent);
   box-shadow: var(--admin-shadow);
@@ -1737,12 +1740,12 @@ body:has(.admin-shell) { padding-bottom: 0; }
 }
 .admin-tab { position: relative; z-index: 1; color: var(--muted-foreground); transition: color 200ms cubic-bezier(.2,.8,.2,1), transform 200ms cubic-bezier(.2,.8,.2,1); }
 .admin-tab:hover { color: var(--foreground); }
-.admin-tab.is-active { color: var(--admin-accent); }
+.admin-tab.is-active { color: var(--admin-accent); background: var(--admin-accent-soft); }
 .admin-tab:focus-visible, .admin-mobile-tabs button:focus-visible, .admin-stat-card:focus-visible {
   outline: 2px solid var(--admin-accent);
   outline-offset: 3px;
 }
-.admin-tab-indicator {
+.admin-tab-indicator { display: none; /* Active tab uses its own pill surface; avoid a misaligned fixed-width slider. */
   position: absolute;
   z-index: 0;
   top: .375rem;
@@ -2441,9 +2444,16 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
   .client-portal-bottom-nav > * { font-size: 9px; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
-  .client-workspace > .grid { grid-template-columns: 12rem minmax(0, 1fr); gap: 1.25rem; }
+  /* Tablet: one full-width horizontal client nav above the workspace content. */
+  .client-workspace > .grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
   .client-workspace > .grid > aside { min-width: 0; }
-  .client-workspace > .grid > aside nav { flex-wrap: wrap; }
+  .client-workspace > .grid > aside nav[aria-label="Client space"] {
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    overscroll-behavior-inline: contain;
+  }
+  .client-workspace > .grid > aside nav[aria-label="Client space"]::-webkit-scrollbar { display: none; }
+  .client-workspace > .grid > aside nav[aria-label="Client space"] button { flex: 0 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .client-portal-bottom-nav, .client-workspace * { scroll-behavior: auto; }
