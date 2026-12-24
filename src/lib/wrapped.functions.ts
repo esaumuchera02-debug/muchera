@@ -137,13 +137,13 @@ export const getMucheraWrapped = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const [customerRowsResult, projectResult, offerResult] = await Promise.all([
       db.from("print_orders").select("id,status,created_at,customer_name,total_amount,items")
-        .ilike("customer_email", email).gte("created_at", start).lt("created_at", end)
+        .eq("customer_email", email).gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(1000),
       db.from("client_projects").select("id,service_slug,status,payment_stage,created_at")
-        .ilike("contact_email", email).gte("created_at", start).lt("created_at", end)
+        .eq("contact_email", email).gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(1000),
       db.from("custom_offers").select("id,status,created_at")
-        .ilike("client_email", email).gte("created_at", start).lt("created_at", end)
+        .eq("client_email", email).gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(1000).then(optionalTable),
     ]);
     if (customerRowsResult.error || projectResult.error || offerResult.error) {
