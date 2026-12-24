@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { createZoomProjectMeeting } from "@/lib/project-meetings.functions";
+import { sendProjectMessage } from "@/lib/projects.functions";
+import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +18,7 @@ const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "ima
 const formatDate = (value: string) => new Date(value).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" });
 
 export function ProjectWorkroom({ projectId, studio }: { projectId: string; studio: boolean }) {
+  const sendMessageAction = useServerFn(sendProjectMessage);
   const [userId, setUserId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
@@ -73,9 +76,8 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
     event.preventDefault();
     if (!canSend || busy || !userId) return;
     setBusy(true); setError(""); setNotice("");
-    const result = await (supabase as any).from("project_messages").insert({ project_id: projectId, sender_id: userId, body: body.trim() });
-    if (result.error) setError("Message not sent. Check your connection and try again.");
-    else { setBody(""); await refresh().catch(() => undefined); }
+    try { await sendMessageAction({ data: { projectId, body: body.trim() } }); setBody(""); await refresh().catch(() => undefined); }
+    catch { setError("Message not sent. Check your connection and try again."); }
     setBusy(false);
   }
 
