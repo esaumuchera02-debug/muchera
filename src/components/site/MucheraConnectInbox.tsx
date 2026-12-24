@@ -37,7 +37,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
       .subscribe();
     const timer = window.setInterval(() => { void loadLatest(); }, 30000);
     return () => { active = false; window.clearInterval(timer); void supabase.removeChannel(channel); };
-  }, [projectIds.join("|"), studio]);
+  }, [projectIds, studio]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const selected = rows.find(project => project.id === selectedId) ?? null;
