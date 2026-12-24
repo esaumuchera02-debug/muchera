@@ -41,6 +41,13 @@ type WrappedPersonal = {
   offers: number;
   pages: number;
   spentKes: number;
+  monthly: Array<[string, number]>;
+  busiestDay: string | null;
+  orderingVibe: string;
+  firstActivityAt: string | null;
+  latestActivityAt: string | null;
+  activeDays: number;
+  topThree: Array<{ name: string; count: number }>;
 };
 
 function MucheraWrappedPage() {
@@ -64,15 +71,16 @@ function WrappedVerificationPrompt({ email, year }: { email: string | null; year
   return <main className="grid min-h-[75svh] place-items-center bg-[#09090b] px-4 py-10 text-white"><section className="w-full max-w-lg rounded-3xl border border-white/10 bg-white/[.06] p-7 shadow-2xl md:p-10"><div className="text-xs font-bold tracking-[.24em] text-violet-300">MUCHERA WRAPPED · {year}</div><h1 className="mt-5 text-3xl font-black md:text-4xl">One quick verification first.</h1><p className="mt-4 text-sm leading-6 text-white/70">Your personal recap is linked to your customer account. Confirm the email address on that account so we can show your own activity privately.</p>{email && <p className="mt-4 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm">{email}</p>}{email && <button type="button" onClick={resend} disabled={sending} className="mt-5 w-full rounded-full bg-white px-5 py-3 text-sm font-bold text-black disabled:opacity-50">{sending ? "Sending…" : "Resend verification email"}</button>}{!email && <p className="mt-5 text-sm text-amber-200">This account has no email address available for verification. Sign in with the customer account that has your verified email.</p>}{message && <p role="status" className="mt-4 text-sm text-violet-200">{message}</p>}<a href="/auth" className="mt-5 block text-center text-sm text-white/60 underline underline-offset-4">Return to sign in</a></section></main>;
 }
 
-const theme: WrappedTheme = {
-  brand: "Muchera Origin",
-  font: '"Space Grotesk", "Avenir Next", Arial, sans-serif',
-  deep: "#141218",
-  pale: "#fff0a8",
-  accent: "#e5196f",
-  pop: "#00a7d8",
-  sun: "#ffd21f",
+const editionThemes: Record<number, Omit<WrappedTheme, "brand" | "font"> & { edition: string }> = {
+  2026: { edition: "The Origin Edition", deep: "#141218", pale: "#fff0a8", accent: "#e5196f", pop: "#00a7d8", sun: "#ffd21f" },
+  2027: { edition: "The After Hours Edition", deep: "#100d1c", pale: "#eee7ff", accent: "#8b5cf6", pop: "#f59e0b", sun: "#c4b5fd" },
+  2028: { edition: "The New Canvas Edition", deep: "#101b24", pale: "#e7f4f2", accent: "#0f766e", pop: "#f97316", sun: "#a7f3d0" },
 };
+function themeForYear(year: number): WrappedTheme {
+  const hue = (year * 53 + 21) % 360;
+  const edition = editionThemes[year] ?? { edition: `The ${year} Colour Study`, deep: `hsl(${hue} 34% 10%)`, pale: `hsl(${hue} 42% 94%)`, accent: `hsl(${hue} 76% 54%)`, pop: `hsl(${(hue + 37) % 360} 78% 57%)`, sun: `hsl(${(hue + 67) % 360} 92% 72%)` };
+  return { brand: "Muchera Origin", font: '"Space Grotesk", "Avenir Next", Arial, sans-serif', ...edition };
+}
 
 const count = (value: number) => value.toLocaleString("en-KE");
 
@@ -83,30 +91,57 @@ const sayings: Record<string, string> = {
   "The Next Big Thing": "Still early days, but the vision is big.",
 };
 
+function dateLabel(value: string | null) {
+  return value ? new Intl.DateTimeFormat("en-KE", { day: "numeric", month: "short", timeZone: "Africa/Nairobi" }).format(new Date(value)) : "Not yet";
+}
+
 function slidesFor(p: WrappedPersonal, year: number): StorySlide[] {
   const name = p.name || "Creator";
   const month = p.favouriteMonth ?? "Still to come";
+  const topThree = p.topThree?.length ? p.topThree : [{ name: p.topProduct || "Your next big idea", count: 0 }];
+  const first = p.firstActivityAt;
+  const latest = p.latestActivityAt;
+  const spanDays = first && latest ? Math.max(1, Math.ceil((Date.parse(latest) - Date.parse(first)) / 86400000) + 1) : 0;
   return [
-    { kind: "intro", kicker: `Niaje ${name},`, title: "Here's how your year rolled.", note: `Your ${year} with Muchera, story by story.` },
+    { kind: "intro", kicker: `Niaje ${name},`, title: "Here's how your year rolled.", note: `Your ${year} with Muchera Origin — made of ideas, ink and ambition.` },
     {
-      kind: "stat",
-      kicker: "You stayed ready", title: "Every order started with a plan.", object: "ticket", sticker: "Total",
-      label: "Orders placed", value: count(p.orders), sub: `In ${year}`,
-      rows: [["Creative projects", count(p.projects)], ["Custom offers", count(p.offers)]],
-      tip: "Asante for trusting us with your ideas.",
+      kind: "stat", kicker: "You stayed ready", title: "Ideas don't make themselves.", object: "ticket", sticker: "Your year",
+      label: "Total activities", value: count(p.activities), sub: `Across ${year}`,
+      rows: [["Print orders", count(p.orders)], ["Creative projects", count(p.projects)], ["Custom offers", count(p.offers)]],
+      tip: "Asante for trusting Muchera with the work that matters.",
     },
     {
-      kind: "stat",
-      kicker: "Print life", title: "From your head to your hands.", object: "stack", sticker: "Fresh",
+      kind: "stat", kicker: "The timeline", title: "From your first move to your latest.", object: "ticket", sticker: "Timeline",
+      label: "Your Muchera year", value: `${spanDays} days`, sub: `${count(p.activeDays)} active days`,
+      rows: [["First activity", dateLabel(first)], ["Latest activity", dateLabel(latest)]],
+      tip: "Some ideas take a day. Great things take showing up.",
+    },
+    {
+      kind: "stat", kicker: "Print life", title: "You made ideas tangible.", object: "stack", sticker: "Fresh",
       label: "Pieces made", value: count(p.pieces), sub: "Prints, copies and creative work",
-      rows: [["Pages and copies", count(p.pages)]],
-      tip: "Printed, packed, and ready to go.",
+      rows: [["Pages and copies", count(p.pages)], ["Approx. stack height", `${Math.round(p.pages / 100)} cm`], ["Creative projects", count(p.projects)]],
+      tip: "From screen to paper — your ideas got real.",
     },
     {
-      kind: "stat",
-      kicker: "Your top pick", title: "You know what you like.", object: "stamp", sticker: "Noma",
-      label: "Top pick", value: p.topProduct, sub: "Your top pick this year",
-      rows: [["Busiest month", month]],
+      kind: "stat", kicker: "Your top three", title: "The things you kept coming back to.", object: "ticket", sticker: "Top 3",
+      label: "Most requested", value: topThree[0]?.name ?? "Still discovering", sub: "Ranked by recorded item quantities",
+      rows: topThree.map((item, index) => [`#${index + 1} ${item.name}`, count(item.count)]),
+      tip: "Your taste has a pattern. These were the repeat favourites.",
+    },
+    {
+      kind: "stat", kicker: "Your creative clock", title: "You had a time for getting things done.", object: "ticket", sticker: "Nairobi time",
+      label: "Your ordering vibe", value: p.orderingVibe, sub: "Based on the time your activity was recorded",
+      rows: [["Busiest day", p.busiestDay ?? "Still to discover"], ["Active days", count(p.activeDays)]],
+      tip: p.orderingVibe === "Early Bird" ? "You got the ideas moving before the day got busy." : p.orderingVibe === "Night-Owl Creator" ? "Late ideas, serious execution." : "Midday momentum. You made the hours count.",
+    },
+    {
+      kind: "monthly", kicker: "A year in motion", title: "Twelve months. Your own rhythm.", months: p.monthly,
+      busiestMonth: month, tip: "Every month had its own chapter.",
+    },
+    {
+      kind: "stat", kicker: "Your top pick", title: "You know what you came for.", object: "stamp", sticker: "Noma",
+      label: "Your number one", value: p.topProduct, sub: "Your most requested product or service",
+      rows: [["Busiest month", month], ["Total pieces", count(p.pieces)]],
       tip: p.favouriteMonth ? `${p.favouriteMonth} was your busiest month. Noma!` : "Your big month is still coming.",
     },
     {
@@ -115,7 +150,7 @@ function slidesFor(p: WrappedPersonal, year: number): StorySlide[] {
     },
     {
       kind: "summary", title: `That's your ${year}, ${name}`, pill: p.persona,
-      tiles: [["Orders", count(p.orders)], ["Pieces", count(p.pieces)], ["Top pick", p.topProduct], ["Busiest month", month]],
+      tiles: [["Activities", count(p.activities)], ["Pieces", count(p.pieces)], ["Top pick", p.topProduct], ["Busiest month", month]],
     },
   ];
 }
@@ -134,7 +169,7 @@ function MucheraWrappedStories({ data }: { data: any }) {
   return (
     <WrappedStories
       slides={slidesFor(personal, year)}
-      theme={theme}
+      theme={themeForYear(year)}
       logo={<Logo />}
       shareText={`My Muchera Wrapped ${year}: I am ${personal.persona}. ${personal.personaLine} #MucheraWrapped`}
       shareLine={shareLine}

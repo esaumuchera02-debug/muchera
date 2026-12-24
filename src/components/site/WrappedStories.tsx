@@ -3,6 +3,7 @@ import { Download, Music2, RotateCcw, Share2, VolumeX, X } from "lucide-react";
 
 export type WrappedTheme = {
   brand: string;
+  edition?: string;
   font: string;
   /** Dark brand ground. */
   deep: string;
@@ -30,6 +31,7 @@ export type StorySlide =
       tip: string;
     }
   | { kind: "persona"; name: string; saying: string; facts: Array<[string, string]> }
+  | { kind: "monthly"; kicker: string; title: string; months: Array<[string, number]>; busiestMonth: string | null; tip: string }
   | { kind: "summary"; title: string; pill: string; tiles: Array<[string, string]> };
 
 const WIDTH = 390;
@@ -265,11 +267,39 @@ function Poster({ slide, theme }: { slide: Extract<StorySlide, { kind: "summary"
   );
 }
 
+function Monthly({ slide, theme }: { slide: Extract<StorySlide, { kind: "monthly" }>; theme: WrappedTheme }) {
+  const max = Math.max(1, ...slide.months.map(([, value]) => value));
+  return (
+    <div className="absolute inset-0 text-white" style={{ background: theme.deep }}>
+      <div className="absolute inset-x-7 top-[88px]">
+        <p className="text-base font-bold" style={{ color: theme.pale }}>{slide.kicker}</p>
+        <h1 className="wr-rise mt-1 text-[32px] font-black leading-[1.05]">{slide.title}</h1>
+      </div>
+      <div className="absolute inset-x-7 top-[230px] rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
+        <div className="flex h-[260px] items-end gap-1.5">
+          {slide.months.map(([month, value]) => (
+            <div key={month} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-2">
+              <span className="text-[10px] font-bold text-white/75">{value || ""}</span>
+              <div className="w-full rounded-t-md" style={{ height: `${Math.max(value ? 7 : 2, value / max * 190)}px`, background: slide.busiestMonth === month ? theme.sun : theme.accent, opacity: value ? 1 : .2 }} />
+              <span className="text-[9px] font-semibold text-white/65">{month}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-5 border-t border-white/15 pt-4 text-sm font-extrabold" style={{ color: theme.sun }}>
+          Busiest month: {slide.busiestMonth ?? "Still to come"}
+        </p>
+      </div>
+      <p className="absolute inset-x-7 bottom-[70px] text-center text-base font-extrabold leading-snug" style={{ color: theme.pale }}>{slide.tip}</p>
+    </div>
+  );
+}
+
 function Slide({ slide, theme }: { slide: StorySlide; theme: WrappedTheme }) {
   let content: ReactNode;
   if (slide.kind === "intro") content = <Intro slide={slide} theme={theme} />;
   else if (slide.kind === "persona") content = <Kanga slide={slide} theme={theme} />;
   else if (slide.kind === "summary") content = <Poster slide={slide} theme={theme} />;
+  else if (slide.kind === "monthly") content = <Monthly slide={slide} theme={theme} />;
   else if (slide.object === "ticket") content = <Ticket slide={slide} theme={theme} />;
   else if (slide.object === "stack") content = <Stack slide={slide} theme={theme} />;
   else content = <Stamp slide={slide} theme={theme} />;
@@ -527,7 +557,7 @@ export function WrappedStories({
             ))}
           </div>
           <div className="absolute inset-x-4 top-7 flex items-center justify-between">
-            <div className="px-2 py-1 text-white drop-shadow-sm">{logo}</div>
+            <div className="flex items-center gap-2 px-2 py-1 text-white drop-shadow-sm">{logo}{theme.edition && <span className="hidden text-[9px] font-bold uppercase tracking-[.18em] text-white/70 sm:inline">{theme.edition}</span>}</div>
             <div className="flex items-center gap-2">
               {ownerButton}
               <button
