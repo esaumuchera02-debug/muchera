@@ -1,6 +1,6 @@
 export type BrandedDocumentLine = { label: string; value: string };
 export type BrandedDocument = {
-  kind: "RECEIPT" | "INVOICE";
+  kind: "RECEIPT" | "INVOICE" | "CONTRACT";
   number: string;
   date: string;
   recipient: string;
