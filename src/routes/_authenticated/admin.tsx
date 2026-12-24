@@ -12,14 +12,14 @@ import { AdminPrintOrders } from "@/components/site/AdminPrintOrders";
 import { AdminCustomOffers } from "@/components/site/AdminCustomOffers";
 import { AdminTasks } from "@/components/site/AdminTasks";
 import { AdminFinance } from "@/components/site/AdminFinance";
-import { AdminSupportTickets } from "@/components/site/AdminSupportTickets";
+import { AdminSupportTickets } from "@/components/site/AdminSupportTickets";\nimport { MucheraConnectInbox } from "@/components/site/MucheraConnectInbox";
 import { Logo } from "@/components/site/Logo";
 import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
-    tab: ["overview", "projects", "enquiries", "print-orders", "custom-offers", "tasks", "finance", "support", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
+    tab: ["overview", "projects", "enquiries", "print-orders", "custom-offers", "tasks", "finance", "messages", "support", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
   }),
   head: () => ({ meta: [
     { title: "Studio workspace — MUCHERA ORIGIN" },
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "support" | "settings";
+type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "messages" | "support" | "settings";
 const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "projects", label: "Projects", icon: BriefcaseBusiness },
@@ -42,7 +42,7 @@ const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "custom-offers", label: "Custom Offers", icon: FileText },
   { id: "tasks", label: "Tasks", icon: ListTodo },
   { id: "finance", label: "Finance", icon: Banknote },
-  { id: "support", label: "Support inbox", icon: MessageSquareText },
+  { id: "messages", label: "Messages", icon: MessageSquareText },\n  { id: "support", label: "Support inbox", icon: MessageSquareText },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
 
@@ -303,7 +303,7 @@ function AdminPage() {
           {tab === "custom-offers" && <AdminCustomOffers />}
           {tab === "tasks" && <AdminTasks />}
           {tab === "finance" && <AdminFinance />}
-          {tab === "support" && <AdminSupportTickets />}
+          {tab === "messages" && <MucheraConnectInbox studio />}\n          {tab === "support" && <AdminSupportTickets />}
           {tab === "settings" && <StudioProfileForm onDirtyChange={setHasUnsavedChanges} />}
         </div>
       </>}
@@ -319,6 +319,6 @@ function AdminPage() {
         {!!enquiries.length && <CommandGroup heading="Enquiries">{enquiries.map(enquiry => <CommandItem key={enquiry.id} value={`enquiry ${enquiry.service_name} ${enquiry.customer_name}`} onSelect={() => { if (changeTab("enquiries")) { setPaletteOpen(false); setFocusedEnquiryId(enquiry.id); setFilter("all"); } }}><Mail className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{enquiry.service_name} · {enquiry.customer_name}</span><CommandShortcut>Enquiry</CommandShortcut></CommandItem>)}</CommandGroup>}
       </CommandList>
     </CommandDialog>
-    <nav aria-label="Studio navigation" className="admin-mobile-tabs">{([{ id: "overview", label: "Home", icon: LayoutDashboard }, { id: "projects", label: "Projects", icon: BriefcaseBusiness }, { id: "enquiries", label: "Enquiries", icon: Mail }, { id: "support", label: "Messages", icon: MessageSquareText }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => changeTab(id)}><Icon className="h-5 w-5" /><span>{label}</span></button>)}<button type="button" aria-label="More workspace sections" onClick={() => setPaletteOpen(true)}><MoreHorizontal className="h-5 w-5" /><span>More</span></button></nav>
+    <nav aria-label="Studio navigation" className="admin-mobile-tabs">{([{ id: "overview", label: "Home", icon: LayoutDashboard }, { id: "projects", label: "Projects", icon: BriefcaseBusiness }, { id: "enquiries", label: "Enquiries", icon: Mail }, { id: "messages", label: "Messages", icon: MessageSquareText }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => changeTab(id)}><Icon className="h-5 w-5" /><span>{label}</span></button>)}<button type="button" aria-label="More workspace sections" onClick={() => setPaletteOpen(true)}><MoreHorizontal className="h-5 w-5" /><span>More</span></button></nav>
   </div>;
 }
