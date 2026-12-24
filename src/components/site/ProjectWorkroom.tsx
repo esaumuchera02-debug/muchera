@@ -50,7 +50,28 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
       (supabase as any).from("project_files").select("id,file_name,storage_path,mime_type,size_bytes,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(50),
     ]);
     if (m.error || mt.error || f.error) throw m.error ?? mt.error ?? f.error;
-    setMessages((m.data ?? []) as Message[]);
+    const messageRows = (m.data ?? []) as Message[];
+    setMessages(messageRows);
+    if (messageRows.length && userIdRef.current) {
+      const messageIds = messageRows.map(message => message.id);
+      const receipts = await (supabase as any).from("project_message_reads").select("message_id,reader_id,read_at").in("message_id", messageIds);
+      if (!receipts.error) {
+        const receiptRows = receipts.data ?? [];
+        setReadMessageIds(new Set(receiptRows.filter((receipt: MessageRead) => receipt.reader_id !== userIdRef.current).map((receipt: MessageRead) => receipt.message_id)));
+      }
+      const incoming = messageRows.filter(message => message.sender_id !== userIdRef.current);
+      if (incoming.length) {
+        const existing = await (supabase as any).from("project_message_reads").select("message_id").eq("reader_id", userIdRef.current).in("message_id", incoming.map(message => message.id));
+        if (!existing.error) {
+          const seen = new Set((existing.data ?? []).map((receipt: { message_id: string }) => receipt.message_id));
+          const unread = incoming.filter(message => !seen.has(message.id));
+          if (unread.length) {
+            const marked = await (supabase as any).from("project_message_reads").insert(unread.map(message => ({ message_id: message.id, reader_id: userIdRef.current })));
+            if (!marked.error) setReadMessageIds(previous => new Set([...previous, ...unread.map(message => message.id)]));
+          }
+        }
+      }
+    }
     setMeetings((mt.data ?? []) as Meeting[]);
     setFiles((f.data ?? []) as SharedFile[]);
   }
