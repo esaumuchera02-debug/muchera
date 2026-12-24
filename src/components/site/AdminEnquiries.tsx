@@ -108,7 +108,7 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
   const client = useQueryClient();
   const convert = useServerFn(convertServiceEnquiry);
-  const convertMutation = useMutation({
+  const convertMutation = useMutation<{ projectId: string; alreadyConverted: boolean; notificationEmail: "sent" | "suppressed" | "failed" | "not_needed" }, Error, string>({
     mutationFn: (enquiryId: string) => convert({ data: { enquiryId } }),
     onSuccess: result => {
       void client.invalidateQueries({ queryKey: ["enquiries"] });
