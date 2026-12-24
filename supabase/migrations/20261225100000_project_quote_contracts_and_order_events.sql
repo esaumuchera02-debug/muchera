@@ -100,7 +100,7 @@ begin
   if not found then raise exception 'Quote not found'; end if;
   if v_quote.status <> 'sent' then raise exception 'Only a sent quote can be accepted or declined'; end if;
 
-  select * into v_project from public.client_projects where id = v_quote.project_id;
+  select * into v_project from public.client_projects where id = v_quote.project_id for update;
   if p_accept then
     select * into v_profile from public.studio_profile where id = 1;
     select coalesce(max(version),0) + 1 into v_version
