@@ -1,14 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, ChevronLeft, Palette, RefreshCw, Save, Sparkles } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Check, ChevronLeft, Palette, Save, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { WrappedTheme } from "@/components/site/WrappedStories";
-
-export const Route = createFileRoute("/_authenticated/admin/wrapped-studio")({
-  staticData: { sitemap: false },
-  head: () => ({ meta: [{ title: "Annual Wrapped Studio" }, { name: "robots", content: "noindex" }] }),
-  component: WrappedStudio,
-});
 
 type ThemeDraft = WrappedTheme & { year: number; status: "draft" | "approved" };
 const BRAND = undefined; // replaced per repository below
