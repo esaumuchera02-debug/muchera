@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { createZoomProjectMeeting } from "@/lib/project-meetings.functions";
 import { sendProjectMessage } from "@/lib/projects.functions";
@@ -20,6 +20,12 @@ const formatDate = (value: string) => new Date(value).toLocaleString("en-KE", { 
 export function ProjectWorkroom({ projectId, studio }: { projectId: string; studio: boolean }) {
   const sendMessageAction = useServerFn(sendProjectMessage);
   const [userId, setUserId] = useState("");
+  const userIdRef = useRef("");
+  const chatChannelRef = useRef<any>(null);
+  const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [otherOnline, setOtherOnline] = useState(false);
+  const [otherTyping, setOtherTyping] = useState(false);
+  const [readMessageIds, setReadMessageIds] = useState<Set<string>>(() => new Set());
   const [messages, setMessages] = useState<Message[]>([]);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [files, setFiles] = useState<SharedFile[]>([]);
@@ -56,6 +62,7 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
         const { data, error: authError } = await supabase.auth.getUser();
         if (authError || !data.user) throw new Error("Sign in to use your project workroom.");
         if (!active) return;
+        userIdRef.current = data.user.id;
         setUserId(data.user.id);
         await refresh();
       } catch (e) {
@@ -64,12 +71,21 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
         if (active) setLoading(false);
       }
     })();
-    const channel = supabase.channel(`workroom-${projectId}`)
+    const channel = supabase.channel(`workroom-${projectId}`, { config: { presence: { key: `project-${projectId}` }, broadcast: { self: false } } })
+      .on("presence", { event: "sync" }, () => {
+        const presence = channel.presenceState() as Record<string, Array<{ user_id?: string }>>;
+        setOtherOnline(Object.values(presence).flat().some(member => member.user_id && member.user_id !== userIdRef.current));
+      })
+      .on("broadcast", { event: "typing" }, ({ payload }: { payload: { user_id?: string; typing?: boolean } }) => {
+        if (payload?.user_id && payload.user_id !== userIdRef.current) setOtherTyping(!!payload.typing);
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "project_messages", filter: `project_id=eq.${projectId}` }, () => { void refresh().catch(() => undefined); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_message_reads" }, () => { void refresh().catch(() => undefined); })
       .on("postgres_changes", { event: "*", schema: "public", table: "project_meetings", filter: `project_id=eq.${projectId}` }, () => { void refresh().catch(() => undefined); })
       .on("postgres_changes", { event: "*", schema: "public", table: "project_files", filter: `project_id=eq.${projectId}` }, () => { void refresh().catch(() => undefined); })
-      .subscribe();
-    return () => { active = false; void supabase.removeChannel(channel); };
+      .subscribe(async (status: string) => { if (status === "SUBSCRIBED" && userIdRef.current) await channel.track({ user_id: userIdRef.current, studio, online_at: new Date().toISOString() }); });
+    chatChannelRef.current = channel;
+    return () => { active = false; if (typingTimerRef.current) clearTimeout(typingTimerRef.current); chatChannelRef.current = null; void supabase.removeChannel(channel); };
   }, [projectId]);
 
   async function sendMessage(event: FormEvent) {
