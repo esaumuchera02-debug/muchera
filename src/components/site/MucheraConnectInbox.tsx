@@ -7,15 +7,44 @@ import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
 import { projectsQuery, statusLabel } from "@/lib/projects";
 import { serviceCatalog } from "@/lib/service-catalog";
 
-type LatestMessage = { project_id: string; body: string; created_at: string; sender_id: string };\n\nexport function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
-  const projects = useQuery(projectsQuery(studio));\n  const [latestMessages, setLatestMessages] = useState<Record<string, LatestMessage>>({});\n  const projectIds = useMemo(() => rows.map(project => project.id), [rows]);\n\n  useEffect(() => {\n    if (!projectIds.length) { setLatestMessages({}); return; }\n    let active = true;\n    const loadLatest = async () => {\n      const { data, error } = await (supabase as any).from("project_messages")\n        .select("project_id,body,created_at,sender_id")\n        .in("project_id", projectIds)\n        .order("created_at", { ascending: false })\n        .limit(500);\n      if (!active || error) return;\n      const next: Record<string, LatestMessage> = {};\n      for (const message of (data ?? []) as LatestMessage[]) {\n        if (!next[message.project_id]) next[message.project_id] = message;\n      }\n      setLatestMessages(next);\n    };\n    void loadLatest();\n    const channel = supabase.channel(`connect-inbox-${studio ? "studio" : "client"}`)\n      .on("postgres_changes", { event: "*", schema: "public", table: "project_messages" }, () => { void loadLatest(); })\n      .subscribe();\n    const timer = window.setInterval(() => { void loadLatest(); }, 30000);\n    return () => { active = false; window.clearInterval(timer); void supabase.removeChannel(channel); };\n  }, [projectIds.join("|"), studio]);
+type LatestMessage = { project_id: string; body: string; created_at: string; sender_id: string };
+
+export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
+  const projects = useQuery(projectsQuery(studio));
   const rows = projects.data ?? [];
+  const [latestMessages, setLatestMessages] = useState<Record<string, LatestMessage>>({});
+  const projectIds = useMemo(() => rows.map(project => project.id), [rows]);
+
+  useEffect(() => {
+    if (!projectIds.length) { setLatestMessages({}); return; }
+    let active = true;
+    const loadLatest = async () => {
+      const { data, error } = await (supabase as any).from("project_messages")
+        .select("project_id,body,created_at,sender_id")
+        .in("project_id", projectIds)
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (!active || error) return;
+      const next: Record<string, LatestMessage> = {};
+      for (const message of (data ?? []) as LatestMessage[]) {
+        if (!next[message.project_id]) next[message.project_id] = message;
+      }
+      setLatestMessages(next);
+    };
+    void loadLatest();
+    const channel = supabase.channel(`connect-inbox-${studio ? "studio" : "client"}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_messages" }, () => { void loadLatest(); })
+      .subscribe();
+    const timer = window.setInterval(() => { void loadLatest(); }, 30000);
+    return () => { active = false; window.clearInterval(timer); void supabase.removeChannel(channel); };
+  }, [projectIds.join("|"), studio]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const selected = rows.find(project => project.id === selectedId) ?? null;
   const filtered = rows.filter(project => {
     const term = search.trim().toLocaleLowerCase();
     return !term || project.title.toLocaleLowerCase().includes(term) ||
+      (project.contact_name ?? "").toLocaleLowerCase().includes(term) ||
       (serviceCatalog.find(item => item.slug === project.service_slug)?.name ?? "").toLocaleLowerCase().includes(term);
   });
 
