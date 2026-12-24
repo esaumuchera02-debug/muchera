@@ -19,7 +19,7 @@ export const createZoomProjectMeeting = createServerFn({ method: "POST" })
       throw new Error("Only the Muchera studio can create Zoom meetings.");
     }
 
-    const { data: meeting, error: meetingError } = await context.supabase
+    const { data: meeting, error: meetingError } = await (context.supabase as any)
       .from("project_meetings")
       .select("id,project_id,title,agenda,starts_at,ends_at,timezone,status,meeting_url")
       .eq("id", data.meetingId)
@@ -90,7 +90,7 @@ export const createZoomProjectMeeting = createServerFn({ method: "POST" })
       throw new Error("Zoom could not create this meeting. Check the host account, app permissions and Zoom plan.");
     }
 
-    const { error: updateError } = await context.supabase
+    const { error: updateError } = await (context.supabase as any)
       .from("project_meetings")
       .update({ status: "confirmed", meeting_url: zoomMeeting.join_url })
       .eq("id", meeting.id)
