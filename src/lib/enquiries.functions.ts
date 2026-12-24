@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { enquirySchema, validateFiles } from "./enquiry-schema";
 import { findService } from "./service-catalog";
 import { reservePublicIntakeRateLimit } from "./public-intake-rate-limit.server";
@@ -47,4 +48,42 @@ export const submitEnquiry = createServerFn({ method: "POST" })
       if (attachments.length) await supabaseAdmin.storage.from("enquiry-files").remove(attachments.map(a => a.path));
       throw error;
     }
+  });
+
+/** Promote an enquiry into a private project owned by the verified account using the same email. */
+export const convertServiceEnquiry = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const value = input as { enquiryId?: unknown };
+    if (typeof value?.enquiryId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.enquiryId)) throw new Error("Invalid service enquiry.");
+    return { enquiryId: value.enquiryId };
+  })
+  .handler(async ({ data, context }) => {
+    const access = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (access.error || !access.data) throw new Error("Only the studio can convert service enquiries.");
+    const { data: converted, error } = await (context.supabase as any).rpc("convert_service_enquiry_to_project", { p_enquiry_id: data.enquiryId });
+    if (error || !converted) {
+      const message = error?.message ?? "The enquiry could not be converted.";
+      if (message.includes("client must create an account")) throw new Error("This client needs to create a Muchera account and verify this same email address before conversion. The enquiry and attachments are safe.");
+      throw new Error(message);
+    }
+    const result = converted as { project_id: string; already_converted: boolean; contact_email: string; contact_name: string; title: string };
+    let notificationEmail: "sent" | "suppressed" | "failed" | "not_needed" = "not_needed";
+    if (!result.already_converted) {
+      try {
+        const { sendTemplateEmail } = await import("./email-templates/send-email");
+        const sent = await sendTemplateEmail("project-update", result.contact_email, {
+          idempotencyKey: "enquiry-converted:" + data.enquiryId,
+          templateData: {
+            name: result.contact_name, title: result.title, reference: result.project_id.slice(0, 8),
+            status: "Brief review",
+            note: "Your enquiry has been added to your private Muchera project workspace. Sign in with this email address to follow progress and continue the conversation with the studio.",
+            updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
+            projectUrl: "https://muchera.co.ke/projects/" + result.project_id,
+          },
+        });
+        notificationEmail = sent.sent ? "sent" : "suppressed";
+      } catch { notificationEmail = "failed"; }
+    }
+    return { projectId: result.project_id, alreadyConverted: result.already_converted, notificationEmail };
   });
