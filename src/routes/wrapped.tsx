@@ -168,6 +168,7 @@ function MucheraWrappedStories({ data }: { data: any }) {
 
   return (
     <WrappedStories
+      year={year}
       slides={slidesFor(personal, year)}
       theme={themeForYear(year)}
       logo={<Logo />}
