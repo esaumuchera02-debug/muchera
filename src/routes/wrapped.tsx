@@ -4,7 +4,7 @@ import { ArrowLeft, Trophy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMucheraWrapped } from "@/lib/wrapped.functions";
 import { isVerifiedSupabaseUser } from "@/lib/verified-supabase-user";
-import { wrappedPeriod } from "@/lib/wrapped-year";
+import { wrappedPeriod, wrappedSeason, nairobiYear } from "@/lib/wrapped-year";
 import { Logo } from "@/components/site/Logo";
 import { WrappedStories, type StorySlide, type WrappedTheme } from "@/components/site/WrappedStories";
 
@@ -15,6 +15,7 @@ export const Route = createFileRoute("/wrapped")({
     if (!data.user) throw redirect({ to: "/auth" });
   },
   loader: async () => {
+    if (wrappedSeason() === null) return { available: false as const, year: nairobiYear() };
     const { data } = await supabase.auth.getUser();
     if (!isVerifiedSupabaseUser(data.user)) {
       return { verificationRequired: true as const, email: data.user?.email ?? null, year: wrappedPeriod().year };
@@ -43,6 +44,7 @@ type WrappedPersonal = {
 
 function MucheraWrappedPage() {
   const data = Route.useLoaderData() as any;
+  if (data.available === false) return <main className="grid min-h-[70svh] place-items-center bg-[#09090b] px-5 text-center text-white"><section className="max-w-md"><p className="text-xs font-bold tracking-[.22em] text-violet-300">MUCHERA ORIGIN · ANNUAL RECAP</p><h1 className="mt-4 text-3xl font-black">Your story returns on 1 December.</h1><p className="mt-3 text-sm leading-6 text-white/70">Wrapped is a once-a-year event, open from 1 December to 31 January. Check back when the next story drops.</p><a href="/" className="mt-6 inline-flex rounded-full bg-white px-5 py-3 text-sm font-bold text-black">Back to Muchera Origin</a></section></main>;
   if (data.verificationRequired) return <WrappedVerificationPrompt email={data.email} year={data.year} />;
   return <MucheraWrappedStories data={data} />;
 }
