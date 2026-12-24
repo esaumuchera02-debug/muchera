@@ -9,7 +9,7 @@ export type PaymentPreference = typeof paymentPreferences[number];
 export type PaymentStage = typeof paymentStages[number];
 
 export const paymentPreferenceLabels: Record<PaymentPreference, string> = {
-  discuss: "Discuss with the studio",
+  discuss: "Payment arrangement to be confirmed",
   direct: "Direct studio 50/50",
   upfront: "100% upfront",
   escrow: "Escrow.com",
