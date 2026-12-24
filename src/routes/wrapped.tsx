@@ -77,7 +77,8 @@ const editionThemes: Record<number, Omit<WrappedTheme, "brand" | "font"> & { edi
   2028: { edition: "The New Canvas Edition", deep: "#101b24", pale: "#e7f4f2", accent: "#0f766e", pop: "#f97316", sun: "#a7f3d0" },
 };
 function themeForYear(year: number): WrappedTheme {
-  const edition = editionThemes[year] ?? editionThemes[2028]!;
+  const hue = (year * 53 + 21) % 360;
+  const edition = editionThemes[year] ?? { edition: `The ${year} Colour Study`, deep: `hsl(${hue} 34% 10%)`, pale: `hsl(${hue} 42% 94%)`, accent: `hsl(${hue} 76% 54%)`, pop: `hsl(${(hue + 37) % 360} 78% 57%)`, sun: `hsl(${(hue + 67) % 360} 92% 72%)` };
   return { brand: "Muchera Origin", font: '"Space Grotesk", "Avenir Next", Arial, sans-serif', ...edition };
 }
 
