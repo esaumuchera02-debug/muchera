@@ -32,8 +32,8 @@ export const freelanceProfiles = {
 
 export const paymentTerms: Record<Exclude<PaymentPreference, "discuss">, { title: string; summary: string; points: string[] }> = {
   direct: {
-    title: "Direct studio 50/50",
-    summary: "A two-part studio payment, not an escrow service.",
+    title: "50/50 payment",
+    summary: "Pay half to begin and the remaining half at the agreed completion stage. This is a direct studio payment, not escrow.",
     points: [
       "50% commencement deposit after the scope, price and schedule are agreed in writing.",
       "The remaining 50% is due on approval, before clean master or final unwatermarked files are released.",
