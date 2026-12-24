@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,9 +31,9 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
 
   async function refresh() {
     const [m, mt, f] = await Promise.all([
-      supabase.from("project_messages").select("id,project_id,sender_id,body,created_at").eq("project_id", projectId).order("created_at", { ascending: true }).limit(200),
-      supabase.from("project_meetings").select("id,title,agenda,meeting_type,meeting_channel,starts_at,ends_at,timezone,status,meeting_url,studio_note").eq("project_id", projectId).order("starts_at", { ascending: true }).limit(50),
-      supabase.from("project_files").select("id,file_name,storage_path,mime_type,size_bytes,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(50),
+      (supabase as any).from("project_messages").select("id,project_id,sender_id,body,created_at").eq("project_id", projectId).order("created_at", { ascending: true }).limit(200),
+      (supabase as any).from("project_meetings").select("id,title,agenda,meeting_type,meeting_channel,starts_at,ends_at,timezone,status,meeting_url,studio_note").eq("project_id", projectId).order("starts_at", { ascending: true }).limit(50),
+      (supabase as any).from("project_files").select("id,file_name,storage_path,mime_type,size_bytes,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(50),
     ]);
     if (m.error || mt.error || f.error) throw m.error ?? mt.error ?? f.error;
     setMessages((m.data ?? []) as Message[]);
@@ -64,17 +64,17 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
     return () => { active = false; void supabase.removeChannel(channel); };
   }, [projectId]);
 
-  async function sendMessage(event: React.FormEvent) {
+  async function sendMessage(event: FormEvent) {
     event.preventDefault();
     if (!canSend || busy || !userId) return;
     setBusy(true); setError(""); setNotice("");
-    const result = await supabase.from("project_messages").insert({ project_id: projectId, sender_id: userId, body: body.trim() });
+    const result = await (supabase as any).from("project_messages").insert({ project_id: projectId, sender_id: userId, body: body.trim() });
     if (result.error) setError("Message not sent. Check your connection and try again.");
     else { setBody(""); await refresh().catch(() => undefined); }
     setBusy(false);
   }
 
-  async function requestMeeting(event: React.FormEvent) {
+  async function requestMeeting(event: FormEvent) {
     event.preventDefault();
     if (!userId || busy || !startsAt || !endsAt) return;
     const start = new Date(startsAt); const end = new Date(endsAt);
@@ -82,7 +82,7 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
       setError("Choose a future time and a meeting duration of up to three hours."); return;
     }
     setBusy(true); setError(""); setNotice("");
-    const result = await supabase.from("project_meetings").insert({ project_id: projectId, created_by: userId, title: title.trim(), agenda: agenda.trim(), meeting_type: "project_review", meeting_channel: "video", starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: "Africa/Nairobi" });
+    const result = await (supabase as any).from("project_meetings").insert({ project_id: projectId, created_by: userId, title: title.trim(), agenda: agenda.trim(), meeting_type: "project_review", meeting_channel: "video", starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: "Africa/Nairobi" });
     if (result.error) setError("Meeting request could not be sent. Please check the date and try again.");
     else { setAgenda(""); setNotice("Meeting request sent. The studio will confirm it and share joining details."); await refresh().catch(() => undefined); }
     setBusy(false);
@@ -90,7 +90,7 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
 
   async function updateMeetingStatus(meetingId: string, status: "confirmed" | "cancelled" | "completed") {
     setError(""); setNotice("");
-    const result = await supabase.from("project_meetings").update({ status }).eq("id", meetingId);
+    const result = await (supabase as any).from("project_meetings").update({ status }).eq("id", meetingId);
     if (result.error) setError("Meeting status could not be updated.");
     else await refresh().catch(() => undefined);
   }
@@ -103,7 +103,7 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
     const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
     const uploaded = await supabase.storage.from("project-workroom-files").upload(path, file, { contentType: file.type, upsert: false });
     if (uploaded.error) { setError("File upload failed. Please try again."); setBusy(false); return; }
-    const record = await supabase.from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: file.name.slice(0, 180), storage_path: path, mime_type: file.type, size_bytes: file.size });
+    const record = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: file.name.slice(0, 180), storage_path: path, mime_type: file.type, size_bytes: file.size });
     if (record.error) {
       await supabase.storage.from("project-workroom-files").remove([path]);
       setError("The file record could not be saved. The upload was rolled back.");
