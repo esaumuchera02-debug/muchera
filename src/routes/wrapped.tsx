@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, Trophy } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMucheraWrapped } from "@/lib/wrapped.functions";
@@ -10,14 +10,10 @@ import { WrappedStories, type StorySlide, type WrappedTheme } from "@/components
 
 export const Route = createFileRoute("/wrapped")({
   staticData: { sitemap: "exclude-subtree" },
-  beforeLoad: async () => {
-    if (wrappedSeason() === null) return;
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
-  },
   loader: async () => {
     if (wrappedSeason() === null) return { available: false as const, year: nairobiYear() };
     const { data } = await supabase.auth.getUser();
+    if (!data.user) return { guestAccessRequired: true as const, year: wrappedPeriod().year };
     if (!isVerifiedSupabaseUser(data.user)) {
       return { verificationRequired: true as const, email: data.user?.email ?? null, year: wrappedPeriod().year };
     }
@@ -53,8 +49,30 @@ type WrappedPersonal = {
 function MucheraWrappedPage() {
   const data = Route.useLoaderData() as any;
   if (data.available === false) return <main className="grid min-h-[70svh] place-items-center bg-[#09090b] px-5 text-center text-white"><section className="max-w-md"><p className="text-xs font-bold tracking-[.22em] text-violet-300">MUCHERA ORIGIN · ANNUAL RECAP</p><h1 className="mt-4 text-3xl font-black">Your story returns on 1 December.</h1><p className="mt-3 text-sm leading-6 text-white/70">Wrapped is a once-a-year event, open from 1 December to 31 January. Check back when the next story drops.</p><a href="/" className="mt-6 inline-flex rounded-full bg-white px-5 py-3 text-sm font-bold text-black">Back to Muchera Origin</a></section></main>;
+  if (data.guestAccessRequired) return <MucheraGuestAccess year={data.year} />;
   if (data.verificationRequired) return <WrappedVerificationPrompt email={data.email} year={data.year} />;
   return <MucheraWrappedStories data={data} />;
+}
+
+
+function MucheraGuestAccess({ year }: { year: number }) {
+  const [email, setEmail] = useState("");
+  const [sending, setSending] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (sending) return;
+    setSending(true); setMessage(""); setError("");
+    const { error: authError } = await supabase.auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
+      options: { emailRedirectTo: `${window.location.origin}/wrapped`, shouldCreateUser: true },
+    });
+    if (authError) setError("We couldn't send your secure access link. Please check the email and try again.");
+    else setMessage("Check your inbox. Open the secure link in this email and your Wrapped will load automatically.");
+    setSending(false);
+  };
+  return <main className="grid min-h-[75svh] place-items-center bg-[#09090b] px-4 py-10 text-white"><section className="w-full max-w-lg rounded-3xl border border-white/10 bg-white/[.06] p-7 shadow-2xl md:p-10"><div className="text-xs font-bold tracking-[.24em] text-violet-300">MUCHERA WRAPPED · {year}</div><h1 className="mt-5 text-3xl font-black md:text-4xl">Your year, made tangible.</h1><p className="mt-4 text-sm leading-6 text-white/70">Enter the email you used for your Muchera orders or projects. We'll send one secure link — no password or sign-up form needed.</p><form onSubmit={submit} className="mt-6 space-y-3"><label htmlFor="muchera-wrapped-email" className="sr-only">Email address used for Muchera</label><input id="muchera-wrapped-email" type="email" autoComplete="email" required value={email} onChange={event=>setEmail(event.target.value)} placeholder="you@example.com" className="w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-3 text-sm text-white outline-none placeholder:text-white/40 focus:border-violet-300"/><button type="submit" disabled={sending || !email.trim()} className="w-full rounded-full bg-white px-5 py-3 text-sm font-bold text-black disabled:opacity-50">{sending ? "Sending secure link…" : "Continue"}</button></form>{message && <p role="status" className="mt-4 text-sm text-violet-200">{message}</p>}{error && <p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}<p className="mt-5 text-xs leading-5 text-white/45">Only activity linked to this verified email can appear. Your Wrapped stays private; business-wide figures remain owner-only.</p></section></main>;
 }
 
 function WrappedVerificationPrompt({ email, year }: { email: string | null; year: number }) {
