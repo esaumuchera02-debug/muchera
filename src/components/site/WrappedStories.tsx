@@ -290,7 +290,11 @@ function saveCard(slide: Extract<StorySlide, { kind: "summary" }>, theme: Wrappe
   box(theme.deep, 0, 0, 1080, 1920);
   box(theme.pale, 70, 180, 940, 1520);
   write(theme.brand, 540, 300, 44, 860, theme.deep);
-  write(slide.title.toUpperCase(), 540, 440, 80, 860, theme.deep);
+  // Two lines, so a long name doesn't squash the headline.
+  const words = slide.title.toUpperCase().split(" ");
+  const half = Math.ceil(words.length / 2);
+  write(words.slice(0, half).join(" "), 540, 390, 80, 860, theme.deep);
+  write(words.slice(half).join(" "), 540, 470, 80, 860, theme.deep);
   box(theme.deep, 130, 500, 820, 120);
   write(slide.pill, 540, 580, 56, 780, "#fff");
   slide.tiles.forEach(([label, value], i) => {
