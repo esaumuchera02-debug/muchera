@@ -2,8 +2,8 @@ import { z } from "zod";
 import { serviceCatalog } from "./service-catalog";
 import { paymentPreferenceSchema, paymentStageSchema } from "./creative-payments";
 
-export const projectStatuses = ["submitted", "reviewing", "in_progress", "client_review", "delivered"] as const;
-export const projectStatusLabels: Record<typeof projectStatuses[number], string> = { submitted: "Submitted", reviewing: "Brief review", in_progress: "In progress", client_review: "Client review", delivered: "Delivered" };
+export const projectStatuses = ["submitted", "reviewing", "in_progress", "client_review", "approved", "delivered"] as const;
+export const projectStatusLabels: Record<typeof projectStatuses[number], string> = { submitted: "Submitted", reviewing: "Brief review", in_progress: "In progress", client_review: "Client review", approved: "Approved", delivered: "Delivered" };
 export const projectDraftKey = "muchera-project-draft";
 export const kenyanPhoneSchema = z.string().trim().min(1, "Enter your M-PESA phone number").transform(value => {
   const digits = value.replace(/\D/g, "");
