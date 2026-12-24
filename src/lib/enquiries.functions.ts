@@ -61,7 +61,7 @@ export const convertServiceEnquiry = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const access = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (access.error || !access.data) throw new Error("Only the studio can convert service enquiries.");
-    const { data: converted, error } = await context.supabase.rpc("convert_service_enquiry_to_project", { p_enquiry_id: data.enquiryId });
+    const { data: converted, error } = await (context.supabase as any).rpc("convert_service_enquiry_to_project", { p_enquiry_id: data.enquiryId });
     if (error || !converted) {
       const message = error?.message ?? "The enquiry could not be converted.";
       if (message.includes("client must create an account")) throw new Error("This client needs to create a Muchera account and verify this same email address before conversion. The enquiry and attachments are safe.");
