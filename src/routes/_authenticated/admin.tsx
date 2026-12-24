@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock3, LayoutDashboard, LogOut, Mail, Moon, Search, Settings2, Sparkles, Sun, Printer, FileText, ListTodo, Banknote, MessageSquareText } from "lucide-react";
+import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock3, LayoutDashboard, LogOut, Mail, Moon, Search, Settings2, Sparkles, Sun, Printer, FileText, ListTodo, Banknote, MessageSquareText, MoreHorizontal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -319,6 +319,6 @@ function AdminPage() {
         {!!enquiries.length && <CommandGroup heading="Enquiries">{enquiries.map(enquiry => <CommandItem key={enquiry.id} value={`enquiry ${enquiry.service_name} ${enquiry.customer_name}`} onSelect={() => { if (changeTab("enquiries")) { setPaletteOpen(false); setFocusedEnquiryId(enquiry.id); setFilter("all"); } }}><Mail className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{enquiry.service_name} · {enquiry.customer_name}</span><CommandShortcut>Enquiry</CommandShortcut></CommandItem>)}</CommandGroup>}
       </CommandList>
     </CommandDialog>
-    <nav role="tablist" aria-label="Mobile workspace tabs" className="admin-mobile-tabs">{tabs.map(({ id, label, icon: Icon }) => <button key={id} id={`admin-tab-mobile-${id}`} role="tab" aria-selected={tab === id} aria-controls={`admin-panel-${id}`} tabIndex={tab === id ? 0 : -1} type="button" onKeyDown={event => { if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); const index = tabs.findIndex(entry => entry.id === id); const next = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length]; if (next && changeTab(next.id)) document.getElementById(`admin-tab-mobile-${next.id}`)?.focus(); } }} onClick={() => changeTab(id)}><Icon className="h-5 w-5" /><span>{label}</span></button>)}</nav>
+    <nav aria-label="Studio navigation" className="admin-mobile-tabs">{([{ id: "overview", label: "Home", icon: LayoutDashboard }, { id: "projects", label: "Projects", icon: BriefcaseBusiness }, { id: "enquiries", label: "Enquiries", icon: Mail }, { id: "support", label: "Messages", icon: MessageSquareText }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => changeTab(id)}><Icon className="h-5 w-5" /><span>{label}</span></button>)}<button type="button" aria-label="More workspace sections" onClick={() => setPaletteOpen(true)}><MoreHorizontal className="h-5 w-5" /><span>More</span></button></nav>
   </div>;
 }
