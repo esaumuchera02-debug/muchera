@@ -176,7 +176,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false }: { projectI
 
   async function requestMeeting(event: FormEvent) {
     event.preventDefault();
-    if (!userId || busy || !startsAt || !endsAt) return;
+    if (!userId || busy || !startsAt) return;
     const start = new Date(startsAt); const end = new Date(start.getTime() + durationMinutes * 60 * 1000);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start <= new Date() || end <= start || end.getTime() - start.getTime() > 3 * 60 * 60 * 1000) {
       setError("Choose a future time and a meeting duration of up to three hours."); return;
