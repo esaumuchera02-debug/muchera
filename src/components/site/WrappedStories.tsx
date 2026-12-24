@@ -494,7 +494,7 @@ export function WrappedStories({
             ))}
           </div>
           <div className="absolute inset-x-4 top-7 flex items-center justify-between">
-            <div className="rounded-xl bg-white px-3 py-1.5 text-neutral-900">{logo}</div>
+            <div className="px-2 py-1 text-white drop-shadow-sm">{logo}</div>
             <div className="flex items-center gap-2">
               {ownerButton}
               <button
