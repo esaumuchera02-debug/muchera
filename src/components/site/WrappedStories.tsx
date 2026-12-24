@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Download, RotateCcw, Share2, X } from "lucide-react";
+import { Download, Music2, RotateCcw, Share2, VolumeX, X } from "lucide-react";
 
 export type WrappedTheme = {
   brand: string;
@@ -336,9 +336,60 @@ export function WrappedStories({
   const [progress, setProgress] = useState(0);
   const [scale, setScale] = useState(1);
   const [copied, setCopied] = useState(false);
+  const [musicOn, setMusicOn] = useState(false);
+  const audioContext = useRef<AudioContext | null>(null);
   const downAt = useRef(0);
   const last = slides.length - 1;
   const slide = slides[Math.min(index, last)]!;
+  const toggleMusic = async () => {
+    if (musicOn) {
+      setMusicOn(false);
+      return;
+    }
+    const AudioContextConstructor = window.AudioContext;
+    if (!AudioContextConstructor) return;
+    const context = audioContext.current ?? new AudioContextConstructor();
+    audioContext.current = context;
+    await context.resume();
+    setMusicOn(true);
+  };
+
+  // A gentle, original ambient arpeggio made with Web Audio: no external track,
+  // no autoplay, and no audio asset or third-party music dependency.
+  useEffect(() => {
+    if (!musicOn) return;
+    const context = audioContext.current;
+    if (!context) return;
+    const progression = [196, 174.61, 220, 164.81];
+    let chord = 0;
+    const playChord = () => {
+      const now = context.currentTime;
+      const root = progression[chord % progression.length]!;
+      [root, root * 1.25, root * 1.5, root * 2].forEach((frequency, note) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = note === 3 ? "sine" : "triangle";
+        oscillator.frequency.setValueAtTime(frequency, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(note === 3 ? 0.012 : 0.018, now + 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(now);
+        oscillator.stop(now + 2);
+      });
+      chord += 1;
+    };
+    playChord();
+    const timer = window.setInterval(playChord, 2200);
+    return () => window.clearInterval(timer);
+  }, [musicOn]);
+
+  useEffect(() => () => {
+    void audioContext.current?.close();
+    audioContext.current = null;
+  }, []);
+
   const go = (next: number) => {
     setIndex(Math.max(0, Math.min(last, next)));
     setProgress(0);
@@ -446,6 +497,17 @@ export function WrappedStories({
             <div className="rounded-xl bg-white px-3 py-1.5 text-neutral-900">{logo}</div>
             <div className="flex items-center gap-2">
               {ownerButton}
+              <button
+                type="button"
+                onClick={() => void toggleMusic()}
+                aria-label={musicOn ? "Turn Wrapped music off" : "Turn Wrapped music on"}
+                aria-pressed={musicOn}
+                title={musicOn ? "Music On" : "Music Off"}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-extrabold text-neutral-900"
+              >
+                {musicOn ? <Music2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                {musicOn ? "Music On" : "Music Off"}
+              </button>
               <a href="/" aria-label="Close Wrapped" className="grid h-9 w-9 place-items-center rounded-full bg-white text-neutral-900">
                 <X className="h-5 w-5" />
               </a>
