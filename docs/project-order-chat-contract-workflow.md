@@ -11,7 +11,7 @@ This workflow extends Muchera Connect's existing `client_projects`, `project_mes
 5. For projects using the studio's direct/discuss payment route, the M-PESA payment panel becomes available. The existing server-side Daraja callback verification and reconciliation remain the only source of a paid status.
 6. The studio uploads numbered proof artwork. The project moves to **Client review** and a proof-ready email and in-app notification are sent. Approval moves it to **Approved**; requesting changes moves it back to **In progress**.
 7. Quote, verified payment, proof, approval/change request and project status events appear as neutral activity cards in the project's live chat. Each card links to the relevant action in the workspace.
-8. The studio marks the project delivered and shares final files. The existing delivery area remains the secure file destination. The project progress stages are Submitted, Brief review, In progress, Client review, Approved and Delivered.
+8. The studio marks the project delivered and shares final files. The existing delivery area remains the secure file destination. The project progress stages are Submitted, Brief review, Quote sent, In progress, Client review, Approved and Completed.
 
 ## Contract record
 
