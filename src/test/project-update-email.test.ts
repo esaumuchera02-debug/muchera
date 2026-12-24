@@ -25,7 +25,8 @@ const run = () => handler({ data: { id, status: "client_review", progress_note: 
 
 describe("Emails for saved studio replies", () => {
   it("keeps the default project-update email subject and portal destination current", () => {
-    expect(projectUpdateTemplate.subject).toBe("Your project has an update | MUCHERA ORIGIN");
+    expect(typeof projectUpdateTemplate.subject).toBe("function");
+    expect(projectUpdateTemplate.subject(projectUpdateTemplate.previewData)).toBe("Your project has an update | MUCHERA ORIGIN");
     expect(projectUpdateTemplate.previewData.projectUrl).toBe("https://muchera.co.ke/projects");
   });
   beforeEach(() => {
