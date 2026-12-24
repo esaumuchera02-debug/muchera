@@ -1242,6 +1242,10 @@ export type Database = {
           total_collected: number
         }[]
       }
+      can_submit_client_request: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       consume_print_delivery_rate_limit: {
         Args: { p_client_key: string }
         Returns: boolean

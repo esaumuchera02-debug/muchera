@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { submitSupportTicket } from "@/lib/support.functions";
+import { isRegisteredClientAccount } from "@/lib/registered-account";
 
 const db = supabase as unknown as { from: (table: string) => any };
 type Ticket = { id:string;subject:string;category:string;reference:string;message:string;status:string;admin_reply:string|null;created_at:string;responded_at:string|null };
@@ -22,7 +23,7 @@ export function ClientSupportTickets(){
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
   const [success,setSuccess]=useState("");
-  useEffect(()=>{let active=true;void supabase.auth.getUser().then(({data})=>{if(active){const user=data.user;setUserId(user?.id??"");setRegistered(!!user&&!user.is_anonymous&&!!user.email&&!!user.email_confirmed_at);}});return()=>{active=false;};},[]);
+  useEffect(()=>{let active=true;void supabase.auth.getUser().then(({data})=>{if(active){const user=data.user;setUserId(user?.id??"");setRegistered(isRegisteredClientAccount(user));}});return()=>{active=false;};},[]);
   const tickets=useQuery({queryKey:["client-support-tickets",userId],enabled:!!userId,queryFn:async()=>{const {data,error}=await db.from("client_support_tickets").select("id,subject,category,reference,message,status,admin_reply,created_at,responded_at").eq("user_id",userId).order("created_at",{ascending:false}).limit(30);if(error)throw error;return (data??[]) as Ticket[];},refetchInterval:30000});
   async function submit(event:React.FormEvent){
     event.preventDefault();setError("");setSuccess("");
