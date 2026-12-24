@@ -5,10 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { WrappedTheme } from "@/components/site/WrappedStories";
 
 type ThemeDraft = WrappedTheme & { year: number; status: "draft" | "approved" };
-const BRAND = undefined; // replaced per repository below
-
 export function WrappedStudio() {
-  const brand = "BRAND_PLACEHOLDER";
+  const brand = "MUCHERA ORIGIN";
   const [year, setYear] = useState(() => {
     const requested = Number(new URLSearchParams(window.location.search).get("year"));
     return Number.isInteger(requested) && requested >= 2020 && requested <= 2100 ? requested : new Date().getFullYear() + (new Date().getMonth() >= 11 ? 1 : 0);
@@ -45,7 +43,7 @@ export function WrappedStudio() {
       if (!active) return;
       if (role !== true) { setAllowed(false); setLoading(false); return; }
       setAllowed(true);
-      const { data, error } = await supabase.from("wrapped_themes").select("year,theme,status").eq("year", year).maybeSingle();
+      const { data, error } = await (supabase as any).from("wrapped_themes").select("year,theme,status").eq("year", year).maybeSingle();
       if (!active) return;
       if (error) setNotice("Could not load the saved edition. You can still create a new draft.");
       const base = data?.theme as Partial<WrappedTheme> | undefined;
