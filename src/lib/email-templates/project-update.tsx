@@ -37,7 +37,7 @@ function ProjectUpdateEmail({ name, title, reference, status, note, updatedAt, p
 
 export const template = {
   component: ProjectUpdateEmail,
-  subject: (data: Record<string, any>) => data.isMessageNotification ? 'New project message: ' + (data.title || 'Muchera Connect') + ' | MUCHERA ORIGIN' : 'Your project has an update | MUCHERA ORIGIN',
+  subject: (data: Record<string, any>) => data['isMessageNotification'] ? 'New project message: ' + (data['title'] || 'Muchera Connect') + ' | MUCHERA ORIGIN' : 'Your project has an update | MUCHERA ORIGIN',
   displayName: 'Project update',
   previewData: {
     name: 'Alex', title: 'Brand identity', reference: '141d14ee', status: 'Client review',
