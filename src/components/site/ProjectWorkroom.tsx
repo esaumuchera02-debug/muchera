@@ -24,6 +24,7 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
   const userIdRef = useRef("");
   const chatChannelRef = useRef<any>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const remoteTypingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [otherOnline, setOtherOnline] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
   const [readMessageIds, setReadMessageIds] = useState<Set<string>>(() => new Set());
@@ -100,7 +101,10 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
         setOtherOnline(Object.values(presence).flat().some(member => member.user_id && member.user_id !== userIdRef.current));
       })
       .on("broadcast", { event: "typing" }, ({ payload }: { payload: { user_id?: string; typing?: boolean } }) => {
-        if (payload?.user_id && payload.user_id !== userIdRef.current) setOtherTyping(!!payload.typing);
+        if (!payload?.user_id || payload.user_id === userIdRef.current) return;
+        setOtherTyping(!!payload.typing);
+        if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current);
+        if (payload.typing) remoteTypingTimerRef.current = setTimeout(() => setOtherTyping(false), 2600);
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "project_messages", filter: `project_id=eq.${projectId}` }, () => { void refresh().catch(() => undefined); })
       .on("postgres_changes", { event: "*", schema: "public", table: "project_message_reads" }, () => { void refresh().catch(() => undefined); })
@@ -108,7 +112,7 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
       .on("postgres_changes", { event: "*", schema: "public", table: "project_files", filter: `project_id=eq.${projectId}` }, () => { void refresh().catch(() => undefined); })
       .subscribe(async (status: string) => { if (status === "SUBSCRIBED" && userIdRef.current) await channel.track({ user_id: userIdRef.current, studio, online_at: new Date().toISOString() }); });
     chatChannelRef.current = channel;
-    return () => { active = false; if (typingTimerRef.current) clearTimeout(typingTimerRef.current); chatChannelRef.current = null; void supabase.removeChannel(channel); };
+    return () => { active = false; if (typingTimerRef.current) clearTimeout(typingTimerRef.current); if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current); chatChannelRef.current = null; void supabase.removeChannel(channel); };
   }, [projectId]);
 
   async function sendMessage(event: FormEvent) {
