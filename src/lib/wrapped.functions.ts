@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isVerifiedSupabaseUser } from "@/lib/verified-supabase-user";
 import { optionalTable } from "@/lib/optional-table";
-import { wrappedPeriod } from "@/lib/wrapped-year";
+import { wrappedPeriod, wrappedSeason, nairobiYear } from "@/lib/wrapped-year";
 
 const EMPTY = z.object({});
 const PAID = ["paid", "processing", "ready", "completed", "ready_for_collection"];
@@ -77,6 +77,7 @@ export const getMucheraWrapped = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => EMPTY.parse(input))
   .handler(async ({ context }) => {
+    if (wrappedSeason() === null) return { available: false as const, year: nairobiYear() };
     const { year, start, end } = wrappedPeriod();
     const { data: auth, error: authError } = await context.supabase.auth.getUser();
     const user = auth?.user;
