@@ -287,6 +287,27 @@ create trigger project_artwork_order_events
 after insert or update of status on public.project_artwork_reviews
 for each row execute function public.append_project_order_event();
 
+-- File attachments are first-class chat entries, with the private storage path retained as metadata.
+create or replace function public.append_project_file_message()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  insert into public.project_messages(project_id,sender_id,body,kind,metadata)
+  values (
+    new.project_id, new.uploaded_by, 'Shared a file: ' || new.file_name, 'file',
+    jsonb_build_object(
+      'file_id',new.id,'file_name',new.file_name,'storage_path',new.storage_path,
+      'mime_type',new.mime_type,'size_bytes',new.size_bytes
+    )
+  );
+  return new;
+end;
+$;
+drop trigger if exists project_file_chat_message on public.project_files;
+create trigger project_file_chat_message
+after insert on public.project_files
+for each row execute function public.append_project_file_message();
+
 -- Keep the project progress header in sync with the proof decision.
 create or replace function public.sync_project_status_from_artwork()
 returns trigger language plpgsql security definer set search_path = public
