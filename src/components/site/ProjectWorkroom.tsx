@@ -40,7 +40,6 @@ export function ProjectWorkroom({ projectId, studio, inbox = false }: { projectI
   const [title, setTitle] = useState("Project check-in");
   const [agenda, setAgenda] = useState("");
   const [startsAt, setStartsAt] = useState("");
-  const [endsAt, setEndsAt] = useState("");
   const [meetingDialogOpen, setMeetingDialogOpen] = useState(false);
   const [durationMinutes, setDurationMinutes] = useState(30);
   const [preferredProvider, setPreferredProvider] = useState<MeetingProvider | "none">("none");
@@ -51,6 +50,17 @@ export function ProjectWorkroom({ projectId, studio, inbox = false }: { projectI
   const [meetingProviders, setMeetingProviders] = useState<Record<string, MeetingProvider>>({});
   const [loading, setLoading] = useState(true);
   const canSend = body.trim().length > 0 && body.trim().length <= 5000;
+
+  useEffect(() => {
+    const openMeeting = () => setMeetingDialogOpen(true);
+    const openAttachment = () => attachmentInputRef.current?.click();
+    document.addEventListener("muchera:open-meeting", openMeeting);
+    document.addEventListener("muchera:open-attachment", openAttachment);
+    return () => {
+      document.removeEventListener("muchera:open-meeting", openMeeting);
+      document.removeEventListener("muchera:open-attachment", openAttachment);
+    };
+  }, []);
   const filteredMessages = useMemo(() => {
     const query = messageSearch.trim().toLocaleLowerCase();
     if (!query) return messages;
