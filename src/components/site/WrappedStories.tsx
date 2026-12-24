@@ -324,6 +324,41 @@ function Slide({ slide, theme, year }: { slide: StorySlide; theme: WrappedTheme;
   );
 }
 
+/** Convert an image resource into an embedded data URL so the SVG image
+ * drawn to canvas contains no external resources that can taint the canvas. */
+async function inlineWrappedResource(rawUrl: string): Promise<string> {
+  const value = rawUrl.trim();
+  if (!value || value.startsWith("data:") || value.startsWith("#")) return value;
+  const url = new URL(value, document.baseURI);
+  if (url.protocol !== "http:" && url.protocol !== "https:") return value;
+  const response = await fetch(url.href, {
+    mode: "cors",
+    credentials: url.origin === window.location.origin ? "same-origin" : "omit",
+  });
+  if (!response.ok) {
+    throw new Error(`A Wrapped image resource could not be embedded (HTTP ${response.status}). Check that the image is publicly accessible and allows cross-origin use.`);
+  }
+  const blob = await response.blob();
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("An image resource could not be prepared for download."));
+    reader.onerror = () => reject(new Error("An image resource could not be read for download."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function inlineWrappedCssUrls(value: string): Promise<string> {
+  const matches = Array.from(value.matchAll(/url\((?:"([^"]*)"|'([^']*)'|([^)]*))\)/gi));
+  if (!matches.length) return value;
+  let result = value;
+  for (const match of matches.reverse()) {
+    const rawUrl = (match[1] ?? match[2] ?? match[3] ?? "").trim();
+    const embedded = await inlineWrappedResource(rawUrl);
+    result = result.slice(0, match.index) + `url("${embedded}")` + result.slice(match.index! + match[0].length);
+  }
+  return result;
+}
+
 /** Export the exact rendered slide as a crisp, 3× PNG (1170×2160). */
 async function captureWrappedCard(source: HTMLElement, fileName: string) {
   await document.fonts.ready;
@@ -360,6 +395,37 @@ async function captureWrappedCard(source: HTMLElement, fileName: string) {
   };
 
   copyComputedStyles(source, clone);
+
+  // The slide includes the site logo and may inherit CSS image URLs. When the
+  // serialized SVG is drawn onto canvas, any external image resource can make
+  // the canvas non-origin-clean and cause toBlob() to throw a security error.
+  // Embed every image and computed CSS URL in the export-only clone.
+  const sourceElements = [source, ...Array.from(source.querySelectorAll<HTMLElement>("*"))];
+  const cloneElements = [clone, ...Array.from(clone.querySelectorAll<HTMLElement>("*"))];
+  await Promise.all(sourceElements.map(async (element, index) => {
+    const target = cloneElements[index];
+    if (!target) return;
+    const computed = window.getComputedStyle(element);
+    for (let propertyIndex = 0; propertyIndex < computed.length; propertyIndex += 1) {
+      const property = computed.item(propertyIndex);
+      const value = computed.getPropertyValue(property);
+      if (!value.includes("url(")) continue;
+      target.style.setProperty(property, await inlineWrappedCssUrls(value), computed.getPropertyPriority(property));
+    }
+  }));
+
+  const sourceImages = Array.from(source.querySelectorAll<HTMLImageElement>("img"));
+  const cloneImages = Array.from(clone.querySelectorAll<HTMLImageElement>("img"));
+  await Promise.all(sourceImages.map(async (image, index) => {
+    const target = cloneImages[index];
+    if (!target) return;
+    if (typeof image.decode === "function") await image.decode();
+    const imageUrl = image.currentSrc || image.src;
+    if (imageUrl) target.src = await inlineWrappedResource(imageUrl);
+    target.removeAttribute("srcset");
+    target.removeAttribute("sizes");
+  }));
+
   clone.style.cssText += ";position:relative!important;inset:auto!important;width:390px!important;height:720px!important;min-width:390px!important;max-width:390px!important;overflow:hidden!important;transform:none!important;animation:none!important;";
   const texture = document.createElement("div");
   texture.setAttribute("aria-hidden", "true");
