@@ -63,7 +63,7 @@ function ClientPortalLayout() {
     </header>
     {isProjectDetail && <div aria-hidden="true" className="client-projects-underlay pointer-events-none opacity-45"><main className="container-x py-6"><ProjectsList /></main></div>}
     <div className="client-portal-content"><Outlet /></div>
-    <nav aria-label="Client workspace navigation" className="client-portal-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl sm:hidden">
+    <nav aria-label="Client workspace navigation" className="client-portal-bottom-nav px-2 pt-2 pb-2 backdrop-blur-xl">
       <Link to="/projects" search={{ tab: "projects" }} aria-current={activeTab === "projects" ? "page" : undefined} className="client-bottom-link"><BriefcaseBusiness className="h-5 w-5" /><span>Projects</span></Link>
       <Link to="/projects" search={{ tab: "new" }} aria-current={activeTab === "new" ? "page" : undefined} className="client-bottom-link"><Plus className="h-5 w-5" /><span>New</span></Link>
       <Link to="/projects" search={{ tab: "files" }} aria-current={activeTab === "files" ? "page" : undefined} className="client-bottom-link"><FolderOpen className="h-5 w-5" /><span>Files</span></Link>
