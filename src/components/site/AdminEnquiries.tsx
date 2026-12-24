@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Check, ChevronDown, Copy, Download, FileImage, FileText, Mail, MessageCircle, Phone, Search, Printer, Palette, Video, Globe, Layers } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
+import { convertServiceEnquiry } from "@/lib/enquiries.functions";
 
 type Enquiry = {
   id: string; department: string; created_at: string; service_name: string; customer_name: string;
-  email: string; phone: string; status: string; details: unknown; attachments: unknown;
+  email: string; phone: string; status: string; details: unknown; attachments: unknown; converted_project_id?: string | null;
 };
 type Attachment = { path: string; name: string };
 const statusOptions = [
@@ -105,6 +107,16 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
   const [expanded, setExpanded] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ url: string; name: string } | null>(null);
   const client = useQueryClient();
+  const convert = useServerFn(convertServiceEnquiry);
+  const convertMutation = useMutation({
+    mutationFn: (enquiryId: string) => convert({ data: { enquiryId } }),
+    onSuccess: result => {
+      void client.invalidateQueries({ queryKey: ["enquiries"] });
+      void client.invalidateQueries({ queryKey: ["projects", "studio-dashboard"] });
+      toast.success(result.alreadyConverted ? "This enquiry is already linked to a project." : result.notificationEmail === "sent" ? "Project created and client notified by email." : "Project created. Client email notification could not be confirmed.");
+    },
+    onError: error => toast.error(error instanceof Error ? error.message : "The enquiry could not be converted."),
+  });
   useEffect(() => {
     if (!focusedEnquiryId || !enquiries.some(row => row.id === focusedEnquiryId)) return;
     setExpanded(focusedEnquiryId);
@@ -180,6 +192,7 @@ export function AdminEnquiries({ enquiries, loading, error, filter, onFilter, hi
             <Button asChild variant="outline" size="pill"><a href={`mailto:${row.email}`}><Mail className="h-4 w-4" />Email</a></Button>
             <Button type="button" variant="ghost" size="pill" onClick={() => copy(row.phone, "Phone number")}><Copy className="h-4 w-4" />Copy phone</Button>
             <Button type="button" variant="ghost" size="pill" onClick={() => copy(row.email, "Email address")}><Copy className="h-4 w-4" />Copy email</Button>
+            {row.converted_project_id ? <Button asChild variant="brand" size="pill"><a href={`/projects/${row.converted_project_id}`}>Open project</a></Button> : <Button type="button" variant="brand" size="pill" disabled={convertMutation.isPending} onClick={() => convertMutation.mutate(row.id)}><BriefcaseBusiness className="h-4 w-4" />{convertMutation.isPending ? "Creating…" : "Create project"}</Button>}
           </div>
           <p className="mt-3 text-xs text-muted-foreground">Received {new Date(row.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}</p>
         </div>}
