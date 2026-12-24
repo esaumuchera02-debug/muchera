@@ -1,3 +1,4 @@
+import { WrappedPromoBanner } from "@/components/site/WrappedPromoBanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, BadgeCheck, Clapperboard, Eye, MessageCircle, Palette, Printer, Sparkles, Video } from "lucide-react";
@@ -112,6 +113,7 @@ function CountUp({ value, suffix = "", minDigits = 1 }: { value: number; suffix?
 function Home() {
   return (
     <>
+      <WrappedPromoBanner />
       <section className="origin-hero">
         <div className="origin-hero-bg" aria-hidden="true"><img src={hero.url} alt="" /></div>
         <div className="container-x origin-hero-grid">
