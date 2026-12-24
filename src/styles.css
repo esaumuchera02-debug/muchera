@@ -229,7 +229,7 @@
     backdrop-filter: blur(22px) saturate(1.5);
   }
   .mobile-bottom-nav__inner {
-    display: grid;
+    display: grid !important;
     grid-template-columns: repeat(5, minmax(0, 1fr));
     align-items: center;
     gap: 4px;
@@ -1800,7 +1800,7 @@ body:has(.admin-shell) { padding-bottom: 0; }
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
 }
-@media (width < 768px) {
+@media (max-width: 767px) {
   .admin-mobile-tabs {
     position: fixed;
     z-index: 70;
@@ -1830,7 +1830,7 @@ body:has(.admin-shell) { padding-bottom: 0; }
     font-size: .68rem;
     font-weight: 650;
   }
-  .admin-mobile-tabs button[aria-selected="true"] {
+  .admin-mobile-tabs button[aria-current="page"] {
     color: var(--admin-accent);
     background: var(--admin-accent-soft);
   }
@@ -3610,4 +3610,24 @@ body { min-width: 320px; }
   #main-content :where(.container-x) {
     max-width: 104rem;
   }
+}
+
+
+/* Workspace navigation: explicit viewport rules avoid utility-breakpoint and embedded-webview hiding. */
+.client-portal-bottom-nav { display: none; }
+@media (max-width: 767px) {
+  .client-portal-bottom-nav {
+    display: grid !important;
+    position: fixed;
+    inset-inline: 12px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 100;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .client-portal-content { padding-bottom: 6.5rem; }
+  .admin-mobile-tabs { display: grid !important; z-index: 100; }
+  .admin-shell > .mx-auto { padding-bottom: 8rem; }
+}
+@media (min-width: 768px) {
+  .client-portal-bottom-nav, .admin-mobile-tabs { display: none !important; }
 }
