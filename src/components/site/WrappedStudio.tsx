@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "@tanstack/react-router";
 import { Check, ChevronLeft, Palette, Save, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { WrappedTheme } from "@/components/site/WrappedStories";
