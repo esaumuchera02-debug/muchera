@@ -72,7 +72,7 @@ function pindo(ink: string, dot: string) {
 /** The persona, laid out like a kanga: pindo border, mji in the middle, jina at the foot. */
 function Kanga({ slide, theme }: { slide: Extract<StorySlide, { kind: "persona" }>; theme: WrappedTheme }) {
   return (
-    <div className="absolute inset-0 text-neutral-900" style={{ background: theme.deep }}>
+    <div className="absolute inset-0 text-[#141218]" style={{ background: theme.deep }}>
       <div
         className="absolute inset-x-3 bottom-14 top-[78px] p-[26px]"
         style={{ backgroundColor: theme.sun, backgroundImage: pindo(theme.deep, theme.pale) }}
@@ -104,7 +104,7 @@ function Kanga({ slide, theme }: { slide: Extract<StorySlide, { kind: "persona" 
               </div>
             ))}
           </dl>
-          <p className="wr-rise w-full border-[3px] bg-white px-3 py-3 text-base font-extrabold uppercase leading-snug" style={{ borderColor: theme.deep }}>
+          <p className="wr-rise w-full border-[3px] bg-[#fff] px-3 py-3 text-base font-extrabold uppercase leading-snug" style={{ borderColor: theme.deep }}>
             {slide.saying}
           </p>
         </div>
@@ -112,10 +112,6 @@ function Kanga({ slide, theme }: { slide: Extract<StorySlide, { kind: "persona" 
     </div>
   );
 }
-
-type StatSlide = Extract<StorySlide, { kind: "stat" }>;
-
-const valueSize = (value: string, big: number) => (value.length > 14 ? big * 0.45 : value.length > 8 ? big * 0.6 : value.length > 4 ? big * 0.85 : big);
 
 function Intro({ slide, theme }: { slide: Extract<StorySlide, { kind: "intro" }>; theme: WrappedTheme }) {
   return (
@@ -132,134 +128,64 @@ function Intro({ slide, theme }: { slide: Extract<StorySlide, { kind: "intro" }>
     );
 }
 
-/** A counter job ticket: punched, perforated, with a stub. */
-function Ticket({ slide, theme }: { slide: StatSlide; theme: WrappedTheme }) {
-  const hole = "absolute h-7 w-7 rounded-full";
-  return (
-    <div className="absolute inset-0 text-neutral-900" style={{ background: theme.sun }}>
-      <div className="absolute inset-x-6 top-[88px]">
-        <p className="text-base font-bold">{slide.kicker}</p>
-        <h1 className="wr-rise mt-1 text-[30px] font-black leading-[1.1]">{slide.title}</h1>
-      </div>
-      <div className="wr-feed absolute inset-x-8 top-[212px] bg-white shadow-[8px_10px_0_rgba(0,0,0,.25)]">
-        <div className="flex items-center justify-between px-5 py-3 text-sm font-extrabold text-white" style={{ background: theme.deep }}>
-          <span>Job ticket</span>
-          <span>{slide.sticker}</span>
-        </div>
-        <div className="px-5 pb-5 pt-4 text-center">
-          <p className="text-base font-bold">{slide.label}</p>
-          <p className="break-words font-black leading-none tracking-tighter" style={{ fontSize: valueSize(slide.value, 112) }}>{slide.value}</p>
-          <p className="mt-1 text-sm text-neutral-500">{slide.sub}</p>
-        </div>
-        <div className="relative border-t-[3px] border-dashed border-neutral-300">
-          <span aria-hidden className={`${hole} -left-3.5 -top-4`} style={{ background: theme.sun }} />
-          <span aria-hidden className={`${hole} -right-3.5 -top-4`} style={{ background: theme.sun }} />
-        </div>
-        <dl className="px-5 py-3">
-          {slide.rows.map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-4 py-1.5 text-base font-bold">
-              <dt className="text-neutral-500">{label}</dt>
-              <dd className="text-right">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div aria-hidden className="mx-5 mb-4 h-9" style={{ background: "repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 6px,#000 6px 7px,transparent 7px 12px)" }} />
-      </div>
-      <p className="absolute inset-x-7 bottom-[70px] text-center text-base font-extrabold leading-snug">{slide.tip}</p>
-    </div>
-  );
-}
+/** Fixed colours with strong contrast. They must not follow the site's light or dark theme. */
+const INK = "#141218";
+const PAPER = "#ffffff";
+const BLOCKS = {
+  ticket: { ground: "#b80f58", text: PAPER },
+  stack: { ground: "#0b4f99", text: PAPER },
+  stamp: { ground: "#ffd21f", text: INK },
+} as const;
 
-/** A stack of fresh prints on the proofing table, with crop marks and ink bar. */
-function Stack({ slide, theme }: { slide: StatSlide; theme: WrappedTheme }) {
+/** A colour block for the headline, then the figure in ink on white. */
+function Stat({ slide }: { slide: Extract<StorySlide, { kind: "stat" }> }) {
+  const block = BLOCKS[slide.object];
+  const long = slide.value.length;
   return (
-    <div className="absolute inset-0 text-white" style={{ background: theme.deep }}>
-      <div className="absolute inset-x-7 top-[88px]">
-        <p className="text-base font-bold" style={{ color: theme.pale }}>{slide.kicker}</p>
-        <h1 className="wr-rise mt-1 text-[30px] font-black leading-[1.1]">{slide.title}</h1>
+    <div className="absolute inset-0 flex flex-col" style={{ background: PAPER, color: INK }}>
+      <div className="flex h-[280px] shrink-0 flex-col justify-end px-7 pb-7" style={{ background: block.ground, color: block.text }}>
+        <p className="text-lg font-bold">{slide.kicker}</p>
+        <h1 className="wr-rise mt-2 text-[38px] font-black leading-[1.05] tracking-tight" style={{ color: block.text }}>{slide.title}</h1>
       </div>
-      <div className="absolute left-12 right-12 top-[226px] h-[330px] text-neutral-900">
-        <div aria-hidden className="wr-fan-a absolute inset-0" style={{ background: theme.pop }} />
-        <div aria-hidden className="wr-fan-b absolute inset-0" style={{ background: theme.accent }} />
-        <div className="wr-feed absolute inset-0 flex flex-col items-center justify-center bg-white px-4 text-center shadow-2xl">
-          {["left-3 top-3 border-l-2 border-t-2", "right-3 top-3 border-r-2 border-t-2", "bottom-3 left-3 border-b-2 border-l-2", "bottom-3 right-3 border-b-2 border-r-2"].map((corner) => (
-            <span key={corner} aria-hidden className={`absolute h-5 w-5 border-neutral-900 ${corner}`} />
-          ))}
-          <p className="text-base font-bold">{slide.label}</p>
-          <p className="break-words font-black leading-none tracking-tighter" style={{ fontSize: valueSize(slide.value, 104) }}>{slide.value}</p>
-          <p className="mt-2 text-sm text-neutral-500">{slide.sub}</p>
-          <div aria-hidden className="mt-5 flex">
-            {[theme.accent, theme.pop, theme.sun, theme.deep].map((color, i) => (
-              <span key={i} className="h-4 w-8" style={{ background: color }} />
-            ))}
-          </div>
-          {slide.rows.map(([label, value]) => (
-            <p key={label} className="mt-4 text-sm font-bold">{label}: {value}</p>
-          ))}
-        </div>
-      </div>
-      <p className="absolute inset-x-7 bottom-[70px] text-center text-base font-extrabold leading-snug" style={{ color: theme.pale }}>{slide.tip}</p>
-    </div>
-  );
-}
-
-/** A big rubber stamp pressed on paper. */
-function Stamp({ slide, theme }: { slide: StatSlide; theme: WrappedTheme }) {
-  return (
-    <div className="absolute inset-0 text-neutral-900" style={{ background: theme.pale }}>
-      <div className="absolute inset-x-7 top-[88px]">
-        <p className="text-base font-bold">{slide.kicker}</p>
-        <h1 className="wr-rise mt-1 text-[30px] font-black leading-[1.1]">{slide.title}</h1>
-      </div>
-      <div className="wr-stamp absolute left-[30px] top-[200px] h-[330px] w-[330px]">
-        <svg aria-hidden viewBox="-100 -100 200 200" className="absolute inset-0 h-full w-full" fill="none" stroke={theme.deep}>
-          <circle r="97" strokeWidth="4" />
-          <circle r="90" strokeWidth="1" />
-          <circle r="66" strokeWidth="1.5" />
-          <path id="wr-ring" d="M0-74a74 74 0 1 1-.1 0" stroke="none" />
-          <text fill={theme.deep} stroke="none" fontSize="12" fontWeight="800">
-            <textPath href="#wr-ring" textLength="462">{`${theme.brand} \u2605 ${slide.label} \u2605 ${theme.brand} \u2605`}</textPath>
-          </text>
-        </svg>
-        <p className="absolute inset-0 grid place-items-center">
-          <span className="block w-[322px] border-y-4 px-3 py-3 text-center font-black uppercase leading-[1.05]" style={{ background: theme.deep, borderColor: theme.accent, color: "#fff", fontSize: slide.value.length > 16 ? 24 : 30 }}>
-            {slide.value}
-          </span>
+      <div className="px-7 pt-7">
+        <p className="text-lg font-bold">{slide.label}</p>
+        <p
+          className="wr-feed mt-1 break-words font-black leading-[0.95] tracking-tighter"
+          style={{ fontSize: long > 14 ? 40 : long > 8 ? 52 : long > 4 ? 88 : 128 }}
+        >
+          {slide.value}
         </p>
+        <dl className="mt-6">
+          {slide.rows.map(([label, value]) => (
+            <div key={label} className="flex items-baseline justify-between gap-4 border-t-[3px] py-3 text-lg" style={{ borderColor: INK }}>
+              <dt className="font-semibold">{label}</dt>
+              <dd className="text-right font-black">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-      <div className="absolute inset-x-7 bottom-[70px] text-center">
-        {slide.rows.map(([label, value]) => (
-          <p key={label} className="text-base font-bold">{label}: {value}</p>
-        ))}
-        <p className="mt-2 text-base font-extrabold leading-snug">{slide.tip}</p>
-      </div>
+      <p className="absolute inset-x-7 bottom-[76px] text-base font-bold leading-snug">{slide.tip}</p>
     </div>
   );
 }
 
-/** A poster taped to the wall: the year on one page. */
-function Poster({ slide, theme }: { slide: Extract<StorySlide, { kind: "summary" }>; theme: WrappedTheme }) {
-  const tape = "absolute h-7 w-24 bg-white/60 shadow-sm";
+/** The year as four solid bands. */
+const BANDS = [BLOCKS.stamp, BLOCKS.ticket, BLOCKS.stack, { ground: PAPER, text: INK }];
+
+function Summary({ slide }: { slide: Extract<StorySlide, { kind: "summary" }> }) {
   return (
-    <div className="absolute inset-0 text-neutral-900" style={{ background: theme.deep }}>
-      <div className="wr-drop absolute inset-x-6 top-[94px] px-5 pb-4 pt-6" style={{ background: theme.pale }}>
-        <span aria-hidden className={`${tape} -left-7 -top-1 -rotate-45`} />
-        <span aria-hidden className={`${tape} -right-7 -top-1 rotate-45`} />
-        <h1 className="text-center text-[34px] font-black uppercase leading-[1]">{slide.title}</h1>
-        <p className="mt-3 py-2 text-center text-lg font-extrabold text-white" style={{ background: theme.deep }}>{slide.pill}</p>
-        <dl className="mt-2">
-          {slide.tiles.map(([label, value]) => (
-            <div key={label} className="flex items-baseline justify-between gap-3 border-b-[3px] py-4" style={{ borderColor: theme.deep }}>
-              <dt className="shrink-0 text-sm font-bold">{label}</dt>
-              <dd className="text-right font-black leading-tight" style={{ fontSize: value.length > 12 ? 20 : 30 }}>{value}</dd>
+    <div className="absolute inset-0" style={{ background: INK, color: PAPER }}>
+      <div className="absolute inset-x-6 top-[86px]">
+        <h1 className="wr-rise text-[34px] font-black leading-[1.08] tracking-tight" style={{ color: PAPER }}>{slide.title}</h1>
+        <p className="mt-2 text-xl font-bold" style={{ color: "#ffd21f" }}>{slide.pill}</p>
+        <dl className="mt-4">
+          {slide.tiles.map(([label, value], i) => (
+            <div key={label} className="wr-rise flex h-[88px] items-center justify-between gap-3 px-4" style={{ background: BANDS[i % 4]!.ground, color: BANDS[i % 4]!.text }}>
+              <dt className="shrink-0 text-base font-bold">{label}</dt>
+              <dd className="text-right font-black leading-tight" style={{ fontSize: value.length > 12 ? 22 : 40 }}>{value}</dd>
             </div>
           ))}
         </dl>
-        <div aria-hidden className="mt-4 flex h-3">
-          {[theme.accent, theme.sun, theme.pop, theme.deep].map((color, i) => (
-            <span key={i} className="flex-1" style={{ background: color }} />
-          ))}
-        </div>
       </div>
     </div>
   );
@@ -268,13 +194,11 @@ function Poster({ slide, theme }: { slide: Extract<StorySlide, { kind: "summary"
 function Slide({ slide, theme }: { slide: StorySlide; theme: WrappedTheme }) {
   if (slide.kind === "intro") return <Intro slide={slide} theme={theme} />;
   if (slide.kind === "persona") return <Kanga slide={slide} theme={theme} />;
-  if (slide.kind === "summary") return <Poster slide={slide} theme={theme} />;
-  if (slide.object === "ticket") return <Ticket slide={slide} theme={theme} />;
-  if (slide.object === "stack") return <Stack slide={slide} theme={theme} />;
-  return <Stamp slide={slide} theme={theme} />;
+  if (slide.kind === "summary") return <Summary slide={slide} />;
+  return <Stat slide={slide} />;
 }
 
-/** A 1080×1920 picture of the poster slide. */
+/** A 1080×1920 picture of the year-in-review slide. */
 function saveCard(slide: Extract<StorySlide, { kind: "summary" }>, theme: WrappedTheme, fileName: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
@@ -285,29 +209,27 @@ function saveCard(slide: Extract<StorySlide, { kind: "summary" }>, theme: Wrappe
     ctx.fillStyle = color;
     ctx.fillRect(x, y, w, h);
   };
-  const write = (value: string, x: number, y: number, size: number, max: number, color: string, align: CanvasTextAlign = "center") => {
+  const write = (value: string, x: number, y: number, size: number, max: number, color: string, align: CanvasTextAlign = "left") => {
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.font = `900 ${size}px ${theme.font}`;
     ctx.fillText(value, x, y, max);
   };
-  box(theme.deep, 0, 0, 1080, 1920);
-  box(theme.pale, 70, 180, 940, 1520);
-  write(theme.brand, 540, 300, 44, 860, theme.deep);
+  box(INK, 0, 0, 1080, 1920);
+  write(theme.brand, 80, 180, 44, 920, PAPER);
   // Two lines, so a long name doesn't squash the headline.
-  const words = slide.title.toUpperCase().split(" ");
+  const words = slide.title.split(" ");
   const half = Math.ceil(words.length / 2);
-  write(words.slice(0, half).join(" "), 540, 390, 80, 860, theme.deep);
-  write(words.slice(half).join(" "), 540, 470, 80, 860, theme.deep);
-  box(theme.deep, 130, 500, 820, 120);
-  write(slide.pill, 540, 580, 56, 780, "#fff");
+  write(words.slice(0, half).join(" "), 80, 340, 88, 920, PAPER);
+  write(words.slice(half).join(" "), 80, 440, 88, 920, PAPER);
+  write(slide.pill, 80, 530, 52, 920, "#ffd21f");
   slide.tiles.forEach(([label, value], i) => {
-    const y = 760 + i * 200;
-    write(label, 130, y, 40, 300, theme.deep, "left");
-    write(value, 950, y, 72, 520, theme.deep, "right");
-    box(theme.deep, 130, y + 50, 820, 8);
+    const band = BANDS[i % 4]!;
+    const y = 620 + i * 270;
+    box(band.ground, 80, y, 920, 270);
+    write(label, 130, y + 155, 44, 300, band.text);
+    write(value, 950, y + 170, 96, 520, band.text, "right");
   });
-  [theme.accent, theme.sun, theme.pop, theme.deep].forEach((color, i) => box(color, 130 + i * 205, 1590, 205, 36));
   const link = document.createElement("a");
   link.href = canvas.toDataURL("image/png");
   link.download = fileName;
@@ -375,7 +297,9 @@ export function WrappedStories({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const onLight = slide.kind === "stat" && slide.object !== "stack";
+  const onLight = slide.kind === "stat" && slide.object === "stamp";
+  // Only the stat slides have a white lower half behind the button.
+  const lightFoot = slide.kind === "stat";
 
   const share = async () => {
     const url = window.location.origin;
@@ -391,7 +315,7 @@ export function WrappedStories({
   };
 
   return (
-    <main className="fixed inset-0 z-[60] grid place-items-center overflow-hidden bg-black">
+    <div role="main" className="fixed inset-0 z-[60] grid place-items-center overflow-hidden bg-black">
       <style>{`
         @keyframes wr-feed{from{opacity:0;transform:translateY(-40px)}}
         @keyframes wr-thump{from{opacity:0;transform:scale(1.7) rotate(8deg)}}
@@ -434,7 +358,7 @@ export function WrappedStories({
             <Slide slide={slide} theme={theme} />
           </div>
 
-          <div className={`absolute inset-x-4 top-3 flex gap-1.5 ${onLight ? "text-neutral-900" : "text-white"}`}>
+          <div className={`absolute inset-x-4 top-3 flex gap-1.5 ${onLight ? "text-[#141218]" : "text-white"}`}>
             {slides.map((_, i) => (
               <span key={i} className="relative h-1 flex-1 overflow-hidden rounded-full">
                 <span className="absolute inset-0 bg-current opacity-30" />
@@ -443,10 +367,10 @@ export function WrappedStories({
             ))}
           </div>
           <div className="absolute inset-x-4 top-7 flex items-center justify-between">
-            <div className="rounded-xl bg-white px-3 py-1.5 text-neutral-900">{logo}</div>
+            <div className="rounded-xl bg-[#fff] px-3 py-1.5 text-[#141218] [&_img]:![filter:brightness(0)]">{logo}</div>
             <div className="flex items-center gap-2">
               {ownerButton}
-              <a href="/" aria-label="Close Wrapped" className="grid h-9 w-9 place-items-center rounded-full bg-white text-neutral-900">
+              <a href="/" aria-label="Close Wrapped" className="grid h-9 w-9 place-items-center rounded-full bg-[#fff] text-[#141218]">
                 <X className="h-5 w-5" />
               </a>
             </div>
@@ -454,7 +378,7 @@ export function WrappedStories({
 
           {slide.kind === "summary" ? (
             <div className="absolute inset-x-5 bottom-5 flex gap-2">
-              <button type="button" onClick={share} className={`${buttonStyle} bg-white text-neutral-900`}>
+              <button type="button" onClick={share} className={`${buttonStyle} bg-[#fff] text-[#141218]`}>
                 <Share2 className="h-4 w-4" /> {copied ? "Copied" : "Share"}
               </button>
               <button type="button" onClick={() => saveCard(slide, theme, fileName)} className={buttonStyle} style={{ background: theme.pale, color: theme.deep }}>
@@ -468,13 +392,13 @@ export function WrappedStories({
             <button
               type="button"
               onClick={() => go(index + 1)}
-              className={`absolute inset-x-0 bottom-5 mx-auto w-40 rounded-full py-2 text-sm font-bold ${onLight ? "text-neutral-900" : "text-white"}`}
+              className={`absolute inset-x-0 bottom-5 mx-auto w-40 rounded-full py-2 text-sm font-bold ${lightFoot ? "text-[#141218]" : "text-white"}`}
             >
               {index === 0 ? "Tap kuanza" : "Tap kuendelea"}
             </button>
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }
