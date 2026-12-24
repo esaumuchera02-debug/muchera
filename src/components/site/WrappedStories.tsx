@@ -360,7 +360,7 @@ async function inlineWrappedCssUrls(value: string): Promise<string> {
 }
 
 /** Export the exact rendered slide as a crisp, 3× PNG (1170×2160). */
-async function captureWrappedCard(source: HTMLElement, fileName: string) {
+async function captureWrappedCard(source: HTMLElement): Promise<Blob> {
   await document.fonts.ready;
   const clone = source.cloneNode(true) as HTMLElement;
   const copyComputedStyles = (from: Element, to: Element) => {
@@ -454,18 +454,79 @@ async function captureWrappedCard(source: HTMLElement, fileName: string) {
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((value) => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png");
     });
-    const downloadUrl = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = downloadUrl;
-    link.download = fileName;
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+    return blob;
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
 }
 
-const waitForDownload = () => new Promise((resolve) => window.setTimeout(resolve, 350));
+
+function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+function crc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+/** Build a standards-compliant ZIP using STORE entries; no extra library or
+ * repeated browser downloads are needed, so the user receives one file. */
+async function createWrappedZip(files: Array<{ name: string; blob: Blob }>): Promise<Blob> {
+  const encoder = new TextEncoder();
+  const localParts: BlobPart[] = [];
+  const centralParts: BlobPart[] = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+  const dosDate = ((Math.max(1980, now.getFullYear()) - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  const put16 = (view: DataView, at: number, value: number) => view.setUint16(at, value, true);
+  const put32 = (view: DataView, at: number, value: number) => view.setUint32(at, value, true);
+
+  for (const file of files) {
+    const name = encoder.encode(file.name);
+    const data = new Uint8Array(await file.blob.arrayBuffer());
+    const crc = crc32(data);
+    const local = new Uint8Array(30 + name.length);
+    const lv = new DataView(local.buffer);
+    put32(lv, 0, 0x04034b50); put16(lv, 4, 20); put16(lv, 6, 0x0800);
+    put16(lv, 8, 0); put16(lv, 10, dosTime); put16(lv, 12, dosDate);
+    put32(lv, 14, crc); put32(lv, 18, data.length); put32(lv, 22, data.length);
+    put16(lv, 26, name.length); put16(lv, 28, 0); local.set(name, 30);
+    localParts.push(local, data);
+
+    const central = new Uint8Array(46 + name.length);
+    const cv = new DataView(central.buffer);
+    put32(cv, 0, 0x02014b50); put16(cv, 4, 20); put16(cv, 6, 20);
+    put16(cv, 8, 0x0800); put16(cv, 10, 0); put16(cv, 12, dosTime); put16(cv, 14, dosDate);
+    put32(cv, 16, crc); put32(cv, 20, data.length); put32(cv, 24, data.length);
+    put16(cv, 28, name.length); put16(cv, 30, 0); put16(cv, 32, 0);
+    put16(cv, 34, 0); put16(cv, 36, 0); put32(cv, 38, 0); put32(cv, 42, offset);
+    central.set(name, 46);
+    centralParts.push(central);
+    offset += local.length + data.length;
+  }
+
+  const centralSize = centralParts.reduce((sum, part) => sum + (part as Uint8Array).length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  put32(ev, 0, 0x06054b50); put16(ev, 4, 0); put16(ev, 6, 0);
+  put16(ev, 8, files.length); put16(ev, 10, files.length);
+  put32(ev, 12, centralSize); put32(ev, 16, offset); put16(ev, 20, 0);
+  return new Blob([...localParts, ...centralParts, end], { type: "application/zip" });
+}
+
 
 const buttonStyle = "flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-sm font-extrabold";
 
@@ -616,7 +677,7 @@ export function WrappedStories({
     setSaving(true);
     setSaveProgress({ current: 1, total: 1 });
     try {
-      await captureWrappedCard(card, cardFileName(index));
+      const png = await captureWrappedCard(card);\n      downloadBlob(png, cardFileName(index));
     } catch (error) {
       console.error("Wrapped card export failed", error);
       window.alert(error instanceof Error ? error.message : "This card could not be exported. Please try again.");
@@ -636,14 +697,18 @@ export function WrappedStories({
     setSaving(true);
     setSaveProgress({ current: 0, total: cards.length });
     try {
+      const exported: Array<{ name: string; blob: Blob }> = [];
       for (let cardIndex = 0; cardIndex < cards.length; cardIndex += 1) {
         setSaveProgress({ current: cardIndex + 1, total: cards.length });
-        await captureWrappedCard(cards[cardIndex]!, cardFileName(cardIndex));
-        if (cardIndex < cards.length - 1) await waitForDownload();
+        const blob = await captureWrappedCard(cards[cardIndex]!);
+        exported.push({ name: cardFileName(cardIndex), blob });
       }
+      setSaveProgress({ current: cards.length, total: cards.length });
+      const archive = await createWrappedZip(exported);
+      downloadBlob(archive, `${fileName.replace(/\\.png$/i, "")}-all-cards.zip`);
     } catch (error) {
-      console.error("Wrapped batch export failed", error);
-      window.alert(error instanceof Error ? error.message : "Some cards could not be exported. Please try again.");
+      console.error("Wrapped ZIP export failed", error);
+      window.alert(error instanceof Error ? error.message : "The Wrapped ZIP could not be created. Please try again.");
     } finally {
       setSaving(false);
       setSaveProgress({ current: 0, total: 0 });
