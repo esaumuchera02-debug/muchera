@@ -73,6 +73,13 @@ function ClientWorkspace() {
   const changeTab = (tab: typeof tabs[number]["id"]) => { void navigate({ search: { tab }, replace: false }); };
   const title = name ? `${greeting(clock)}, ${name}` : greeting(clock);
   const projectRows = projects.data ?? [];
+  const monthKey = (value: string | number | Date) => {
+    const parts = new Intl.DateTimeFormat("en", { timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit" }).formatToParts(new Date(value));
+    return `${parts.find(part => part.type === "year")?.value}-${parts.find(part => part.type === "month")?.value}`;
+  };
+  const currentMonth = monthKey(clock);
+  const monthProjects = projectRows.filter(project => monthKey(project.created_at) === currentMonth).length;
+  const nextYear = Number(currentMonth.slice(0, 4)) + 1;
   const latest = projectRows[0];
   const needsReview = projectRows.filter(project => project.status === "client_review");
   const activeProjects = projectRows.filter(project => project.status !== "delivered");
@@ -91,7 +98,7 @@ function ClientWorkspace() {
     </aside>
     <div className="min-w-0">
     <div className="client-tab-panel" key={panel} role="tabpanel" id={`client-panel-${activeTab}`} aria-live="polite">
-      {activeTab === "projects" && <section><h1 className="font-display text-3xl sm:text-4xl">{title}</h1><p className="mt-2 text-sm text-muted-foreground">Track your projects, see studio updates and download finished files. {summary}</p><div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">{[{ l: "Total projects", v: projectRows.length, i: FolderOpen }, { l: "In progress", v: activeProjects.length, i: Clock3 }, { l: "Ready for review", v: needsReview.length, i: Sparkles }, { l: "Completed", v: completedProjects.length, i: CheckCircle2 }].map(c => <div key={c.l} className="rounded-2xl border border-line bg-card p-4"><p className="flex items-center gap-2 font-display text-2xl"><c.i className="h-4 w-4 text-muted-foreground" />{c.v}</p><p className="mt-1 text-xs text-muted-foreground">{c.l}</p></div>)}</div>
+      {activeTab === "projects" && <section><h1 className="font-display text-3xl sm:text-4xl">{title}</h1><p className="mt-2 text-sm text-muted-foreground">Track your projects, see studio updates and download finished files. {summary}</p><p className="mt-3 inline-flex rounded-lg border border-line bg-muted/35 px-3 py-2 text-xs text-muted-foreground">This month: <span className="ml-1 font-semibold text-foreground">{monthProjects} studio projects.</span> <span className="ml-1">Building your {nextYear} story.</span></p><div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">{[{ l: "Total projects", v: projectRows.length, i: FolderOpen }, { l: "In progress", v: activeProjects.length, i: Clock3 }, { l: "Ready for review", v: needsReview.length, i: Sparkles }, { l: "Completed", v: completedProjects.length, i: CheckCircle2 }].map(c => <div key={c.l} className="rounded-2xl border border-line bg-card p-4"><p className="flex items-center gap-2 font-display text-2xl"><c.i className="h-4 w-4 text-muted-foreground" />{c.v}</p><p className="mt-1 text-xs text-muted-foreground">{c.l}</p></div>)}</div>
         <div className="mt-7">
           <div className="mb-3"><h2 className="text-sm font-semibold">Quick access</h2><p className="mt-1 text-xs text-muted-foreground">Jump straight to what you need.</p></div>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

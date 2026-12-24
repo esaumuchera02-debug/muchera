@@ -10,6 +10,17 @@ export function wrappedPeriod(now = new Date()) {
   };
 }
 
+/** Current calendar year in Nairobi time, independent of the visitor's device timezone. */
+export function nairobiYear(now = new Date()) {
+  return new Date(now.getTime() + 3 * 60 * 60 * 1000).getUTCFullYear();
+}
+
+/** A November-only teaser for the Wrapped event launching on 1 December. */
+export function wrappedTeaserYear(now = new Date()) {
+  const nairobi = new Date(now.getTime() + 3 * 60 * 60 * 1000);
+  return nairobi.getUTCMonth() === 10 ? nairobi.getUTCFullYear() : null;
+}
+
 /** The year being promoted from 1 December to 31 January, otherwise null. */
 export function wrappedSeason(now = new Date()) {
   const month = new Date(now.getTime() + 3 * 60 * 60 * 1000).getUTCMonth();

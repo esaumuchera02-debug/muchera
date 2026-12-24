@@ -275,7 +275,7 @@ function Slide({ slide, theme }: { slide: StorySlide; theme: WrappedTheme }) {
 }
 
 /** A 1080×1920 picture of the poster slide. */
-function saveCard(slide: Extract<StorySlide, { kind: "summary" }>, theme: WrappedTheme, fileName: string) {
+function saveCard(slide: Extract<StorySlide, { kind: "summary" }>, theme: WrappedTheme, fileName: string, shareLine: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 1080;
   canvas.height = 1920;
@@ -307,6 +307,7 @@ function saveCard(slide: Extract<StorySlide, { kind: "summary" }>, theme: Wrappe
     write(value, 950, y, 72, 520, theme.deep, "right");
     box(theme.deep, 130, y + 50, 820, 8);
   });
+  write(shareLine, 540, 1510, 34, 820, theme.deep);
   [theme.accent, theme.sun, theme.pop, theme.deep].forEach((color, i) => box(color, 130 + i * 205, 1590, 205, 36));
   const link = document.createElement("a");
   link.href = canvas.toDataURL("image/png");
@@ -322,6 +323,7 @@ export function WrappedStories({
   logo,
   shareText,
   fileName,
+  shareLine = "",
   ownerButton,
 }: {
   slides: StorySlide[];
@@ -329,6 +331,7 @@ export function WrappedStories({
   logo: ReactNode;
   shareText: string;
   fileName: string;
+  shareLine?: string;
   ownerButton?: ReactNode;
 }) {
   const [index, setIndex] = useState(0);
@@ -431,9 +434,9 @@ export function WrappedStories({
   const share = async () => {
     const url = window.location.origin;
     try {
-      if (navigator.share) await navigator.share({ text: shareText, url });
+      if (navigator.share) await navigator.share({ title: `${theme.brand} Wrapped`, text: `${shareText} ${shareLine}`.trim(), url });
       else {
-        await navigator.clipboard.writeText(`${shareText} ${url}`);
+        await navigator.clipboard.writeText(`${shareText} ${shareLine} ${url}`.trim());
         setCopied(true);
       }
     } catch {
@@ -519,7 +522,7 @@ export function WrappedStories({
               <button type="button" onClick={share} className={`${buttonStyle} bg-white text-neutral-900`}>
                 <Share2 className="h-4 w-4" /> {copied ? "Copied" : "Share"}
               </button>
-              <button type="button" onClick={() => saveCard(slide, theme, fileName)} className={buttonStyle} style={{ background: theme.pale, color: theme.deep }}>
+              <button type="button" onClick={() => saveCard(slide, theme, fileName, shareLine)} className={buttonStyle} style={{ background: theme.pale, color: theme.deep }}>
                 <Download className="h-4 w-4" /> Save card
               </button>
               <button type="button" onClick={() => go(0)} aria-label="Replay" className="grid h-12 w-12 place-items-center rounded-full border border-white/60 text-white">
