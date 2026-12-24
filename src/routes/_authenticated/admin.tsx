@@ -12,7 +12,8 @@ import { AdminPrintOrders } from "@/components/site/AdminPrintOrders";
 import { AdminCustomOffers } from "@/components/site/AdminCustomOffers";
 import { AdminTasks } from "@/components/site/AdminTasks";
 import { AdminFinance } from "@/components/site/AdminFinance";
-import { AdminSupportTickets } from "@/components/site/AdminSupportTickets";\nimport { MucheraConnectInbox } from "@/components/site/MucheraConnectInbox";
+import { AdminSupportTickets } from "@/components/site/AdminSupportTickets";
+import { MucheraConnectInbox } from "@/components/site/MucheraConnectInbox";
 import { Logo } from "@/components/site/Logo";
 import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
 
@@ -42,7 +43,8 @@ const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "custom-offers", label: "Custom Offers", icon: FileText },
   { id: "tasks", label: "Tasks", icon: ListTodo },
   { id: "finance", label: "Finance", icon: Banknote },
-  { id: "messages", label: "Messages", icon: MessageSquareText },\n  { id: "support", label: "Support inbox", icon: MessageSquareText },
+  { id: "messages", label: "Messages", icon: MessageSquareText },
+  { id: "support", label: "Support inbox", icon: MessageSquareText },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
 
@@ -303,7 +305,8 @@ function AdminPage() {
           {tab === "custom-offers" && <AdminCustomOffers />}
           {tab === "tasks" && <AdminTasks />}
           {tab === "finance" && <AdminFinance />}
-          {tab === "messages" && <MucheraConnectInbox studio />}\n          {tab === "support" && <AdminSupportTickets />}
+          {tab === "messages" && <MucheraConnectInbox studio />}
+          {tab === "support" && <AdminSupportTickets />}
           {tab === "settings" && <StudioProfileForm onDirtyChange={setHasUnsavedChanges} />}
         </div>
       </>}
