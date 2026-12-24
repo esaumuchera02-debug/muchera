@@ -73,7 +73,7 @@ function ClientWorkspace() {
   const changeTab = (tab: typeof tabs[number]["id"]) => { void navigate({ search: { tab }, replace: false }); };
   const title = name ? `${greeting(clock)}, ${name}` : greeting(clock);
   const projectRows = projects.data ?? [];
-  const monthKey = (value: string | Date) => {
+  const monthKey = (value: string | number | Date) => {
     const parts = new Intl.DateTimeFormat("en", { timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit" }).formatToParts(new Date(value));
     return `${parts.find(part => part.type === "year")?.value}-${parts.find(part => part.type === "month")?.value}`;
   };
