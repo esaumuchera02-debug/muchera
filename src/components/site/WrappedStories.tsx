@@ -677,7 +677,8 @@ export function WrappedStories({
     setSaving(true);
     setSaveProgress({ current: 1, total: 1 });
     try {
-      const png = await captureWrappedCard(card);\n      downloadBlob(png, cardFileName(index));
+      const png = await captureWrappedCard(card);
+      downloadBlob(png, cardFileName(index));
     } catch (error) {
       console.error("Wrapped card export failed", error);
       window.alert(error instanceof Error ? error.message : "This card could not be exported. Please try again.");
