@@ -101,7 +101,7 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
       {quote.delivery_date && <p className="mt-3 text-xs text-muted-foreground">Target delivery: {new Date(quote.delivery_date + "T12:00:00").toLocaleDateString("en-KE", { day: "2-digit", month: "long", year: "numeric" })}</p>}
       {quote.sent_at && <p className="mt-2 text-xs text-muted-foreground">Sent {new Date(quote.sent_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p>}
       {!studio && quote.status === "sent" && <div className="mt-4 flex flex-wrap gap-2"><Button type="button" variant="brand" size="pill" disabled={respond.isPending} onClick={() => respond.mutate({ quoteId: quote.id, accept: true })}>Accept quote</Button><Button type="button" variant="outline" size="pill" disabled={respond.isPending} onClick={() => respond.mutate({ quoteId: quote.id, accept: false })}>Decline</Button></div>}
-      {quote.status === "accepted" && <p className="mt-3 text-sm font-medium">Quote accepted. The studio will confirm the next step with you.</p>}
+      {quote.status === "accepted" && <p className="mt-3 text-sm font-medium">Quote accepted. Your agreed payment terms are active. Continue to the M-PESA payments section in this workspace to pay the deposit or full amount.</p>}
       {(quote.status === "sent" || quote.status === "accepted") && <Button type="button" variant="outline" size="pill" className="mt-4" onClick={() => {
         try {
           const total = Number(quote.total_amount);
