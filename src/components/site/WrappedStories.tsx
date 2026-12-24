@@ -36,6 +36,29 @@ const WIDTH = 390;
 const HEIGHT = 720;
 const SECONDS = 6;
 
+const scallop = (points: number, inner: number) =>
+  `polygon(${Array.from({ length: points * 2 }, (_, i) => {
+    const a = (Math.PI * i) / points;
+    const r = i % 2 ? inner : 50;
+    return `${50 + r * Math.cos(a)}% ${50 + r * Math.sin(a)}%`;
+  }).join(",")})`;
+
+function Watermark({ text }: { text: string }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      {Array.from({ length: 9 }, (_, i) => (
+        <div
+          key={i}
+          className="whitespace-nowrap text-center font-black uppercase leading-[84px]"
+          style={{ fontSize: 76, color: "transparent", WebkitTextStroke: "1px rgba(255,255,255,.09)" }}
+        >
+          {text}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** The pindo: the repeating border that frames a kanga. */
 function pindo(ink: string, dot: string) {
   const svg =
@@ -94,38 +117,19 @@ type StatSlide = Extract<StorySlide, { kind: "stat" }>;
 
 const valueSize = (value: string, big: number) => (value.length > 14 ? big * 0.45 : value.length > 8 ? big * 0.6 : value.length > 4 ? big * 0.85 : big);
 
-/** Matatu livery: three slanted racing stripes. */
-function Stripes({ theme, className }: { theme: WrappedTheme; className: string }) {
-  return (
-    <div aria-hidden className={`absolute -left-10 -right-10 -rotate-[9deg] ${className}`}>
-      <div className="h-7" style={{ background: theme.accent }} />
-      <div className="mt-2 h-4" style={{ background: theme.sun }} />
-      <div className="mt-2 h-2" style={{ background: theme.pop }} />
-    </div>
-  );
-}
-
 function Intro({ slide, theme }: { slide: Extract<StorySlide, { kind: "intro" }>; theme: WrappedTheme }) {
-  const year = slide.note.match(/20\d\d/)?.[0] ?? slide.kicker.match(/20\d\d/)?.[0];
   return (
-    <div className="absolute inset-0 text-white" style={{ background: theme.deep }}>
-      {year && (
-        <p
-          aria-hidden
-          className="wr-pop absolute inset-x-0 top-[112px] -rotate-6 text-center text-[124px] font-black italic leading-none tracking-tighter"
-          style={{ textShadow: `4px 4px 0 ${theme.accent}, 8px 8px 0 ${theme.sun}, 12px 12px 0 ${theme.pop}` }}
-        >
-          {year}
-        </p>
-      )}
-      <Stripes theme={theme} className="top-[286px]" />
-      <div className="absolute inset-x-7 top-[388px]">
-        <p className="wr-rise text-xl font-bold" style={{ color: theme.pale }}>{slide.kicker}</p>
-        <h1 className="wr-rise mt-2 text-[46px] font-black leading-[1.02] tracking-tight">{slide.title}</h1>
-        <p className="wr-rise mt-4 text-lg opacity-90">{slide.note}</p>
+      <div className="absolute inset-0 text-white" style={{ background: theme.deep }}>
+        <Watermark text={theme.brand.split(" ")[0]!} />
+        <div aria-hidden className="absolute -left-24 top-24 h-72 w-72" style={{ background: theme.accent, clipPath: scallop(14, 45) }} />
+        <div aria-hidden className="absolute -bottom-28 -right-20 h-64 w-64 rounded-[45%_55%_40%_60%]" style={{ background: theme.pop }} />
+        <div className="absolute inset-x-8 bottom-44">
+          <p className="wr-rise text-xl font-semibold">{slide.kicker}</p>
+          <h1 className="wr-rise mt-3 text-[58px] font-extrabold leading-[1.02] tracking-tight">{slide.title}</h1>
+          <p className="wr-rise mt-5 text-lg opacity-90">{slide.note}</p>
+        </div>
       </div>
-    </div>
-  );
+    );
 }
 
 /** A counter job ticket: punched, perforated, with a stub. */
