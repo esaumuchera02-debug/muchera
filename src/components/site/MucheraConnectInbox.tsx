@@ -6,9 +6,11 @@ import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
 import { projectsQuery, statusLabel } from "@/lib/projects";
 import { serviceCatalog } from "@/lib/service-catalog";
 
-export function MucheraConnectInbox() {
-  const projects = useQuery(projectsQuery());
-  const rows = projects.data ?? [];
+type InboxProject = { id: string; title: string; service_slug: string; status: string; updated_at?: string; contact_name?: string | null; contact_email?: string | null };
+
+export function MucheraConnectInbox({ studio = false, projectsOverride }: { studio?: boolean; projectsOverride?: InboxProject[] }) {
+  const projects = useQuery({ ...projectsQuery(), enabled: !projectsOverride });
+  const rows = projectsOverride ?? projects.data ?? [];
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const selected = rows.find(project => project.id === selectedId) ?? null;
@@ -30,13 +32,13 @@ export function MucheraConnectInbox() {
       <p className="client-kicker">MUCHERA CONNECT</p>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
         <div><h1 id="connect-title" className="font-display text-3xl sm:text-4xl">Messages</h1>
-          <p className="mt-1 text-sm text-muted-foreground">Your private conversations with Muchera Origin.</p></div>
+          <p className="mt-1 text-sm text-muted-foreground">{studio ? "Manage client conversations, files and meetings in one place." : "Your private conversations with Muchera Origin."}</p></div>
         <span className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full bg-emerald-500" />Live project chat</span>
       </div>
     </header>
 
-    {projects.isLoading ? <div className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground" aria-busy="true">Loading your conversations…</div>
-      : projects.isError ? <div role="alert" className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground">Your conversations could not load. Refresh the page and try again.</div>
+    {(!projectsOverride && projects.isLoading) ? <div className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground" aria-busy="true">Loading your conversations…</div>
+      : (!projectsOverride && projects.isError) ? <div role="alert" className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground">Your conversations could not load. Refresh the page and try again.</div>
       : rows.length ? <div className="grid min-h-[min(76vh,820px)] overflow-hidden rounded-[1.4rem] border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.35)] lg:grid-cols-[19rem_minmax(0,1fr)]">
         <aside className={`min-h-0 border-line lg:border-r ${selected ? "hidden lg:flex lg:flex-col" : "flex flex-col"}`} aria-label="Conversations">
           <div className="border-b border-line p-4">
@@ -66,15 +68,15 @@ export function MucheraConnectInbox() {
               <div className="ml-auto flex shrink-0 items-center gap-1"><button type="button" onClick={() => document.dispatchEvent(new Event("muchera:open-meeting"))} aria-label="Schedule a meeting" title="Schedule a meeting" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><CalendarPlus className="h-5 w-5" /></button><button type="button" onClick={() => document.dispatchEvent(new Event("muchera:open-meeting"))} aria-label="Video call options" title="Video call options" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Video className="h-5 w-5" /></button><button type="button" onClick={() => document.dispatchEvent(new Event("muchera:open-attachment"))} aria-label="Shared attachments" title="Shared attachments" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Paperclip className="h-5 w-5" /></button></div>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto bg-background/40 px-3 py-2 sm:px-5">
-              <ProjectWorkroom key={selected.id} projectId={selected.id} studio={false} inbox />
+              <ProjectWorkroom key={selected.id} projectId={selected.id} studio={studio} inbox />
             </div>
           </> : <div className="hidden flex-1 flex-col items-center justify-center p-8 text-center lg:flex"><span className="grid h-16 w-16 place-items-center rounded-full bg-muted"><MessageCircle className="h-7 w-7 text-muted-foreground" /></span><h2 className="mt-4 font-display text-xl">Your conversations</h2><p className="mt-2 max-w-xs text-sm text-muted-foreground">Choose a project on the left to open its live conversation with the studio.</p></div>}
         </div>
       </div> : <div className="rounded-2xl border border-dashed border-line bg-card p-8 text-center">
         <MessageCircle className="mx-auto h-8 w-8 text-muted-foreground" />
         <h2 className="mt-3 font-semibold">No conversations yet</h2>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">When you submit a project, its private Muchera Connect conversation will appear here.</p>
-        <Link to="/projects" search={{ tab: "new" }} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background"><Plus className="h-4 w-4" />Start a project</Link>
+        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">{studio ? "Client conversations will appear here when projects are submitted." : "When you submit a project, its private Muchera Connect conversation will appear here."}</p>
+        {!studio && <Link to="/projects" search={{ tab: "new" }} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-semibold text-background"><Plus className="h-4 w-4" />Start a project</Link>}
       </div>}
   </section>;
 }
