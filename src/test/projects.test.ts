@@ -7,8 +7,9 @@ describe("Private project workflow", () => {
     expect(projectInput.safeParse({ title: "Juice bar branding", description: "A logo for a new juice bar in Nairobi.", service_slug: "logo-design", contact_name: "Test Client", contact_email: "client@example.com", contact_phone: "0712345678" }).success).toBe(true);
     expect(projectInput.safeParse({ title: "Juice bar branding", description: "A logo for a new juice bar in Nairobi.", service_slug: "phone-accessories", contact_name: "Test Client", contact_email: "client@example.com" }).success).toBe(false);
   });
-  it("tracks the six stages through delivery", () => {
-    expect(projectStatuses).toEqual(["submitted", "reviewing", "in_progress", "client_review", "approved", "delivered"]);
+  it("tracks the seven stages through delivery", () => {
+    expect(projectStatuses).toEqual(["submitted", "reviewing", "quoted", "in_progress", "client_review", "approved", "delivered"]);
+    expect(projectUpdateInput.safeParse({ id, status: "quoted", progress_note: "Quote sent to the client" }).success).toBe(true);
     expect(projectUpdateInput.safeParse({ id, status: "approved", progress_note: "Proof approved by the client", delivery_files: [], payment_stage: "funded" }).success).toBe(true);
     expect(projectUpdateInput.safeParse({ id, status: "invented", progress_note: "", delivery_files: [], payment_stage: "not_agreed" }).success).toBe(false);
   });
