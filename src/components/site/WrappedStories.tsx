@@ -426,6 +426,18 @@ async function captureWrappedCard(source: HTMLElement): Promise<Blob> {
     target.removeAttribute("sizes");
   }));
 
+  // Inline SVG image references as well as HTML images and CSS backgrounds.
+  const sourceSvgImages = Array.from(source.querySelectorAll<SVGImageElement>("svg image"));
+  const cloneSvgImages = Array.from(clone.querySelectorAll<SVGImageElement>("svg image"));
+  await Promise.all(sourceSvgImages.map(async (image, index) => {
+    const target = cloneSvgImages[index];
+    if (!target) return;
+    const href = image.getAttribute("href") || image.getAttributeNS("http://www.w3.org/1999/xlink", "href");
+    if (!href) return;
+    target.setAttribute("href", await inlineWrappedResource(href));
+    target.removeAttributeNS("http://www.w3.org/1999/xlink", "href");
+  }));
+
   clone.style.cssText += ";position:relative!important;inset:auto!important;width:390px!important;height:720px!important;min-width:390px!important;max-width:390px!important;overflow:hidden!important;transform:none!important;animation:none!important;";
   const texture = document.createElement("div");
   texture.setAttribute("aria-hidden", "true");
