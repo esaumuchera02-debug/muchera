@@ -18,7 +18,8 @@ function ClientPortalLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(false);
   const isProjectDetail = useRouterState({ select: state => state.location.pathname.startsWith("/projects/") && state.location.pathname !== "/projects/" });
-  const activeTab = useRouterState({ select: state => (state.location.search as Record<string, unknown>).tab });
+  const currentUrl = useRouterState({ select: state => state.location.href });
+  const activeTab = new URL(currentUrl, "https://muchera.co.ke").searchParams.get("tab") ?? "projects";
   useEffect(() => {
     let active = true;
     const load = async () => {
