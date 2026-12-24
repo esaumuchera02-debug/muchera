@@ -53,7 +53,9 @@ export const Route = createFileRoute("/api/mpesa/callback")({
           return Response.json({ ResultCode: 0, ResultDesc: "Callback received" });
         } catch (error) {
           const tooLarge = error instanceof Error && error.message === "Callback payload is too large";
-          console.error("[M-PESA callback] Processing failed:", error);
+          console.error("[M-PESA callback] Processing failed.", {
+            errorType: error instanceof Error ? error.name : "unknown",
+          });
           return Response.json(
             { ResultCode: 1, ResultDesc: tooLarge ? "Callback payload is too large" : "Callback processing failed" },
             { status: tooLarge ? 413 : 500 },
