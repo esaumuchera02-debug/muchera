@@ -206,6 +206,17 @@ begin
       v_meta := jsonb_build_object('event_type',new.status,'review_id',new.id,'version',new.version,'comment',new.client_comment);
     else return new;
     end if;
+  elsif tg_table_name = 'client_projects' then
+    v_project_id := new.id;
+    v_sender := new.user_id;
+    if tg_op = 'INSERT' then
+      v_body := 'Project enquiry received. The studio will review the brief and prepare a quote.';
+      v_meta := jsonb_build_object('event_type','enquiry_received','project_status',new.status);
+    elsif tg_op = 'UPDATE' and new.status is distinct from old.status then
+      v_body := 'Project status updated to ' || replace(new.status,'_',' ') || '.';
+      v_meta := jsonb_build_object('event_type','project_status','project_status',new.status);
+    else return new;
+    end if;
   else
     return new;
   end if;
@@ -231,6 +242,11 @@ for each row execute function public.append_project_order_event();
 drop trigger if exists project_artwork_order_events on public.project_artwork_reviews;
 create trigger project_artwork_order_events
 after insert or update of status on public.project_artwork_reviews
+for each row execute function public.append_project_order_event();
+
+drop trigger if exists client_project_order_events on public.client_projects;
+create trigger client_project_order_events
+after insert or update of status on public.client_projects
 for each row execute function public.append_project_order_event();
 
 commit;
