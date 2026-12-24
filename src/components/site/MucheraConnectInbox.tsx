@@ -41,7 +41,8 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const selected = rows.find(project => project.id === selectedId) ?? null;
-  const filtered = rows.filter(project => {
+  const conversationRows = [...rows].sort((a, b) => new Date(latestMessages[b.id]?.created_at ?? b.updated_at).getTime() - new Date(latestMessages[a.id]?.created_at ?? a.updated_at).getTime());
+  const filtered = conversationRows.filter(project => {
     const term = search.trim().toLocaleLowerCase();
     return !term || project.title.toLocaleLowerCase().includes(term) ||
       (project.contact_name ?? "").toLocaleLowerCase().includes(term) ||
@@ -49,9 +50,6 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   });
 
   useEffect(() => {
-    if (!selectedId && rows[0] && window.matchMedia("(min-width: 1024px)").matches) {
-      setSelectedId(rows[0].id);
-    }
     if (selectedId && !rows.some(project => project.id === selectedId)) setSelectedId(null);
   }, [rows, selectedId]);
 
@@ -77,6 +75,10 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
             {filtered.length ? filtered.map(project => {
               const active = selectedId === project.id;
               const service = serviceCatalog.find(item => item.slug === project.service_slug)?.name ?? "Studio project";
+              const latest = latestMessages[project.id];
+              const participant = studio ? (project.contact_name || "Client") : "Muchera Origin";
+              const preview = latest?.body || "No messages yet — say hello";
+              const when = latest ? new Date(latest.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "short" }) : "";
               return <button key={project.id} type="button" onClick={() => setSelectedId(project.id)} aria-current={active ? "true" : undefined} className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${active ? "border-line bg-muted/80 shadow-sm" : "border-transparent hover:bg-muted/60"}`}>
                 <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted text-foreground"><MessageCircle className="h-5 w-5" /><span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500" /></span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{participant}</span><span className="mt-0.5 block truncate text-xs font-medium text-foreground/80">{project.title} · {service}</span><span className="mt-1 block truncate text-xs text-muted-foreground">{preview}</span><span className="mt-1 block truncate text-[11px] text-muted-foreground">{statusLabel(project.status)}{when ? ` · ${when}` : ""}</span></span>
@@ -84,7 +86,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
               </button>;
             }) : <p className="p-4 text-center text-sm text-muted-foreground">No conversations match that search.</p>}
           </div>
-          <div className="border-t border-line p-3"><Link to="/projects" search={{ tab: "new" }} className="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line text-sm font-medium hover:bg-muted"><Plus className="h-4 w-4" />Start a project</Link></div>
+          {!studio && <div className="border-t border-line p-3"><Link to="/projects" search={{ tab: "new" }} className="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line text-sm font-medium hover:bg-muted"><Plus className="h-4 w-4" />Start a project</Link></div>}
         </aside>
 
         <div className={`min-w-0 min-h-0 flex-col ${selected ? "flex" : "hidden lg:flex"}`}>
