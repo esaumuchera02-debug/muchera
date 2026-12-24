@@ -3,6 +3,7 @@ import { Download, Music2, RotateCcw, Share2, VolumeX, X } from "lucide-react";
 
 export type WrappedTheme = {
   brand: string;
+  edition?: string;
   font: string;
   /** Dark brand ground. */
   deep: string;
@@ -556,7 +557,7 @@ export function WrappedStories({
             ))}
           </div>
           <div className="absolute inset-x-4 top-7 flex items-center justify-between">
-            <div className="px-2 py-1 text-white drop-shadow-sm">{logo}</div>
+            <div className="flex items-center gap-2 px-2 py-1 text-white drop-shadow-sm">{logo}{theme.edition && <span className="hidden text-[9px] font-bold uppercase tracking-[.18em] text-white/70 sm:inline">{theme.edition}</span>}</div>
             <div className="flex items-center gap-2">
               {ownerButton}
               <button
