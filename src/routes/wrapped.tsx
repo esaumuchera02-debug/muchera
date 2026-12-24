@@ -74,44 +74,44 @@ const theme: WrappedTheme = {
 const count = (value: number) => value.toLocaleString("en-KE");
 
 const sayings: Record<string, string> = {
-  "The Brand Builder": "Brand yako iko rada. Watu wanakuona.",
-  "The Creative Regular": "Wewe ni wa nyumbani. Tunakujua by name.",
-  "The Idea Starter": "Idea ni yako, moto ndio imeanza.",
-  "The Next Big Thing": "Bado mapema, lakini form yako ni kubwa.",
+  "The Brand Builder": "Your brand iko rada. People notice.",
+  "The Creative Regular": "Basically family. We know you by name.",
+  "The Idea Starter": "Big idea energy — just getting started.",
+  "The Next Big Thing": "Still early days, but the vision is big.",
 };
 
 function slidesFor(p: WrappedPersonal, year: number): StorySlide[] {
   const name = p.name || "Creator";
   const month = p.favouriteMonth ?? "Still to come";
   return [
-    { kind: "intro", kicker: `Niaje ${name},`, title: "Cheki vile ulifanya mambo.", note: `${year} yako na Muchera, story by story.` },
+    { kind: "intro", kicker: `Niaje ${name},`, title: "Here's how your year rolled.", note: `Your ${year} with Muchera, story by story.` },
     {
       kind: "stat",
-      kicker: "Ulikuwa rada", title: "Kila order ilianza na plan.", object: "ticket", sticker: "Jumla",
+      kicker: "You stayed ready", title: "Every order started with a plan.", object: "ticket", sticker: "Total",
       label: "Orders placed", value: count(p.orders), sub: `In ${year}`,
       rows: [["Creative projects", count(p.projects)], ["Custom offers", count(p.offers)]],
-      tip: "Asante sana kwa kutuletea ma-idea zako.",
+      tip: "Asante for trusting us with your ideas.",
     },
     {
       kind: "stat",
-      kicker: "Mambo ya print", title: "Kutoka kwa kichwa hadi kwa mkono.", object: "stack", sticker: "Wueh",
+      kicker: "Print life", title: "From your head to your hands.", object: "stack", sticker: "Fresh",
       label: "Pieces made", value: count(p.pieces), sub: "Prints, copies and creative work",
       rows: [["Pages and copies", count(p.pages)]],
-      tip: "Imeprintiwa, imepakiwa, iko ready.",
+      tip: "Printed, packed, and ready to go.",
     },
     {
       kind: "stat",
-      kicker: "Chaguo lako", title: "Unajua kile unapenda.", object: "stamp", sticker: "Noma",
-      label: "Hii ndio yako", value: p.topProduct, sub: "Your top pick this year",
+      kicker: "Your top pick", title: "You know what you like.", object: "stamp", sticker: "Noma",
+      label: "Top pick", value: p.topProduct, sub: "Your top pick this year",
       rows: [["Busiest month", month]],
-      tip: p.favouriteMonth ? `${p.favouriteMonth} ndio ulitokea sana. Noma!` : "Mwezi yako ya moto bado inakuja.",
+      tip: p.favouriteMonth ? `${p.favouriteMonth} ndio ulitokea sana. Noma!` : "Your big month is still coming.",
     },
     {
       kind: "persona", name: p.persona, saying: sayings[p.persona] ?? p.personaLine,
-      facts: [[count(p.orders), p.orders === 1 ? "order" : "orders"], [count(p.pieces), "pieces"], [p.favouriteMonth?.slice(0, 3) ?? "-", "mwezi wa moto"]],
+      facts: [[count(p.orders), p.orders === 1 ? "order" : "orders"], [count(p.pieces), "pieces"], [p.favouriteMonth?.slice(0, 3) ?? "-", "top month"]],
     },
     {
-      kind: "summary", title: `Hiyo ndio mwaka yako, ${name}`, pill: p.persona,
+      kind: "summary", title: `That's your ${year}, ${name}`, pill: p.persona,
       tiles: [["Orders", count(p.orders)], ["Pieces", count(p.pieces)], ["Top pick", p.topProduct], ["Busiest month", month]],
     },
   ];
