@@ -20,7 +20,8 @@ export const sendProjectMessage = createServerFn({ method: "POST" })
     const { data: project, error: projectError } = await (context.supabase as any).from("client_projects").select("id,title,user_id,contact_name,contact_email").eq("id", data.projectId).single();
     if (projectError || !project) { console.error("[Muchera Connect] Message saved but project notification details were unavailable."); return { id: message.id, notificationEmail: "failed" as const }; }
     const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    const isStudioSender = !role.error && !!role.data;
+    if (role.error) { console.error("[Muchera Connect] Message saved but sender role could not be verified."); return { id: message.id, notificationEmail: "failed" as const }; }
+    const isStudioSender = !!role.data;
     const recipient = isStudioSender ? project.contact_email : STUDIO_NOTIFICATION_EMAIL;
     const senderName = isStudioSender ? "Muchera studio" : project.contact_name;
     try {
