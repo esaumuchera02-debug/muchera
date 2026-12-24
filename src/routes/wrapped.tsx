@@ -11,6 +11,7 @@ import { WrappedStories, type StorySlide, type WrappedTheme } from "@/components
 export const Route = createFileRoute("/wrapped")({
   staticData: { sitemap: "exclude-subtree" },
   beforeLoad: async () => {
+    if (wrappedSeason() === null) return;
     const { data } = await supabase.auth.getUser();
     if (!data.user) throw redirect({ to: "/auth" });
   },
