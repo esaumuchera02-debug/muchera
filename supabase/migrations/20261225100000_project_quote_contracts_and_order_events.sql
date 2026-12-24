@@ -11,6 +11,12 @@ alter table public.project_messages
 create index if not exists project_messages_project_kind_created_idx
   on public.project_messages(project_id, kind, created_at asc);
 
+-- Add a distinct approved stage so proof approval advances the project timeline.
+alter table public.client_projects drop constraint if exists client_projects_status_check;
+alter table public.client_projects
+  add constraint client_projects_status_check
+  check (status in ('submitted','reviewing','in_progress','client_review','approved','delivered'));
+
 create table if not exists public.project_contracts (
   id uuid primary key default gen_random_uuid(),
   project_id uuid not null references public.client_projects(id) on delete cascade,
@@ -246,6 +252,34 @@ drop trigger if exists project_artwork_order_events on public.project_artwork_re
 create trigger project_artwork_order_events
 after insert or update of status on public.project_artwork_reviews
 for each row execute function public.append_project_order_event();
+
+-- Keep the project progress header in sync with the proof decision.
+create or replace function public.sync_project_status_from_artwork()
+returns trigger language plpgsql security definer set search_path = public
+as $
+begin
+  if tg_op = 'INSERT' then
+    update public.client_projects
+      set status = 'client_review'
+      where id = new.project_id
+        and status in ('submitted','reviewing','in_progress','approved');
+  elsif new.status = 'changes_requested' and new.status is distinct from old.status then
+    update public.client_projects
+      set status = 'in_progress'
+      where id = new.project_id and status in ('client_review','approved');
+  elsif new.status = 'approved' and new.status is distinct from old.status then
+    update public.client_projects
+      set status = 'approved'
+      where id = new.project_id and status = 'client_review';
+  end if;
+  return new;
+end;
+$;
+
+drop trigger if exists sync_project_status_from_artwork on public.project_artwork_reviews;
+create trigger sync_project_status_from_artwork
+after insert or update of status on public.project_artwork_reviews
+for each row execute function public.sync_project_status_from_artwork();
 
 drop trigger if exists client_project_order_events on public.client_projects;
 create trigger client_project_order_events
