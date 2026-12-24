@@ -19,7 +19,7 @@ import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
 import { paymentPreferenceLabel, paymentStageLabel, paymentStageLabels, paymentStages, paymentStageSchema, type PaymentStage } from "@/lib/creative-payments";
 
 type Status = typeof projectStatuses[number];
-const stageOrder: Status[] = ["submitted", "reviewing", "in_progress", "client_review", "delivered"];
+const stageOrder: Status[] = ["submitted", "reviewing", "quoted", "in_progress", "client_review", "approved", "delivered"];
 const studioProjectsQuery = queryOptions({
   queryKey: ["projects", "studio-dashboard"],
   queryFn: async () => {

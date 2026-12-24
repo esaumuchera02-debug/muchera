@@ -29,7 +29,7 @@ export function ProjectArtworkReview({ projectId, studio }: { projectId: string;
   });
   const responseMutation = useMutation({
     mutationFn: (input: { id: string; status: "approved" | "changes_requested"; comment: string }) => respond({ data: input }),
-    onSuccess: async () => { setComment(""); await qc.invalidateQueries({ queryKey: ["project-artwork-reviews", projectId] }); await qc.invalidateQueries({ queryKey: ["notifications"] }); },
+    onSuccess: async () => { setComment(""); await qc.invalidateQueries({ queryKey: ["project-artwork-reviews", projectId] }); await qc.invalidateQueries({ queryKey: ["notifications"] }); await qc.invalidateQueries({ queryKey: ["project", projectId] }); await qc.invalidateQueries({ queryKey: ["projects"] }); },
     onError: () => setError("Your response could not be saved. Refresh and try again."),
   });
   async function uploadArtwork(file: File) {
@@ -48,6 +48,8 @@ export function ProjectArtworkReview({ projectId, studio }: { projectId: string;
       await create({ data: { projectId, filePath: path, fileName: file.name, version: nextVersion } });
       reviewCreated = true;
       await qc.invalidateQueries({ queryKey: ["project-artwork-reviews", projectId] });
+      await qc.invalidateQueries({ queryKey: ["project", projectId] });
+      await qc.invalidateQueries({ queryKey: ["projects"] });
     } catch (e) {
       // Do not leave an unreferenced private object when the review row was not created.
       if (uploadedPath && !reviewCreated) {

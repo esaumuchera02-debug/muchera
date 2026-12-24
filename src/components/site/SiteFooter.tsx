@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { studioProfileQuery } from "@/lib/studio-profile";
 import { ArrowUpRight } from "lucide-react";
 import { contact, navLinks, services } from "@/lib/site";
 import { CookieSettingsLink } from "./CookieConsent";
@@ -6,6 +8,7 @@ import { Logo } from "./Logo";
 import { PaymentMethods } from "./PaymentMethods";
 
 export function SiteFooter() {
+  const profile = useQuery(studioProfileQuery);
   return (
     <footer className="site-footer">
       <div className="container-x pb-10 pt-20 lg:pt-28">
@@ -22,7 +25,7 @@ export function SiteFooter() {
             <FooterCol title="Contact">
               <a href={`mailto:${contact.email}`} className="site-footer-link break-all">{contact.email}</a>
               <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="site-footer-link">{contact.phone}</a>
-              <span className="site-footer-link">{contact.location}</span>
+              <span className="site-footer-link">{profile.data?.location ?? contact.location}</span>
               <a href={contact.whatsapp} target="_blank" rel="noopener noreferrer" className="site-footer-link">Message Muchera on WhatsApp <ArrowUpRight className="inline h-3.5 w-3.5" /></a>
             </FooterCol>
           </div>

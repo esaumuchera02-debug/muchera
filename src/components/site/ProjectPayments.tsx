@@ -51,6 +51,7 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
         client.invalidateQueries({ queryKey: ["project-payments", projectId] }),
         client.invalidateQueries({ queryKey: ["project-payment-quotes", projectId] }),
         client.invalidateQueries({ queryKey: ["projects"] }),
+        client.invalidateQueries({ queryKey: ["project", projectId] }),
         client.invalidateQueries({ queryKey: ["client-invoices"] }),
       ]);
     },

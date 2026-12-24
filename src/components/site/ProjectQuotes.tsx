@@ -8,6 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Download } from "lucide-react";
 import { downloadBrandedDocument } from "@/lib/branded-document";
 
+type Contract = { id: string; quote_id: string; version: number; terms_version: string; business_name: string; business_address: string; customer_name: string; customer_email: string; project_title: string; scope: string; total_amount: number; payment_plan: "50_50" | "full_upfront"; delivery_date: string | null; terms_snapshot: Record<string, unknown>; accepted_at: string };
+
 type Quote = {
   id: string;
   project_id: string;
@@ -22,8 +24,8 @@ type Quote = {
 };
 
 const quoteDb = supabase as unknown as {
-  from: (table: "project_quotes") => any;
-  rpc: (name: "respond_to_project_quote", args: { p_quote_id: string; p_accept: boolean }) => Promise<{ data: unknown; error: { message: string } | null }>;
+  from: (table: "project_quotes" | "project_contracts") => any;
+  rpc: (name: "respond_to_project_quote", args: { p_quote_id: string; p_accept: boolean; p_terms_accepted: boolean }) => Promise<{ data: unknown; error: { message: string } | null }>;
 };
 
 const quoteQuery = (projectId: string) => ({
@@ -38,9 +40,11 @@ const quoteQuery = (projectId: string) => ({
 const money = (amount: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(amount);
 const statusText: Record<Quote["status"], string> = { draft: "Draft", sent: "Awaiting your response", accepted: "Accepted", declined: "Declined", superseded: "Replaced by a newer quote" };
 
-export function ProjectQuotes({ projectId, studio, project }: { projectId: string; studio: boolean; project?: { title: string; contact_name: string; contact_email: string } }) {
+export function ProjectQuotes({ projectId, studio, project }: { projectId: string; studio: boolean; project?: { title: string; contact_name: string; contact_email: string; payment_preference?: string } }) {
   const client = useQueryClient();
   const quotes = useQuery(quoteQuery(projectId));
+  const contracts = useQuery({ queryKey: ["project-contracts", projectId], queryFn: async (): Promise<Contract[]> => { const { data, error } = await quoteDb.from("project_contracts").select("*").eq("project_id", projectId).order("version", { ascending: false }); if (error) throw error; return (data ?? []) as Contract[]; } });
+  const [termsAccepted, setTermsAccepted] = useState<Record<string, boolean>>({});
   const issueInvoice = useServerFn(sendProjectInvoice);
   const [amount, setAmount] = useState("");
   const [plan, setPlan] = useState<"50_50" | "full_upfront">("50_50");
@@ -75,19 +79,19 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
     onSuccess: async (emailStatus) => {
       setAmount(""); setScope(""); setDeliveryDate(""); setError("");
       setInvoiceEmailStatus(emailStatus);
-      await client.invalidateQueries({ queryKey: ["project-quotes", projectId] });
+      await Promise.all([client.invalidateQueries({ queryKey: ["project-quotes", projectId] }), client.invalidateQueries({ queryKey: ["project", projectId] }), client.invalidateQueries({ queryKey: ["project-order-summary", projectId] }), client.invalidateQueries({ queryKey: ["projects"] })]);
     },
     onError: (reason) => setError(reason instanceof Error ? reason.message : "The quote could not be sent."),
   });
 
   const respond = useMutation({
     mutationFn: async ({ quoteId, accept }: { quoteId: string; accept: boolean }) => {
-      const { error: responseError } = await quoteDb.rpc("respond_to_project_quote", { p_quote_id: quoteId, p_accept: accept });
+      const { error: responseError } = await quoteDb.rpc("respond_to_project_quote", { p_quote_id: quoteId, p_accept: accept, p_terms_accepted: accept });
       if (responseError) throw new Error(responseError.message);
     },
     onSuccess: async () => {
       setError("");
-      await client.invalidateQueries({ queryKey: ["project-quotes", projectId] });
+      await Promise.all([client.invalidateQueries({ queryKey: ["project-quotes", projectId] }), client.invalidateQueries({ queryKey: ["project-contracts", projectId] }), client.invalidateQueries({ queryKey: ["project-messages", projectId] }), client.invalidateQueries({ queryKey: ["project-payment-quotes", projectId] }), client.invalidateQueries({ queryKey: ["project-order-summary", projectId] }), client.invalidateQueries({ queryKey: ["project", projectId] }), client.invalidateQueries({ queryKey: ["projects"] })]);
     },
     onError: (reason) => setError(reason instanceof Error ? reason.message : "Your response could not be saved."),
   });
@@ -100,8 +104,8 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
       <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{quote.scope}</p>
       {quote.delivery_date && <p className="mt-3 text-xs text-muted-foreground">Target delivery: {new Date(quote.delivery_date + "T12:00:00").toLocaleDateString("en-KE", { day: "2-digit", month: "long", year: "numeric" })}</p>}
       {quote.sent_at && <p className="mt-2 text-xs text-muted-foreground">Sent {new Date(quote.sent_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p>}
-      {!studio && quote.status === "sent" && <div className="mt-4 flex flex-wrap gap-2"><Button type="button" variant="brand" size="pill" disabled={respond.isPending} onClick={() => respond.mutate({ quoteId: quote.id, accept: true })}>Accept quote</Button><Button type="button" variant="outline" size="pill" disabled={respond.isPending} onClick={() => respond.mutate({ quoteId: quote.id, accept: false })}>Decline</Button></div>}
-      {quote.status === "accepted" && <p className="mt-3 text-sm font-medium">Quote accepted. The studio will confirm the next step with you.</p>}
+      {!studio && quote.status === "sent" && <div className="mt-4 space-y-3"><label className="flex items-start gap-3 rounded-xl border border-line bg-muted/30 p-3 text-sm"><input type="checkbox" className="mt-1 h-4 w-4 accent-foreground" checked={!!termsAccepted[quote.id]} onChange={event => setTermsAccepted(current => ({ ...current, [quote.id]: event.target.checked }))} /><span>I have read the <a href="/terms" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Muchera terms</a> and agree that this quote, scope, price and payment plan form the contract for this project. I understand changes require a new quote.</span></label><div className="flex flex-wrap gap-2"><Button type="button" variant="brand" size="pill" disabled={respond.isPending || !termsAccepted[quote.id]} onClick={() => respond.mutate({ quoteId: quote.id, accept: true })}>Accept &amp; continue to payment</Button><Button type="button" variant="outline" size="pill" disabled={respond.isPending} onClick={() => respond.mutate({ quoteId: quote.id, accept: false })}>Decline quote</Button></div></div>}
+      {quote.status === "accepted" && <div className="mt-3 rounded-xl border border-line bg-muted/20 p-4"><p className="text-sm font-semibold">Contract accepted and locked</p>{(() => { const contract = contracts.data?.find(item => item.quote_id === quote.id); if (!contract) return <p className="mt-1 text-xs text-muted-foreground">Contract record is syncing. Refresh this page shortly.</p>; const terms = contract.terms_snapshot; const price = terms["price"] as Record<string,unknown> | undefined; const parties = terms["parties"] as Record<string,string> | undefined; const rows = Object.entries(terms).filter(([key]) => !["parties","price","timeline","scope"].includes(key)).map(([key,value]) => ({ label: key.replaceAll("_"," "), value: typeof value === "string" ? value : JSON.stringify(value) ?? "" })); return <><p className="mt-1 text-xs text-muted-foreground">Version {contract.version} · Accepted {new Date(contract.accepted_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p><Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => downloadBrandedDocument({ kind: "CONTRACT", number: "MUCH-CTR-" + contract.id.slice(0,8).toUpperCase(), date: new Date(contract.accepted_at).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }), recipient: contract.customer_name, email: contract.customer_email, title: contract.project_title, description: contract.scope, lines: [{ label: "Studio", value: contract.business_name }, { label: "Studio address", value: contract.business_address || "As shown in the studio profile" }, { label: "Accepted version", value: String(contract.version) }, { label: "Payment plan", value: contract.payment_plan === "50_50" ? "50% deposit + 50% balance" : "100% upfront" }, { label: "Deposit", value: money(Number(price?.["deposit_kes"] ?? 0)) }, { label: "Balance", value: money(Number(price?.["balance_kes"] ?? 0)) }, { label: "Target date", value: contract.delivery_date || "As agreed in project chat" }, { label: "Delivery timing", value: String((terms["timeline"] as Record<string,unknown> | undefined)?.["timing_condition"] ?? "As agreed in project chat") }, ...rows, { label: "Customer", value: parties?.["customer"] || contract.customer_name }, { label: "Customer email", value: parties?.["customer_email"] || contract.customer_email }], totalLabel: "ACCEPTED CONTRACT VALUE", total: money(Number(contract.total_amount)), note: "This is the accepted contract snapshot. Any change requires a new quote version and acceptance.", studioAddress: contract.business_address })}><Download className="h-4 w-4" />Download accepted contract PDF</Button></>; })()}</div>}
       {(quote.status === "sent" || quote.status === "accepted") && <Button type="button" variant="outline" size="pill" className="mt-4" onClick={() => {
         try {
           const total = Number(quote.total_amount);
