@@ -23,6 +23,18 @@ export function ClientProjectDetail({ id }: { id: string }) {
   const { data: project, isFetching } = useSuspenseQuery(projectQuery(id));
   const navigate = useNavigate();
   const { data: studio } = useSuspenseQuery(studioAccessQuery);
+  const quoteSummary = useQuery({
+    queryKey: ["project-order-summary", id],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("project_quotes")
+        .select("id,total_amount,payment_plan,delivery_date,status,created_at")
+        .eq("project_id", id).in("status", ["sent", "accepted"])
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (error) throw error;
+      return data as { id: string; total_amount: number; payment_plan: "50_50" | "full_upfront"; delivery_date: string | null; status: "sent" | "accepted" } | null;
+    },
+    refetchInterval: 15000,
+  });
   const profile = useQuery(studioProfileQuery);
   const studioWhatsApp = profile.data?.whatsapp_number ? `https://wa.me/${profile.data.whatsapp_number.replace(/\D/g, "")}` : contact.whatsapp;
   const studioEmail = profile.data?.email ?? contact.email;
@@ -102,7 +114,11 @@ export function ClientProjectDetail({ id }: { id: string }) {
       <div className="flex items-start justify-between gap-4"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">PROJECT</span><span className={`admin-status-pill status-${project.status}`}><i aria-hidden="true" />{statusLabel(project.status)}</span></div><h1 className="mt-2 break-words font-display text-3xl tracking-tight sm:text-4xl">{project.title}</h1><p className="mt-1 text-sm text-muted-foreground">{serviceCatalog.find(s => s.slug === project.service_slug)?.name ?? "Studio project"} <span className="px-1">·</span> Ref. {project.id.slice(0, 8)} <span className="px-1">·</span> Submitted {new Date(project.created_at).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" })}</p></div><Button variant="ghost" size="icon" className="shrink-0" title="Refresh project" aria-label="Refresh project" onClick={() => qc.invalidateQueries({ queryKey: ["project", id] })}><RefreshCw className={isFetching ? "motion-safe:animate-spin" : ""} /></Button></div>
       <div className="mt-5"><div className="mb-3 flex items-center justify-between gap-3"><h2 className="text-sm font-semibold">Progress</h2><span className="text-xs tabular-nums text-muted-foreground">{currentStep >= 0 ? `${currentStep + 1} / ${projectStatuses.length}` : "Updating"}</span></div><div className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground transition-[width] duration-500" style={{ width: `${currentStep < 0 ? 0 : ((currentStep + 1) / projectStatuses.length) * 100}%` }} /></div><ol aria-label="Project progress" className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-7 sm:gap-1">{projectStatuses.map((step, index) => <li key={step} aria-current={index === currentStep ? "step" : undefined} className={`min-w-0 text-[10px] sm:text-xs ${index === currentStep ? "font-semibold text-foreground" : "text-muted-foreground"}`}><span className="block truncate">{statusLabel(step)}</span></li>)}</ol></div>
     </header>
-
+    {quoteSummary.data && <section className="mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-line bg-card p-4 sm:grid-cols-3 sm:p-5" aria-label="Order summary">
+      <div><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground">{quoteSummary.data.status === "accepted" ? "Agreed price" : "Quote amount"}</p><p className="mt-1 font-display text-xl tabular-nums">KES {Number(quoteSummary.data.total_amount).toLocaleString("en-KE")}</p></div>
+      <div><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground">Target delivery</p><p className="mt-1 text-sm font-semibold">{quoteSummary.data.delivery_date ? new Date(quoteSummary.data.delivery_date + "T12:00:00").toLocaleDateString("en-KE", { day: "2-digit", month: "short", year: "numeric" }) : "To be agreed"}</p></div>
+      <div className="col-span-2 sm:col-span-1"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground">Payment plan</p><p className="mt-1 text-sm font-semibold">{quoteSummary.data.payment_plan === "50_50" ? "50% deposit · 50% balance" : "100% upfront"}</p></div>
+    </section>}
     <ProjectWorkroom projectId={id} studio={studio} />
 
     {project.status === "client_review" && <section className="client-review-banner mt-4 rounded-2xl border border-line bg-card p-5" aria-label="Your turn to review"><p className="text-xs font-semibold uppercase tracking-[.14em] text-muted-foreground">CLIENT REVIEW</p><h2 className="mt-1 font-display text-xl">Your feedback belongs here</h2><p className="mt-2 text-sm text-muted-foreground">Open the artwork review below to preview the latest version, approve it or request specific changes. Your decision and comments are saved in this project.</p><Button type="button" variant="brand" size="pill" className="mt-4" onClick={() => document.getElementById("project-artwork-approvals")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Review submitted work <Check className="h-4 w-4" /></Button></section>}
