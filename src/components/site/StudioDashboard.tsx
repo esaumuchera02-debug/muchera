@@ -14,6 +14,7 @@ import { projectStatuses, projectStatusLabels, projectUpdateInput, deliveryFileS
 import { updateProject } from "@/lib/projects.functions";
 import { ProjectQuotes } from "@/components/site/ProjectQuotes";
 import { ProjectPayments } from "@/components/site/ProjectPayments";
+import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
 import { paymentPreferenceLabel, paymentStageLabel, paymentStageLabels, paymentStages, paymentStageSchema, type PaymentStage } from "@/lib/creative-payments";
 
 type Status = typeof projectStatuses[number];
@@ -163,10 +164,11 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
       </AnimatePresence>
     </div>
     <Dialog open={!!selected} onOpenChange={open => { if (!open) { setSelected(null); setReplying(false); } }}>
-      <DialogContent className="admin-project-drawer max-h-[88vh] max-w-2xl overflow-y-auto rounded-2xl p-5 sm:p-7">
+      <DialogContent className="admin-project-drawer max-h-[92vh] max-w-5xl overflow-y-auto rounded-2xl p-4 sm:p-6 lg:p-8">
         {selected && <>
           <div className="pr-8"><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PROJECT DETAILS</p><DialogTitle className="mt-2 font-display text-2xl">{selected.title}</DialogTitle><DialogDescription className="mt-1">{selected.contact_name} · {serviceName(selected.service_slug)}</DialogDescription></div>
-          <section className="mt-4 rounded-xl bg-muted/50 p-4"><p className="text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">Project brief</p><p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{selected.description}</p></section>
+          <details className="mt-4 rounded-xl border border-line p-4"><summary className="cursor-pointer text-sm font-semibold">Project brief</summary><p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{selected.description}</p></details>
+          <ProjectWorkroom projectId={selected.id} studio />
           <div className="mt-4 grid gap-3 rounded-xl bg-muted/50 p-4 text-sm sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Client email</p><a className="mt-1 inline-flex items-center gap-1 underline" href={`mailto:${selected.contact_email}`}>{selected.contact_email} <ExternalLink className="h-3 w-3" /></a></div><div><p className="text-xs text-muted-foreground">M-PESA phone</p><a className="mt-1 inline-flex items-center gap-1 underline" href={`tel:${selected.contact_phone || ""}`}>{selected.contact_phone || "Not provided"}</a></div><div><p className="text-xs text-muted-foreground">Payment preference</p><p className="mt-1 font-medium">{paymentPreferenceLabel(selected.payment_preference)}</p></div><div><p className="text-xs text-muted-foreground">Created</p><p className="mt-1 font-medium">{new Date(selected.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}</p></div><div><p className="text-xs text-muted-foreground">Last updated</p><p className="mt-1 font-medium">{relativeTime(selected.updated_at)}</p></div></div>
           <ProjectQuotes projectId={selected.id} studio />
           <ProjectPayments projectId={selected.id} studio />
