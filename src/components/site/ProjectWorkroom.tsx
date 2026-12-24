@@ -1,0 +1,135 @@
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { CalendarDays, FileUp, MessageCircle, Paperclip, Send, Video } from "lucide-react";
+
+type Message = { id: string; project_id: string; sender_id: string; body: string; created_at: string };
+type Meeting = { id: string; title: string; agenda: string; meeting_type: string; meeting_channel: string; starts_at: string; ends_at: string; timezone: string; status: string; meeting_url: string | null; studio_note: string };
+type SharedFile = { id: string; file_name: string; storage_path: string; mime_type: string; size_bytes: number; created_at: string };
+
+const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "application/zip", "video/mp4", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
+const formatDate = (value: string) => new Date(value).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" });
+
+export function ProjectWorkroom({ projectId, studio }: { projectId: string; studio: boolean }) {
+  const [userId, setUserId] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [files, setFiles] = useState<SharedFile[]>([]);
+  const [body, setBody] = useState("");
+  const [title, setTitle] = useState("Project check-in");
+  const [agenda, setAgenda] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [loading, setLoading] = useState(true);
+  const canSend = body.trim().length > 0 && body.trim().length <= 5000;
+
+  async function refresh() {
+    const [m, mt, f] = await Promise.all([
+      supabase.from("project_messages").select("id,project_id,sender_id,body,created_at").eq("project_id", projectId).order("created_at", { ascending: true }).limit(200),
+      supabase.from("project_meetings").select("id,title,agenda,meeting_type,meeting_channel,starts_at,ends_at,timezone,status,meeting_url,studio_note").eq("project_id", projectId).order("starts_at", { ascending: true }).limit(50),
+      supabase.from("project_files").select("id,file_name,storage_path,mime_type,size_bytes,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(50),
+    ]);
+    if (m.error || mt.error || f.error) throw m.error ?? mt.error ?? f.error;
+    setMessages((m.data ?? []) as Message[]);
+    setMeetings((mt.data ?? []) as Meeting[]);
+    setFiles((f.data ?? []) as SharedFile[]);
+  }
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const { data, error: authError } = await supabase.auth.getUser();
+        if (authError || !data.user) throw new Error("Sign in to use your project workroom.");
+        if (!active) return;
+        setUserId(data.user.id);
+        await refresh();
+      } catch (e) {
+        if (active) setError(e instanceof Error ? e.message : "The workroom could not be loaded.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    const channel = supabase.channel(`workroom-${projectId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_messages", filter: `project_id=eq.${projectId}` }, () => { void refresh().catch(() => undefined); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_meetings", filter: `project_id=eq.${projectId}` }, () => { void refresh().catch(() => undefined); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_files", filter: `project_id=eq.${projectId}` }, () => { void refresh().catch(() => undefined); })
+      .subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [projectId]);
+
+  async function sendMessage(event: React.FormEvent) {
+    event.preventDefault();
+    if (!canSend || busy || !userId) return;
+    setBusy(true); setError(""); setNotice("");
+    const result = await supabase.from("project_messages").insert({ project_id: projectId, sender_id: userId, body: body.trim() });
+    if (result.error) setError("Message not sent. Check your connection and try again.");
+    else { setBody(""); await refresh().catch(() => undefined); }
+    setBusy(false);
+  }
+
+  async function requestMeeting(event: React.FormEvent) {
+    event.preventDefault();
+    if (!userId || busy || !startsAt || !endsAt) return;
+    const start = new Date(startsAt); const end = new Date(endsAt);
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start <= new Date() || end <= start || end.getTime() - start.getTime() > 3 * 60 * 60 * 1000) {
+      setError("Choose a future time and a meeting duration of up to three hours."); return;
+    }
+    setBusy(true); setError(""); setNotice("");
+    const result = await supabase.from("project_meetings").insert({ project_id: projectId, created_by: userId, title: title.trim(), agenda: agenda.trim(), meeting_type: "project_review", meeting_channel: "video", starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: "Africa/Nairobi" });
+    if (result.error) setError("Meeting request could not be sent. Please check the date and try again.");
+    else { setAgenda(""); setNotice("Meeting request sent. The studio will confirm it and share joining details."); await refresh().catch(() => undefined); }
+    setBusy(false);
+  }
+
+  async function updateMeetingStatus(meetingId: string, status: "confirmed" | "cancelled" | "completed") {
+    setError(""); setNotice("");
+    const result = await supabase.from("project_meetings").update({ status }).eq("id", meetingId);
+    if (result.error) setError("Meeting status could not be updated.");
+    else await refresh().catch(() => undefined);
+  }
+
+  async function uploadFile(file?: File) {
+    if (!file || !userId) return;
+    if (!allowedTypes.has(file.type) || file.size < 1 || file.size > 20 * 1024 * 1024) { setError("Use a PDF, image, ZIP, MP4, DOCX or XLSX file up to 20 MB."); return; }
+    setBusy(true); setError(""); setNotice("");
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 150) || "shared-file";
+    const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
+    const uploaded = await supabase.storage.from("project-workroom-files").upload(path, file, { contentType: file.type, upsert: false });
+    if (uploaded.error) { setError("File upload failed. Please try again."); setBusy(false); return; }
+    const record = await supabase.from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: file.name.slice(0, 180), storage_path: path, mime_type: file.type, size_bytes: file.size });
+    if (record.error) {
+      await supabase.storage.from("project-workroom-files").remove([path]);
+      setError("The file record could not be saved. The upload was rolled back.");
+    } else { setNotice("File shared with this project."); await refresh().catch(() => undefined); }
+    setBusy(false);
+  }
+
+  async function downloadFile(file: SharedFile) {
+    const { data, error: downloadError } = await supabase.storage.from("project-workroom-files").download(file.storage_path);
+    if (downloadError || !data) { setError("File download failed."); return; }
+    const url = URL.createObjectURL(data); const a = document.createElement("a"); a.href = url; a.download = file.file_name; a.click(); URL.revokeObjectURL(url);
+  }
+
+  const upcoming = useMemo(() => meetings.filter(m => m.status === "requested" || m.status === "confirmed"), [meetings]);
+  if (loading) return <section className="mt-6 rounded-2xl border border-line bg-card p-6" aria-busy="true"><p className="text-sm text-muted-foreground">Loading your secure workroom…</p></section>;
+
+  return <section className="mt-6 space-y-4" aria-label="Project workroom">
+    <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">MUCHERA CONNECT</p><h2 className="mt-1 font-display text-2xl">Your project workroom</h2><p className="mt-1 text-sm text-muted-foreground">Keep project conversations, meetings and shared files in one private place.</p></div><span className="rounded-full border border-line px-3 py-1.5 text-xs text-muted-foreground">Private project space</span></header>
+    <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+      <section className="rounded-2xl border border-line bg-card p-5"><div className="flex items-center gap-2"><MessageCircle className="h-4 w-4"/><h3 className="font-semibold">Project messages</h3></div><div className="mt-4 max-h-[26rem] space-y-3 overflow-y-auto rounded-xl bg-muted/30 p-3" aria-live="polite">{messages.length ? messages.map(message => <article key={message.id} className={message.sender_id === userId ? "ml-5 rounded-xl bg-foreground p-3 text-background" : "mr-5 rounded-xl border border-line bg-background p-3"}><p className="whitespace-pre-wrap break-words text-sm">{message.body}</p><time className={`mt-2 block text-[10px] ${message.sender_id === userId ? "text-background/65" : "text-muted-foreground"}`} dateTime={message.created_at}>{formatDate(message.created_at)}</time></article>) : <p className="py-8 text-center text-sm text-muted-foreground">No messages yet. Start the project conversation here.</p>}</div><form onSubmit={sendMessage} className="mt-3 space-y-2"><Label htmlFor="workroom-message" className="sr-only">Write a project message</Label><Textarea id="workroom-message" value={body} onChange={e => setBody(e.target.value)} maxLength={5000} rows={3} placeholder="Write a message about this project…" /><div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{body.length}/5000</span><Button type="submit" disabled={!canSend || busy}><Send className="mr-2 h-4 w-4"/>Send message</Button></div></form></section>
+      <div className="space-y-4">
+        <section className="rounded-2xl border border-line bg-card p-5"><div className="flex items-center gap-2"><CalendarDays className="h-4 w-4"/><h3 className="font-semibold">Meetings</h3></div><div className="mt-3 space-y-3">{upcoming.length ? upcoming.map(meeting => <article key={meeting.id} className="rounded-xl border border-line p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{meeting.title}</p><span className="rounded-full bg-muted px-2 py-1 text-[10px] capitalize">{meeting.status}</span></div><p className="mt-1 text-xs text-muted-foreground">{formatDate(meeting.starts_at)} · Africa/Nairobi</p>{meeting.agenda && <p className="mt-2 text-xs text-muted-foreground">{meeting.agenda}</p>}{meeting.meeting_url && meeting.status === "confirmed" && <a href={meeting.meeting_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-medium underline underline-offset-4"><Video className="mr-2 h-4 w-4"/>Join meeting</a>}{studio && meeting.status === "requested" && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" onClick={() => void updateMeetingStatus(meeting.id,"confirmed")}>Confirm</Button><Button size="sm" variant="outline" onClick={() => void updateMeetingStatus(meeting.id,"cancelled")}>Decline</Button></div>}{!studio && meeting.status === "requested" && <Button size="sm" variant="outline" className="mt-3" onClick={() => void updateMeetingStatus(meeting.id,"cancelled")}>Cancel request</Button>}</article>) : <p className="text-sm text-muted-foreground">No upcoming meetings.</p>}</div><form onSubmit={requestMeeting} className="mt-4 space-y-3 border-t border-line pt-4"><p className="text-sm font-medium">Request a video meeting</p><div className="space-y-1"><Label htmlFor="meeting-title">Meeting title</Label><Input id="meeting-title" value={title} onChange={e => setTitle(e.target.value)} minLength={3} maxLength={140} required /></div><div className="space-y-1"><Label htmlFor="meeting-agenda">What should we discuss?</Label><Textarea id="meeting-agenda" value={agenda} onChange={e => setAgenda(e.target.value)} maxLength={3000} rows={2} placeholder="Add an agenda (optional)" /></div><div className="grid grid-cols-2 gap-2"><div className="space-y-1"><Label htmlFor="meeting-start">Starts</Label><Input id="meeting-start" type="datetime-local" value={startsAt} onChange={e => setStartsAt(e.target.value)} required /></div><div className="space-y-1"><Label htmlFor="meeting-end">Ends</Label><Input id="meeting-end" type="datetime-local" value={endsAt} onChange={e => setEndsAt(e.target.value)} required /></div></div><Button type="submit" className="w-full" disabled={busy}><CalendarDays className="mr-2 h-4 w-4"/>Request meeting</Button></form></section>
+        <section className="rounded-2xl border border-line bg-card p-5"><div className="flex items-center gap-2"><Paperclip className="h-4 w-4"/><h3 className="font-semibold">Shared files</h3></div><label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-line bg-muted/20 p-4 text-center hover:bg-muted/40"><FileUp className="h-5 w-5"/><span className="mt-2 text-sm font-medium">Upload a project file</span><span className="mt-1 text-xs text-muted-foreground">PDF, images, ZIP, MP4, DOCX or XLSX · 20 MB max</span><input type="file" className="sr-only" disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.webp,.zip,.mp4,.docx,.xlsx" onChange={e => { void uploadFile(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label><div className="mt-3 space-y-2">{files.length ? files.map(file => <div key={file.id} className="flex items-center justify-between gap-3 rounded-lg border border-line p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{file.file_name}</p><p className="text-[10px] text-muted-foreground">{(file.size_bytes / 1024 / 1024).toFixed(1)} MB · {formatDate(file.created_at)}</p></div><Button size="sm" variant="outline" onClick={() => void downloadFile(file)}>Download</Button></div>) : <p className="text-sm text-muted-foreground">No shared files yet.</p>}</div></section>
+      </div>
+    </div>
+    {(error || notice) && <p role={error ? "alert" : "status"} className={error ? "rounded-xl bg-destructive/10 p-3 text-sm text-destructive" : "rounded-xl bg-muted p-3 text-sm"}>{error || notice}</p>}
+    <p className="text-xs leading-relaxed text-muted-foreground">Meeting requests are not confirmed until the studio accepts them. Video joining links appear only after confirmation. Calls are not recorded by this workroom.</p>
+  </section>;
+}
