@@ -33,7 +33,7 @@ export const createZoomProjectMeeting = createServerFn({ method: "POST" })
     const startsAt = new Date(meeting.starts_at);
     const endsAt = new Date(meeting.ends_at);
     const duration = Math.ceil((endsAt.getTime() - startsAt.getTime()) / 60_000);
-    if (!Number.isFinite(duration) || duration < 1 || duration > 180 || startsAt <= new Date() || meeting.agenda.length > 2000) {
+    if (!Number.isFinite(duration) || duration < 1 || duration > 180 || startsAt <= new Date() || (typeof meeting.agenda === "string" && meeting.agenda.length > 2000)) {
       throw new Error("This meeting request has an invalid or expired time.");
     }
 
@@ -92,7 +92,7 @@ export const createZoomProjectMeeting = createServerFn({ method: "POST" })
 
     const { data: updatedMeeting, error: updateError } = await (context.supabase as any)
       .from("project_meetings")
-      .update({ status: "confirmed", meeting_url: zoomMeeting.join_url })
+      .update({ status: "confirmed", meeting_url: zoomMeeting.join_url, meeting_provider: "zoom" })
       .eq("id", meeting.id)
       .eq("status", "requested")
       .select("id")
