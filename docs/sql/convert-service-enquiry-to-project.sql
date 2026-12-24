@@ -64,6 +64,12 @@ BEGIN
     RAISE EXCEPTION 'The client must create an account and verify this email address before this enquiry can become a private project.';
   END IF;
 
+  -- A verified studio/admin account is not a client account. Never assign
+  -- converted client work to an administrator, even if the email matches.
+  IF public.has_role(v_user_id, 'admin') THEN
+    RAISE EXCEPTION 'This enquiry email belongs to a studio administrator. Ask the client to register and verify their own email address before conversion.';
+  END IF;
+
   v_title := left(trim(v_enquiry.service_name), 120);
   v_description := left(
     'Original service enquiry: ' || v_enquiry.id::text || E'\n\n' ||
