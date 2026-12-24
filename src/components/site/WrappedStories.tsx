@@ -78,7 +78,7 @@ function Kanga({ slide, theme }: { slide: Extract<StorySlide, { kind: "persona" 
         style={{ backgroundColor: theme.sun, backgroundImage: pindo(theme.deep, theme.pale) }}
       >
         <div className="flex h-full flex-col items-center justify-between border-[5px] p-3 text-center" style={{ background: theme.pale, borderColor: theme.deep }}>
-          <p className="text-2xl font-extrabold">Wewe ni</p>
+          <p className="text-2xl font-extrabold">You are</p>
           <div className="wr-pop relative grid h-[272px] w-[272px] shrink-0 place-items-center">
             <svg aria-hidden viewBox="-100 -100 200 200" className="absolute inset-0 h-full w-full">
               {Array.from({ length: 16 }, (_, i) => (
@@ -532,7 +532,7 @@ export function WrappedStories({
               onClick={() => go(index + 1)}
               className={`absolute inset-x-0 bottom-5 mx-auto w-40 rounded-full py-2 text-sm font-bold ${onLight ? "text-neutral-900" : "text-white"}`}
             >
-              {index === 0 ? "Tap kuanza" : "Tap kuendelea"}
+              {index === 0 ? "Tap to start" : "Tap to continue"}
             </button>
           )}
         </section>
