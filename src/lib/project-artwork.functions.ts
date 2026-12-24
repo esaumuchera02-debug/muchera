@@ -23,8 +23,9 @@ export const createArtworkReview = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (role.error || role.data !== true) throw new Error("Only the studio can share artwork for approval.");
-    const project = await context.supabase.from("client_projects").select("id,title,contact_name,contact_email").eq("id", data.projectId).maybeSingle();
+    const project = await context.supabase.from("client_projects").select("id,title,contact_name,contact_email,status").eq("id", data.projectId).maybeSingle();
     if (project.error || !project.data) throw new Error("Project not found.");
+    if (project.data.status !== "in_progress") throw new Error("Confirm the agreed payment and move this project to In progress before sharing a proof.");
     const result = await (context.supabase as any).from("project_artwork_reviews").insert({
       project_id: data.projectId, version: data.version, file_path: data.filePath,
       file_name: data.fileName, created_by: context.userId,
