@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Check, ChevronDown, Copy, Download, FileImage, FileText, Mail, MessageCircle, Phone, Search, Printer, Palette, Video, Globe, Layers } from "lucide-react";
+import { Check, ChevronDown, Copy, Download, FileImage, FileText, Mail, MessageCircle, Phone, Search, Printer, Palette, Video, Globe, Layers, BriefcaseBusiness } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
