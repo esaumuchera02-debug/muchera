@@ -63,10 +63,8 @@ function WrappedVerificationPrompt({ email, year }: { email: string | null; year
 
 const theme: WrappedTheme = {
   brand: "Muchera Origin",
-  watermark: "Muchera",
   font: '"Space Grotesk", "Avenir Next", Arial, sans-serif',
   deep: "#141218",
-  shape: "#26222f",
   pale: "#fff0a8",
   accent: "#e5196f",
   pop: "#00a7d8",
@@ -88,22 +86,22 @@ function slidesFor(p: WrappedPersonal, year: number): StorySlide[] {
   return [
     { kind: "intro", kicker: `Niaje ${name},`, title: "Cheki vile ulifanya mambo.", note: `${year} yako na Muchera, story by story.` },
     {
-      kind: "stat", colors: ["#a30f55", "#b91a66"],
-      kicker: "Ulikuwa rada", title: "Kila order ilianza na plan.", sticker: "Jumla",
+      kind: "stat",
+      kicker: "Ulikuwa rada", title: "Kila order ilianza na plan.", object: "ticket", sticker: "Jumla",
       label: "Orders placed", value: count(p.orders), sub: `In ${year}`,
       rows: [["Creative projects", count(p.projects)], ["Custom offers", count(p.offers)]],
       tip: "Asante sana kwa kutuletea ma-idea zako.",
     },
     {
-      kind: "stat", colors: ["#005a73", "#076a86"],
-      kicker: "Mambo ya print", title: "Kutoka kwa kichwa hadi kwa mkono.", sticker: "Wueh",
+      kind: "stat",
+      kicker: "Mambo ya print", title: "Kutoka kwa kichwa hadi kwa mkono.", object: "stack", sticker: "Wueh",
       label: "Pieces made", value: count(p.pieces), sub: "Prints, copies and creative work",
       rows: [["Pages and copies", count(p.pages)]],
       tip: "Imeprintiwa, imepakiwa, iko ready.",
     },
     {
-      kind: "stat", colors: ["#37207a", "#452b8f"],
-      kicker: "Chaguo lako", title: "Unajua kile unapenda.", sticker: "Noma",
+      kind: "stat",
+      kicker: "Chaguo lako", title: "Unajua kile unapenda.", object: "stamp", sticker: "Noma",
       label: "Hii ndio yako", value: p.topProduct, sub: "Your top pick this year",
       rows: [["Busiest month", month]],
       tip: p.favouriteMonth ? `${p.favouriteMonth} ndio ulitokea sana. Noma!` : "Mwezi yako ya moto bado inakuja.",
