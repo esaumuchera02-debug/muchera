@@ -122,6 +122,12 @@ CREATE POLICY "Studio manages meeting arrangements"
   USING ((SELECT public.has_role((SELECT auth.uid()), 'admin')))
   WITH CHECK ((SELECT public.has_role((SELECT auth.uid()), 'admin')));
 
+DROP POLICY IF EXISTS "Clients cancel their pending meeting requests" ON public.project_meetings;
+CREATE POLICY "Clients cancel their pending meeting requests"
+  ON public.project_meetings FOR UPDATE TO authenticated
+  USING (created_by = (SELECT auth.uid()) AND status = 'requested')
+  WITH CHECK (created_by = (SELECT auth.uid()) AND status = 'cancelled');
+
 CREATE OR REPLACE FUNCTION public.validate_project_meeting()
 RETURNS trigger
 LANGUAGE plpgsql
