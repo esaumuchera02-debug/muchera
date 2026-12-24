@@ -295,7 +295,7 @@ function Monthly({ slide, theme }: { slide: Extract<StorySlide, { kind: "monthly
           Busiest month: {slide.busiestMonth ?? "Still to come"}
         </p>
       </div>
-      <p className="absolute inset-x-7 bottom-[70px] text-center text-base font-extrabold leading-snug" style={{ color: theme.pale }}>{slide.tip}</p>
+      <p className="absolute inset-x-7 bottom-[104px] text-center text-base font-extrabold leading-snug" style={{ color: theme.pale }}>{slide.tip}</p>
     </div>
   );
 }
