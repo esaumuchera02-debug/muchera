@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "support" | "settings";
+type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "messages" | "support" | "settings";
 const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "projects", label: "Projects", icon: BriefcaseBusiness },
