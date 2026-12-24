@@ -9,9 +9,9 @@ This workflow extends Muchera Connect's existing `client_projects`, `project_mes
 3. The customer opens the quote, reads the terms, checks the agreement box and selects **Accept & continue to payment**. The database records the accepted quote and creates an immutable contract snapshot in the same transaction.
 4. The accepted quote is locked. Any change must be sent as a new quote and accepted again.
 5. For projects using the studio's direct/discuss payment route, the M-PESA payment panel becomes available. The existing server-side Daraja callback verification and reconciliation remain the only source of a paid status.
-6. The studio uploads numbered proof artwork. A proof-ready email and in-app notification are sent. The customer approves the proof or requests changes.
+6. The studio uploads numbered proof artwork. The project moves to **Client review** and a proof-ready email and in-app notification are sent. Approval moves it to **Approved**; requesting changes moves it back to **In progress**.
 7. Quote, verified payment, proof, approval/change request and project status events appear as neutral activity cards in the project's live chat. Each card links to the relevant action in the workspace.
-8. The studio marks the project delivered and shares final files. The existing delivery area remains the secure file destination.
+8. The studio marks the project delivered and shares final files. The existing delivery area remains the secure file destination. The project progress stages are Submitted, Brief review, In progress, Client review, Approved and Delivered.
 
 ## Contract record
 
