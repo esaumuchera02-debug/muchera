@@ -325,6 +325,7 @@ export interface FileRoutesById {
   '/work': typeof WorkRouteWithChildren
   '/wrapped': typeof WrappedRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/admin_/wrapped-studio': typeof AuthenticatedWrappedStudioRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRouteWithChildren
   '/offer/$token': typeof OfferTokenRoute
   '/services/design': typeof ServicesDesignRouteWithChildren
