@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bell, ChevronDown, LogOut, Moon, Sun, UserRound } from "lucide-react";
+import { ArrowLeft, Bell, BriefcaseBusiness, ChevronDown, CircleHelp, FolderOpen, LogOut, Moon, Plus, Sun, UserRound } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { ProjectsList } from "@/components/site/ProjectsList";
@@ -18,6 +18,8 @@ function ClientPortalLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(false);
   const isProjectDetail = useRouterState({ select: state => state.location.pathname.startsWith("/projects/") && state.location.pathname !== "/projects/" });
+  const currentUrl = useRouterState({ select: state => state.location.href });
+  const activeTab = new URL(currentUrl, "https://muchera.co.ke").searchParams.get("tab") ?? "projects";
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -61,11 +63,12 @@ function ClientPortalLayout() {
     </header>
     {isProjectDetail && <div aria-hidden="true" className="client-projects-underlay pointer-events-none opacity-45"><main className="container-x py-6"><ProjectsList /></main></div>}
     <div className="client-portal-content"><Outlet /></div>
-    <nav aria-label="Client space navigation" className="client-portal-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-background/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl sm:hidden">
-      <Link to="/projects" search={{ tab: "projects" }} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"><UserRound className="h-4 w-4" />My projects</Link>
-      <Link to="/projects" search={{ tab: "new" }} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"><span className="text-base leading-none">＋</span>New</Link>
-      <Link to="/projects" search={{ tab: "help" }} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"><span className="text-base leading-none">?</span>Help</Link>
-      <button type="button" onClick={() => setMenuOpen(v => !v)} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"><UserRound className="h-4 w-4" />Account</button>
+    <nav aria-label="Client workspace navigation" className="client-portal-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl sm:hidden">
+      <Link to="/projects" search={{ tab: "projects" }} aria-current={activeTab === "projects" ? "page" : undefined} className="client-bottom-link"><BriefcaseBusiness className="h-5 w-5" /><span>Projects</span></Link>
+      <Link to="/projects" search={{ tab: "new" }} aria-current={activeTab === "new" ? "page" : undefined} className="client-bottom-link"><Plus className="h-5 w-5" /><span>New</span></Link>
+      <Link to="/projects" search={{ tab: "files" }} aria-current={activeTab === "files" ? "page" : undefined} className="client-bottom-link"><FolderOpen className="h-5 w-5" /><span>Files</span></Link>
+      <Link to="/projects" search={{ tab: "help" }} aria-current={activeTab === "help" ? "page" : undefined} className="client-bottom-link"><CircleHelp className="h-5 w-5" /><span>Help</span></Link>
+      <button type="button" aria-current={menuOpen ? "page" : undefined} onClick={() => setMenuOpen(v => !v)} className="client-bottom-link"><UserRound className="h-5 w-5" /><span>Account</span></button>
     </nav>
   </div>;
 }
