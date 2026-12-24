@@ -79,7 +79,7 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
     onSuccess: async (emailStatus) => {
       setAmount(""); setScope(""); setDeliveryDate(""); setError("");
       setInvoiceEmailStatus(emailStatus);
-      await client.invalidateQueries({ queryKey: ["project-quotes", projectId] });
+      await Promise.all([client.invalidateQueries({ queryKey: ["project-quotes", projectId] }), client.invalidateQueries({ queryKey: ["project", projectId] }), client.invalidateQueries({ queryKey: ["projects"] })]);
     },
     onError: (reason) => setError(reason instanceof Error ? reason.message : "The quote could not be sent."),
   });
@@ -91,7 +91,7 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
     },
     onSuccess: async () => {
       setError("");
-      await Promise.all([client.invalidateQueries({ queryKey: ["project-quotes", projectId] }), client.invalidateQueries({ queryKey: ["project-contracts", projectId] }), client.invalidateQueries({ queryKey: ["project-messages", projectId] })]);
+      await Promise.all([client.invalidateQueries({ queryKey: ["project-quotes", projectId] }), client.invalidateQueries({ queryKey: ["project-contracts", projectId] }), client.invalidateQueries({ queryKey: ["project-messages", projectId] }), client.invalidateQueries({ queryKey: ["project-payment-quotes", projectId] }), client.invalidateQueries({ queryKey: ["project", projectId] }), client.invalidateQueries({ queryKey: ["projects"] })]);
     },
     onError: (reason) => setError(reason instanceof Error ? reason.message : "Your response could not be saved."),
   });
