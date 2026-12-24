@@ -15,8 +15,10 @@ export const sendProjectMessage = createServerFn({ method: "POST" })
     return { projectId: value.projectId, body: value.body.trim() };
   })
   .handler(async ({ data, context }) => {
+    // Normalize again in the handler so tests and non-UI callers get the same persisted content.
+    const messageBody = data.body.trim();
     // Persist first; notification delivery must never cause a successfully saved message to be reposted.
-    const { data: message, error: messageError } = await (context.supabase as any).from("project_messages").insert({ project_id: data.projectId, sender_id: context.userId, body: data.body }).select("id,created_at").single();
+    const { data: message, error: messageError } = await (context.supabase as any).from("project_messages").insert({ project_id: data.projectId, sender_id: context.userId, body: messageBody }).select("id,created_at").single();
     if (messageError || !message) throw new Error("Message not sent. Check your connection and try again.");
     const { data: project, error: projectError } = await (context.supabase as any).from("client_projects").select("id,title,user_id,contact_name,contact_email").eq("id", data.projectId).single();
     if (projectError || !project) { console.error("[Muchera Connect] Message saved but project notification details were unavailable."); return { id: message.id, notificationEmail: "failed" as const }; }
@@ -30,7 +32,7 @@ export const sendProjectMessage = createServerFn({ method: "POST" })
       const sent = await sendTemplateEmail("project-message", recipient, {
         idempotencyKey: "project-message:" + message.id,
         replyTo: isStudioSender ? undefined : project.contact_email,
-        templateData: { name: isStudioSender ? project.contact_name : "Muchera studio", title: project.title, reference: project.id.slice(0, 8), senderName, note: data.body.slice(0, 600), updatedAt: new Date(message.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT", projectUrl: "https://muchera.co.ke/projects/" + project.id, isMessageNotification: true },
+        templateData: { name: isStudioSender ? project.contact_name : "Muchera studio", title: project.title, reference: project.id.slice(0, 8), senderName, note: messageBody.slice(0, 600), updatedAt: new Date(message.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT", projectUrl: "https://muchera.co.ke/projects/" + project.id, isMessageNotification: true },
       });
       return { id: message.id, notificationEmail: sent.sent ? "sent" as const : "suppressed" as const };
     } catch (error) {
