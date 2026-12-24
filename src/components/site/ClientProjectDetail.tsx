@@ -8,6 +8,7 @@ import { updateProject } from "@/lib/projects.functions";
 import { ProjectQuotes } from "@/components/site/ProjectQuotes";
 import { ProjectPayments } from "@/components/site/ProjectPayments";
 import { ProjectArtworkReview } from "@/components/site/ProjectArtworkReview";
+import { ProjectReview } from "@/components/site/ProjectReview";
 import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { contact } from "@/lib/site";
@@ -129,6 +130,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
 
     <details className="group border-b border-line py-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold [&::-webkit-details-marker]:hidden"><span>Quotes &amp; invoices</span><span className="text-xs font-normal text-muted-foreground group-open:hidden">View agreement</span><span className="hidden text-xs font-normal text-muted-foreground group-open:inline">Close</span></summary><div className="pt-3"><ProjectQuotes projectId={id} studio={studio} project={{ title: project.title, contact_name: project.contact_name, contact_email: project.contact_email, payment_preference: project.payment_preference }} /></div></details>
     {["direct", "discuss"].includes(project.payment_preference) && <div id="project-payments" className="mt-4 scroll-mt-24"><ProjectPayments projectId={id} studio={studio} /></div>}
+    {project.status === "delivered" && <ProjectReview projectId={id} studio={studio} />}
 
     <div className="mt-5 grid items-start gap-4 lg:grid-cols-[1.2fr_0.8fr]">
       <div className="space-y-4">
