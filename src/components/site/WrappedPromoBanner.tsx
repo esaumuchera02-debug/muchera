@@ -27,7 +27,7 @@ export function WrappedPromoBanner() {
     return (
       <aside aria-label={`Wrapped announcement for ${campaign.year}`} className="mx-auto w-full max-w-5xl px-4 pt-3">
         <div className="flex items-center gap-3 rounded-xl border border-current/10 bg-muted/45 px-4 py-3 text-sm">
-          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: #e5196f }} />
+          <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: "#e5196f" }} />
           <p className="min-w-0 text-muted-foreground"><span className="font-semibold text-foreground">Your {campaign.year} story is printing…</span> drops Dec 1.</p>
         </div>
       </aside>
