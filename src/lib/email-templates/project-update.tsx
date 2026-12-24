@@ -9,20 +9,22 @@ interface Props {
   note?: string
   updatedAt?: string
   projectUrl?: string
+  senderName?: string
+  isMessageNotification?: boolean
 }
 
 const colors = { paper: '#ffffff', ink: '#050505', muted: '#737373', line: '#E5E5E5' }
 
-function ProjectUpdateEmail({ name, title, reference, status, note, updatedAt, projectUrl }: Props) {
+function ProjectUpdateEmail({ name, title, reference, status, note, updatedAt, projectUrl, senderName, isMessageNotification }: Props) {
   return <Html lang="en" dir="ltr">
     <Head />
-    <Preview>{title ? `${title} has an update from the studio.` : 'Your project has an update from MUCHERA ORIGIN.'}</Preview>
+    <Preview>{isMessageNotification ? `New message about ${title || 'your project'}.` : title ? `${title} has an update from the studio.` : 'Your project has an update from MUCHERA ORIGIN.'}</Preview>
     <Body style={{ backgroundColor: colors.paper, color: colors.ink, fontFamily: 'Arial, sans-serif' }}>
       <Container style={{ maxWidth: '560px', padding: '32px 24px' }}>
         <Text style={{ fontSize: '13px', fontWeight: 700 }}>MUCHERA ORIGIN</Text>
-        <Heading style={{ fontSize: '28px', lineHeight: '36px' }}>Your project has an update</Heading>
+        <Heading style={{ fontSize: '28px', lineHeight: '36px' }}>{isMessageNotification ? 'You have a new project message' : 'Your project has an update'}</Heading>
         <Text>Hi {name || 'there'},</Text>
-        <Text>The studio has posted an update for <strong>{title || 'your project'}</strong>.</Text>
+        <Text>{isMessageNotification ? <><strong>{senderName || 'A project participant'}</strong> sent a new message about <strong>{title || 'your project'}</strong>.</> : <>The studio has posted an update for <strong>{title || 'your project'}</strong>.</>}</Text>
         <Text style={{ color: colors.muted, fontSize: '13px' }}>Reference: {reference || 'See your project'}{status ? ` · ${status}` : ''}</Text>
         {updatedAt && <Text style={{ color: colors.muted, fontSize: '13px' }}>{updatedAt}</Text>}
         {note && <Section style={{ borderLeft: `3px solid ${colors.line}`, paddingLeft: '18px', margin: '24px 0' }}><Text style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: '26px' }}>{note}</Text></Section>}
@@ -35,7 +37,7 @@ function ProjectUpdateEmail({ name, title, reference, status, note, updatedAt, p
 
 export const template = {
   component: ProjectUpdateEmail,
-  subject: 'Your project has an update | MUCHERA ORIGIN',
+  subject: (data: Record<string, any>) => data['isMessageNotification'] ? 'New project message: ' + (data['title'] || 'Muchera Connect') + ' | MUCHERA ORIGIN' : 'Your project has an update | MUCHERA ORIGIN',
   displayName: 'Project update',
   previewData: {
     name: 'Alex', title: 'Brand identity', reference: '141d14ee', status: 'Client review',
