@@ -26,7 +26,7 @@ export interface TemplateEntry {
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'project-update': projectUpdateTemplate,
-  'project-message': { ...projectUpdateTemplate, displayName: 'Project message notification', subject: (data: Record<string, any>) => 'New project message: ' + (data.title || 'Muchera Connect') + ' | MUCHERA ORIGIN' },
+  'project-message': { ...projectUpdateTemplate, displayName: 'Project message notification', subject: (data: Record<string, any>) => 'New project message: ' + (data['title'] || 'Muchera Connect') + ' | MUCHERA ORIGIN' },
   'new-project': newProjectTemplate,
   'payment-receipt': paymentReceiptTemplate,
   'project-invoice': projectInvoiceTemplate,
