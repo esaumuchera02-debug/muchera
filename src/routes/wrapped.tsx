@@ -123,7 +123,7 @@ function MucheraWrappedStories({ data }: { data: any }) {
   const personal = data.personal as WrappedPersonal;
   const year = data.year as number;
   const [businessView, setBusinessView] = useState(false);
-  const business = data.business;
+  const business = data.business;\n  const shareLine = personal.pages >= 100 ? `Your print stack would stand about ${Math.max(1, Math.round(personal.pages / 500 * 5))} cm tall.` : personal.personaLine;
 
   if (businessView && business) {
     return <main className="min-h-[calc(100svh-8rem)] bg-[#08070a] px-4 py-8 text-white md:px-8"><div className="mx-auto max-w-6xl"><header className="mb-7 flex flex-wrap items-center justify-between gap-3"><button onClick={() => setBusinessView(false)} className="inline-flex items-center gap-2 text-sm text-white/70"><ArrowLeft className="h-4 w-4"/> My personal Wrapped</button><p className="text-xs font-bold tracking-[.2em] text-white/55">MUCHERA ORIGIN · PRIVATE BUSINESS RECAP</p></header><div className="grid gap-5 md:grid-cols-[.8fr_1.2fr]"><section className="rounded-3xl bg-gradient-to-br from-[#e5196f] via-[#9f155c] to-[#141218] p-7 md:p-10"><Trophy className="mb-8 h-9 w-9 text-[#ffd21f]"/><p className="text-xs font-bold tracking-[.2em] text-white/70">{year} BUSINESS RECAP</p><h1 className="mt-4 text-4xl font-black md:text-6xl">A year of ideas made real.</h1><p className="mt-4 text-white/75">Business-wide figures from recorded Muchera activity.</p></section><div className="grid grid-cols-2 gap-3">{[["All activities",business.activities],["Print orders",business.orders],["Creative projects",business.projects],["Funded creative projects",business.fundedProjects],["Custom offers",business.offers],["Walk-in quick sales",business.quickSales],["Pages & copies",business.pages.toLocaleString("en-KE")],["Collected (KES)",business.collectedKes.toLocaleString("en-KE")]].map(([label,value])=><div key={String(label)} className="rounded-3xl border border-white/10 bg-white/[.06] p-5"><p className="text-sm text-white/60">{label}</p><p className="mt-3 text-3xl font-black md:text-4xl">{value}</p></div>)}</div><div className="rounded-3xl border border-white/10 bg-white/[.06] p-5 md:col-span-2"><p className="mb-4 text-sm text-white/60">Monthly activity</p><div className="flex h-40 items-end gap-2">{business.monthly.map(([month,count]:[string,number])=><div key={month} className="flex min-w-0 flex-1 flex-col items-center gap-2"><div className="w-full rounded-t-lg bg-gradient-to-t from-[#e5196f] to-[#ffd21f]" style={{height:`${Math.max(8,count/Math.max(1,...business.monthly.map((x:any)=>x[1]))*112)}px`}}/><span className="text-[10px] text-white/60">{month}</span></div>)}</div><p className="mt-3 text-sm text-[#ffd21f]">Busiest month: {business.busiestMonth ?? "No activity recorded"}</p>{business.dataNote && <p className="mt-2 text-xs text-amber-200">{business.dataNote}</p>}<p className="mt-2 text-xs text-white/45">{business.collectionNote}</p></div></div></div></main>;
@@ -134,7 +134,7 @@ function MucheraWrappedStories({ data }: { data: any }) {
       slides={slidesFor(personal, year)}
       theme={theme}
       logo={<Logo />}
-      shareText={`My Muchera Wrapped ${year}: I am ${personal.persona}. #MucheraWrapped`}
+      shareText={`My Muchera Wrapped ${year}: I am ${personal.persona}. ${personal.personaLine} #MucheraWrapped`}\n      shareLine={shareLine}
       fileName={`muchera-wrapped-${year}.png`}
       ownerButton={
         data.isAdmin ? (
