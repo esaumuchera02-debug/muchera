@@ -63,6 +63,7 @@ function AuthPage() {
   const [passwordUpdated, setPasswordUpdated] = useState(false);
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("mode") === "up") setMode("up");
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (event === "PASSWORD_RECOVERY") {
         setMode("reset");
