@@ -103,7 +103,7 @@ function slidesFor(p: WrappedPersonal, year: number): StorySlide[] {
   const latest = p.latestActivityAt;
   const spanDays = first && latest ? Math.max(1, Math.ceil((Date.parse(latest) - Date.parse(first)) / 86400000) + 1) : 0;
   return [
-    { kind: "intro", kicker: `Niaje ${name},`, title: "Here's how your year rolled.", note: `Your ${year} with Muchera Origin — made of ideas, ink and ambition.` },
+    { kind: "intro", kicker: `Niaje ${name},`, title: "Your year, made tangible.", note: `Your ${year} with Muchera Origin — made of ideas, ink and ambition.` },
     {
       kind: "stat", kicker: "You stayed ready", title: "Ideas don't make themselves.", object: "ticket", sticker: "Your year",
       label: "Total activities", value: count(p.activities), sub: `Across ${year}`,
