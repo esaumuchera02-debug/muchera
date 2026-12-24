@@ -15,7 +15,7 @@ interface Props {
 
 const colors = { paper: '#ffffff', ink: '#050505', muted: '#737373', line: '#E5E5E5' }
 
-function ProjectUpdateEmail({ name, title, reference, status, note, updatedAt, projectUrl }: Props) {
+function ProjectUpdateEmail({ name, title, reference, status, note, updatedAt, projectUrl, senderName, isMessageNotification }: Props) {
   return <Html lang="en" dir="ltr">
     <Head />
     <Preview>{isMessageNotification ? `New message about ${title || 'your project'}.` : title ? `${title} has an update from the studio.` : 'Your project has an update from MUCHERA ORIGIN.'}</Preview>
