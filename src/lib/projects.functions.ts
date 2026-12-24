@@ -22,10 +22,9 @@ export const submitProject = createServerFn({ method: "POST" }).middleware([requ
     });
     notificationEmail = notification.sent ? "sent" : "suppressed";
     if (!notification.sent) console.warn("New project notification was suppressed by the email provider.");
-    else console.info("New project notification email sent to mucheramodani@outlook.com.");
   } catch (error) {
     // The project is safely saved; log the provider/configuration error for diagnosis.
-    console.error("Project saved, but studio notification email failed:", error);
+    console.error("Project saved, but studio notification email failed:", { errorType: error instanceof Error ? error.name : "unknown" });
   }
   return { ...result.data, notificationEmail };
 });
