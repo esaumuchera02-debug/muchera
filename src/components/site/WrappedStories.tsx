@@ -341,12 +341,18 @@ async function captureWrappedCard(source: HTMLElement, fileName: string) {
     const styled = to as HTMLElement;
     styled.style.animation = "none";
     styled.style.transition = "none";
-    if (styled.classList.contains("wr-rise")) {
+    if (styled.classList.contains("wr-editorial") || styled.classList.contains("wr-rise") || styled.classList.contains("wr-feed") || styled.classList.contains("wr-pop")) {
       styled.style.opacity = "1";
       styled.style.transform = "none";
     }
-    if (styled.classList.contains("wr-drop")) styled.style.transform = "rotate(-2deg)";
-    if (styled.classList.contains("wr-stamp")) styled.style.transform = "rotate(-8deg)";
+    if (styled.classList.contains("wr-drop")) {
+      styled.style.opacity = "1";
+      styled.style.transform = "rotate(-2deg)";
+    }
+    if (styled.classList.contains("wr-stamp")) {
+      styled.style.opacity = "1";
+      styled.style.transform = "rotate(-8deg)";
+    }
     if (styled.classList.contains("wr-fan-a")) styled.style.transform = "rotate(9deg)";
     if (styled.classList.contains("wr-fan-b")) styled.style.transform = "rotate(-7deg)";
   };
