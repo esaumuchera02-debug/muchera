@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const paymentPreferences = ["discuss", "direct", "escrow", "upwork", "fiverr"] as const;
+export const paymentPreferences = ["discuss", "direct", "upfront", "escrow", "upwork", "fiverr"] as const;
 export const paymentStages = ["not_agreed", "awaiting_funding", "funded", "final_due", "settled"] as const;
 export const paymentPreferenceSchema = z.enum(paymentPreferences);
 export const paymentStageSchema = z.enum(paymentStages);
@@ -11,6 +11,7 @@ export type PaymentStage = typeof paymentStages[number];
 export const paymentPreferenceLabels: Record<PaymentPreference, string> = {
   discuss: "Discuss with the studio",
   direct: "Direct studio 50/50",
+  upfront: "100% upfront",
   escrow: "Escrow.com",
   upwork: "Upwork",
   fiverr: "Fiverr",
@@ -37,6 +38,15 @@ export const paymentTerms: Record<Exclude<PaymentPreference, "discuss">, { title
       "50% commencement deposit after the scope, price and schedule are agreed in writing.",
       "The remaining 50% is due on approval, before clean master or final unwatermarked files are released.",
       "The agreed payment method and each payment are confirmed directly with the studio.",
+    ],
+  },
+  upfront: {
+    title: "100% upfront",
+    summary: "Pay the full agreed project fee before work begins.",
+    points: [
+      "The full amount is confirmed in the written quote before payment.",
+      "Work begins after the studio confirms receipt of the agreed payment.",
+      "The scope, delivery schedule and revision terms remain documented in your quote.",
     ],
   },
   escrow: {
