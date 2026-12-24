@@ -253,7 +253,7 @@ function Poster({ slide, theme, year }: { slide: Extract<StorySlide, { kind: "su
   return (
     <div className="absolute inset-0 overflow-hidden text-neutral-900" style={{ background: theme.deep }}>
       <div className="absolute inset-x-6 top-[96px] bottom-[112px] flex flex-col justify-center">
-        <div className="wr-drop relative flex min-h-0 flex-1 flex-col border border-black/10 px-5 pb-5 pt-6 shadow-2xl" style={{ background: theme.pale }}>
+        <div className="relative flex min-h-0 flex-1 flex-col border border-black/10 px-5 pb-5 pt-6 shadow-2xl" style={{ background: theme.pale }}>
           <p className="text-center text-[9px] font-black uppercase tracking-[.22em] opacity-55">{year} · MUCHERA ORIGIN</p>
           <h1 className="mt-4 text-center text-[30px] font-black leading-[1.02]">{slide.title}</h1>
           <p className="mt-3 self-center rounded-full px-4 py-2 text-center text-sm font-extrabold text-white" style={{ background: theme.deep }}>{slide.pill}</p>
