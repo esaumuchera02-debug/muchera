@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CalendarDays, FileUp, MessageCircle, Paperclip, Search, Send, Video, X } from "lucide-react";
+import { CalendarDays, MessageCircle, Paperclip, Search, Send, Video, X } from "lucide-react";
 
 type Message = { id: string; project_id: string; sender_id: string; body: string; created_at: string };
 type MessageRead = { message_id: string; reader_id: string; read_at: string };
