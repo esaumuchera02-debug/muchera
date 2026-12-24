@@ -61,7 +61,7 @@ export function WrappedStudio() {
   const persist = async (status: "draft" | "approved") => {
     if (!draft || saving) return;
     setSaving(true); setNotice("");
-    const { error } = await supabase.from("wrapped_themes").upsert({
+    const { error } = await (supabase as any).from("wrapped_themes").upsert({
       year, theme: { brand, edition: draft.edition, font: draft.font, deep: draft.deep, pale: draft.pale, accent: draft.accent, pop: draft.pop, sun: draft.sun },
       status, updated_at: new Date().toISOString(),
     }, { onConflict: "year" });
@@ -72,7 +72,7 @@ export function WrappedStudio() {
   };
 
   if (loading) return <main className="mx-auto max-w-5xl p-6">Loading Wrapped Studio…</main>;
-  if (!allowed) return <main className="mx-auto max-w-xl p-8"><h1 className="text-2xl font-bold">Admin access required</h1><p className="mt-2 text-muted-foreground">This workspace is restricted to authorised administrators.</p><Link to="/admin" className="mt-5 inline-flex underline">Return to admin</Link></main>;
+  if (!allowed) return <main className="mx-auto max-w-xl p-8"><h1 className="text-2xl font-bold">Admin access required</h1><p className="mt-2 text-muted-foreground">This workspace is restricted to authorised administrators.</p><a href="/admin" className="mt-5 inline-flex underline">Return to admin</a></main>;
   if (!draft) return null;
 
   const fields: { key: keyof WrappedTheme; label: string; type?: string }[] = [
@@ -84,7 +84,7 @@ export function WrappedStudio() {
   return <main className="min-h-screen bg-background px-4 py-7 text-foreground md:px-8">
     <div className="mx-auto max-w-6xl">
       <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
-        <div><Link to="/admin" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ChevronLeft className="h-4 w-4"/> Admin dashboard</Link><p className="mt-4 text-xs font-bold uppercase tracking-[.22em] text-primary">{brand} · annual edition</p><h1 className="mt-2 text-3xl font-black md:text-4xl">Wrapped Studio</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Shape the next 10-slide customer story. Recommendations are a starting point; you make the final call.</p></div>
+        <div><a href="/admin" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ChevronLeft className="h-4 w-4"/> Admin dashboard</a><p className="mt-4 text-xs font-bold uppercase tracking-[.22em] text-primary">{brand} · annual edition</p><h1 className="mt-2 text-3xl font-black md:text-4xl">Wrapped Studio</h1><p className="mt-2 max-w-2xl text-sm text-muted-foreground">Shape the next 10-slide customer story. Recommendations are a starting point; you make the final call.</p></div>
         <div className="flex items-center gap-2 rounded-full border px-3 py-2"><label htmlFor="wrapped-year" className="text-xs text-muted-foreground">Edition</label><input id="wrapped-year" type="number" min="2020" max="2100" value={year} onChange={e => { setLoading(true); setYear(Number(e.target.value)); }} className="w-20 bg-transparent text-sm font-bold outline-none"/></div>
       </div>
       <div className="grid gap-6 lg:grid-cols-[.9fr_1.1fr]">
