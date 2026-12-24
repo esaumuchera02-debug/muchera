@@ -6,6 +6,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/r
 import { ArrowUpRight, Mail, Send, FolderKanban, Clock3, CheckCircle2, CircleDashed, LayoutGrid, List, MessageCircle, ChevronRight, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
@@ -108,9 +109,10 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
   const [filter, setFilter] = useState<"all" | "active" | Status>(initialFilter);
   const [replying, setReplying] = useState(false);
   const [selected, setSelected] = useState<Project | null>(null);
-  const [view, setView] = useState<"cards" | "list">("cards");
+  const [view, setView] = useState<"cards" | "list">("list");
+  const [search, setSearch] = useState("");
   const projects = query.data ?? [];
-  const rows = projects.filter((p) => filter === "all" || (filter === "active" ? p.status !== "delivered" : p.status === filter));
+  const rows = projects.filter((p) => (filter === "all" || (filter === "active" ? p.status !== "delivered" : p.status === filter)) && (!search.trim() || (p.title + " " + p.contact_name + " " + p.contact_email + " " + p.service_slug).toLowerCase().includes(search.trim().toLowerCase())));
   const count = (s: Status) => projects.filter((p) => p.status === s).length;
   const active = projects.filter(p => !["delivered", "completed", "cancelled"].includes(p.status)).length;
   const stats = [
@@ -129,7 +131,8 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
   return <section aria-labelledby="studio-projects" className="admin-projects">
     <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-muted-foreground">WORK IN PROGRESS</p><h2 id="studio-projects" className="mt-2 font-display text-2xl sm:text-3xl">Client projects</h2><p className="mt-1 text-sm text-muted-foreground">Keep every brief moving and every client in the loop.</p></div><span className="text-sm text-muted-foreground">{projects.length} total records</span></div>
     <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">{stats.map(({ label: title, value, icon: Icon }) => <div key={title} className="admin-stat-card rounded-2xl border bg-card p-3 sm:p-5"><div className="flex items-center gap-2 text-muted-foreground"><Icon className="h-4 w-4" /><span className="text-[11px] font-medium sm:text-xs">{title}</span></div><p className="mt-3 font-display text-2xl tabular-nums sm:text-3xl">{query.isLoading ? "—" : <CountUp value={value} />}</p></div>)}</div>
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+    <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="w-full sm:max-w-sm"><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search projects or clients..." aria-label="Search projects or clients" className="h-10" /></div>
       <div className="flex items-center gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter projects">
         {(["all", "active", ...projectStatuses] as const).map((s) => <Button key={s} size="pill" variant={filter === s ? "brand" : "outline"} onClick={() => setFilter(s)} className="shrink-0">{s === "all" ? <>All · <CountUp value={projects.length} /></> : s === "active" ? <>Active · <CountUp value={active} /></> : <>{projectStatusLabels[s]} · <CountUp value={count(s)} /></>}</Button>)}
       </div>
