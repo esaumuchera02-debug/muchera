@@ -27,6 +27,7 @@ import { Route as TrackRouteImport } from './routes/track'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedWrappedStudioRouteImport } from './routes/_authenticated/admin_.wrapped-studio'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
 import { Route as OfferTokenRouteImport } from './routes/offer.$token'
 import { Route as ServicesIndexRouteImport } from './routes/services.index'
@@ -133,6 +134,11 @@ const WrappedRoute = WrappedRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedWrappedStudioRoute = AuthenticatedWrappedStudioRouteImport.update({
+  id: '/admin_/wrapped-studio',
+  path: '/admin/wrapped-studio',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
@@ -247,6 +253,8 @@ export interface FileRoutesByFullPath {
   '/work': typeof WorkRouteWithChildren
   '/wrapped': typeof WrappedRoute
   '/admin': typeof AuthenticatedAdminRoute
+  '/admin/wrapped-studio': typeof AuthenticatedWrappedStudioRoute
+  '/admin/wrapped-studio': typeof AuthenticatedWrappedStudioRoute
   '/projects': typeof AuthenticatedProjectsRouteWithChildren
   '/offer/$token': typeof OfferTokenRoute
   '/services/design': typeof ServicesDesignRouteWithChildren
@@ -317,6 +325,7 @@ export interface FileRoutesById {
   '/work': typeof WorkRouteWithChildren
   '/wrapped': typeof WrappedRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/admin_/wrapped-studio': typeof AuthenticatedWrappedStudioRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRouteWithChildren
   '/offer/$token': typeof OfferTokenRoute
   '/services/design': typeof ServicesDesignRouteWithChildren
@@ -356,6 +365,7 @@ export interface FileRouteTypes {
     | '/work'
     | '/wrapped'
     | '/admin'
+    | '/admin/wrapped-studio'
     | '/projects'
     | '/offer/$token'
     | '/services/design'
@@ -425,6 +435,7 @@ export interface FileRouteTypes {
     | '/work'
     | '/wrapped'
     | '/_authenticated/admin'
+    | '/_authenticated/admin_/wrapped-studio'
     | '/_authenticated/projects'
     | '/offer/$token'
     | '/services/design'
@@ -742,11 +753,13 @@ const AuthenticatedProjectsRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedWrappedStudioRoute: typeof AuthenticatedWrappedStudioRoute
   AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedWrappedStudioRoute: AuthenticatedWrappedStudioRoute,
   AuthenticatedProjectsRoute: AuthenticatedProjectsRouteWithChildren,
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Download, Music2, RotateCcw, Share2, VolumeX, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 
 export type WrappedTheme = {
   brand: string;
@@ -361,7 +362,8 @@ const buttonStyle = "flex h-12 flex-1 items-center justify-center gap-2 rounded-
 
 export function WrappedStories({
   slides,
-  theme,
+  theme: initialTheme,
+  year,
   logo,
   shareText,
   fileName,
@@ -370,6 +372,7 @@ export function WrappedStories({
 }: {
   slides: StorySlide[];
   theme: WrappedTheme;
+  year: number;
   logo: ReactNode;
   shareText: string;
   fileName: string;
@@ -382,6 +385,16 @@ export function WrappedStories({
   const [scale, setScale] = useState(1);
   const [copied, setCopied] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
+  const [theme, setTheme] = useState(initialTheme);
+  useEffect(() => {
+    setTheme(initialTheme);
+    let active = true;
+    void (supabase as any).from("wrapped_themes").select("theme").eq("year", year).eq("status", "approved").maybeSingle().then((result: { data: { theme?: unknown } | null }) => {
+      const data = result.data;
+      if (active && data?.theme && typeof data.theme === "object") setTheme({ ...initialTheme, ...(data.theme as Partial<WrappedTheme>) });
+    });
+    return () => { active = false; };
+  }, [initialTheme, year]);
   const audioContext = useRef<AudioContext | null>(null);
   const downAt = useRef(0);
   const last = slides.length - 1;
