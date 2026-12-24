@@ -54,6 +54,14 @@ describe("Studio conversion of service enquiries", () => {
     expect(sendTemplateEmail).not.toHaveBeenCalled();
   });
 
+  it("does not assign a converted project to a studio administrator account", async () => {
+    rpc.mockImplementation(async (name: string) => name === "has_role"
+      ? { data: true, error: null }
+      : { data: null, error: { message: "This enquiry email belongs to a studio administrator. Ask the client to register and verify their own email address before conversion." } });
+    await expect(run()).rejects.toThrow("studio administrator");
+    expect(sendTemplateEmail).not.toHaveBeenCalled();
+  });
+
   it("is idempotent and does not send a second conversion email", async () => {
     rpc.mockImplementation(async (name: string) => name === "has_role"
       ? { data: true, error: null }
