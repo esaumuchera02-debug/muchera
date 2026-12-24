@@ -43,6 +43,68 @@ create table if not exists public.project_contracts (
 create index if not exists project_contracts_project_accepted_idx
   on public.project_contracts(project_id, accepted_at desc);
 
+create table if not exists public.project_reviews (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null unique references public.client_projects(id) on delete cascade,
+  customer_id uuid not null references auth.users(id) on delete restrict,
+  rating smallint not null check (rating between 1 and 5),
+  comment text not null default '' check (char_length(comment) <= 1200),
+  created_at timestamptz not null default now()
+);
+create index if not exists project_reviews_created_idx on public.project_reviews(created_at desc);
+
+alter table public.project_reviews enable row level security;
+revoke all on public.project_reviews from anon, authenticated;
+grant select on public.project_reviews to authenticated;
+grant all on public.project_reviews to service_role;
+drop policy if exists "Project members read own project reviews" on public.project_reviews;
+create policy "Project members read own project reviews"
+  on public.project_reviews for select to authenticated
+  using (
+    customer_id = auth.uid()
+    or public.has_role(auth.uid(),'admin')
+  );
+
+create or replace function public.submit_project_review(
+  p_project_id uuid,
+  p_rating integer,
+  p_comment text default ''
+) returns public.project_reviews
+language plpgsql security definer set search_path = public
+as $
+declare
+  v_project public.client_projects;
+  v_review public.project_reviews;
+  v_comment text := trim(coalesce(p_comment,''));
+begin
+  if auth.uid() is null then raise exception 'Sign in to leave a project review'; end if;
+  if p_rating not between 1 and 5 then raise exception 'Choose a rating from 1 to 5'; end if;
+  if char_length(v_comment) > 1200 then raise exception 'Review is too long'; end if;
+
+  select * into v_project from public.client_projects
+    where id = p_project_id and user_id = auth.uid() and status = 'delivered'
+    for update;
+  if not found then raise exception 'Only the owner of a completed project can leave a review'; end if;
+
+  insert into public.project_reviews(project_id,customer_id,rating,comment)
+    values (v_project.id,auth.uid(),p_rating,v_comment)
+    returning * into v_review;
+
+  insert into public.project_messages(project_id,sender_id,body,kind,metadata)
+    values (v_project.id,auth.uid(),'Customer rated the completed project ' || p_rating || ' out of 5.',
+      'event',jsonb_build_object('event_type','review_submitted','rating',p_rating,'comment',v_comment));
+
+  perform public.create_user_notification(admin.user_id,'New project rating',
+    v_project.contact_name || ' rated ' || v_project.title || ' ' || p_rating || ' out of 5.',
+    '/admin','review',v_review.id)
+    from public.user_roles admin where admin.role = 'admin';
+
+  return v_review;
+end;
+$;
+revoke all on function public.submit_project_review(uuid,integer,text) from public, anon;
+grant execute on function public.submit_project_review(uuid,integer,text) to authenticated;
+
 alter table public.project_contracts enable row level security;
 revoke all on public.project_contracts from anon, authenticated;
 grant select on public.project_contracts to authenticated;
