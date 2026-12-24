@@ -17,6 +17,6 @@ describe("wrappedTeaserYear", () => {
     expect(wrappedTeaserYear(new Date("2026-11-30T20:59:59Z"))).toBe(2026);
     expect(wrappedTeaserYear(new Date("2026-11-30T21:00:00Z"))).toBeNull();
     expect(wrappedTeaserYear(new Date("2026-12-01T00:00:00Z"))).toBeNull();
-    expect(wrappedTeaserYear(new Date("2027-10-31T21:00:00Z"))).toBeNull();
+    expect(wrappedTeaserYear(new Date("2027-10-31T20:59:59Z"))).toBeNull();
   });
 });
