@@ -19,7 +19,7 @@ export function MucheraConnectInbox() {
   });
 
   useEffect(() => {
-    if (!selectedId && rows.length && window.matchMedia("(min-width: 1024px)").matches) {
+    if (!selectedId && rows[0] && window.matchMedia("(min-width: 1024px)").matches) {
       setSelectedId(rows[0].id);
     }
     if (selectedId && !rows.some(project => project.id === selectedId)) setSelectedId(null);
