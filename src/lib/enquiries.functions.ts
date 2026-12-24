@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { enquirySchema, validateFiles } from "./enquiry-schema";
 import { findService } from "./service-catalog";
 import { reservePublicIntakeRateLimit } from "./public-intake-rate-limit.server";
