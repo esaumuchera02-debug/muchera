@@ -119,7 +119,7 @@ function slidesFor(p: WrappedPersonal, year: number): StorySlide[] {
     {
       kind: "stat", kicker: "Print life", title: "You made ideas tangible.", object: "stack", sticker: "Fresh",
       label: "Pieces made", value: count(p.pieces), sub: "Prints, copies and creative work",
-      rows: [["Pages and copies", count(p.pages)], ["Creative projects", count(p.projects)]],
+      rows: [["Pages and copies", count(p.pages)], ["Approx. stack height", `${Math.round(p.pages / 100)} cm`], ["Creative projects", count(p.projects)]],
       tip: "From screen to paper — your ideas got real.",
     },
     {
