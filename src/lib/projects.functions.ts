@@ -15,6 +15,7 @@ export const sendProjectMessage = createServerFn({ method: "POST" })
     return { projectId: value.projectId, body: value.body.trim() };
   })
   .handler(async ({ data, context }) => {
+    // Persist first; notification delivery must never cause a successfully saved message to be reposted.
     const { data: message, error: messageError } = await (context.supabase as any).from("project_messages").insert({ project_id: data.projectId, sender_id: context.userId, body: data.body }).select("id,created_at").single();
     if (messageError || !message) throw new Error("Message not sent. Check your connection and try again.");
     const { data: project, error: projectError } = await (context.supabase as any).from("client_projects").select("id,title,user_id,contact_name,contact_email").eq("id", data.projectId).single();
