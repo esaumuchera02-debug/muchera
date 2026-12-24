@@ -266,12 +266,24 @@ function Poster({ slide, theme }: { slide: Extract<StorySlide, { kind: "summary"
 }
 
 function Slide({ slide, theme }: { slide: StorySlide; theme: WrappedTheme }) {
-  if (slide.kind === "intro") return <Intro slide={slide} theme={theme} />;
-  if (slide.kind === "persona") return <Kanga slide={slide} theme={theme} />;
-  if (slide.kind === "summary") return <Poster slide={slide} theme={theme} />;
-  if (slide.object === "ticket") return <Ticket slide={slide} theme={theme} />;
-  if (slide.object === "stack") return <Stack slide={slide} theme={theme} />;
-  return <Stamp slide={slide} theme={theme} />;
+  let content: ReactNode;
+  if (slide.kind === "intro") content = <Intro slide={slide} theme={theme} />;
+  else if (slide.kind === "persona") content = <Kanga slide={slide} theme={theme} />;
+  else if (slide.kind === "summary") content = <Poster slide={slide} theme={theme} />;
+  else if (slide.object === "ticket") content = <Ticket slide={slide} theme={theme} />;
+  else if (slide.object === "stack") content = <Stack slide={slide} theme={theme} />;
+  else content = <Stamp slide={slide} theme={theme} />;
+  return (
+    <div className="wr-editorial absolute inset-0 overflow-hidden" data-slide-kind={slide.kind}>
+      {content}
+      <div aria-hidden className="wr-editorial-frame pointer-events-none absolute inset-[13px] z-20" />
+      <div aria-hidden className="wr-editorial-corner wr-editorial-corner-tl pointer-events-none absolute left-[20px] top-[20px] z-20" />
+      <div aria-hidden className="wr-editorial-corner wr-editorial-corner-tr pointer-events-none absolute right-[20px] top-[20px] z-20" />
+      <div aria-hidden className="wr-editorial-corner wr-editorial-corner-bl pointer-events-none absolute bottom-[20px] left-[20px] z-20" />
+      <div aria-hidden className="wr-editorial-corner wr-editorial-corner-br pointer-events-none absolute bottom-[20px] right-[20px] z-20" />
+      <div aria-hidden className="wr-editorial-index pointer-events-none absolute bottom-[34px] right-[35px] z-20">✳</div>
+    </div>
+  );
 }
 
 /** A 1080×1920 picture of the poster slide. */
@@ -459,6 +471,24 @@ export function WrappedStories({
         .wr-fan-a{transform:rotate(9deg)}.wr-fan-b{transform:rotate(-7deg)}
         .wr-pop{animation:wr-pop .6s .3s cubic-bezier(.3,1.5,.5,1) both}
         @media(prefers-reduced-motion:reduce){.wr-rise,.wr-drop,.wr-pop,.wr-feed,.wr-stamp{animation:none}}
+        .wr-editorial{isolation:isolate;animation:wr-editorial-in .72s cubic-bezier(.2,.75,.25,1) both}
+        .wr-editorial:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:10;opacity:.13;background-image:radial-gradient(rgba(255,255,255,.48) .55px,transparent .7px);background-size:5px 5px;mix-blend-mode:soft-light}
+        .wr-editorial-frame{border:1px solid rgba(255,255,255,.28);border-radius:2px;box-shadow:inset 0 0 0 5px rgba(255,255,255,.035)}
+        .wr-editorial-corner{width:19px;height:19px;border-color:rgba(255,255,255,.78);border-style:solid}
+        .wr-editorial-corner-tl{border-width:1px 0 0 1px}.wr-editorial-corner-tr{border-width:1px 1px 0 0}.wr-editorial-corner-bl{border-width:0 0 1px 1px}.wr-editorial-corner-br{border-width:0 1px 1px 0}
+        .wr-editorial-index{font:italic 18px/1 Georgia,serif;color:rgba(255,255,255,.7)}
+        .wr-editorial h1{font-family:Georgia,'Times New Roman',serif;font-weight:600;letter-spacing:-.045em}
+        .wr-editorial p{ text-wrap:pretty }
+        .wr-editorial [class*="shadow"]{filter:drop-shadow(0 12px 18px rgba(0,0,0,.12))}
+        .wr-editorial [class*="border-dashed"]{border-image:linear-gradient(90deg,transparent,rgba(20,18,24,.25),transparent) 1}
+        .wr-editorial[data-slide-kind="intro"] .wr-editorial-frame{border-color:rgba(255,255,255,.4)}
+        .wr-editorial[data-slide-kind="persona"] .wr-editorial-frame{border-color:rgba(20,18,24,.42)}
+        .wr-editorial[data-slide-kind="summary"] .wr-editorial-frame{border-color:rgba(20,18,24,.42)}
+        .wr-editorial[data-slide-kind="summary"] .wr-editorial-index,.wr-editorial[data-slide-kind="persona"] .wr-editorial-index{color:rgba(20,18,24,.5)}
+        .wr-editorial [class*="text-["]{text-wrap:pretty}
+        @keyframes wr-editorial-in{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+        @media(prefers-reduced-motion:reduce){.wr-editorial{animation:none}.wr-rise,.wr-drop,.wr-pop,.wr-feed,.wr-stamp{animation:none}}
+
       `}</style>
       <div style={{ width: WIDTH * scale, height: HEIGHT * scale }}>
         <section
@@ -490,9 +520,9 @@ export function WrappedStories({
 
           <div className={`absolute inset-x-4 top-3 flex gap-1.5 ${onLight ? "text-neutral-900" : "text-white"}`}>
             {slides.map((_, i) => (
-              <span key={i} className="relative h-1 flex-1 overflow-hidden rounded-full">
+              <span key={i} className="relative h-[3px] flex-1 overflow-hidden rounded-full bg-white/20 shadow-sm">
                 <span className="absolute inset-0 bg-current opacity-30" />
-                <span className="absolute inset-y-0 left-0 bg-current" style={{ width: `${i < index || (i === index && index === last) ? 100 : i === index ? progress : 0}%` }} />
+                <span className="absolute inset-y-0 left-0 rounded-full bg-current shadow-[0_0_8px_currentColor]" style={{ width: `${i < index || (i === index && index === last) ? 100 : i === index ? progress : 0}%` }} />
               </span>
             ))}
           </div>
@@ -506,12 +536,12 @@ export function WrappedStories({
                 aria-label={musicOn ? "Turn Wrapped music off" : "Turn Wrapped music on"}
                 aria-pressed={musicOn}
                 title={musicOn ? "Music On" : "Music Off"}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-extrabold text-neutral-900"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/35 bg-black/25 px-3 text-xs font-semibold text-white shadow-lg backdrop-blur-md"
               >
                 {musicOn ? <Music2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
                 {musicOn ? "Music On" : "Music Off"}
               </button>
-              <a href="/" aria-label="Close Wrapped" className="grid h-9 w-9 place-items-center rounded-full bg-white text-neutral-900">
+              <a href="/" aria-label="Close Wrapped" className="grid h-9 w-9 place-items-center rounded-full border border-white/35 bg-black/25 text-white shadow-lg backdrop-blur-md">
                 <X className="h-5 w-5" />
               </a>
             </div>
