@@ -307,7 +307,8 @@ function saveCard(slide: Extract<StorySlide, { kind: "summary" }>, theme: Wrappe
     write(value, 950, y, 72, 520, theme.deep, "right");
     box(theme.deep, 130, y + 50, 820, 8);
   });
-  write(shareLine, 540, 1510, 34, 820, theme.deep);\n  [theme.accent, theme.sun, theme.pop, theme.deep].forEach((color, i) => box(color, 130 + i * 205, 1590, 205, 36));
+  write(shareLine, 540, 1510, 34, 820, theme.deep);
+  [theme.accent, theme.sun, theme.pop, theme.deep].forEach((color, i) => box(color, 130 + i * 205, 1590, 205, 36));
   const link = document.createElement("a");
   link.href = canvas.toDataURL("image/png");
   link.download = fileName;
