@@ -1,6 +1,7 @@
 import { createMiddleware } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isRegisteredClientAccount } from "./registered-account";
 
 /** Reject anonymous sessions and accounts without a confirmed email. */
 export const requireRegisteredSupabaseAuth = createMiddleware({ type: "function" })
@@ -12,7 +13,7 @@ export const requireRegisteredSupabaseAuth = createMiddleware({ type: "function"
 
     const { data, error } = await context.supabase.auth.getUser(token);
     const user = data?.user;
-    if (error || !user || user.is_anonymous || !user.email || !user.email_confirmed_at) {
+    if (error || !isRegisteredClientAccount(user)) {
       throw new Error("A registered account with a verified email is required for this action. Please sign in or verify your email.");
     }
 

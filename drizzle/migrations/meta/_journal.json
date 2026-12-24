@@ -36,6 +36,13 @@
       "when": 1796188718289,
       "tag": "0004_creative_payment_preferences_and_studio_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798100165147,
+      "tag": "0005_require_registered_client_submissions",
+      "breakpoints": true
     }
   ]
 }

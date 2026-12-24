@@ -1,3 +1,6 @@
+# Selected portal security fix
+- [x] Enforce registered, confirmed accounts for direct project and support submissions; 16 regression tests pass, live signed-out submissions are rejected, and only the selected findings are submitted for resolution.
+
 # PDF pagination monitoring fix
 - [x] Paginate long branded quotes, invoices and receipts; four PDF tests and a six-page PDF reader check preserve all 100 items, totals and notes above the footer.
 
