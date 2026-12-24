@@ -322,46 +322,76 @@ function Slide({ slide, theme, year }: { slide: StorySlide; theme: WrappedTheme;
   );
 }
 
-/** A 1080×1920 picture of the poster slide. */
-function saveCard(slide: Extract<StorySlide, { kind: "summary" }>, theme: WrappedTheme, fileName: string, shareLine: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = 1920;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const box = (color: string, x: number, y: number, w: number, h: number) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
+/** Export the exact rendered slide as a crisp, 3× PNG (1170×2160). */
+async function captureWrappedCard(source: HTMLElement, fileName: string) {
+  await document.fonts.ready;
+  const clone = source.cloneNode(true) as HTMLElement;
+  const copyComputedStyles = (from: Element, to: Element) => {
+    const computed = window.getComputedStyle(from);
+    let declarations = "";
+    for (let i = 0; i < computed.length; i += 1) {
+      const property = computed.item(i);
+      declarations += `${property}:${computed.getPropertyValue(property)};`;
+    }
+    (to as HTMLElement).style.cssText = declarations;
+    Array.from(from.children).forEach((child, index) => {
+      const target = to.children.item(index);
+      if (target) copyComputedStyles(child, target);
+    });
+    const styled = to as HTMLElement;
+    styled.style.animation = "none";
+    styled.style.transition = "none";
+    if (styled.classList.contains("wr-rise")) {
+      styled.style.opacity = "1";
+      styled.style.transform = "none";
+    }
+    if (styled.classList.contains("wr-drop")) styled.style.transform = "rotate(-2deg)";
+    if (styled.classList.contains("wr-stamp")) styled.style.transform = "rotate(-8deg)";
+    if (styled.classList.contains("wr-fan-a")) styled.style.transform = "rotate(9deg)";
+    if (styled.classList.contains("wr-fan-b")) styled.style.transform = "rotate(-7deg)";
   };
-  const write = (value: string, x: number, y: number, size: number, max: number, color: string, align: CanvasTextAlign = "center") => {
-    ctx.fillStyle = color;
-    ctx.textAlign = align;
-    ctx.font = `900 ${size}px ${theme.font}`;
-    ctx.fillText(value, x, y, max);
-  };
-  box(theme.deep, 0, 0, 1080, 1920);
-  box(theme.pale, 70, 180, 940, 1520);
-  write(theme.brand, 540, 300, 44, 860, theme.deep);
-  // Two lines, so a long name doesn't squash the headline.
-  const words = slide.title.toUpperCase().split(" ");
-  const half = Math.ceil(words.length / 2);
-  write(words.slice(0, half).join(" "), 540, 390, 80, 860, theme.deep);
-  write(words.slice(half).join(" "), 540, 470, 80, 860, theme.deep);
-  box(theme.deep, 130, 500, 820, 120);
-  write(slide.pill, 540, 580, 56, 780, "#fff");
-  slide.tiles.forEach(([label, value], i) => {
-    const y = 760 + i * 200;
-    write(label, 130, y, 40, 300, theme.deep, "left");
-    write(value, 950, y, 72, 520, theme.deep, "right");
-    box(theme.deep, 130, y + 50, 820, 8);
-  });
-  write(shareLine, 540, 1510, 34, 820, theme.deep);
-  [theme.accent, theme.sun, theme.pop, theme.deep].forEach((color, i) => box(color, 130 + i * 205, 1590, 205, 36));
-  const link = document.createElement("a");
-  link.href = canvas.toDataURL("image/png");
-  link.download = fileName;
-  link.click();
+
+  copyComputedStyles(source, clone);
+  clone.style.cssText += ";position:relative!important;inset:auto!important;width:390px!important;height:720px!important;min-width:390px!important;max-width:390px!important;overflow:hidden!important;transform:none!important;animation:none!important;";
+  const texture = document.createElement("div");
+  texture.setAttribute("aria-hidden", "true");
+  texture.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:10;opacity:.13;background-image:radial-gradient(rgba(255,255,255,.48) .55px,transparent .7px);background-size:5px 5px;mix-blend-mode:soft-light;";
+  clone.appendChild(texture);
+
+  const markup = new XMLSerializer().serializeToString(clone);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xhtml="http://www.w3.org/1999/xhtml" width="1170" height="2160" viewBox="0 0 390 720"><foreignObject x="0" y="0" width="390" height="720">${markup}</foreignObject></svg>`;
+  const objectUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+  try {
+    const image = new Image();
+    image.decoding = "sync";
+    image.src = objectUrl;
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve();
+      image.onerror = () => reject(new Error("The card preview could not be rendered for download."));
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = 1170;
+    canvas.height = 2160;
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("High-resolution image export is unavailable in this browser.");
+    context.imageSmoothingEnabled = true;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((value) => value ? resolve(value) : reject(new Error("PNG export failed.")), "image/png");
+    });
+    const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = downloadUrl;
+    link.download = fileName;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
 }
+
+const waitForDownload = () => new Promise((resolve) => window.setTimeout(resolve, 350));
 
 const buttonStyle = "flex h-12 flex-1 items-center justify-center gap-2 rounded-full text-sm font-extrabold";
 
@@ -390,6 +420,10 @@ export function WrappedStories({
   const [scale, setScale] = useState(1);
   const [copied, setCopied] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveProgress, setSaveProgress] = useState({ current: 0, total: 0 });
+  const cardStageRef = useRef<HTMLDivElement | null>(null);
+  const visibleCardRef = useRef<HTMLDivElement | null>(null);
   const [theme, setTheme] = useState(initialTheme);
   useEffect(() => {
     setTheme(initialTheme);
@@ -491,6 +525,57 @@ export function WrappedStories({
 
   const onLight = slide.kind === "stat" && slide.object !== "stack";
 
+  const cardFileName = (cardIndex: number) => {
+    const item = slides[cardIndex]!;
+    const label = item.kind === "stat" ? item.object : item.kind;
+    const title = item.kind === "intro" || item.kind === "stat" || item.kind === "monthly" || item.kind === "summary"
+      ? item.title
+      : item.kind === "persona" ? item.name : label;
+    const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 36);
+    return `${fileName.replace(/\.png$/i, "")}-${String(cardIndex + 1).padStart(2, "0")}-${slug || label}.png`;
+  };
+
+  const downloadCurrentCard = async () => {
+    if (saving) return;
+    const card = visibleCardRef.current?.querySelector<HTMLElement>(".wr-editorial");
+    if (!card) return;
+    setSaving(true);
+    setSaveProgress({ current: 1, total: 1 });
+    try {
+      await captureWrappedCard(card, cardFileName(index));
+    } catch (error) {
+      console.error("Wrapped card export failed", error);
+      window.alert(error instanceof Error ? error.message : "This card could not be exported. Please try again.");
+    } finally {
+      setSaving(false);
+      setSaveProgress({ current: 0, total: 0 });
+    }
+  };
+
+  const downloadAllCards = async () => {
+    if (saving) return;
+    const cards = cardStageRef.current?.querySelectorAll<HTMLElement>(".wr-editorial");
+    if (!cards?.length || cards.length !== slides.length) {
+      window.alert("The cards are still preparing. Please try again in a moment.");
+      return;
+    }
+    setSaving(true);
+    setSaveProgress({ current: 0, total: cards.length });
+    try {
+      for (let cardIndex = 0; cardIndex < cards.length; cardIndex += 1) {
+        setSaveProgress({ current: cardIndex + 1, total: cards.length });
+        await captureWrappedCard(cards[cardIndex]!, cardFileName(cardIndex));
+        if (cardIndex < cards.length - 1) await waitForDownload();
+      }
+    } catch (error) {
+      console.error("Wrapped batch export failed", error);
+      window.alert(error instanceof Error ? error.message : "Some cards could not be exported. Please try again.");
+    } finally {
+      setSaving(false);
+      setSaveProgress({ current: 0, total: 0 });
+    }
+  };
+
   const share = async () => {
     const url = window.location.origin;
     try {
@@ -563,7 +648,7 @@ export function WrappedStories({
             go(event.clientX - box.left < box.width * 0.3 ? index - 1 : index + 1);
           }}
         >
-          <div key={index} aria-live="polite" className="absolute inset-0">
+          <div key={index} ref={visibleCardRef} aria-live="polite" className="absolute inset-0">
             <Slide slide={slide} theme={theme} year={year} />
           </div>
 
@@ -579,6 +664,16 @@ export function WrappedStories({
             <div className="flex items-center gap-2 px-2 py-1 text-white drop-shadow-sm">{logo}{theme.edition && <span className="hidden text-[9px] font-bold uppercase tracking-[.18em] text-white/70 sm:inline">{theme.edition}</span>}</div>
             <div className="flex items-center gap-2">
               {ownerButton}
+              <button
+                type="button"
+                onClick={() => void downloadCurrentCard()}
+                disabled={saving}
+                aria-label={saving ? "Preparing Wrapped card download" : "Download this Wrapped card in high resolution"}
+                title={saving ? "Preparing download" : "Download this card"}
+                className="grid h-9 w-9 place-items-center rounded-full border border-white/35 bg-black/25 text-white shadow-lg backdrop-blur-md disabled:opacity-60"
+              >
+                <Download className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 onClick={() => void toggleMusic()}
@@ -598,13 +693,16 @@ export function WrappedStories({
 
           {slide.kind === "summary" ? (
             <div className="absolute inset-x-5 bottom-5 grid grid-cols-2 gap-2">
-              <button type="button" onClick={share} className={`${buttonStyle} bg-white text-neutral-900`}>
+              <button type="button" onClick={share} disabled={saving} className={`${buttonStyle} bg-white text-neutral-900 disabled:opacity-60`}>
                 <Share2 className="h-4 w-4" /> {copied ? "Copied" : "Share"}
               </button>
-              <button type="button" onClick={() => saveCard(slide, theme, fileName, shareLine)} className={buttonStyle} style={{ background: theme.pale, color: theme.deep }}>
+              <button type="button" onClick={() => void downloadCurrentCard()} disabled={saving} className={buttonStyle} style={{ background: theme.pale, color: theme.deep }}>
                 <Download className="h-4 w-4" /> Save card
               </button>
-              <button type="button" onClick={() => go(0)} aria-label="Replay" className="col-span-2 flex h-10 items-center justify-center gap-2 rounded-full border border-white/60 text-sm font-extrabold text-white">
+              <button type="button" onClick={() => void downloadAllCards()} disabled={saving} className={`${buttonStyle} disabled:opacity-60`} style={{ background: theme.accent, color: "#fff" }}>
+                <Download className="h-4 w-4" /> {saving ? `Saving ${saveProgress.current}/${saveProgress.total}` : "Save all cards"}
+              </button>
+              <button type="button" onClick={() => go(0)} aria-label="Replay" className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/60 text-sm font-extrabold text-white">
                 <RotateCcw className="h-4 w-4" /> Replay
               </button>
             </div>
@@ -618,6 +716,18 @@ export function WrappedStories({
             </button>
           )}
         </section>
+      </div>
+      <div
+        ref={cardStageRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-[-10000px] top-0"
+        style={{ width: WIDTH, height: HEIGHT, fontFamily: theme.font }}
+      >
+        {slides.map((item, cardIndex) => (
+          <div key={cardIndex} style={{ position: "relative", width: WIDTH, height: HEIGHT, overflow: "hidden" }}>
+            <Slide slide={item} theme={theme} year={year} />
+          </div>
+        ))}
       </div>
     </main>
   );
