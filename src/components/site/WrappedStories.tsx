@@ -389,7 +389,8 @@ export function WrappedStories({
   useEffect(() => {
     setTheme(initialTheme);
     let active = true;
-    void (supabase as any).from("wrapped_themes").select("theme").eq("year", year).eq("status", "approved").maybeSingle().then(({ data }) => {
+    void (supabase as any).from("wrapped_themes").select("theme").eq("year", year).eq("status", "approved").maybeSingle().then((result: { data: { theme?: unknown } | null }) => {
+      const data = result.data;
       if (active && data?.theme && typeof data.theme === "object") setTheme({ ...initialTheme, ...(data.theme as Partial<WrappedTheme>) });
     });
     return () => { active = false; };
