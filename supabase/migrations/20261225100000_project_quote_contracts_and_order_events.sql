@@ -71,7 +71,7 @@ create or replace function public.submit_project_review(
   p_comment text default ''
 ) returns public.project_reviews
 language plpgsql security definer set search_path = public
-as $
+as $$
 declare
   v_project public.client_projects;
   v_review public.project_reviews;
@@ -124,7 +124,7 @@ create policy "Project members read accepted contracts"
 -- The accepted quote and its contract are locked together. Revisions require a new quote.
 create or replace function public.prevent_accepted_project_quote_edits()
 returns trigger language plpgsql set search_path = public
-as $$
+as $$$
 begin
   if old.status = 'accepted' and (
     new.project_id is distinct from old.project_id
@@ -153,7 +153,7 @@ create or replace function public.respond_to_project_quote(
   p_terms_accepted boolean default false
 ) returns public.project_quotes
 language plpgsql security definer set search_path = public
-as $$
+as $$$
 declare
   v_quote public.project_quotes;
   v_project public.client_projects;
@@ -240,7 +240,7 @@ grant execute on function public.respond_to_project_quote(uuid, boolean, boolean
 -- verified payment, artwork proof, or project delivery changes.
 create or replace function public.append_project_order_event()
 returns trigger language plpgsql security definer set search_path = public
-as $$
+as $$$
 declare
   v_project_id uuid;
   v_sender uuid;
@@ -307,7 +307,7 @@ for each row execute function public.append_project_order_event();
 
 create or replace function public.sync_project_status_from_quote()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $$
 begin
   if new.status = 'sent' then
     update public.client_projects
@@ -329,7 +329,7 @@ for each row execute function public.append_project_order_event();
 
 create or replace function public.sync_project_status_from_payment()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $$
 begin
   if new.status = 'paid' and new.status is distinct from old.status then
     update public.client_projects
@@ -352,7 +352,7 @@ for each row execute function public.append_project_order_event();
 -- File attachments are first-class chat entries, with the private storage path retained as metadata.
 create or replace function public.append_project_file_message()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $$
 begin
   insert into public.project_messages(project_id,sender_id,body,kind,metadata)
   values (
@@ -373,7 +373,7 @@ for each row execute function public.append_project_file_message();
 -- Keep the project progress header in sync with the proof decision.
 create or replace function public.sync_project_status_from_artwork()
 returns trigger language plpgsql security definer set search_path = public
-as $
+as $$
 begin
   if tg_op = 'INSERT' then
     update public.client_projects
