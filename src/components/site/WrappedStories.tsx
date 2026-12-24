@@ -323,6 +323,7 @@ export function WrappedStories({
   logo,
   shareText,
   fileName,
+  shareLine = "",
   ownerButton,
 }: {
   slides: StorySlide[];
@@ -330,6 +331,7 @@ export function WrappedStories({
   logo: ReactNode;
   shareText: string;
   fileName: string;
+  shareLine?: string;
   ownerButton?: ReactNode;
 }) {
   const [index, setIndex] = useState(0);
