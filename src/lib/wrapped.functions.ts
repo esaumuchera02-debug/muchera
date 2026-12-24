@@ -73,6 +73,50 @@ function summarize(rows: PrintRow[]) {
   };
 }
 
+
+function activityInsights(rows: Array<{ created_at: string }>) {
+  const monthLabels = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat("en", { month: "short", timeZone: "Africa/Nairobi" }).format(new Date(Date.UTC(2026, i, 1))));
+  const monthly = new Map(monthLabels.map(month => [month, 0]));
+  const weekdays = new Map<string, number>();
+  const hours = new Map<number, number>();
+  const activeDays = new Set<string>();
+  for (const row of rows) {
+    const date = new Date(row.created_at);
+    const month = new Intl.DateTimeFormat("en", { month: "short", timeZone: "Africa/Nairobi" }).format(date);
+    monthly.set(month, (monthly.get(month) ?? 0) + 1);
+    const weekday = new Intl.DateTimeFormat("en", { weekday: "long", timeZone: "Africa/Nairobi" }).format(date);
+    weekdays.set(weekday, (weekdays.get(weekday) ?? 0) + 1);
+    const parts = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Africa/Nairobi" }).formatToParts(date);
+    const hour = Number(parts.find(part => part.type === "hour")?.value ?? 0);
+    hours.set(hour, (hours.get(hour) ?? 0) + 1);
+    activeDays.add(new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit" }).format(date));
+  }
+  const busiestHour = [...hours.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const orderingVibe = busiestHour === null ? "Still to discover" : busiestHour >= 5 && busiestHour < 11 ? "Early Bird" : busiestHour >= 11 && busiestHour < 17 ? "Midday Hustler" : "Night-Owl Creator";
+  return {
+    monthly: [...monthly.entries()],
+    busiestDay: [...weekdays.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+    orderingVibe,
+    firstActivityAt: rows.length ? [...rows].sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))[0]!.created_at : null,
+    latestActivityAt: rows.length ? [...rows].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0]!.created_at : null,
+    activeDays: activeDays.size,
+  };
+}
+
+function topThreeProducts(rows: PrintRow[]) {
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    if (!Array.isArray(row.items)) continue;
+    for (const raw of row.items) {
+      if (!raw || typeof raw !== "object") continue;
+      const item = raw as Record<string, unknown>;
+      const name = typeof item["name"] === "string" ? item["name"].trim() : "";
+      if (name) counts.set(name, (counts.get(name) ?? 0) + Math.max(1, pieceCount([item])));
+    }
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, count]) => ({ name, count }));
+}
+
 export const getMucheraWrapped = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => EMPTY.parse(input))
@@ -120,11 +164,7 @@ export const getMucheraWrapped = createServerFn({ method: "GET" })
       ...projects.map(row => ({ created_at: row.created_at })),
       ...offers.map(row => ({ created_at: row.created_at })),
     ];
-    const monthCounts = new Map<string, number>();
-    for (const row of personalActivity) {
-      const month = new Intl.DateTimeFormat("en", { month: "long", timeZone: "Africa/Nairobi" }).format(new Date(row.created_at));
-      monthCounts.set(month, (monthCounts.get(month) ?? 0) + 1);
-    }
+    const insights = activityInsights(personalActivity);
     const pieces = printRows.reduce((sum, row) => sum + pieceCount(row.items), 0);
     const activities = personalActivity.length;
     const product = topProduct(printRows).toLowerCase();
@@ -166,7 +206,9 @@ export const getMucheraWrapped = createServerFn({ method: "GET" })
       offers: offers.length,
       activities,
       spentKes: printSummary.spentKes + offerPaidKes,
-      favouriteMonth: [...monthCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+      favouriteMonth: insights.monthly.slice().sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+      topThree: topThreeProducts(printRows),
+      ...insights,
     };
     const { data: adminResult, error: roleError } = await context.supabase.rpc("has_role", {
       _user_id: context.userId, _role: "admin",
