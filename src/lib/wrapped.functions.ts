@@ -103,8 +103,12 @@ function activityInsights(rows: Array<{ created_at: string }>) {
   };
 }
 
-function topThreeProducts(rows: PrintRow[]) {
+function topThreeProducts(rows: PrintRow[], projects: Array<{ service_slug: string }>) {
   const counts = new Map<string, number>();
+  for (const project of projects) {
+    const service = String(project.service_slug ?? "").replace(/[-_]+/g, " ").trim();
+    if (service) counts.set(service, (counts.get(service) ?? 0) + 1);
+  }
   for (const row of rows) {
     if (!Array.isArray(row.items)) continue;
     for (const raw of row.items) {
@@ -207,7 +211,7 @@ export const getMucheraWrapped = createServerFn({ method: "GET" })
       activities,
       spentKes: printSummary.spentKes + offerPaidKes,
       favouriteMonth: insights.monthly.slice().sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
-      topThree: topThreeProducts(printRows),
+      topThree: topThreeProducts(printRows, projects),
       ...insights,
     };
     const { data: adminResult, error: roleError } = await context.supabase.rpc("has_role", {
