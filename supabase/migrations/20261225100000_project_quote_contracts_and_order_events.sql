@@ -78,9 +78,11 @@ for each row execute function public.prevent_accepted_project_quote_edits();
 
 -- Acceptance is one transaction: the quote response and immutable contract snapshot
 -- either both commit or neither commits.
+drop function if exists public.respond_to_project_quote(uuid, boolean);
 create or replace function public.respond_to_project_quote(
   p_quote_id uuid,
-  p_accept boolean
+  p_accept boolean,
+  p_terms_accepted boolean default false
 ) returns public.project_quotes
 language plpgsql security definer set search_path = public
 as $$
@@ -99,6 +101,7 @@ begin
 
   if not found then raise exception 'Quote not found'; end if;
   if v_quote.status <> 'sent' then raise exception 'Only a sent quote can be accepted or declined'; end if;
+  if p_accept and p_terms_accepted is not true then raise exception 'You must confirm agreement to the project terms before accepting this quote'; end if;
 
   select * into v_project from public.client_projects where id = v_quote.project_id for update;
   if p_accept then
@@ -162,8 +165,8 @@ begin
   return v_quote;
 end;
 $$;
-revoke all on function public.respond_to_project_quote(uuid, boolean) from public, anon;
-grant execute on function public.respond_to_project_quote(uuid, boolean) to authenticated;
+revoke all on function public.respond_to_project_quote(uuid, boolean, boolean) from public, anon;
+grant execute on function public.respond_to_project_quote(uuid, boolean, boolean) to authenticated;
 
 -- Activity cards are appended to the same project conversation whenever the quote,
 -- verified payment, artwork proof, or project delivery changes.
