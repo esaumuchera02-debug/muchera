@@ -42,7 +42,7 @@ export function WrappedPromoBanner() {
         {isAdmin && (
           <aside aria-label={`Owner reminder to prepare ${campaign.year} Wrapped`} className="mx-auto w-full max-w-5xl px-4 pt-3">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
-              <div><p className="font-bold text-foreground">Your upcoming Wrapped edition needs a refresh.</p><p className="mt-1 text-muted-foreground">Review the ${campaign.year} theme, story copy and data before the December 1 launch.</p></div>
+              <div><p className="font-bold text-foreground">Your upcoming Wrapped edition needs a refresh.</p><p className="mt-1 text-muted-foreground">Review the {campaign.year} theme, story copy and data before the December 1 launch.</p></div>
               <Link to="/admin" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-foreground px-4 py-2 text-xs font-bold text-background">Prepare edition <ChevronRight className="h-3.5 w-3.5" /></Link>
             </div>
           </aside>
