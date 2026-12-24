@@ -7,7 +7,7 @@ import type { WrappedTheme } from "@/components/site/WrappedStories";
 type ThemeDraft = WrappedTheme & { year: number; status: "draft" | "approved" };
 const BRAND = undefined; // replaced per repository below
 
-function WrappedStudio() {
+export function WrappedStudio() {
   const brand = "BRAND_PLACEHOLDER";
   const [year, setYear] = useState(() => {
     const requested = Number(new URLSearchParams(window.location.search).get("year"));
