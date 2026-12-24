@@ -104,7 +104,7 @@ function slidesFor(p: WrappedPersonal, year: number): StorySlide[] {
       kicker: "Your top pick", title: "You know what you like.", object: "stamp", sticker: "Noma",
       label: "Top pick", value: p.topProduct, sub: "Your top pick this year",
       rows: [["Busiest month", month]],
-      tip: p.favouriteMonth ? `${p.favouriteMonth} ndio ulitokea sana. Noma!` : "Your big month is still coming.",
+      tip: p.favouriteMonth ? `${p.favouriteMonth} was your busiest month. Noma!` : "Your big month is still coming.",
     },
     {
       kind: "persona", name: p.persona, saying: sayings[p.persona] ?? p.personaLine,
