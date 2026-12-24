@@ -9,7 +9,7 @@ describe("Private project workflow", () => {
   });
   it("tracks the seven stages through delivery", () => {
     expect(projectStatuses).toEqual(["submitted", "reviewing", "quoted", "in_progress", "client_review", "approved", "delivered"]);
-    expect(projectUpdateInput.safeParse({ id, status: "quoted", progress_note: "Quote sent to the client" }).success).toBe(true);
+    expect(projectUpdateInput.safeParse({ id, status: "quoted", progress_note: "Quote sent to the client", delivery_files: [], payment_stage: "not_agreed" }).success).toBe(true);
     expect(projectUpdateInput.safeParse({ id, status: "approved", progress_note: "Proof approved by the client", delivery_files: [], payment_stage: "funded" }).success).toBe(true);
     expect(projectUpdateInput.safeParse({ id, status: "invented", progress_note: "", delivery_files: [], payment_stage: "not_agreed" }).success).toBe(false);
   });
