@@ -21,6 +21,7 @@ The accepted snapshot stores:
 - Total price, payment plan, deposit, balance and target date.
 - Revision policy, proof approval responsibilities, cancellation/refund handling, ownership, portfolio permission, disputes and electronic acceptance text.
 - Quote version, terms version, accepting account and timestamp.
+- One private post-completion customer rating, visible only to the customer and studio.
 
 The snapshot is read-only to authenticated users. The quote is locked after acceptance. A new quote version is required for any change. Customers and studio admins can read the contract only through the project's existing access boundary.
 
@@ -46,6 +47,7 @@ Do not paste Daraja credentials into SQL or browser code. This change reuses the
 - Accepted quote scope, amount, plan and due date cannot be edited.
 - A new quote can be sent without changing the previous accepted contract.
 - An M-PESA prompt is available only after quote acceptance for direct/discuss projects; only the verified Safaricom callback can set payment status to paid.
-- Proof upload sends an email and in-app alert; proof approval/change requests create chat activity.
+- Proof upload is allowed only once the project is In progress, sends an email and in-app alert, and moves the project to Client review. Approval moves it to Approved; a change request moves it back to In progress.
+- The customer can submit one private rating after completion; the rating appears in the project chat and studio notifications.
 - Project messages and event cards update through the existing Supabase Realtime channel.
 - Footer and studio contact sections read the same location value from the studio profile.
