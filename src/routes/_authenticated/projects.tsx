@@ -61,11 +61,12 @@ function ClientPortalLayout() {
     </header>
     {isProjectDetail && <div aria-hidden="true" className="client-projects-underlay pointer-events-none opacity-45"><main className="container-x py-6"><ProjectsList /></main></div>}
     <div className="client-portal-content"><Outlet /></div>
-    <nav aria-label="Client space navigation" className="client-portal-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-background/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl sm:hidden">
-      <Link to="/projects" search={{ tab: "projects" }} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"><UserRound className="h-4 w-4" />My projects</Link>
-      <Link to="/projects" search={{ tab: "new" }} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"><span className="text-base leading-none">＋</span>New</Link>
-      <Link to="/projects" search={{ tab: "help" }} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"><span className="text-base leading-none">?</span>Help</Link>
-      <button type="button" onClick={() => setMenuOpen(v => !v)} className="flex min-h-12 flex-col items-center justify-center gap-1 text-[10px] font-medium text-muted-foreground"><UserRound className="h-4 w-4" />Account</button>
+    <nav aria-label="Client workspace navigation" className="client-portal-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-2 backdrop-blur-xl sm:hidden">
+      <Link to="/projects" search={{ tab: "projects" }} aria-current={search.tab === "projects" ? "page" : undefined} className="client-bottom-link"><BriefcaseBusiness className="h-5 w-5" /><span>Projects</span></Link>
+      <Link to="/projects" search={{ tab: "new" }} aria-current={search.tab === "new" ? "page" : undefined} className="client-bottom-link"><Plus className="h-5 w-5" /><span>New</span></Link>
+      <Link to="/projects" search={{ tab: "files" }} aria-current={search.tab === "files" ? "page" : undefined} className="client-bottom-link"><FolderOpen className="h-5 w-5" /><span>Files</span></Link>
+      <Link to="/projects" search={{ tab: "help" }} aria-current={search.tab === "help" ? "page" : undefined} className="client-bottom-link"><CircleHelp className="h-5 w-5" /><span>Help</span></Link>
+      <button type="button" aria-current={menuOpen ? "page" : undefined} onClick={() => setMenuOpen(v => !v)} className="client-bottom-link"><UserRound className="h-5 w-5" /><span>Account</span></button>
     </nav>
   </div>;
 }
