@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bell, BriefcaseBusiness, ChevronDown, CircleHelp, FolderOpen, LogOut, Moon, Plus, Sun, UserRound } from "lucide-react";
+import { ArrowLeft, Bell, BriefcaseBusiness, ChevronDown, FolderOpen, LogOut, MessageSquareText, Moon, Plus, Sun, UserRound } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { ProjectsList } from "@/components/site/ProjectsList";
@@ -67,7 +67,7 @@ function ClientPortalLayout() {
       <Link to="/projects" search={{ tab: "projects" }} aria-current={activeTab === "projects" ? "page" : undefined} className="client-bottom-link"><BriefcaseBusiness className="h-5 w-5" /><span>Projects</span></Link>
       <Link to="/projects" search={{ tab: "new" }} aria-current={activeTab === "new" ? "page" : undefined} className="client-bottom-link"><Plus className="h-5 w-5" /><span>New</span></Link>
       <Link to="/projects" search={{ tab: "files" }} aria-current={activeTab === "files" ? "page" : undefined} className="client-bottom-link"><FolderOpen className="h-5 w-5" /><span>Files</span></Link>
-      <Link to="/projects" search={{ tab: "help" }} aria-current={activeTab === "help" ? "page" : undefined} className="client-bottom-link"><CircleHelp className="h-5 w-5" /><span>Help</span></Link>
+      <Link to="/projects" search={{ tab: "help" }} aria-current={activeTab === "help" ? "page" : undefined} className="client-bottom-link"><MessageSquareText className="h-5 w-5" /><span>Messages</span></Link>
       <button type="button" aria-current={menuOpen ? "page" : undefined} onClick={() => setMenuOpen(v => !v)} className="client-bottom-link"><UserRound className="h-5 w-5" /><span>Account</span></button>
     </nav>
   </div>;
