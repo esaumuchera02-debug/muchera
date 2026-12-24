@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CalendarDays, FileUp, MessageCircle, Paperclip, Send, Video } from "lucide-react";
 
 type Message = { id: string; project_id: string; sender_id: string; body: string; created_at: string };
+type MessageRead = { message_id: string; reader_id: string; read_at: string };
 type MeetingProvider = "zoom" | "google_meet" | "microsoft_teams" | "custom";
 type Meeting = { id: string; title: string; agenda: string; meeting_type: string; meeting_channel: string; starts_at: string; ends_at: string; timezone: string; status: string; meeting_url: string | null; meeting_provider: MeetingProvider | null; studio_note: string };
 type SharedFile = { id: string; file_name: string; storage_path: string; mime_type: string; size_bytes: number; created_at: string };
@@ -85,6 +86,7 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
         if (!active) return;
         userIdRef.current = data.user.id;
         setUserId(data.user.id);
+        await chatChannelRef.current?.track({ user_id: data.user.id, studio, online_at: new Date().toISOString() });
         await refresh();
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "The workroom could not be loaded.");
@@ -92,7 +94,7 @@ export function ProjectWorkroom({ projectId, studio }: { projectId: string; stud
         if (active) setLoading(false);
       }
     })();
-    const channel = supabase.channel(`workroom-${projectId}`, { config: { presence: { key: `project-${projectId}` }, broadcast: { self: false } } })
+    const channel = supabase.channel(`workroom-${projectId}`, { config: { presence: { key: crypto.randomUUID() }, broadcast: { self: false } } })
       .on("presence", { event: "sync" }, () => {
         const presence = channel.presenceState() as Record<string, Array<{ user_id?: string }>>;
         setOtherOnline(Object.values(presence).flat().some(member => member.user_id && member.user_id !== userIdRef.current));
