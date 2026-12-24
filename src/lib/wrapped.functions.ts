@@ -127,20 +127,33 @@ export const getMucheraWrapped = createServerFn({ method: "GET" })
     }
     const pieces = printRows.reduce((sum, row) => sum + pieceCount(row.items), 0);
     const activities = personalActivity.length;
-    const persona = activities >= 10 || pieces >= 1000
-      ? "The Brand Builder"
-      : activities >= 5
-        ? "The Creative Regular"
-        : activities > 0
-          ? "The Idea Starter"
-          : "The Next Big Thing";
-    const personaLine = persona === "The Brand Builder"
-      ? "You turn ideas into real things, again and again."
-      : persona === "The Creative Regular"
-        ? "You keep the ideas moving and the details coming together."
-        : persona === "The Idea Starter"
-          ? "Every great creative journey starts with one good idea."
-          : "Your next idea could be the one that changes everything.";
+    const product = topProduct(printRows).toLowerCase();
+    const persona = /event|flyer|banner|invitation|poster|programme/.test(product)
+      ? "The Event Plug"
+      : /brand|logo|business card|letterhead|identity|launch/.test(product)
+        ? "The Launch Architect"
+        : printSummary.pages >= 500
+          ? "The Ink Collector"
+          : activities >= 10 || pieces >= 1000
+            ? "The Brand Builder"
+            : activities >= 5
+              ? "The Creative Regular"
+              : activities > 0
+                ? "The Idea Starter"
+                : "The Next Big Thing";
+    const personaLine = persona === "The Event Plug"
+      ? "If there's an occasion, you're already sorting the print."
+      : persona === "The Launch Architect"
+        ? "You don't just have an idea. You give it a proper entrance."
+        : persona === "The Ink Collector"
+          ? "Your printer knows your name. At this point, you two are colleagues."
+          : persona === "The Brand Builder"
+            ? "You turn ideas into real things, again and again."
+            : persona === "The Creative Regular"
+              ? "You keep the ideas moving and the details coming together."
+              : persona === "The Idea Starter"
+                ? "Every great creative journey starts with one good idea."
+                : "Your next idea could be the one that changes everything.";
     const personal = {
       ...printSummary,
       name: printRows[0]?.customer_name ?? "Creator",
