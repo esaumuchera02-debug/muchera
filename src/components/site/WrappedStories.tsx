@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Check, Download, RotateCcw, Share2, X } from "lucide-react";
+import { Download, RotateCcw, Share2, X } from "lucide-react";
 
 export type WrappedTheme = {
   brand: string;
@@ -31,7 +31,7 @@ export type StorySlide =
       /** Optional [ground, pattern] pair to vary the colour from slide to slide. */
       colors?: [string, string];
     }
-  | { kind: "persona"; name: string; tagline: string; why: string[] }
+  | { kind: "persona"; name: string; saying: string; facts: Array<[string, string]> }
   | { kind: "summary"; title: string; pill: string; tiles: Array<[string, string]> };
 
 const WIDTH = 390;
@@ -70,6 +70,60 @@ function Watermark({ text }: { text: string }) {
           {text}
         </div>
       ))}
+    </div>
+  );
+}
+
+/** The pindo: the repeating border that frames a kanga. */
+function pindo(ink: string, dot: string) {
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='26' height='26'>` +
+    `<path d='M13 1l12 12-12 12L1 13z' fill='${ink}'/><circle cx='13' cy='13' r='4' fill='${dot}'/>` +
+    `<circle cx='0' cy='0' r='3' fill='${ink}'/><circle cx='26' cy='0' r='3' fill='${ink}'/>` +
+    `<circle cx='0' cy='26' r='3' fill='${ink}'/><circle cx='26' cy='26' r='3' fill='${ink}'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/** The persona, laid out like a kanga: pindo border, mji in the middle, jina at the foot. */
+function Kanga({ slide, theme }: { slide: Extract<StorySlide, { kind: "persona" }>; theme: WrappedTheme }) {
+  return (
+    <div className="absolute inset-0 text-neutral-900" style={{ background: theme.deep }}>
+      <div
+        className="absolute inset-x-3 bottom-14 top-[78px] p-[26px]"
+        style={{ backgroundColor: theme.sun, backgroundImage: pindo(theme.deep, theme.pale) }}
+      >
+        <div className="flex h-full flex-col items-center justify-between border-[5px] p-3 text-center" style={{ background: theme.pale, borderColor: theme.deep }}>
+          <p className="text-2xl font-extrabold">Wewe ni</p>
+          <div className="wr-pop relative grid h-[272px] w-[272px] shrink-0 place-items-center">
+            <svg aria-hidden viewBox="-100 -100 200 200" className="absolute inset-0 h-full w-full">
+              {Array.from({ length: 16 }, (_, i) => (
+                <path
+                  key={i}
+                  d="M0-99C16-86 16-66 0-55-16-66-16-86 0-99Z"
+                  fill={i % 2 ? theme.pop : theme.accent}
+                  stroke={theme.deep}
+                  strokeWidth="2.5"
+                  transform={`rotate(${i * 22.5})`}
+                />
+              ))}
+              <circle r="71" fill={theme.deep} />
+              <circle r="64" fill="none" stroke={theme.sun} strokeWidth="2.5" strokeDasharray="1 7" strokeLinecap="round" />
+            </svg>
+            <h1 className="relative w-[170px] text-[27px] font-extrabold leading-[1.1] text-white">{slide.name}</h1>
+          </div>
+          <dl className="grid w-full grid-cols-3 gap-1">
+            {slide.facts.map(([value, label]) => (
+              <div key={label}>
+                <dd className="text-xl font-extrabold leading-tight">{value}</dd>
+                <dt className="text-xs font-semibold leading-tight">{label}</dt>
+              </div>
+            ))}
+          </dl>
+          <p className="wr-rise w-full border-[3px] bg-white px-3 py-3 text-base font-extrabold uppercase leading-snug" style={{ borderColor: theme.deep }}>
+            {slide.saying}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
@@ -130,42 +184,7 @@ function Slide({ slide, theme }: { slide: StorySlide; theme: WrappedTheme }) {
       </div>
     );
 
-  if (slide.kind === "persona")
-    return (
-      <div className="absolute inset-0 text-neutral-900" style={{ background: theme.sun }}>
-        <Watermark text={theme.watermark} />
-        <h1 className="absolute left-6 top-[88px] text-[38px] font-extrabold tracking-tight">Your persona is…</h1>
-        <div className="absolute inset-x-5 top-[156px] rounded-3xl border-[3px] bg-white px-6 pb-6 pt-5 text-center" style={{ borderColor: theme.deep }}>
-          <div className="wr-pop mx-auto grid h-40 w-40 place-items-center" style={{ background: theme.deep, clipPath: scallop(24, 43) }}>
-            <div className="grid h-[118px] w-[118px] place-items-center rounded-full bg-white">
-              <div aria-hidden className="flex flex-col items-center gap-1">
-                {[[theme.accent], [theme.pop, theme.sun], [theme.sun, theme.accent, theme.pop]].map((row, i) => (
-                  <div key={i} className="flex gap-1">
-                    {row.map((color, j) => (
-                      <span key={j} className="h-6 w-6 rounded-[5px] border-[3px]" style={{ background: color, borderColor: theme.deep }} />
-                    ))}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-          <h2 className="relative -mt-2 inline-block -rotate-2 rounded-md px-5 py-2 text-2xl font-extrabold text-white" style={{ background: theme.deep }}>
-            {slide.name}
-          </h2>
-          <p className="mt-3 text-lg font-bold leading-snug">{slide.tagline}</p>
-          <ul className="mt-4 space-y-2 border-t-2 border-dotted border-neutral-200 pt-4 text-left text-base">
-            {slide.why.map((reason) => (
-              <li key={reason} className="flex items-center gap-3">
-                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full" style={{ background: theme.deep, color: theme.pale }}>
-                  <Check className="h-3.5 w-3.5" strokeWidth={4} />
-                </span>
-                {reason}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    );
+  if (slide.kind === "persona") return <Kanga slide={slide} theme={theme} />;
 
   return (
     <div className="absolute inset-0 text-white" style={{ background: theme.deep }}>
@@ -173,7 +192,7 @@ function Slide({ slide, theme }: { slide: StorySlide; theme: WrappedTheme }) {
       <div aria-hidden className="absolute -left-28 top-44 h-64 w-64" style={{ background: theme.accent, clipPath: scallop(14, 45) }} />
       <div aria-hidden className="absolute -right-20 bottom-24 h-52 w-44 rounded-[55%_45%_60%_40%]" style={{ background: theme.pop }} />
       <div className="absolute inset-x-6 top-[88px]">
-        <p className="text-base font-semibold">Your year in review</p>
+        <p className="text-base font-semibold">Mwaka yako kwa ufupi</p>
         <h1 className="wr-rise mt-2 text-[34px] font-extrabold leading-tight">{slide.title}</h1>
         <p className="mt-3 inline-block rounded-full bg-white/20 px-4 py-2 text-sm font-bold">{slide.pill}</p>
         <dl className="mt-5 grid grid-cols-2 gap-3">
@@ -214,7 +233,7 @@ function saveCard(slide: Extract<StorySlide, { kind: "summary" }>, theme: Wrappe
   blob(theme.accent, -60, 700, 340);
   blob(theme.pop, 1120, 1560, 260);
   write(theme.brand, 80, 180, 44);
-  write("Your year in review", 80, 290, 44);
+  write("Mwaka yako kwa ufupi", 80, 290, 44);
   write(slide.title, 80, 400, 88);
   write(slide.pill, 80, 490, 42, 920, theme.pale);
   slide.tiles.forEach(([label, value], i) => {
@@ -308,8 +327,6 @@ export function WrappedStories({
     }
   };
 
-  const onDark = slide.kind !== "persona";
-
   return (
     <main className="fixed inset-0 z-[60] grid place-items-center overflow-hidden bg-black">
       <style>{`
@@ -349,7 +366,7 @@ export function WrappedStories({
             <Slide slide={slide} theme={theme} />
           </div>
 
-          <div className={`absolute inset-x-4 top-3 flex gap-1.5 ${onDark ? "text-white" : "text-neutral-900"}`}>
+          <div className="absolute inset-x-4 top-3 flex gap-1.5 text-white">
             {slides.map((_, i) => (
               <span key={i} className="relative h-1 flex-1 overflow-hidden rounded-full">
                 <span className="absolute inset-0 bg-current opacity-30" />
@@ -383,9 +400,9 @@ export function WrappedStories({
             <button
               type="button"
               onClick={() => go(index + 1)}
-              className={`absolute inset-x-0 bottom-5 mx-auto w-40 rounded-full py-2 text-sm font-bold ${onDark ? "text-white" : "text-neutral-900"}`}
+              className={`absolute inset-x-0 bottom-5 mx-auto w-40 rounded-full py-2 text-sm font-bold text-white`}
             >
-              {index === 0 ? "Tap to start" : "Tap to continue"}
+              {index === 0 ? "Tap kuanza" : "Tap kuendelea"}
             </button>
           )}
         </section>

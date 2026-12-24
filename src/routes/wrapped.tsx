@@ -74,40 +74,46 @@ const theme: WrappedTheme = {
 };
 
 const count = (value: number) => value.toLocaleString("en-KE");
-const plural = (value: number, one: string, many: string) => `${count(value)} ${value === 1 ? one : many}`;
+
+const sayings: Record<string, string> = {
+  "The Brand Builder": "Brand yako iko rada. Watu wanakuona.",
+  "The Creative Regular": "Wewe ni wa nyumbani. Tunakujua by name.",
+  "The Idea Starter": "Idea ni yako, moto ndio imeanza.",
+  "The Next Big Thing": "Bado mapema, lakini form yako ni kubwa.",
+};
 
 function slidesFor(p: WrappedPersonal, year: number): StorySlide[] {
   const name = p.name || "Creator";
   const month = p.favouriteMonth ?? "Still to come";
   return [
-    { kind: "intro", kicker: `Hey ${name},`, title: "Look what you made happen.", note: `Your ${year} with Muchera, told in stories.` },
+    { kind: "intro", kicker: `Niaje ${name},`, title: "Cheki vile ulifanya mambo.", note: `${year} yako na Muchera, story by story.` },
     {
       kind: "stat", colors: ["#a30f55", "#b91a66"],
-      kicker: "You kept the ideas moving", title: "Every order started with a plan.", sticker: "Total",
+      kicker: "Ulikuwa rada", title: "Kila order ilianza na plan.", sticker: "Jumla",
       label: "Orders placed", value: count(p.orders), sub: `In ${year}`,
       rows: [["Creative projects", count(p.projects)], ["Custom offers", count(p.offers)]],
-      tip: "Thank you for bringing your ideas to us.",
+      tip: "Asante sana kwa kutuletea ma-idea zako.",
     },
     {
       kind: "stat", colors: ["#005a73", "#076a86"],
-      kicker: "Paper power", title: "Out of your head, into your hands.", sticker: "Wow",
+      kicker: "Mambo ya print", title: "Kutoka kwa kichwa hadi kwa mkono.", sticker: "Wueh",
       label: "Pieces made", value: count(p.pieces), sub: "Prints, copies and creative work",
       rows: [["Pages and copies", count(p.pages)]],
-      tip: "Printed, packed and ready for the world.",
+      tip: "Imeprintiwa, imepakiwa, iko ready.",
     },
     {
       kind: "stat", colors: ["#37207a", "#452b8f"],
-      kicker: "Your favourite", title: "You knew what you liked.", sticker: "Top",
-      label: "Your go-to", value: p.topProduct, sub: "Your top pick this year",
+      kicker: "Chaguo lako", title: "Unajua kile unapenda.", sticker: "Noma",
+      label: "Hii ndio yako", value: p.topProduct, sub: "Your top pick this year",
       rows: [["Busiest month", month]],
-      tip: p.favouriteMonth ? `${p.favouriteMonth} was when you showed up the most.` : "Your busiest month is still ahead.",
+      tip: p.favouriteMonth ? `${p.favouriteMonth} ndio ulitokea sana. Noma!` : "Mwezi yako ya moto bado inakuja.",
     },
     {
-      kind: "persona", name: p.persona, tagline: p.personaLine,
-      why: [plural(p.orders, "order placed", "orders placed"), plural(p.pieces, "piece made", "pieces made"), `Top pick: ${p.topProduct}`],
+      kind: "persona", name: p.persona, saying: sayings[p.persona] ?? p.personaLine,
+      facts: [[count(p.orders), p.orders === 1 ? "order" : "orders"], [count(p.pieces), "pieces"], [p.favouriteMonth?.slice(0, 3) ?? "-", "mwezi wa moto"]],
     },
     {
-      kind: "summary", title: `That's your year, ${name}`, pill: p.persona,
+      kind: "summary", title: `Hiyo ndio mwaka yako, ${name}`, pill: p.persona,
       tiles: [["Orders", count(p.orders)], ["Pieces", count(p.pieces)], ["Top pick", p.topProduct], ["Busiest month", month]],
     },
   ];
