@@ -2,10 +2,23 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, X } from "lucide-react";
 import { wrappedSeason, wrappedTeaserYear } from "@/lib/wrapped-year";
+import { supabase } from "@/integrations/supabase/client";
 
 /** One annual campaign banner (Dec–Jan), preceded by a quiet November teaser. */
 export function WrappedPromoBanner() {
   const [campaign, setCampaign] = useState<{ year: number; mode: "live" | "teaser" } | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      const { data } = await supabase.auth.getUser();
+      if (!data.user || !active) return;
+      const { data: role } = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
+      if (active) setIsAdmin(role === true);
+    })();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const season = wrappedSeason();
@@ -25,12 +38,22 @@ export function WrappedPromoBanner() {
   if (!campaign) return null;
   if (campaign.mode === "teaser") {
     return (
-      <aside aria-label={`Wrapped announcement for ${campaign.year}`} className="mx-auto w-full max-w-5xl px-4 pt-3">
+      <>
+        {isAdmin && (
+          <aside aria-label={`Owner reminder to prepare ${campaign.year + 1} Wrapped`} className="mx-auto w-full max-w-5xl px-4 pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+              <div><p className="font-bold text-foreground">Your next Wrapped edition needs a refresh.</p><p className="mt-1 text-muted-foreground">Review the ${campaign.year + 1} theme, story copy and data before the December launch.</p></div>
+              <Link to="/admin" className="inline-flex shrink-0 items-center gap-1 rounded-full bg-foreground px-4 py-2 text-xs font-bold text-background">Prepare edition <ChevronRight className="h-3.5 w-3.5" /></Link>
+            </div>
+          </aside>
+        )}
+        <aside aria-label={`Wrapped announcement for ${campaign.year}`} className="mx-auto w-full max-w-5xl px-4 pt-3">
         <div className="flex items-center gap-3 rounded-xl border border-current/10 bg-muted/45 px-4 py-3 text-sm">
           <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: "#e5196f" }} />
           <p className="min-w-0 text-muted-foreground"><span className="font-semibold text-foreground">Your {campaign.year} story is printing…</span> drops Dec 1.</p>
         </div>
-      </aside>
+        </aside>
+      </>
     );
   }
 
