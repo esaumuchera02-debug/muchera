@@ -122,58 +122,61 @@ const valueSize = (value: string, big: number) => (value.length > 14 ? big * 0.4
 
 function Intro({ slide, theme, year }: { slide: Extract<StorySlide, { kind: "intro" }>; theme: WrappedTheme; year: number }) {
   return (
-      <div className="absolute inset-0 text-white" style={{ background: theme.deep }}>
-        <Watermark text={theme.brand.split(" ")[0]!} />
-        <div className="absolute inset-x-7 top-[126px] bottom-[126px] flex items-center justify-center">
-          <div className="wr-origin-cover relative flex h-full w-full flex-col items-center justify-center px-6 py-7 text-center">
-            <span className="wr-rise rounded-full border border-white/35 px-4 py-2 text-[11px] font-extrabold tracking-[.2em]">{year} · WRAPPED</span>
-            <p className="wr-rise mt-7 text-lg font-semibold">{slide.kicker}</p>
-            <h1 className="wr-rise mt-4 max-w-full text-[clamp(2.8rem,13vw,3.75rem)] font-semibold leading-[.96] tracking-tight">{slide.title}</h1>
-            <div aria-hidden className="wr-rise mt-7 flex h-2 w-36 overflow-hidden rounded-full">
-              {[theme.accent, theme.pop, theme.sun, theme.pale].map((color, i) => <span key={i} className="flex-1" style={{ background: color }} />)}
-            </div>
-            <p className="wr-rise mt-6 max-w-[25ch] text-base leading-relaxed opacity-90">{slide.note}</p>
-            <p className="wr-rise mt-auto pt-5 text-[10px] font-bold uppercase leading-relaxed tracking-[.18em] text-white/65">{theme.edition ?? "The Origin Edition"}<br/>MUCHERA ORIGIN · NAIROBI</p>
-          </div>
-        </div>
+    <div className="absolute inset-0 overflow-hidden text-white" style={{ background: theme.deep }}>
+      <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+        <span className="absolute -right-5 top-[105px] select-none font-black leading-none tracking-[-.1em]" style={{ fontSize: 300, color: "rgba(255,255,255,.045)" }}>{year}</span>
+        <span className="absolute -left-10 bottom-[110px] select-none font-black leading-none tracking-[-.1em]" style={{ fontSize: 250, color: "rgba(255,255,255,.035)" }}>{year}</span>
       </div>
-    );
+      <div className="absolute inset-x-8 top-[122px] bottom-[112px] flex flex-col items-center justify-between text-center">
+        <p className="wr-rise text-[10px] font-bold uppercase tracking-[.24em] text-white/60">{year} · WRAPPED · EDITION</p>
+        <div className="flex w-full flex-col items-center">
+          <p className="wr-rise text-xl font-semibold tracking-tight text-white/80">{slide.kicker}</p>
+          <h1 className="wr-rise mt-5 max-w-[10ch] text-[clamp(3rem,14vw,4.1rem)] font-semibold leading-[.94] tracking-[-.06em]">{slide.title}</h1>
+          <div aria-hidden className="wr-rise mt-7 flex h-[5px] w-36 overflow-hidden rounded-full">
+            {[theme.accent, theme.pop, theme.sun, theme.pale].map((color, i) => <span key={i} className="flex-1" style={{ background: color }} />)}
+          </div>
+          <p className="wr-rise mt-6 max-w-[26ch] text-sm leading-relaxed text-white/70">{slide.note}</p>
+        </div>
+        <p className="wr-rise text-[10px] font-bold uppercase tracking-[.24em] text-white/50">MUCHERA ORIGIN · NAIROBI</p>
+      </div>
+    </div>
+  );
 }
 
 /** A counter job ticket: punched, perforated, with a stub. */
 function Ticket({ slide, theme }: { slide: StatSlide; theme: WrappedTheme }) {
-  const hole = "absolute h-7 w-7 rounded-full";
+  const hole = "absolute -top-3 h-6 w-6 rounded-full";
   return (
-    <div className="absolute inset-0 text-neutral-900" style={{ background: theme.sun }}>
-      <div className="absolute inset-x-6 top-[88px]">
-        <p className="text-base font-bold">{slide.kicker}</p>
-        <h1 className="wr-rise mt-1 text-[30px] font-black leading-[1.1]">{slide.title}</h1>
+    <div className="absolute inset-0 overflow-hidden text-neutral-900" style={{ background: theme.sun }}>
+      <div className="absolute inset-x-6 top-[82px]">
+        <p className="text-sm font-bold">{slide.kicker}</p>
+        <h1 className="wr-rise mt-1 text-[28px] font-black leading-[1.05]">{slide.title}</h1>
       </div>
-      <div className="wr-feed absolute inset-x-8 top-[212px] bottom-[158px] max-h-[350px] overflow-y-auto bg-white shadow-[8px_10px_0_rgba(0,0,0,.25)]">
-        <div className="flex items-center justify-between px-5 py-3 text-sm font-extrabold text-white" style={{ background: theme.deep }}>
+      <div className="wr-feed absolute inset-x-7 top-[190px] bottom-[148px] overflow-hidden bg-white shadow-[8px_10px_0_rgba(0,0,0,.22)]">
+        <div className="flex items-center justify-between px-4 py-2.5 text-xs font-extrabold text-white" style={{ background: theme.deep }}>
           <span>Job ticket</span>
           <span>{slide.sticker}</span>
         </div>
-        <div className="px-5 pb-5 pt-4 text-center">
-          <p className="text-base font-bold">{slide.label}</p>
-          <p className="break-words font-black leading-none tracking-tighter" style={{ fontSize: valueSize(slide.value, 112) }}>{slide.value}</p>
-          <p className="mt-1 text-sm text-neutral-500">{slide.sub}</p>
+        <div className="px-4 pb-3 pt-3 text-center">
+          <p className="text-sm font-bold">{slide.label}</p>
+          <p className="break-words font-black leading-none tracking-tighter" style={{ fontSize: valueSize(slide.value, 88) }}>{slide.value}</p>
+          <p className="mt-1 text-xs text-neutral-500">{slide.sub}</p>
         </div>
         <div className="relative border-t-[3px] border-dashed border-neutral-300">
-          <span aria-hidden className={`${hole} -left-3.5 -top-4`} style={{ background: theme.sun }} />
-          <span aria-hidden className={`${hole} -right-3.5 -top-4`} style={{ background: theme.sun }} />
+          <span aria-hidden className={`${hole} -left-3`} style={{ background: theme.sun }} />
+          <span aria-hidden className={`${hole} -right-3`} style={{ background: theme.sun }} />
         </div>
-        <dl className="px-5 py-3">
+        <dl className="px-4 py-2">
           {slide.rows.map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-4 py-1.5 text-base font-bold">
-              <dt className="text-neutral-500">{label}</dt>
-              <dd className="text-right">{value}</dd>
+            <div key={label} className="flex justify-between gap-3 py-1 text-sm font-bold leading-tight">
+              <dt className="min-w-0 text-neutral-500">{label}</dt>
+              <dd className="max-w-[58%] break-words text-right">{value}</dd>
             </div>
           ))}
         </dl>
-        <div aria-hidden className="mx-5 mb-4 h-9" style={{ background: "repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 6px,#000 6px 7px,transparent 7px 12px)" }} />
+        <div aria-hidden className="mx-4 mb-3 h-7" style={{ background: "repeating-linear-gradient(90deg,#000 0 3px,transparent 3px 6px,#000 6px 7px,transparent 7px 12px)" }} />
       </div>
-      <p className="absolute inset-x-7 bottom-[104px] text-center text-base font-extrabold leading-snug">{slide.tip}</p>
+      <p className="absolute inset-x-7 bottom-[92px] text-center text-sm font-extrabold leading-snug">{slide.tip}</p>
     </div>
   );
 }
@@ -246,27 +249,26 @@ function Stamp({ slide, theme }: { slide: StatSlide; theme: WrappedTheme }) {
 }
 
 /** A poster taped to the wall: the year on one page. */
-function Poster({ slide, theme }: { slide: Extract<StorySlide, { kind: "summary" }>; theme: WrappedTheme }) {
-  const tape = "absolute h-7 w-24 bg-white/60 shadow-sm";
+function Poster({ slide, theme, year }: { slide: Extract<StorySlide, { kind: "summary" }>; theme: WrappedTheme; year: number }) {
   return (
-    <div className="absolute inset-0 text-neutral-900" style={{ background: theme.deep }}>
-      <div className="wr-drop absolute inset-x-6 top-[94px] px-5 pb-4 pt-6" style={{ background: theme.pale }}>
-        <span aria-hidden className={`${tape} -left-7 -top-1 -rotate-45`} />
-        <span aria-hidden className={`${tape} -right-7 -top-1 rotate-45`} />
-        <h1 className="text-center text-[34px] font-black uppercase leading-[1]">{slide.title}</h1>
-        <p className="mt-3 py-2 text-center text-lg font-extrabold text-white" style={{ background: theme.deep }}>{slide.pill}</p>
-        <dl className="mt-2">
-          {slide.tiles.map(([label, value]) => (
-            <div key={label} className="flex items-baseline justify-between gap-3 border-b-[3px] py-4" style={{ borderColor: theme.deep }}>
-              <dt className="shrink-0 text-sm font-bold">{label}</dt>
-              <dd className="text-right font-black leading-tight" style={{ fontSize: value.length > 12 ? 20 : 30 }}>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div aria-hidden className="mt-4 flex h-3">
-          {[theme.accent, theme.sun, theme.pop, theme.deep].map((color, i) => (
-            <span key={i} className="flex-1" style={{ background: color }} />
-          ))}
+    <div className="absolute inset-0 overflow-hidden text-neutral-900" style={{ background: theme.deep }}>
+      <div className="absolute inset-x-6 top-[96px] bottom-[112px] flex flex-col justify-center">
+        <div className="wr-drop relative flex min-h-0 flex-1 flex-col border border-black/10 px-5 pb-5 pt-6 shadow-2xl" style={{ background: theme.pale }}>
+          <p className="text-center text-[9px] font-black uppercase tracking-[.22em] opacity-55">{year} · MUCHERA ORIGIN</p>
+          <h1 className="mt-4 text-center text-[30px] font-black leading-[1.02]">{slide.title}</h1>
+          <p className="mt-3 self-center rounded-full px-4 py-2 text-center text-sm font-extrabold text-white" style={{ background: theme.deep }}>{slide.pill}</p>
+          <dl className="mt-5 grid min-h-0 flex-1 grid-cols-2 grid-rows-2 gap-2">
+            {slide.tiles.map(([label, value]) => (
+              <div key={label} className="flex min-w-0 flex-col justify-between rounded-xl border border-black/10 bg-white/55 p-3">
+                <dt className="text-[10px] font-bold uppercase tracking-[.12em] text-neutral-500">{label}</dt>
+                <dd className="mt-2 break-words text-[clamp(1rem,5vw,1.65rem)] font-black leading-[1.05]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div aria-hidden className="mt-4 flex h-2 shrink-0 overflow-hidden rounded-full">
+            {[theme.accent, theme.pop, theme.sun, theme.deep].map((color, i) => <span key={i} className="flex-1" style={{ background: color }} />)}
+          </div>
+          <p className="mt-3 text-center text-[9px] font-black uppercase tracking-[.2em] text-neutral-500">MUCHERA ORIGIN · NAIROBI</p>
         </div>
       </div>
     </div>
@@ -304,7 +306,7 @@ function Slide({ slide, theme, year }: { slide: StorySlide; theme: WrappedTheme;
   let content: ReactNode;
   if (slide.kind === "intro") content = <Intro slide={slide} theme={theme} year={year} />;
   else if (slide.kind === "persona") content = <Kanga slide={slide} theme={theme} />;
-  else if (slide.kind === "summary") content = <Poster slide={slide} theme={theme} />;
+  else if (slide.kind === "summary") content = <Poster slide={slide} theme={theme} year={year} />;
   else if (slide.kind === "monthly") content = <Monthly slide={slide} theme={theme} />;
   else if (slide.object === "ticket") content = <Ticket slide={slide} theme={theme} />;
   else if (slide.object === "stack") content = <Stack slide={slide} theme={theme} />;
@@ -610,6 +612,8 @@ export function WrappedStories({
         .wr-fan-a{transform:rotate(9deg)}.wr-fan-b{transform:rotate(-7deg)}
         .wr-pop{animation:wr-pop .6s .3s cubic-bezier(.3,1.5,.5,1) both}
         @media(prefers-reduced-motion:reduce){.wr-rise,.wr-drop,.wr-pop,.wr-feed,.wr-stamp{animation:none}}
+        .wr-editorial,.wr-editorial *{scrollbar-width:none;-ms-overflow-style:none}
+        .wr-editorial *::-webkit-scrollbar{display:none;width:0;height:0}
         .wr-editorial{isolation:isolate;animation:wr-editorial-in .72s cubic-bezier(.2,.75,.25,1) both}
         .wr-editorial:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:10;opacity:.13;background-image:radial-gradient(rgba(255,255,255,.48) .55px,transparent .7px);background-size:5px 5px;mix-blend-mode:soft-light}
         .wr-editorial-frame{border:1px solid rgba(255,255,255,.28);border-radius:2px;box-shadow:inset 0 0 0 5px rgba(255,255,255,.035)}
