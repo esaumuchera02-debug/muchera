@@ -1,7 +1,7 @@
 import { useState, type ReactNode, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowUpRight, Check, Loader2, MessageCircle, Upload, X, ShieldCheck, Wallet, CreditCard, ExternalLink } from "lucide-react";
+import { ArrowUpRight, Check, Loader2, MessageCircle, Upload, X, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,7 +37,7 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
     setFailure("");
     const form = new FormData(event.currentTarget);
     const read = (name: string) => String(form.get(name) ?? "");
-    const details = d === "printing" ? { product: read("product"), quantity: read("quantity"), size: read("size"), finishing: accessory ? "Not applicable" : read("finishing"), instructions: read("instructions"), fulfilment, deliveryAddress: read("deliveryAddress") } : d === "design" ? { category: read("category"), description: read("description"), style: read("style"), deadline: read("deadline"), references: read("references") } : { videoType: read("videoType"), duration: read("duration"), platform, requirements: read("requirements"), references: read("references"), deadline: read("deadline") };
+    const details = d === "printing" ? { product: read("product"), quantity: read("quantity"), size: read("size"), finishing: accessory ? "Not applicable" : read("finishing"), instructions: read("instructions"), fulfilment, deliveryAddress: read("deliveryAddress") } : d === "design" ? { category: read("category"), description: read("description"), style: read("style"), deadline: read("deadline"), references: read("references"), paymentPreference } : { videoType: read("videoType"), duration: read("duration"), platform, requirements: read("requirements"), references: read("references"), deadline: read("deadline"), paymentPreference };
     const consentError = !form.get("privacyAcknowledged") || !form.get("ageConfirmation");
     const parsed = enquirySchema.safeParse({ department: d, serviceSlug: service.slug, name: read("name"), email: read("email"), phone: read("phone"), details });
     const fileError = validateFiles(files);
