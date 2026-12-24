@@ -101,7 +101,7 @@ begin
 
   return v_review;
 end;
-$;
+$$;
 revoke all on function public.submit_project_review(uuid,integer,text) from public, anon;
 grant execute on function public.submit_project_review(uuid,integer,text) to authenticated;
 
@@ -316,7 +316,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists sync_project_status_from_quote on public.project_quotes;
 create trigger sync_project_status_from_quote
 after insert or update of status on public.project_quotes
@@ -338,7 +338,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists sync_project_status_from_payment on public.project_payments;
 create trigger sync_project_status_from_payment
 after update of status on public.project_payments
@@ -364,7 +364,7 @@ begin
   );
   return new;
 end;
-$;
+$$;
 drop trigger if exists project_file_chat_message on public.project_files;
 create trigger project_file_chat_message
 after insert on public.project_files
@@ -391,7 +391,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 drop trigger if exists sync_project_status_from_artwork on public.project_artwork_reviews;
 create trigger sync_project_status_from_artwork
