@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bell, ChevronDown, LogOut, Moon, Sun, UserRound } from "lucide-react";
+import { ArrowLeft, Bell, BriefcaseBusiness, ChevronDown, CircleHelp, FolderOpen, LogOut, Moon, Plus, Sun, UserRound } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { ProjectsList } from "@/components/site/ProjectsList";
