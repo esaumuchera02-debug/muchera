@@ -25,7 +25,7 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
   const [failure, setFailure] = useState("");
   const [fulfilment, setFulfilment] = useState("collection");
   const [platform, setPlatform] = useState(service.slug === "reels-editing" ? "Instagram" : service.slug === "youtube-editing" ? "YouTube" : service.slug === "tiktok-video-editing" ? "TikTok" : "");
-  const [paymentPreference, setPaymentPreference] = useState("discuss");
+  const [paymentPreference, setPaymentPreference] = useState("direct");
   const [result, setResult] = useState<{ id: string; whatsapp: string } | null>(null);
   const d = service.department;
   const accessory = service.slug === "phone-accessories";
@@ -65,7 +65,25 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
     } catch (error) { setFailure(error instanceof Error ? error.message : "Your enquiry wasn't saved. Please try again."); }
     finally { setBusy(false); }
   }
-  if (result) return <div role="status" className="border-t border-line py-10"><Check className="h-8 w-8" /><h3 className="mt-6 font-display text-3xl">Enquiry received.</h3><p className="mt-4 text-muted-foreground">Your {service.name.toLowerCase()} brief and attachments have been saved for Muchera.</p><p className="mt-4 break-all text-xs text-muted-foreground">Reference: {result.id}</p><Button asChild variant="brand" size="xl" className="mt-8 h-auto min-h-14 max-w-full whitespace-normal px-6 py-4"><a href={result.whatsapp} target="_blank" rel="noreferrer"><MessageCircle />Send details on WhatsApp <ArrowUpRight /></a></Button><p className="mt-4 text-sm text-muted-foreground">WhatsApp opens with your brief. Review it and press send; attachments remain with your saved enquiry.</p><Button variant="link" className="mt-4 block px-0" onClick={() => { setResult(null); setFiles([]); }}>Make another enquiry</Button></div>;
+  if (result) return <div role="status" className="border-t border-line py-10">
+    <Check className="h-8 w-8" />
+    <p className="mt-6 text-xs font-semibold uppercase tracking-[.16em] text-service-accent">Brief received · {service.name}</p>
+    <h3 className="mt-2 max-w-xl font-display text-3xl">Your project journey starts here.</h3>
+    <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">Your brief and attachments are safely saved. The Muchera studio will review the request and prepare a written proposal covering scope, price and delivery timing before any work or payment begins.</p>
+    <div className="mt-6 rounded-2xl border border-line bg-paper-2 p-5">
+      <p className="text-xs font-semibold uppercase tracking-[.12em] text-muted-foreground">Your enquiry reference</p>
+      <p className="mt-1 break-all font-mono text-sm">{result.id}</p>
+      <div className="mt-5 border-t border-line pt-4">
+        <p className="font-semibold">Next: create your client account</p>
+        <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Register using <strong>the same email address</strong> you entered in this brief, then verify it. Once the studio converts your enquiry into a project, your private Muchera workspace will be linked to that account and we'll email you the project link.</p>
+        <Button asChild variant="brand" size="xl" className="mt-5 h-auto min-h-12 w-full whitespace-normal px-5 py-3 sm:w-auto"><Link to="/auth" search={{ mode: "up" } as never}>Create your client account <ArrowUpRight /></Link></Button>
+        <p className="mt-3 text-xs text-muted-foreground">Already registered? <Link to="/auth" className="font-semibold underline underline-offset-4">Sign in instead</Link>.</p>
+      </div>
+    </div>
+    <Button asChild variant="outline" size="pill" className="mt-5"><a href={result.whatsapp} target="_blank" rel="noreferrer"><MessageCircle />Continue on WhatsApp <ArrowUpRight /></a></Button>
+    <p className="mt-2 text-xs text-muted-foreground">WhatsApp is optional. Your original brief and attachments are already saved.</p>
+    <Button variant="link" className="mt-4 block px-0" onClick={() => { setResult(null); setFiles([]); }}>Make another enquiry</Button>
+  </div>;
   return <form id={formId} onSubmit={send} noValidate aria-label={`${service.name} enquiry`} className={compact ? "creative-enquiry space-y-7" : "space-y-8"}>
     <div className="rounded-2xl border border-line bg-paper p-5 shadow-sm sm:p-7"><div className="mb-7 flex items-center justify-between gap-3 border-b border-line pb-5"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-service-accent">01 / Brief, files & payment</p><h2 className="mt-1 font-display text-xl sm:text-2xl">Tell us what you have in mind</h2></div><span className="rounded-full bg-paper-2 px-3 py-1.5 text-[10px] font-semibold text-muted-foreground">Step 1 of 2</span></div><fieldset disabled={busy} className="space-y-8"><legend className="sr-only">Enquiry details</legend>
       <div className="grid gap-6 sm:grid-cols-2">{input("name", "Your name *", { maxLength: 100, placeholder: "Full name" })}{input("email", "Email address *", { type: "email", maxLength: 255, placeholder: "you@example.com" })}{input("phone", "Phone / WhatsApp *", { type: "tel", maxLength: 30, placeholder: "+254…" })}</div>
@@ -80,9 +98,8 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
             <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-service-accent">Payment preference</p><h4 id="payment-choice-heading" className="mt-1 font-display text-xl">How would you like to pay?</h4><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Choose your preferred arrangement. We'll confirm the final terms and amount in your quotation.</p></div>
           </div>
           <RadioGroup value={paymentPreference} onValueChange={setPaymentPreference} className="mt-5 grid gap-3 sm:grid-cols-2">
-            {paymentPreferences.map(preference => {
+            {paymentPreferences.filter(preference => preference !== "discuss").map(preference => {
               const descriptions: Record<string, string> = {
-                discuss: "Let’s agree on the best option together.",
                 direct: "50% to begin, 50% before final files are released.",
                 upfront: "Pay the full agreed amount before work begins.",
                 escrow: "Independent Escrow.com transaction and milestones.",
