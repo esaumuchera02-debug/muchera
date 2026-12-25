@@ -4,7 +4,7 @@ import { isVerifiedSupabaseUser } from "./verified-supabase-user";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { printConfigs } from "./print-configs";
-import { MATATU_DELIVERY_FEE_KES, isNairobiDeliveryZone, qualifiesForFreeNairobiDelivery } from "./print-delivery";
+import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES, isNairobiDeliveryZone } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
@@ -24,7 +24,7 @@ const itemSchema = z.object({
 const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(254),
   privacyAcknowledged: z.literal(true), ageConfirmation: z.literal(true),
-  phone: z.string().min(9).max(20), offers: z.boolean().default(false), claimDiscount: z.boolean().default(false),
+  phone: z.string().min(9).max(20), offers: z.boolean().default(false), claimDiscount: z.boolean().default(false), discountSessionToken: z.string().uuid().optional(),
   company: z.string().max(160).optional(), kraPin: z.string().max(20).optional(), etims: z.boolean().default(false),
   fulfilment: z.enum(["delivery","pickup","matatu"]), address: z.string().max(500).optional(),
   zone: z.string().max(160).optional(), deliveryNotes: z.string().max(1000).optional(),
@@ -34,6 +34,7 @@ const checkoutSchema = z.object({
   items: z.array(itemSchema).min(1).max(30),
   artworkFiles: z.array(artworkFileSchema).max(10).default([]),
 }).superRefine((data, ctx) => {
+  if (data.claimDiscount && !data.discountSessionToken) ctx.addIssue({ code: "custom", path: ["discountSessionToken"], message: "Verify the email again before applying the discount." });
   if (data.etims) {
     if (!data.company?.trim()) ctx.addIssue({ code: "custom", path: ["company"], message: "Enter the company name for the eTIMS invoice." });
     if (!data.kraPin?.trim()) ctx.addIssue({ code: "custom", path: ["kraPin"], message: "Enter the KRA PIN for the eTIMS invoice." });
@@ -68,7 +69,6 @@ async function hashArtworkReservationToken(token: string) {
 const DELIVERY_ORIGIN = "Highlands Plaza, Ground Floor, opposite Qwetu Parklands, Ngara, Nairobi, Kenya";
 const DELIVERY_BASE_FEE_KES = 150;
 const DELIVERY_PER_KM_KES = 30;
-
 async function reservePrintDeliveryQuote() {
   const ip = getRequestIP({ xForwardedFor: true });
   const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
@@ -103,13 +103,26 @@ async function calculatePrintDelivery(address: string, zone: string) {
   if (!isNairobiDeliveryZone(zone)) {
     throw new Error("Online delivery distance quotes are currently limited to supported Nairobi metropolitan areas.");
   }
-  await reservePrintDeliveryQuote();
   const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
   if (!apiKey) throw new Error("Delivery pricing is not yet activated. Please contact Muchera on WhatsApp.");
   const destination = [address.trim(), zone.trim(), "Kenya"].filter(Boolean).join(", ");
+  const cacheDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(destination.toLowerCase().replace(/\s+/g, " ").trim()));
+  const cacheKey = Array.from(new Uint8Array(cacheDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db = supabaseAdmin as any;
+  const { data: cachedQuote, error: cacheReadError } = await db.from("print_delivery_quote_cache")
+    .select("distance_km,delivery_fee,is_nairobi_county")
+    .eq("destination_hash", cacheKey).gt("expires_at", new Date().toISOString()).maybeSingle();
+  if (cacheReadError) console.warn("[PRINT DELIVERY] Quote cache lookup failed.", { code: cacheReadError.code ?? "unknown" });
+  if (cachedQuote) return {
+    distanceKm: Number(cachedQuote.distance_km),
+    deliveryFee: Number(cachedQuote.delivery_fee),
+    isNairobiCounty: cachedQuote.is_nairobi_county === true,
+  };
+  await reservePrintDeliveryQuote();
   const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "routes.distanceMeters" },
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "routes.distanceMeters,routes.legs.endLocation.latLng" },
     body: JSON.stringify({
       origin: { address: DELIVERY_ORIGIN },
       destination: { address: destination },
@@ -122,8 +135,14 @@ async function calculatePrintDelivery(address: string, zone: string) {
     console.error("[PRINT DELIVERY] Google Routes API failed", { status: response.status });
     throw new Error("We couldn't calculate the road distance. Check the address and area, then try again.");
   }
-  const result = await response.json() as { routes?: Array<{ distanceMeters?: number }> };
-  const meters = result.routes?.[0]?.distanceMeters;
+  const result = await response.json() as { routes?: Array<{ distanceMeters?: number; legs?: Array<{ endLocation?: { latLng?: { latitude?: number; longitude?: number } } }> }> };
+  const route = result.routes?.[0];
+  const meters = route?.distanceMeters;
+  const destinationPoint = route?.legs?.at(-1)?.endLocation?.latLng;
+  const latitude = destinationPoint?.latitude;
+  const longitude = destinationPoint?.longitude;
+  // This coordinate is returned by Google Routes; the customer-entered zone label is not proof of location.
+  const isNairobiCounty = typeof latitude === "number" && typeof longitude === "number" && latitude >= -1.4441 && latitude <= -1.1601 && longitude >= 36.6599 && longitude <= 37.1046;
   if (typeof meters !== "number" || !Number.isFinite(meters) || meters <= 0) {
     throw new Error("We couldn't find that delivery location. Enter a more specific building, road or estate.");
   }
@@ -133,7 +152,19 @@ async function calculatePrintDelivery(address: string, zone: string) {
   if (!Number.isSafeInteger(deliveryFee) || deliveryFee > 20000) {
     throw new Error("That delivery location is outside our current online delivery range. Please contact Muchera on WhatsApp.");
   }
-  return { distanceKm, deliveryFee };
+  const quote = { distanceKm, deliveryFee, isNairobiCounty };
+  const { error: cacheWriteError } = await db.from("print_delivery_quote_cache").upsert({
+    destination_hash: cacheKey,
+    distance_km: distanceKm,
+    delivery_fee: deliveryFee,
+    is_nairobi_county: isNairobiCounty,
+    expires_at: new Date(Date.now() + 2 * 60_000).toISOString(),
+  }, { onConflict: "destination_hash" });
+  if (cacheWriteError) console.warn("[PRINT DELIVERY] Quote cache write failed.", { code: cacheWriteError.code ?? "unknown" });
+  const { error: cacheCleanupError } = await db.from("print_delivery_quote_cache")
+    .delete().lt("expires_at", new Date().toISOString());
+  if (cacheCleanupError) console.warn("[PRINT DELIVERY] Expired quote cache cleanup failed.", { code: cacheCleanupError.code ?? "unknown" });
+  return quote;
 }
 
 export const getPrintDeliveryQuote = createServerFn({ method:"POST" })
@@ -142,7 +173,14 @@ export const getPrintDeliveryQuote = createServerFn({ method:"POST" })
 
 
 const discountEmailSchema = z.object({ email: z.string().trim().email().max(254) });
-const discountVerifySchema = z.object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/) });
+const discountVerifySchema = z.object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/), sessionToken: z.string().uuid() });
+
+function exactEmailPattern(email: string) { return email.replace(/[\\%_]/g, "\\$&"); }
+
+async function hashPrintDiscountSessionToken(token: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 
 async function hashPrintDiscountCode(email: string, code: string) {
   const secret = process.env["LOVABLE_API_KEY"];
@@ -154,9 +192,9 @@ async function hashPrintDiscountCode(email: string, code: string) {
 
 async function assertPrintDiscountAvailable(db: any, email: string) {
   const { data: priorPaidOrder, error: priorOrderError } = await db.from("print_orders")
-    .select("id").ilike("customer_email", email).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
+    .select("id").ilike("customer_email", exactEmailPattern(email)).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
   if (priorOrderError) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
-  if (priorPaidOrder) throw new Error("The 5% welcome discount is only available on your first completed printing order.");
+  if (priorPaidOrder) throw new Error("We could not verify welcome-offer eligibility for this email. Check the details or contact Muchera for help.");
   const { data: redemption, error } = await db.from("print_discount_redemptions")
     .select("email,order_id,reserved_until,redeemed_at").eq("email", email).maybeSingle();
   if (error) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
@@ -165,10 +203,10 @@ async function assertPrintDiscountAvailable(db: any, email: string) {
   const alreadyPaid = redemption.redeemed_at || ["paid", "processing", "ready", "completed"].includes(String(order?.status ?? ""));
   if (alreadyPaid) {
     if (!redemption.redeemed_at) await db.from("print_discount_redemptions").update({ redeemed_at: new Date().toISOString() }).eq("email", email);
-    throw new Error("This email has already used its 5% first-order printing discount.");
+    throw new Error("We could not verify welcome-offer eligibility for this email. Check the details or contact Muchera for help.");
   }
   if (new Date(redemption.reserved_until).getTime() > Date.now()) {
-    throw new Error("Your 5% discount is already attached to an earlier checkout. Continue that order or contact Muchera if it has expired.");
+    throw new Error("We could not verify welcome-offer eligibility for this email. Check the details or contact Muchera for help.");
   }
   await db.from("print_discount_redemptions").delete().eq("email", email);
 }
@@ -177,34 +215,50 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => discountEmailSchema.parse(input))
   .handler(async ({ data }) => {
     const email = data.email.trim().toLowerCase();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
-    await assertPrintDiscountAvailable(db, email);
-    const { data: previous } = await db.from("print_discount_verifications").select("created_at").eq("email", email).maybeSingle();
-    if (previous?.created_at && Date.now() - new Date(previous.created_at).getTime() < 60_000) {
-      throw new Error("Please wait one minute before requesting another verification code.");
-    }
-    const randomValues = crypto.getRandomValues(new Uint32Array(1));
-    const code = String(randomValues[0]! % 1_000_000).padStart(6, "0");
-    const codeHash = await hashPrintDiscountCode(email, code);
-    const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
-    const { error } = await db.from("print_discount_verifications").upsert({
-      email, code_hash: codeHash, expires_at: expiresAt, verified_at: null, attempts: 0, created_at: new Date().toISOString(),
-    }, { onConflict: "email" });
-    if (error) throw new Error("We couldn't prepare your verification code. Please try again.");
-    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    const sessionToken = crypto.randomUUID();
+    const sessionTokenHash = await hashPrintDiscountSessionToken(sessionToken);
+
+    // Keep the public response identical for eligible, ineligible, rate-limited,
+    // and mail-provider-failure cases so an email cannot be enumerated.
     try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const db = supabaseAdmin as any;
+      await assertPrintDiscountAvailable(db, email);
+      const { data: previous, error: previousError } = await db.from("print_discount_verifications")
+        .select("created_at").eq("email", email).maybeSingle();
+      if (previousError) throw previousError;
+      if (previous?.created_at && Date.now() - new Date(previous.created_at).getTime() < 60_000) {
+        const { error: rebindError } = await db.from("print_discount_verifications")
+          .update({ session_token_hash: sessionTokenHash }).eq("email", email);
+        if (rebindError) throw rebindError;
+        return { sent: true, expiresInMinutes: 10, sessionToken };
+      }
+
+      const randomValues = crypto.getRandomValues(new Uint32Array(1));
+      const code = String(randomValues[0]! % 1_000_000).padStart(6, "0");
+      const codeHash = await hashPrintDiscountCode(email, code);
+      const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
+      const { error } = await db.from("print_discount_verifications").upsert({
+        email, code_hash: codeHash, session_token_hash: sessionTokenHash, expires_at: expiresAt,
+        verified_at: null, consumed_at: null, attempts: 0, created_at: new Date().toISOString(),
+      }, { onConflict: "email" });
+      if (error) throw error;
+
+      const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
       const emailResult = await sendTemplateEmail("print-discount-verification", email, {
         templateData: { code, expiresInMinutes: 10 },
         idempotencyKey: "print-discount-verification:" + email + ":" + codeHash,
       });
-      if (!emailResult.sent) throw new Error("This email address cannot currently receive messages. Use another email or contact Muchera.");
+      if (!emailResult.sent) {
+        await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", codeHash);
+      }
     } catch (error) {
-      await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", codeHash);
-      console.error("[PRINT DISCOUNT] Verification email failed", error);
-      throw new Error("We couldn't send the verification email. Check the address or try again shortly.");
+      console.warn("[PRINT DISCOUNT] Verification request was not completed.", {
+        errorType: error instanceof Error ? error.name : "unknown",
+      });
     }
-    return { sent: true, expiresInMinutes: 10 };
+
+    return { sent: true, expiresInMinutes: 10, sessionToken };
   });
 
 export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
@@ -214,20 +268,25 @@ export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     await assertPrintDiscountAvailable(db, email);
+    const sessionTokenHash = await hashPrintDiscountSessionToken(data.sessionToken);
     const { data: verification, error } = await db.from("print_discount_verifications")
-      .select("code_hash,expires_at,verified_at,attempts").eq("email", email).maybeSingle();
-    if (error || !verification) throw new Error("Request a verification code first.");
-    if (verification.verified_at && new Date(verification.expires_at).getTime() > Date.now()) return { verified: true };
-    if (new Date(verification.expires_at).getTime() <= Date.now()) throw new Error("Your verification code has expired. Request a new one.");
-    if (Number(verification.attempts) >= 5) throw new Error("Too many incorrect attempts. Request a new verification code.");
+      .select("code_hash,expires_at,verified_at,consumed_at,attempts")
+      .eq("email", email).eq("session_token_hash", sessionTokenHash).maybeSingle();
+    if (error || !verification || verification.consumed_at) throw new Error("We could not verify this discount request. Request a new code and try again.");
+    if (verification.verified_at && new Date(verification.expires_at).getTime() > Date.now()) return { verified: true, sessionToken: data.sessionToken };
+    if (new Date(verification.expires_at).getTime() <= Date.now()) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
+    if (Number(verification.attempts) >= 5) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     const candidate = await hashPrintDiscountCode(email, data.code);
     if (candidate !== verification.code_hash) {
-      await db.from("print_discount_verifications").update({ attempts: Number(verification.attempts) + 1 }).eq("email", email);
-      throw new Error("That code doesn't match. Check the email and try again.");
+      await db.from("print_discount_verifications").update({ attempts: Number(verification.attempts) + 1 })
+        .eq("email", email).eq("session_token_hash", sessionTokenHash);
+      throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     }
-    const { error: updateError } = await db.from("print_discount_verifications").update({ verified_at: new Date().toISOString() }).eq("email", email);
-    if (updateError) throw new Error("We couldn't confirm your email. Please try again.");
-    return { verified: true };
+    const { data: updatedVerification, error: updateError } = await db.from("print_discount_verifications")
+      .update({ verified_at: new Date().toISOString() })
+      .eq("email", email).eq("session_token_hash", sessionTokenHash).select("email").maybeSingle();
+    if (updateError || !updatedVerification) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
+    return { verified: true, sessionToken: data.sessionToken };
   });
 
 async function reservePrintArtworkUpload(bytes: number) {
@@ -339,7 +398,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const phone = kenyanPhoneSchema.parse(data.phone);
     if(data.fulfilment==="delivery" && (!data.address?.trim() || !data.zone?.trim())) throw new Error("Enter your delivery address and area.");
     if(data.fulfilment==="matatu" && (!data.matatuDestination?.trim() || !data.matatuRoute?.trim() || !data.matatuRecipient?.trim() || !data.matatuRecipientPhone?.trim())) throw new Error("Complete the matatu destination and recipient details.");
-    const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:data.fulfilment==="matatu"?MATATU_DELIVERY_FEE_KES:0};
+    const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:data.fulfilment==="matatu"?MATATU_DELIVERY_FEE_KES:0,isNairobiCounty:false};
     if(data.preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.preferredDate)) throw new Error("Choose a valid preferred date.");
     const artworkReservationClaims: Array<{ path: string; token_hash: string }> = [];
     for(const file of data.artworkFiles){
@@ -389,9 +448,11 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     let discountAmount = 0;
     const normalizedEmail = data.email.trim().toLowerCase();
     if (data.claimDiscount) {
+      const discountSessionHash = await hashPrintDiscountSessionToken(data.discountSessionToken!);
       const { data: verification, error: verificationError } = await db.from("print_discount_verifications")
-        .select("verified_at,expires_at").eq("email", normalizedEmail).maybeSingle();
-      if (verificationError || !verification?.verified_at || new Date(verification.expires_at).getTime() <= Date.now()) {
+        .select("verified_at,expires_at,consumed_at").eq("email", normalizedEmail)
+        .eq("session_token_hash", discountSessionHash).maybeSingle();
+      if (verificationError || !verification?.verified_at || verification.consumed_at || new Date(verification.expires_at).getTime() <= Date.now()) {
         throw new Error("Verify your email to claim the 5% first-order printing discount.");
       }
       await assertPrintDiscountAvailable(db, normalizedEmail);
@@ -399,7 +460,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     }
     const originalDeliveryFee = deliveryQuote.deliveryFee;
     const freeNairobiDelivery = data.fulfilment === "delivery" &&
-      qualifiesForFreeNairobiDelivery(subtotal, data.zone ?? "");
+      subtotal >= FREE_NAIROBI_DELIVERY_THRESHOLD && deliveryQuote.isNairobiCounty;
     const deliveryFee = data.fulfilment === "matatu" ? MATATU_DELIVERY_FEE_KES : freeNairobiDelivery ? 0 : originalDeliveryFee;
     const isNairobiArea = (value: string) => {
       const normalized = value.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
@@ -452,12 +513,29 @@ export const createPrintOrder = createServerFn({ method:"POST" })
         throw new Error("This email's first-order discount has already been claimed. Refresh eligibility or contact Muchera.");
       }
     }
+    if (data.claimDiscount) {
+      const discountSessionHash = await hashPrintDiscountSessionToken(data.discountSessionToken!);
+      const { data: consumedVerification, error: consumeDiscountError } = await db.from("print_discount_verifications")
+        .update({ consumed_at: new Date().toISOString() })
+        .eq("email", normalizedEmail).eq("session_token_hash", discountSessionHash)
+        .is("consumed_at", null).select("email").maybeSingle();
+      if (consumeDiscountError || !consumedVerification) {
+        await db.from("print_discount_redemptions").delete().eq("order_id", row.id);
+        await db.from("print_orders").delete().eq("id", row.id);
+        throw new Error("We could not securely apply the welcome discount. Please verify your email again and retry.");
+      }
+    }
     const { error: consumeReservationError } = await db.rpc("consume_print_artwork_upload_reservations", {
       p_order_id: row.id,
       p_reservations: artworkReservationClaims.map(({ path, token_hash }) => ({ object_path: path, token_hash })),
     });
     if (consumeReservationError) {
-      if (data.claimDiscount) await db.from("print_discount_redemptions").delete().eq("order_id", row.id);
+      if (data.claimDiscount) {
+        await db.from("print_discount_redemptions").delete().eq("order_id", row.id);
+        const discountSessionHash = await hashPrintDiscountSessionToken(data.discountSessionToken!);
+        await db.from("print_discount_verifications").update({ consumed_at: null })
+          .eq("email", normalizedEmail).eq("session_token_hash", discountSessionHash);
+      }
       await db.from("print_orders").delete().eq("id", row.id);
       console.error("[PRINT ARTWORK] Reservation consumption failed", { code: consumeReservationError.code });
       throw new Error("We couldn't securely attach the uploaded artwork to this order. No payment has been requested. Please upload the artwork again and retry.");
@@ -470,22 +548,25 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       sendTemplateEmail("print-order-admin",adminEmail,{templateData:emailData,idempotencyKey:"print-order-admin:"+row.id}),
     ]);
     emailResults.forEach((result,index)=>{if(result.status==="rejected")console.error("[PRINT ORDER EMAIL] Notification failed",{orderId:row.id,type:index===0?"customer_confirmation":"admin_notification",message:result.reason instanceof Error?result.reason.message:"Unknown error"});});
-    return {orderId:row.id,statusToken,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee,originalDeliveryFee,distanceKm:deliveryQuote.distanceKm,discountAmount};
+    return {orderId:row.id,statusToken,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee,originalDeliveryFee,distanceKm:deliveryQuote.distanceKm,isNairobiCounty:deliveryQuote.isNairobiCounty,discountAmount};
   });
 
 export const requestPrintOrderPayment = createServerFn({ method:"POST" })
-  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid(),statusToken:z.string().uuid(),phone:z.string().min(9).max(20)}).parse(input))
+  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid(),statusToken:z.string().uuid()}).parse(input))
   .handler(async ({data})=>{
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const db=supabaseAdmin as any;
-    const phone=kenyanPhoneSchema.parse(data.phone);
-    const {data:order,error}=await db.from("print_orders").select("id,order_number,total_amount,status,payment_phone,status_token_hash").eq("id",data.orderId).maybeSingle();
+    const {data:order,error}=await db.from("print_orders").select("id,order_number,total_amount,status,payment_phone,customer_phone,status_token_hash").eq("id",data.orderId).maybeSingle();
     if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order not found.");
+    const phone=kenyanPhoneSchema.parse(order.payment_phone || order.customer_phone);
     if(order.status==="paid" || order.status==="processing" || order.status==="completed") throw new Error("This order has already been paid.");
     if(!["awaiting_payment","payment_pending","payment_failed"].includes(String(order.status))) throw new Error("This order is not eligible for another M-Pesa payment attempt. Contact Muchera if you need help.");
     const {data:pending,error:pendingError}=await db.from("print_order_payments").select("id").eq("order_id",order.id).eq("status","pending").maybeSingle();
     if(pendingError) throw new Error("Could not verify an existing M-PESA prompt. Please try again.");
     if(pending) throw new Error("An M-PESA prompt is already pending. Check your phone before requesting another.");
+    const {data:recentAttempt,error:recentAttemptError}=await db.from("print_order_payments").select("created_at").eq("order_id",order.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(recentAttemptError) throw new Error("Could not verify the last payment attempt. Please try again.");
+    if(recentAttempt?.created_at && Date.now()-new Date(recentAttempt.created_at).getTime()<60_000) throw new Error("Please wait one minute before requesting another M-PESA prompt for this order.");
     const amount=Number(order.total_amount);
     const {data:payment,error:insertError}=await db.from("print_order_payments").insert({order_id:order.id,amount,phone,status:"pending"}).select("id").single();
     if(insertError || !payment) {
@@ -508,7 +589,7 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
       const result=await sendStkPush({phone,amount,accountReference:order.id.slice(0,8),description:"Muchera print order"});
       const {error:updateError}=await db.from("print_order_payments").update({merchant_request_id:result.MerchantRequestID,checkout_request_id:result.CheckoutRequestID,updated_at:new Date().toISOString()}).eq("id",payment.id);
       if(updateError) throw new Error("STK was sent but could not be linked to the order. Do not retry; contact Muchera.");
-      return {requested:true,orderNumber:order.order_number,amount,phone};
+      return {requested:true,orderNumber:order.order_number,amount};
     }catch(error){
       const retrySafe = error instanceof StkPushRequestError && error.retrySafe;
       const message = error instanceof Error ? error.message : "STK request status uncertain";
