@@ -1,12 +1,12 @@
 # Muchera Connect end-to-end encryption architecture
 
-**Status:** Architecture decision / implementation gate  
+**Status:** No-cost pilot proposal / implementation gate  
 **Date:** 2026-12-25  
 **Scope:** Muchera Connect project conversations, files, and voice notes
 
 ## Decision
 
-Use the Matrix client-server protocol with `matrix-js-sdk` and its Rust/WebAssembly crypto backend (`initRustCrypto`) for browser-side end-to-end encryption, backed by a self-hosted Matrix homeserver. Keep Supabase as the system of record for projects, quotes, payments, ownership, and workflow state. Supabase must not store or process new message plaintext.
+Use the Matrix client-server protocol with `matrix-js-sdk` and its Rust/WebAssembly crypto backend (`initRustCrypto`) for browser-side end-to-end encryption. For a no-VPS pilot, evaluate the public `matrix.org` homeserver rather than deploying a server. Keep Supabase as the system of record for projects, quotes, payments, ownership, and workflow state. Supabase must not store or process new message plaintext. This is not approval to silently create Matrix accounts or switch production traffic.
 
 Do not implement a custom cryptographic protocol with Web Crypto primitives, and do not adopt `mls-ts` / MLS4RN for production at this time. MLS4RN documents that it is a functional prototype, has not had an independent security audit, and still lists authenticated identities and transcript consistency as incomplete. OpenMLS is a mature RFC 9420 Rust implementation, but its WASM target is not listed as a tested platform and the project does not provide a production-ready browser JS integration in the OpenMLS project itself.
 
@@ -23,6 +23,12 @@ The Matrix JavaScript SDK documents browser E2EE through the Rust `matrix-sdk-cr
 ## Why not MLS4RN for production yet
 
 MLS4RN's own security and limitations documentation says it is a functional prototype and not yet hardened for production traffic; the SDK has not undergone an independent security audit, authenticated identities and transcript consistency remain in progress, and the WASM boundary can still panic on malformed input. Its underlying OpenMLS cryptography is mature, but that does not make the surrounding SDK production-ready. Revisit only after those gaps are closed and independently assessed.
+
+## No-cost public homeserver constraints
+
+The matrix.org Foundation currently publishes free-plan limits of 10 MB per attachment and 100 MB data usage per day (with additional rolling-period limits); these limits can change. The Foundation's current homeserver terms require users to be at least 18 and to have a valid verified email address. Account registration is controlled by the homeserver and may require interactive authentication, verification, or other anti-abuse steps. Muchera must not bypass those controls or create hidden accounts without the user's informed consent. These restrictions make matrix.org suitable only for a limited, opt-in pilot after registration, eligibility, attachment-size, and usage checks—not a guaranteed invisible production backend.
+
+If embedded account creation cannot be completed through a supported, user-consented flow, offer a one-time “Connect encrypted account” step. The user should not need to use a separate Matrix app after linking, but must understand that their encrypted account and data are hosted by the Matrix.org Foundation and are subject to its terms and limits. Do not promise `@muchera.co.ke` identities on the public server.
 
 ## Identity, devices, and recovery
 
@@ -63,7 +69,7 @@ Existing rows in `project_messages`, their `metadata.reply_to` snapshots, and ex
 
 ## Cutover gates (all required)
 
-- [ ] Self-hosted Matrix homeserver deployed with TLS, backups, access controls, retention policy, rate limits, monitoring, and tested disaster recovery.
+- [ ] For the no-cost pilot, matrix.org registration and terms are verified for the intended users; free-tier attachment/data limits are enforced in the UI. If this is not viable, stop rather than silently falling back to plaintext.
 - [ ] Supabase-to-Matrix authentication bridge implemented and threat-modelled; users cannot mint arbitrary Matrix identities or tokens.
 - [ ] Private project room provisioning and membership reconciliation tested against Supabase ownership/RLS rules.
 - [ ] Browser crypto initialisation, persistent IndexedDB state, encrypted secret storage, recovery, device verification, and device revocation implemented.
@@ -81,6 +87,9 @@ E2EE protects message and file contents from the Supabase database, Matrix homes
 ## References
 
 - Matrix JS SDK E2EE setup: https://matrix-org.github.io/matrix-js-sdk/
+- Matrix.org homeserver plans and usage limits: https://matrix.org/homeserver/pricing/
+- Matrix.org homeserver terms: https://matrix.org/legal/terms-and-conditions/
+- Matrix client-server registration specification: https://spec.matrix.org/latest/client-server-api/
 - Matrix Rust crypto WASM: https://matrix-org.github.io/matrix-sdk-crypto-wasm/
 - MLS4RN browser guide: https://mls4rn.dev/docs/guide/browser
 - MLS4RN security model: https://mls4rn.dev/docs/guide/security
