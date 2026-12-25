@@ -4,6 +4,12 @@
 
 begin;
 
+alter table public.custom_offer_sales
+  drop constraint if exists custom_offer_sales_receipt_email_status_check;
+alter table public.custom_offer_sales
+  add constraint custom_offer_sales_receipt_email_status_check
+  check (receipt_email_status in ('pending','sending','sent','failed','suppressed','not_provided'));
+
 create or replace function public.prevent_confirmed_mpesa_receipt_change()
 returns trigger
 language plpgsql
