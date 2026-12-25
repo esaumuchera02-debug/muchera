@@ -28,6 +28,7 @@ describe("Studio email for new project submissions", () => {
     vi.mocked(sendTemplateEmail).mockResolvedValue({ sent: true });
   });
   it("validates and saves the required client phone number with the project brief", async () => {
+    expect(process.env["ADMIN_NOTIFICATION_EMAIL"]).toBe("mucheramodani@outlook.com");
     expect(projectInput.safeParse(data).success).toBe(true);
     expect(await run()).toEqual({ id, notificationEmail: "sent" });
     expect(insert).toHaveBeenCalledWith({ ...data, user_id: "client-user" });
