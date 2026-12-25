@@ -24,6 +24,12 @@ describe("Service enquiries", () => {
     expect(enquirySchema.safeParse(value).success).toBe(true);
     expect(enquirySchema.safeParse({ ...value, details: { ...value.details, description: "" } }).success).toBe(false);
   });
+  it("validates a dedicated website design and development brief", () => {
+    const value = { ...base, department: "design", serviceSlug: "website-design-development", details: { category: "Website design & development", description: "A responsive website for a Nairobi business", style: "Help me choose", deadline: "2027-01-30", websiteType: "Business website", websitePages: "Home, About, Services, Contact", websiteFeatures: "Enquiry form, CMS and WhatsApp contact", websitePlatform: "Recommend the best fit", domainHosting: "Domain already owned", maintenance: "Monthly maintenance", projectLinks: "https://figma.com/file" } };
+    expect(enquirySchema.safeParse(value).success).toBe(true);
+    expect(enquirySchema.safeParse({ ...value, details: { ...value.details, websitePages: "" } }).success).toBe(false);
+    expect(enquirySchema.safeParse({ ...value, details: { ...value.details, websiteFeatures: "" } }).success).toBe(false);
+  });
   it("requires motion platform, duration and editing requirements", () => {
     const value = { ...base, department: "motion", serviceSlug: "reels-editing", details: { videoType: "Reel", duration: "30 seconds", platform: "Instagram", requirements: "Captions", deadline: "2026-12-01" } };
     expect(enquirySchema.safeParse(value).success).toBe(true);
