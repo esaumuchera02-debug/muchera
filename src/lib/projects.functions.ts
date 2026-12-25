@@ -5,6 +5,10 @@ import { projectInput, projectUpdateInput, projectStatusLabels } from "./project
 import { serviceCatalog } from "./service-catalog";
 
 
+function getStudioNotificationEmail() {
+  return process.env["ADMIN_NOTIFICATION_EMAIL"]?.trim() || "mucheramodani@outlook.com";
+}
+
 export const sendProjectMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => {
@@ -48,7 +52,7 @@ export const notifyProjectMessage = createServerFn({ method: "POST" })
     const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (role.error) return { notificationEmail: "failed" as const };
     const isStudioSender = !!role.data;
-    const recipient = isStudioSender ? project.contact_email : process.env["ADMIN_NOTIFICATION_EMAIL"];
+    const recipient = isStudioSender ? project.contact_email : getStudioNotificationEmail();
     if (!recipient) return { notificationEmail: "skipped" as const };
 
     try {
@@ -63,7 +67,7 @@ export const notifyProjectMessage = createServerFn({ method: "POST" })
           senderName: isStudioSender ? "Muchera studio" : project.contact_name,
           note: message.body.slice(0, 600),
           updatedAt: new Date(message.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
-          projectUrl: "https://muchera.co.ke/projects/" + project.id,
+          projectUrl: isStudioSender ? "https://muchera.co.ke/projects/" + project.id : "https://muchera.co.ke/admin?tab=messages",
           isMessageNotification: true,
         },
       });
@@ -79,7 +83,7 @@ export const submitProject = createServerFn({ method: "POST" }).middleware([requ
   if (result.error || !result.data) throw new Error("Your project could not be submitted. Please try again.");
   let notificationEmail: "sent" | "suppressed" | "failed" = "failed";
   try {
-    const studioEmail = process.env["ADMIN_NOTIFICATION_EMAIL"];
+    const studioEmail = getStudioNotificationEmail();
     if (!studioEmail) {
       console.warn("Project saved, but studio notification recipient is not configured.");
       return { ...result.data, notificationEmail: "failed" as const };
@@ -92,7 +96,7 @@ export const submitProject = createServerFn({ method: "POST" }).middleware([requ
         title: data.title, name: data.contact_name, contactEmail: data.contact_email,
         serviceName: serviceCatalog.find(service => service.slug === data.service_slug)?.name ?? data.service_slug,
         reference: result.data.id.slice(0, 8),
-        projectUrl: `https://muchera.co.ke/projects/${result.data.id}`,
+        projectUrl: "https://muchera.co.ke/admin?tab=projects",
       },
     });
     notificationEmail = notification.sent ? "sent" : "suppressed";
