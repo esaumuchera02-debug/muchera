@@ -245,11 +245,6 @@ const LEDGER_TABLES: Record<PaymentLedger, string> = {
   sale: "custom_offer_sale_payments",
 };
 
-function maskPhoneNumber(value: unknown): string {
-  const digits = String(value ?? "").replace(/\D/g, "");
-  return digits.length >= 4 ? `••••${digits.slice(-4)}` : "[invalid]";
-}
-
 async function sendPrintReceipt(printPayment: any, receipt: string | null) {
     try {
       const {data:order,error:orderError}=await db.from("print_orders").select("id,order_number,customer_name,customer_email,customer_phone,items,total_amount,fulfilment_method,delivery_address").eq("id",printPayment.order_id).maybeSingle();
