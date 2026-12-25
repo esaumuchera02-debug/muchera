@@ -4,7 +4,6 @@ import { requireRegisteredSupabaseAuth } from "./registered-account.middleware";
 import { projectInput, projectUpdateInput, projectStatusLabels } from "./project-schemas";
 import { serviceCatalog } from "./service-catalog";
 
-const STUDIO_NOTIFICATION_EMAIL = "mucheramodani@outlook.com";
 
 export const sendProjectMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -25,7 +24,8 @@ export const sendProjectMessage = createServerFn({ method: "POST" })
     const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (role.error) { console.error("[Muchera Connect] Message saved but sender role could not be verified."); return { id: message.id, notificationEmail: "failed" as const }; }
     const isStudioSender = !!role.data;
-    const recipient = isStudioSender ? project.contact_email : STUDIO_NOTIFICATION_EMAIL;
+    const recipient = isStudioSender ? project.contact_email : process.env["ADMIN_NOTIFICATION_EMAIL"];
+    if (!recipient) { console.warn("[Muchera Connect] Message saved but studio notification recipient is not configured."); return { id: message.id, notificationEmail: "failed" as const }; }
     const senderName = isStudioSender ? "Muchera studio" : project.contact_name;
     try {
       const { sendTemplateEmail } = await import("./email-templates/send-email");
@@ -45,8 +45,13 @@ export const submitProject = createServerFn({ method: "POST" }).middleware([requ
   if (result.error || !result.data) throw new Error("Your project could not be submitted. Please try again.");
   let notificationEmail: "sent" | "suppressed" | "failed" = "failed";
   try {
+    const studioEmail = process.env["ADMIN_NOTIFICATION_EMAIL"];
+    if (!studioEmail) {
+      console.warn("Project saved, but studio notification recipient is not configured.");
+      return { ...result.data, notificationEmail: "failed" as const };
+    }
     const { sendTemplateEmail } = await import("./email-templates/send-email");
-    const notification = await sendTemplateEmail("new-project", "mucheramodani@outlook.com", {
+    const notification = await sendTemplateEmail("new-project", studioEmail, {
       idempotencyKey: `new-project:${result.data.id}`,
       replyTo: data.contact_email,
       templateData: {
