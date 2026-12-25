@@ -124,8 +124,7 @@ begin
       'meeting_status', new.status,
       'starts_at', new.starts_at,
       'ends_at', new.ends_at,
-      'meeting_url', new.meeting_url,
-      'meeting_provider', new.meeting_provider
+      'meeting_url', new.meeting_url
     )
   );
 
