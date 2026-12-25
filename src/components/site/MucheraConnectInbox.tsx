@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -11,7 +11,7 @@ type LatestMessage = { id: string; project_id: string; body: string; created_at:
 export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const projects = useQuery(projectsQuery(studio));
   const rows = projects.data ?? [];
-  const [latestMessages, setLatestMessages] = useState<Record<string, LatestMessage>>({});
+  const [latestMessages, setLatestMessages] = useState<Record<string, LatestMessage>>({});\n  const messageProjectMapRef = useRef<Record<string, string>>({});
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [currentUserId, setCurrentUserId] = useState("");
   const projectIds = useMemo(() => rows.map(project => project.id), [rows]);
