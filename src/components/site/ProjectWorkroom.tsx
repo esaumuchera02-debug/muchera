@@ -59,6 +59,11 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
   const [meetingProviders, setMeetingProviders] = useState<Record<string, MeetingProvider>>({});
   const [loading, setLoading] = useState(true);
   const canSend = body.trim().length > 0 && body.trim().length <= 5000;
+  useEffect(() => () => {
+    if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+    mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+  }, []);
+  useEffect(() => () => { if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl); }, [voicePreviewUrl]);
   const filteredMessages = useMemo(() => {
     const query = messageSearch.trim().toLocaleLowerCase();
     if (!query) return messages;
@@ -255,6 +260,73 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
     }
     setBusy(false);
     return !record.error && !!record.data;
+  }
+
+  async function startVoiceRecording() {
+    if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setError("Voice recording is not supported in this browser. You can still send a text message or upload an audio file.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStreamRef.current = stream;
+      recordingChunksRef.current = [];
+      const preferredType = ["audio/webm", "audio/mp4", "audio/ogg"].find(type => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, preferredType ? { mimeType: preferredType } : undefined);
+      mediaRecorderRef.current = recorder;
+      recorder.ondataavailable = event => {
+        if (!event.data.size) return;
+        recordingChunksRef.current.push(event.data);
+        const total = recordingChunksRef.current.reduce((sum, chunk) => sum + (chunk instanceof Blob ? chunk.size : 0), 0);
+        if (total > 20 * 1024 * 1024) {
+          setError("Voice notes are limited to 20 MB. This recording has been stopped.");
+          if (recorder.state === "recording") recorder.stop();
+        }
+      };
+      recorder.onstop = () => {
+        const mimeType = (recorder.mimeType || "audio/webm").split(";")[0];
+        const blob = new Blob(recordingChunksRef.current, { type: mimeType });
+        if (blob.size > 0 && blob.size <= 20 * 1024 * 1024 && allowedTypes.has(mimeType)) {
+          const extension = mimeType === "audio/mp4" ? "m4a" : mimeType === "audio/ogg" ? "ogg" : mimeType === "audio/mpeg" ? "mp3" : "webm";
+          const file = new File([blob], `voice-note-${Date.now()}.${extension}`, { type: mimeType });
+          setVoiceNote(file);
+          setVoicePreviewUrl(URL.createObjectURL(blob));
+          setError("");
+        } else if (blob.size > 0) {
+          setError("This browser produced an unsupported audio format. Try another browser or upload an audio file.");
+        }
+        stream.getTracks().forEach(track => track.stop());
+        mediaStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        setIsRecording(false);
+      };
+      recorder.start(1000);
+      setIsRecording(true);
+      setError("");
+    } catch {
+      mediaStreamRef.current?.getTracks().forEach(track => track.stop());
+      mediaStreamRef.current = null;
+      setIsRecording(false);
+      setError("Microphone access was unavailable. Allow microphone permission and try again.");
+    }
+  }
+
+  function stopVoiceRecording() {
+    if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+  }
+
+  async function loadVoiceNote(message: Message) {
+    const storagePath = message.metadata?.["storage_path"];
+    if (typeof storagePath !== "string") {
+      setError("This voice note does not have a valid storage path.");
+      return;
+    }
+    const { data, error } = await supabase.storage.from("project-workroom-files").createSignedUrl(storagePath, 300);
+    if (error || !data?.signedUrl) {
+      setError("The voice note could not be loaded. Check your project access and try again.");
+      return;
+    }
+    setVoiceUrls(current => ({ ...current, [message.id]: data.signedUrl }));
   }
 
   async function downloadFile(file: SharedFile) {
