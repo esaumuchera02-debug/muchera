@@ -43,10 +43,6 @@ function relativeTime(value: string) {
   if (days < 7) return `${days}d ago`;
   return new Date(value).toLocaleDateString("en-KE", { day: "2-digit", month: "short", year: "numeric" });
 }
-function initials(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("") || "CL";
-}
-
 function CountUp({ value }: { value: number }) {
   const [count, setCount] = useState(0);
   useEffect(() => {
