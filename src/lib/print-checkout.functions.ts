@@ -200,36 +200,46 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => discountEmailSchema.parse(input))
   .handler(async ({ data }) => {
     const email = data.email.trim().toLowerCase();
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const db = supabaseAdmin as any;
-    await assertPrintDiscountAvailable(db, email);
-    const { data: previous } = await db.from("print_discount_verifications").select("created_at").eq("email", email).maybeSingle();
-    if (previous?.created_at && Date.now() - new Date(previous.created_at).getTime() < 60_000) {
-      throw new Error("Please wait one minute before requesting another verification code.");
-    }
-    const randomValues = crypto.getRandomValues(new Uint32Array(1));
-    const code = String(randomValues[0]! % 1_000_000).padStart(6, "0");
-    const codeHash = await hashPrintDiscountCode(email, code);
     const sessionToken = crypto.randomUUID();
     const sessionTokenHash = await hashPrintDiscountSessionToken(sessionToken);
-    const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
-    const { error } = await db.from("print_discount_verifications").upsert({
-      email, code_hash: codeHash, session_token_hash: sessionTokenHash, expires_at: expiresAt,
-      verified_at: null, consumed_at: null, attempts: 0, created_at: new Date().toISOString(),
-    }, { onConflict: "email" });
-    if (error) throw new Error("We couldn't prepare your verification code. Please try again.");
-    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+
+    // Keep the public response identical for eligible, ineligible, rate-limited,
+    // and mail-provider-failure cases so an email cannot be enumerated.
     try {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const db = supabaseAdmin as any;
+      await assertPrintDiscountAvailable(db, email);
+      const { data: previous, error: previousError } = await db.from("print_discount_verifications")
+        .select("created_at").eq("email", email).maybeSingle();
+      if (previousError) throw previousError;
+      if (previous?.created_at && Date.now() - new Date(previous.created_at).getTime() < 60_000) {
+        return { sent: true, expiresInMinutes: 10, sessionToken };
+      }
+
+      const randomValues = crypto.getRandomValues(new Uint32Array(1));
+      const code = String(randomValues[0]! % 1_000_000).padStart(6, "0");
+      const codeHash = await hashPrintDiscountCode(email, code);
+      const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
+      const { error } = await db.from("print_discount_verifications").upsert({
+        email, code_hash: codeHash, session_token_hash: sessionTokenHash, expires_at: expiresAt,
+        verified_at: null, consumed_at: null, attempts: 0, created_at: new Date().toISOString(),
+      }, { onConflict: "email" });
+      if (error) throw error;
+
+      const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
       const emailResult = await sendTemplateEmail("print-discount-verification", email, {
         templateData: { code, expiresInMinutes: 10 },
         idempotencyKey: "print-discount-verification:" + email + ":" + codeHash,
       });
-      if (!emailResult.sent) throw new Error("This email address cannot currently receive messages. Use another email or contact Muchera.");
+      if (!emailResult.sent) {
+        await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", codeHash);
+      }
     } catch (error) {
-      await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", codeHash);
-      console.error("[PRINT DISCOUNT] Verification email failed", error);
-      throw new Error("We couldn't send the verification email. Check the address or try again shortly.");
+      console.warn("[PRINT DISCOUNT] Verification request was not completed.", {
+        errorType: error instanceof Error ? error.name : "unknown",
+      });
     }
+
     return { sent: true, expiresInMinutes: 10, sessionToken };
   });
 
