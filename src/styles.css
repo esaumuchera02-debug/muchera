@@ -3755,7 +3755,6 @@ body { min-width: 320px; }
 /* Keep the composer inside the chat's flex column. A fixed element can be
    clipped by the nested overflow containers used by mobile inbox/preview shells. */
 @media (max-width: 767px) {
-  .connect-chat-open > div,
   .connect-chat-open > div > div,
   .connect-chat-open > div > div > section {
     display: flex;
