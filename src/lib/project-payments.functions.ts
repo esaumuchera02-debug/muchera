@@ -21,7 +21,7 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
       .eq("id", quote.project_id).maybeSingle();
     if (projectError || !project) throw new Error("The project linked to this invoice could not be found.");
     if (!isAdmin && project.user_id !== context.userId) throw new Error("You do not have permission to pay this invoice.");
-    if (!["direct", "discuss"].includes(project.payment_preference)) throw new Error("This project uses an external payment arrangement. Please follow the agreed payment method in your project chat.");
+    if (!["direct", "discuss", "upfront"].includes(project.payment_preference)) throw new Error("This project uses an external payment arrangement. Please follow the agreed payment method in your project chat.");
     const phone = kenyanPhoneSchema.parse(project.contact_phone);
     const total = Number(quote.total_amount);
     if (!Number.isSafeInteger(total) || total <= 0 || (quote.payment_plan === "50_50" && total < 2)) throw new Error("The accepted invoice has an invalid total for its payment plan.");
