@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Download } from "lucide-react";
+import { Download, Plus, Trash2 } from "lucide-react";
+import { normalizeProjectQuoteLineItems } from "@/lib/project-quote-line-items";
 import { downloadBrandedDocument } from "@/lib/branded-document";
 
 type Contract = { id: string; quote_id: string; version: number; terms_version: string; business_name: string; business_address: string; customer_name: string; customer_email: string; project_title: string; scope: string; total_amount: number; payment_plan: "50_50" | "full_upfront"; delivery_date: string | null; terms_snapshot: Record<string, unknown>; accepted_at: string };
@@ -21,6 +22,7 @@ type Quote = {
   created_at: string;
   sent_at: string | null;
   responded_at: string | null;
+  line_items?: Array<{ description: string; quantity: number; unit_price: number }>;
 };
 
 const quoteDb = supabase as unknown as {
@@ -46,7 +48,7 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
   const contracts = useQuery({ queryKey: ["project-contracts", projectId], queryFn: async (): Promise<Contract[]> => { const { data, error } = await quoteDb.from("project_contracts").select("*").eq("project_id", projectId).order("version", { ascending: false }); if (error) throw error; return (data ?? []) as Contract[]; } });
   const [termsAccepted, setTermsAccepted] = useState<Record<string, boolean>>({});
   const issueInvoice = useServerFn(sendProjectInvoice);
-  const [amount, setAmount] = useState("");
+  const [lineItems, setLineItems] = useState([{ id: "item-1", description: "", quantity: "1", unitPrice: "" }]);
   const [plan, setPlan] = useState<"50_50" | "full_upfront">("50_50");
   const [scope, setScope] = useState("");
   const [deliveryDate, setDeliveryDate] = useState("");
@@ -55,14 +57,14 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
 
   const sendQuote = useMutation({
     mutationFn: async () => {
-      const value = Number(amount);
-      if (!Number.isSafeInteger(value) || value <= 0) throw new Error("Enter a whole-number amount greater than zero.");
+      const normalized = normalizeProjectQuoteLineItems(lineItems);
       if (scope.trim().length < 10) throw new Error("Describe the agreed work in at least 10 characters.");
       const { data: auth } = await supabase.auth.getUser();
       if (!auth.user) throw new Error("Please sign in again.");
       const { data, error: insertError } = await quoteDb.from("project_quotes").insert({
         project_id: projectId,
-        total_amount: value,
+        total_amount: normalized.total,
+        line_items: normalized.items,
         payment_plan: plan,
         scope: scope.trim(),
         delivery_date: deliveryDate || null,
@@ -77,7 +79,7 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
       return invoice.emailStatus;
     },
     onSuccess: async (emailStatus) => {
-      setAmount(""); setScope(""); setDeliveryDate(""); setError("");
+      setLineItems([{ id: "item-1", description: "", quantity: "1", unitPrice: "" }]); setScope(""); setDeliveryDate(""); setError("");
       setInvoiceEmailStatus(emailStatus);
       await Promise.all([client.invalidateQueries({ queryKey: ["project-quotes", projectId] }), client.invalidateQueries({ queryKey: ["project", projectId] }), client.invalidateQueries({ queryKey: ["project-order-summary", projectId] }), client.invalidateQueries({ queryKey: ["projects"] })]);
     },
@@ -101,6 +103,7 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
     <div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PROJECT AGREEMENT</p><h2 className="mt-1 font-display text-xl">Quotes &amp; payment terms</h2><p className="mt-1 text-sm text-muted-foreground">The agreed scope, total price and payment plan are recorded here. No payment is taken from this screen.</p></div>
     {quotes.isLoading ? <p className="mt-4 text-sm text-muted-foreground">Loading quotes…</p> : quotes.isError ? <p role="alert" className="mt-4 text-sm text-destructive">Quotes could not be loaded. Refresh and try again.</p> : current.length === 0 ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">No formal quote has been sent yet.</p> : <div className="mt-4 space-y-3">{current.map(quote => <article key={quote.id} className="rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-display text-2xl">{money(Number(quote.total_amount))}</p><p className="mt-1 text-xs text-muted-foreground">{quote.payment_plan === "50_50" ? "50% deposit · 50% before final delivery" : "100% upfront"}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{statusText[quote.status]}</span></div>
+      {quote.line_items?.length ? <div className="mt-3 overflow-hidden rounded-xl border border-line"><div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 bg-muted/40 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><span>Item</span><span>Amount</span></div>{quote.line_items.map((item,index) => <div key={`${quote.id}-item-${index}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-t border-line px-3 py-2.5 text-sm"><span className="min-w-0"><span className="block font-medium">{item.description}</span><span className="text-xs text-muted-foreground">{item.quantity} × {money(Number(item.unit_price))}</span></span><span className="whitespace-nowrap font-semibold">{money(Number(item.quantity) * Number(item.unit_price))}</span></div>)}</div> : null}
       <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{quote.scope}</p>
       {quote.delivery_date && <p className="mt-3 text-xs text-muted-foreground">Target delivery: {new Date(quote.delivery_date + "T12:00:00").toLocaleDateString("en-KE", { day: "2-digit", month: "long", year: "numeric" })}</p>}
       {quote.sent_at && <p className="mt-2 text-xs text-muted-foreground">Sent {new Date(quote.sent_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p>}
@@ -136,7 +139,7 @@ export function ProjectQuotes({ projectId, studio, project }: { projectId: strin
     {studio && <form className="mt-5 space-y-3 border-t border-line pt-5" onSubmit={event => { event.preventDefault(); setError(""); sendQuote.mutate(); }}>
       <h3 className="font-semibold">Prepare quote &amp; email invoice</h3><p className="text-sm text-muted-foreground">Sending the quote also emails a numbered invoice showing the agreed work, total and payment schedule.</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-sm"><span className="font-medium">Total amount (KES)</span><input type="number" min="1" step="1" required value={amount} onChange={event => setAmount(event.target.value)} className="h-11 w-full rounded-xl border border-line bg-background px-3" placeholder="e.g. 25000" /></label>
+        <div className="space-y-3 sm:col-span-2"><div className="flex items-center justify-between gap-3"><span className="text-sm font-semibold">Quote items</span><Button type="button" size="sm" variant="outline" disabled={lineItems.length >= 30} onClick={() => setLineItems(current => [...current, { id: crypto.randomUUID(), description: "", quantity: "1", unitPrice: "" }])}><Plus className="mr-1 h-4 w-4" />Add item</Button></div>{lineItems.map((item,index) => <div key={item.id} className="grid grid-cols-2 gap-2 rounded-xl border border-line p-3 sm:grid-cols-[minmax(0,1fr)_6rem_8rem_auto] sm:items-end"><label className="col-span-2 min-w-0 space-y-1 text-sm sm:col-span-1"><span className="font-medium">Description</span><input required maxLength={180} value={item.description} onChange={event => setLineItems(current => current.map(row => row.id === item.id ? { ...row, description: event.target.value } : row))} className="h-10 w-full rounded-lg border border-line bg-background px-3" placeholder="Design, printing, editing…" /></label><label className="space-y-1 text-sm"><span className="font-medium">Quantity</span><input type="number" min="1" max="100000" step="1" required value={item.quantity} onChange={event => setLineItems(current => current.map(row => row.id === item.id ? { ...row, quantity: event.target.value } : row))} className="h-10 w-full rounded-lg border border-line bg-background px-3" /></label><label className="space-y-1 text-sm"><span className="font-medium">Rate (KES)</span><input type="number" min="1" max="100000000" step="1" required value={item.unitPrice} onChange={event => setLineItems(current => current.map(row => row.id === item.id ? { ...row, unitPrice: event.target.value } : row))} className="h-10 w-full rounded-lg border border-line bg-background px-3" placeholder="e.g. 500" /></label><div className="col-span-2 flex items-center justify-between gap-2 sm:col-span-1 sm:justify-end"><span className="text-sm font-semibold tabular-nums">{money(Math.max(0, Number(item.quantity || 0) * Number(item.unitPrice || 0)))}</span><Button type="button" variant="ghost" size="icon" aria-label={`Remove quote item ${index + 1}`} disabled={lineItems.length === 1} onClick={() => setLineItems(current => current.filter(row => row.id !== item.id))}><Trash2 className="h-4 w-4" /></Button></div></div>)}<div className="flex justify-end rounded-xl bg-muted/40 px-4 py-3"><span className="text-sm font-semibold">Quote total: {money(lineItems.reduce((sum,item) => sum + Number(item.quantity || 0) * Number(item.unitPrice || 0), 0))}</span></div></div>
         <label className="space-y-1 text-sm"><span className="font-medium">Payment plan</span><select value={plan} onChange={event => setPlan(event.target.value as "50_50" | "full_upfront")} className="h-11 w-full rounded-xl border border-line bg-background px-3"><option value="50_50">50% deposit + 50% balance</option><option value="full_upfront">100% upfront</option></select></label>
         <label className="space-y-1 text-sm sm:col-span-2"><span className="font-medium">Agreed scope of work</span><Textarea required minLength={10} maxLength={5000} rows={4} value={scope} onChange={event => setScope(event.target.value)} placeholder="Describe deliverables, quantities, revisions and what is included…" /></label>
         <label className="space-y-1 text-sm"><span className="font-medium">Target delivery date (optional)</span><input type="date" value={deliveryDate} onChange={event => setDeliveryDate(event.target.value)} className="h-11 w-full rounded-xl border border-line bg-background px-3" /></label>
