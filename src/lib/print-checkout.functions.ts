@@ -105,7 +105,6 @@ async function calculatePrintDelivery(address: string, zone: string) {
   if (!isNairobiDeliveryZone(zone)) {
     throw new Error("Online delivery distance quotes are currently limited to supported Nairobi metropolitan areas.");
   }
-  await reservePrintDeliveryQuote();
   const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
   if (!apiKey) throw new Error("Delivery pricing is not yet activated. Please contact Muchera on WhatsApp.");
   const destination = [address.trim(), zone.trim(), "Kenya"].filter(Boolean).join(", ");
@@ -113,6 +112,7 @@ async function calculatePrintDelivery(address: string, zone: string) {
   const cacheKey = Array.from(new Uint8Array(cacheDigest), byte => byte.toString(16).padStart(2, "0")).join("");
   const cached = deliveryQuoteCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now()) return cached.value;
+  await reservePrintDeliveryQuote();
   const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "routes.distanceMeters,routes.legs.endLocation.latLng" },
