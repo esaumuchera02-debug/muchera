@@ -3752,39 +3752,42 @@ body { min-width: 320px; }
 }
 
 
-/* Keep the composer inside the chat's flex column. A fixed element can be
-   clipped by the nested overflow containers used by mobile inbox/preview shells. */
+/* Anchor the composer to the actual conversation panel on phones.
+   This avoids sticky/fixed positioning being lost inside nested preview shells. */
 @media (max-width: 767px) {
-  .connect-chat-open > div > div,
-  .connect-chat-open > div > div > section {
+  .connect-chat-open > div > section {
+    position: relative;
     display: flex;
     flex-direction: column;
+    min-width: 0;
     min-height: 0;
     height: 100%;
+    overflow: hidden;
+    padding-bottom: 0;
   }
   .connect-chat-open .connect-message-composer {
-    position: sticky !important;
-    inset-inline: auto;
+    position: absolute !important;
+    inset-inline: 0;
     bottom: 0;
-    z-index: 30;
+    z-index: 60;
     display: block;
-    flex: 0 0 auto;
+    flex: none;
     width: 100%;
     max-width: none;
-    margin: .5rem 0 0 !important;
+    margin: 0 !important;
     border-inline: 0;
     border-bottom: 0;
     border-radius: 1rem 1rem 0 0;
-    padding: .55rem .65rem calc(.55rem + env(safe-area-inset-bottom));
-    background: color-mix(in oklab, var(--background) 97%, transparent);
-    box-shadow: 0 -8px 28px rgb(0 0 0 / 12%);
+    padding: .65rem .75rem calc(.65rem + env(safe-area-inset-bottom));
+    background: var(--card);
+    box-shadow: 0 -8px 28px rgb(0 0 0 / 14%);
     -webkit-backdrop-filter: blur(20px);
     backdrop-filter: blur(20px);
   }
   .connect-chat-open [aria-live="polite"] {
     flex: 1 1 0%;
     min-height: 0;
-    scroll-padding-bottom: 1rem;
-    padding-bottom: 1rem;
+    padding-bottom: 10rem;
+    scroll-padding-bottom: 10rem;
   }
 }
