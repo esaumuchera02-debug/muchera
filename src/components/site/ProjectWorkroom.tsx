@@ -249,7 +249,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     void chatChannelRef.current?.send({ type: "broadcast", event: "typing", payload: { user_id: userId, typing: false } });
     try {
       const saved = await sendMessageAction({ data: { projectId, body: messageBody } }) as Message;
-      setMessages(previous => [...previous.filter(message => message.id !== temporaryId && message.id !== saved.id), { ...saved, deliveryStatus: "sent" }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
+      setMessages(previous => [...previous.filter(message => message.id !== temporaryId && message.id !== saved.id), { ...saved, deliveryStatus: "sent" as const }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
       void notifyMessageAction({ data: { messageId: saved.id } }).catch(() => undefined);
     } catch {
       setMessages(previous => previous.map(message => message.id === temporaryId ? { ...message, deliveryStatus: "failed" } : message));
