@@ -123,7 +123,6 @@ function CheckoutPage() {
       setName(typeof metadataName === "string" ? metadataName : "");
       const metadataPhone = toKenyanPhone(String(user.user_metadata?.["phone"] ?? ""));
       setPhone(metadataPhone);
-      setMpesaPhone(metadataPhone);
       setAddress(String(user.user_metadata?.["delivery_address"] ?? ""));
       setZone(String(user.user_metadata?.["delivery_zone"] ?? ""));
     });
