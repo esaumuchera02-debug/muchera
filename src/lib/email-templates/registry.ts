@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { template as projectUpdateTemplate } from './project-update'
+import { template as projectMessageTemplate } from './project-message'
 import { template as newProjectTemplate } from './new-project'
 import { template as paymentReceiptTemplate } from './payment-receipt'
 import { template as projectInvoiceTemplate } from './project-invoice'
@@ -26,7 +27,7 @@ export interface TemplateEntry {
  */
 export const TEMPLATES: Record<string, TemplateEntry> = {
   'project-update': projectUpdateTemplate,
-  'project-message': { ...projectUpdateTemplate, displayName: 'Project message notification', subject: (data: Record<string, any>) => 'New project message: ' + (data['title'] || 'Muchera Connect') + ' | MUCHERA ORIGIN' },
+  'project-message': projectMessageTemplate,
   'new-project': newProjectTemplate,
   'payment-receipt': paymentReceiptTemplate,
   'project-invoice': projectInvoiceTemplate,
