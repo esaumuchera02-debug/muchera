@@ -84,6 +84,7 @@ begin
       v_body := 'A proof is ready for your review.';
       v_meta := jsonb_build_object('event_type','proof_sent','review_id',new.id,'version',new.version,'file_name',new.file_name);
     elsif tg_op = 'UPDATE' and new.status is distinct from old.status then
+      v_sender := coalesce(auth.uid(), new.created_by);
       v_body := case when new.status = 'approved' then 'The customer approved the proof.' else 'The customer requested changes to the proof.' end;
       v_meta := jsonb_build_object('event_type',new.status,'review_id',new.id,'version',new.version,'comment',new.client_comment);
     else
@@ -96,6 +97,7 @@ begin
       v_body := 'Project enquiry received. The studio will review the brief and prepare a quote.';
       v_meta := jsonb_build_object('event_type','enquiry_received','project_status',new.status);
     elsif tg_op = 'UPDATE' and new.status is distinct from old.status then
+      v_sender := coalesce(auth.uid(), new.user_id);
       v_body := case when new.status = 'delivered' then 'Project completed and final files are ready.' else 'Project status updated to ' || replace(new.status,'_',' ') || '.' end;
       v_meta := jsonb_build_object('event_type',case when new.status = 'delivered' then 'completed' else 'project_status' end,'project_status',new.status);
     else
@@ -134,11 +136,8 @@ $function$;
 
 -- Remove sensitive fields from historical chat events as well.
 update public.project_messages
-set metadata = metadata - 'receipt' - 'file_path' -
-  case when metadata->>'file_kind' = 'voice_note' then '' else 'storage_path' end
-where metadata ? 'receipt'
-   or metadata ? 'file_path'
-   or (metadata ? 'storage_path' and metadata->>'file_kind' is distinct from 'voice_note');
+set metadata = metadata - 'receipt' - 'file_path' - 'storage_path'
+where metadata ?| array['receipt','file_path','storage_path'];
 
 commit;
 
@@ -157,6 +156,4 @@ order by event_object_table;
 -- Verification: no project message metadata should retain sensitive fields.
 select count(*) as messages_with_sensitive_metadata
 from public.project_messages
-where metadata ? 'receipt'
-   or metadata ? 'file_path'
-   or (metadata ? 'storage_path' and metadata->>'file_kind' is distinct from 'voice_note');
+where metadata ?| array['receipt','file_path','storage_path'];
