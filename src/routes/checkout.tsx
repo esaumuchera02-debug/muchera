@@ -311,7 +311,7 @@ function CheckoutPage() {
       setDiscountSessionToken(result.sessionToken);
       setDiscountCodeSent(true);
       setDiscountVerified(false);
-      setDiscountMessage("Verification code sent. Check your inbox and spam folder. It expires in 10 minutes.");
+      setDiscountMessage("If this email is eligible, a verification code has been sent. Check your inbox and spam folder. It expires in 10 minutes.");
     } catch (error) {
       setDiscountMessage(error instanceof Error ? error.message : "We couldn't send the verification code.");
     } finally {
