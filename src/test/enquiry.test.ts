@@ -39,7 +39,7 @@ describe("Service enquiries", () => {
     const value = { ...base, department: "design", serviceSlug: "website-design-development", details: { website: { websiteType: "Business website", scope: "new", pages: "Home, About, Services, Contact", features: ["contact_form", "booking", "seo_analytics"], designDirection: "Use my existing brand", contentStatus: "partial", domainHosting: "need", targetLaunchDate: "2027-01-15" }, packageType: "multi_asset_pack", turnaround: "standard", references: "https://example.com", projectLinks: "https://drive.google.com/file" } };
     const parsed = enquirySchema.safeParse(value);
     expect(parsed.success).toBe(true);
-    if (parsed.success && parsed.data.department === "design" && parsed.data.serviceSlug === "website-design-development") {
+    if (parsed.success && "website" in parsed.data.details) {
       expect(parsed.data.details.website).toMatchObject({ websiteType: "Business website", scope: "new", features: ["contact_form", "booking", "seo_analytics"], targetLaunchDate: "2027-01-15" });
       const message = new URL(whatsappEnquiry(parsed.data, [], "web-reference")).searchParams.get("text") ?? "";
       expect(message).toContain("Website type: Business website");
