@@ -94,7 +94,7 @@ export const respondToCustomOffer = createServerFn({ method: "POST" })
     const hash = await tokenHash(data.token);
     const { data: offer, error } = await db.from("custom_offers").select("id,status,expires_at").eq("access_token_hash", hash).maybeSingle();
     if (error || !offer || offer.status !== "sent") throw new Error("This offer can no longer be responded to.");
-    if (offer.expires_at && new Date(offer.expires_at).getTime() < Date.now()) throw new Error("This offer has expired.");
+    if (offer.expires_at && new Date(offer.expires_at).getTime() <= Date.now()) throw new Error("This offer link is invalid or no longer available.");
     const { error: updateError } = await db.from("custom_offers").update({ status: data.response, accepted_at: data.response === "accepted" ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", offer.id).eq("status", "sent");
     if (updateError) throw new Error("Your response could not be saved. Please try again.");
     return { status: data.response };
