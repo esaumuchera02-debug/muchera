@@ -114,7 +114,7 @@ function AuthPage() {
     } catch { /* Storage may be unavailable. */ }
   }
 
-  const passwordScore = [password.length >= 8, /[A-Z]/.test(password) && /[a-z]/.test(password), /\\d/.test(password), /[^A-Za-z0-9]/.test(password)].filter(Boolean).length;
+  const passwordScore = [password.length >= 8, /[A-Z]/.test(password) && /[a-z]/.test(password), /\d/.test(password), /[^A-Za-z0-9]/.test(password)].filter(Boolean).length;
   const passwordStrength = password.length === 0 ? 0 : passwordScore;
 
   async function submit(e: FormEvent) {
