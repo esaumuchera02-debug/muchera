@@ -19,7 +19,7 @@ type SharedFile = { id: string; file_name: string; storage_path: string; mime_ty
 const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "application/zip", "video/mp4", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg"]);
 const formatDate = (value: string) => new Date(value).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" });
 
-export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen = false, openMeetingDialog = false, onMeetingDialogClose }: { projectId: string; studio: boolean; inbox?: boolean; detailsOpen?: boolean; openMeetingDialog?: boolean; onMeetingDialogClose?: () => void }) {
+export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen = false, openMeetingDialog = false, onMeetingDialogClose, projectTitle, projectReference, serviceName, projectStatus, participantName }: { projectId: string; studio: boolean; inbox?: boolean; detailsOpen?: boolean; openMeetingDialog?: boolean; onMeetingDialogClose?: () => void; projectTitle?: string; projectReference?: string; serviceName?: string; projectStatus?: string; participantName?: string }) {
   const sendMessageAction = useServerFn(sendProjectMessage);
   const [userId, setUserId] = useState("");
   const userIdRef = useRef("");
