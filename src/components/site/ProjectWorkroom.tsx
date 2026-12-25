@@ -60,7 +60,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
   const [loading, setLoading] = useState(true);
   const canSend = body.trim().length > 0 && body.trim().length <= 5000;
   useEffect(() => () => {
-    if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+    if (mediaRecorderRef.current?.state === "recording") { mediaRecorderRef.current.onstop = null; mediaRecorderRef.current.stop(); }
     mediaStreamRef.current?.getTracks().forEach(track => track.stop());
   }, []);
   useEffect(() => () => { if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl); }, [voicePreviewUrl]);
