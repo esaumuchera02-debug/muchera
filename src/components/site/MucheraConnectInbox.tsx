@@ -26,6 +26,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id ?? "")); }, []);
   useEffect(() => {
     if (!projectIds.length) { setLatestMessages({}); setUnreadCounts({}); return; }
+    if (!currentUserId) return;
     let active = true;
     const loadLatest = async () => {
       const { data, error } = await (supabase as any).from("project_messages").select("id,project_id,body,created_at,sender_id").in("project_id", projectIds).order("created_at", { ascending: false }).limit(500);
@@ -39,16 +40,13 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
       }
       messageProjectMapRef.current = messageProjectMap;
       setLatestMessages(next);
-      const user = await supabase.auth.getUser();
-      if (!active || !user.data.user) return;
-      setCurrentUserId(user.data.user.id);
-      const incomingIds = messages.filter(message => message.sender_id !== user.data.user!.id).map(message => message.id);
+      const incomingIds = messages.filter(message => message.sender_id !== currentUserId).map(message => message.id);
       if (!incomingIds.length) { setUnreadCounts({}); return; }
-      const receipts = await (supabase as any).from("project_message_reads").select("message_id").eq("reader_id", user.data.user.id).in("message_id", incomingIds);
+      const receipts = await (supabase as any).from("project_message_reads").select("message_id").eq("reader_id", currentUserId).in("message_id", incomingIds);
       if (!active || receipts.error) return;
       const seen = new Set((receipts.data ?? []).map((receipt: { message_id: string }) => receipt.message_id));
       const counts: Record<string, number> = {};
-      for (const message of messages) if (message.sender_id !== user.data.user.id && !seen.has(message.id)) counts[message.project_id] = (counts[message.project_id] ?? 0) + 1;
+      for (const message of messages) if (message.sender_id !== currentUserId && !seen.has(message.id)) counts[message.project_id] = (counts[message.project_id] ?? 0) + 1;
       setUnreadCounts(counts);
     };
     void loadLatest();
@@ -62,7 +60,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
       }).subscribe();
     const timer = window.setInterval(() => { void loadLatest(); }, 30000);
     return () => { active = false; window.clearInterval(timer); void supabase.removeChannel(channel); };
-  }, [projectIds, studio]);
+  }, [projectIds, studio, currentUserId]);
   const selected = rows.find(project => project.id === selectedId) ?? null;
   const conversationRows = [...rows].sort((a, b) => new Date(latestMessages[b.id]?.created_at ?? b.updated_at).getTime() - new Date(latestMessages[a.id]?.created_at ?? a.updated_at).getTime());
   const filtered = conversationRows.filter(project => {
