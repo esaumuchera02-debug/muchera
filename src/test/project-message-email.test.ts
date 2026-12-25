@@ -30,6 +30,7 @@ const run = (isAdmin: boolean) => handler({
 
 describe("Muchera Connect message email notifications", () => {
   beforeEach(() => {
+    vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "mucheramodani@outlook.com");
     vi.clearAllMocks();
     messageSingle.mockResolvedValue({ data: { id: messageId, created_at: "2026-12-24T10:00:00.000Z" }, error: null });
     projectSingle.mockResolvedValue({ data: { id: projectId, title: "Brand identity", user_id: "client-user", contact_name: "Alex", contact_email: "alex@example.com" }, error: null });
