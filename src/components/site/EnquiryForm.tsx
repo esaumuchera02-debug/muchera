@@ -25,7 +25,7 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
   const [failure, setFailure] = useState("");
   const [fulfilment, setFulfilment] = useState("collection");
   const [platform, setPlatform] = useState(service.slug === "reels-editing" ? "Instagram" : service.slug === "youtube-editing" ? "YouTube" : service.slug === "tiktok-video-editing" ? "TikTok" : "");
-  const [paymentPreference, setPaymentPreference] = useState("direct");
+  const [paymentPreference, setPaymentPreference] = useState("discuss");
   const [result, setResult] = useState<{ id: string; whatsapp: string } | null>(null);
   const d = service.department;
   const accessory = service.slug === "phone-accessories";
@@ -98,13 +98,11 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
             <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-service-accent">Payment preference</p><h4 id="payment-choice-heading" className="mt-1 font-display text-xl">How would you like to pay?</h4><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Choose your preferred arrangement. We'll confirm the final terms and amount in your quotation.</p></div>
           </div>
           <RadioGroup value={paymentPreference} onValueChange={setPaymentPreference} className="mt-5 grid gap-3 sm:grid-cols-2">
-            {paymentPreferences.filter(preference => preference !== "discuss").map(preference => {
+            {paymentPreferences.filter(preference => ["discuss", "direct", "upfront"].includes(preference)).map(preference => {
               const descriptions: Record<string, string> = {
-                direct: "50% to begin, 50% before final files are released.",
+                direct: "Pay 50% to start, then the remaining 50% at the agreed completion stage.",
                 upfront: "Pay the full agreed amount before work begins.",
-                escrow: "Independent Escrow.com transaction and milestones.",
-                upwork: "Contract, milestones and payment managed on Upwork.",
-                fiverr: "Order, delivery and payment managed on Fiverr.",
+                discuss: "Agree the total price and whether to pay 50/50 or in full after the studio reviews your brief.",
               };
               const selected = paymentPreference === preference;
               return <label key={preference} htmlFor={`payment-${preference}`} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm ${selected ? "border-service-accent bg-paper shadow-sm ring-1 ring-service-accent/20" : "border-line bg-paper"}`}>
@@ -114,7 +112,7 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
               </label>;
             })}
           </RadioGroup>
-          <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />This is a preference, not a payment or confirmed booking. External escrow and platform payments remain on their respective services. <a href="#payment-protection" className="shrink-0 underline underline-offset-4">View terms</a>.</p>
+          <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />This is only your initial preference. If you choose to discuss, the studio will send a formal quote with the agreed price and either 50/50 or full-upfront terms. You accept it before any M-PESA payment is requested. <a href="#payment-protection" className="shrink-0 underline underline-offset-4">View terms</a>.</p>
         </section>}
       </div></div>
       <div className="border-t border-line pt-8"><Label htmlFor="files">{d === "printing" ? "Artwork files" : d === "design" ? "Reference images & project files" : "Footage & relevant files"} (optional)</Label><div className="mt-3 border border-dashed border-line bg-paper p-5"><Upload className="mb-3 h-5 w-5 text-muted-foreground" /><Input id="files" type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,.mp4,.mov,.mp3,.wav" className="h-auto border-0 px-0 shadow-none" aria-invalid={!!errors['files']} onChange={event => { const next = [...files, ...Array.from(event.target.files ?? [])]; const error = validateFiles(next); setErrors(prev => ({ ...prev, files: error ?? "" })); if (!error) setFiles(next); event.target.value = ""; }} /><p className="mt-3 text-xs leading-relaxed text-muted-foreground">Up to 3 files · 10 MB each · 20 MB total. JPG, PNG, WebP, PDF, MP4, MOV, MP3 or WAV. For larger footage, include a shared-file link above.</p></div>{errors['files'] && <p className="mt-2 text-sm" role="alert">{errors['files']}</p>}<ul className="mt-3 space-y-2">{files.map((file, i) => <li key={`${file.name}-${i}`} className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0 break-all">{file.name} <span className="text-muted-foreground">({(file.size / 1024 / 1024).toFixed(1)} MB)</span></span><Button type="button" variant="ghost" size="icon" aria-label={`Remove ${file.name}`} title="Remove attachment" onClick={() => setFiles(prev => prev.filter((_, index) => index !== i))}><X /></Button></li>)}</ul></div>
