@@ -1,6 +1,6 @@
 import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Bell, BriefcaseBusiness, ChevronDown, FolderOpen, LogOut, MessageSquareText, Moon, Plus, Sun, UserRound } from "lucide-react";
+import { ArrowLeft, Bell, ChevronDown, FileText, FolderOpen, LogOut, MessageSquareText, Moon, Sun, UserRound } from "lucide-react";
 import { Logo } from "@/components/site/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { ProjectsList } from "@/components/site/ProjectsList";
@@ -64,11 +64,11 @@ function ClientPortalLayout() {
     {isProjectDetail && <div aria-hidden="true" className="client-projects-underlay pointer-events-none opacity-45"><main className="container-x py-6"><ProjectsList /></main></div>}
     <div className="client-portal-content"><Outlet /></div>
     <nav aria-label="Client workspace navigation" className="client-portal-bottom-nav px-2 pt-2 pb-2 backdrop-blur-xl">
-      <Link to="/projects" search={{ tab: "projects" }} aria-current={activeTab === "projects" ? "page" : undefined} className="client-bottom-link"><BriefcaseBusiness className="h-5 w-5" /><span>Projects</span></Link>
-      <Link to="/projects" search={{ tab: "new" }} aria-current={activeTab === "new" ? "page" : undefined} className="client-bottom-link"><Plus className="h-5 w-5" /><span>New</span></Link>
-      <Link to="/projects" search={{ tab: "files" }} aria-current={activeTab === "files" ? "page" : undefined} className="client-bottom-link"><FolderOpen className="h-5 w-5" /><span>Files</span></Link>
+      <Link to="/projects" search={{ tab: "projects" }} aria-current={activeTab === "projects" ? "page" : undefined} className="client-bottom-link"><FolderOpen className="h-5 w-5" /><span>Projects</span></Link>
       <Link to="/projects" search={{ tab: "connect" }} aria-current={activeTab === "connect" ? "page" : undefined} className="client-bottom-link"><MessageSquareText className="h-5 w-5" /><span>Messages</span></Link>
-      <button type="button" aria-current={menuOpen ? "page" : undefined} onClick={() => setMenuOpen(v => !v)} className="client-bottom-link"><UserRound className="h-5 w-5" /><span>Account</span></button>
+      <Link to="/projects" search={{ tab: "invoices" }} aria-current={activeTab === "invoices" ? "page" : undefined} className="client-bottom-link"><FileText className="h-5 w-5" /><span>Invoices</span></Link>
+      <Link to="/projects" search={{ tab: "files" }} aria-current={activeTab === "files" ? "page" : undefined} className="client-bottom-link"><FolderOpen className="h-5 w-5" /><span>Files</span></Link>
+      <Link to="/projects" search={{ tab: "profile" }} aria-current={activeTab === "profile" ? "page" : undefined} className="client-bottom-link"><UserRound className="h-5 w-5" /><span>Profile</span></Link>
     </nav>
   </div>;
 }
