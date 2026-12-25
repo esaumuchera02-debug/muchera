@@ -142,7 +142,7 @@ async function calculatePrintDelivery(address: string, zone: string) {
   const latitude = destinationPoint?.latitude;
   const longitude = destinationPoint?.longitude;
   // This coordinate is returned by Google Routes; the customer-entered zone label is not proof of location.
-  const isNairobiCounty = typeof latitude === "number" && typeof longitude === "number" && latitude >= -1.45 && latitude <= -1.15 && longitude >= 36.65 && longitude <= 37.15;
+  const isNairobiCounty = typeof latitude === "number" && typeof longitude === "number" && latitude >= -1.4441 && latitude <= -1.1601 && longitude >= 36.6599 && longitude <= 37.1046;
   if (typeof meters !== "number" || !Number.isFinite(meters) || meters <= 0) {
     throw new Error("We couldn't find that delivery location. Enter a more specific building, road or estate.");
   }
