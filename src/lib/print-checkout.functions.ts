@@ -21,7 +21,7 @@ const itemSchema = z.object({
   notes: z.string().max(3000), width: z.string().max(30), height: z.string().max(30),
   bulkDetails: z.object({ job: z.object({ documents: z.array(z.object({ pages:z.number().int().min(1).max(100000), copies:z.number().int().min(1).max(100000) })).min(1).max(30), colour:z.enum(["bw","colour"]), paper:z.enum(["white80","cream80","white100","glossy150"]), binding:z.enum(["none","tape","thread","spiral"]), size:z.enum(["A4","A3"]).optional(), notes:z.string().max(3000).optional() }), sides:z.union([z.literal(1),z.literal(2)]) }).optional(),
 });
-const checkoutSchema = z.object({
+export const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(254),
   privacyAcknowledged: z.literal(true), ageConfirmation: z.literal(true),
   phone: kenyanPhoneSchema, offers: z.boolean().default(false), claimDiscount: z.boolean().default(false), discountSessionToken: z.string().uuid().optional(),
