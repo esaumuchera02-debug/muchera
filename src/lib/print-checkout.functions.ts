@@ -161,6 +161,9 @@ async function calculatePrintDelivery(address: string, zone: string) {
     expires_at: new Date(Date.now() + 2 * 60_000).toISOString(),
   }, { onConflict: "destination_hash" });
   if (cacheWriteError) console.warn("[PRINT DELIVERY] Quote cache write failed.", { code: cacheWriteError.code ?? "unknown" });
+  const { error: cacheCleanupError } = await db.from("print_delivery_quote_cache")
+    .delete().lt("expires_at", new Date().toISOString());
+  if (cacheCleanupError) console.warn("[PRINT DELIVERY] Expired quote cache cleanup failed.", { code: cacheCleanupError.code ?? "unknown" });
   return quote;
 }
 
