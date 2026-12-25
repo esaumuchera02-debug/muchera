@@ -12,15 +12,27 @@ function getStudioNotificationEmail() {
 export const sendProjectMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => {
-    const value = input as { projectId?: unknown; body?: unknown };
+    const value = input as { projectId?: unknown; body?: unknown; replyToMessageId?: unknown };
     if (typeof value?.projectId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.projectId)) throw new Error("Invalid project.");
     if (typeof value?.body !== "string" || value.body.trim().length < 1 || value.body.trim().length > 5000) throw new Error("Write a message of up to 5,000 characters.");
-    return { projectId: value.projectId, body: value.body.trim() };
+    if (value.replyToMessageId !== undefined && (typeof value.replyToMessageId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.replyToMessageId))) throw new Error("Invalid message reply.");
+    return { projectId: value.projectId, body: value.body.trim(), replyToMessageId: value.replyToMessageId as string | undefined };
   })
   .handler(async ({ data, context }) => {
+    let metadata: Record<string, unknown> = {};
+    if (data.replyToMessageId) {
+      const { data: original, error: originalError } = await (context.supabase as any)
+        .from("project_messages")
+        .select("id,project_id,sender_id,body,created_at")
+        .eq("id", data.replyToMessageId)
+        .eq("project_id", data.projectId)
+        .maybeSingle();
+      if (originalError || !original) throw new Error("The message you are replying to is no longer available in this project.");
+      metadata = { reply_to: { message_id: original.id, sender_id: original.sender_id, body: original.body, created_at: original.created_at } };
+    }
     const { data: message, error } = await (context.supabase as any)
       .from("project_messages")
-      .insert({ project_id: data.projectId, sender_id: context.userId, body: data.body })
+      .insert({ project_id: data.projectId, sender_id: context.userId, body: data.body, ...(Object.keys(metadata).length ? { metadata } : {}) })
       .select("id,project_id,sender_id,body,created_at,kind,metadata")
       .single();
     if (error || !message) throw new Error("Message not sent. Check your connection and try again.");
