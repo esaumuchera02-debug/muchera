@@ -154,7 +154,7 @@ async function hashPrintDiscountCode(email: string, code: string) {
 
 async function assertPrintDiscountAvailable(db: any, email: string) {
   const { data: priorPaidOrder, error: priorOrderError } = await db.from("print_orders")
-    .select("id").ilike("customer_email", email).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
+    .select("id").eq("customer_email", email).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
   if (priorOrderError) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
   if (priorPaidOrder) throw new Error("The 5% welcome discount is only available on your first completed printing order.");
   const { data: redemption, error } = await db.from("print_discount_redemptions")
@@ -474,18 +474,21 @@ export const createPrintOrder = createServerFn({ method:"POST" })
   });
 
 export const requestPrintOrderPayment = createServerFn({ method:"POST" })
-  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid(),statusToken:z.string().uuid(),phone:z.string().min(9).max(20)}).parse(input))
+  .inputValidator((input:unknown)=>z.object({orderId:z.string().uuid(),statusToken:z.string().uuid()}).parse(input))
   .handler(async ({data})=>{
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const db=supabaseAdmin as any;
-    const phone=kenyanPhoneSchema.parse(data.phone);
-    const {data:order,error}=await db.from("print_orders").select("id,order_number,total_amount,status,payment_phone,status_token_hash").eq("id",data.orderId).maybeSingle();
+    const {data:order,error}=await db.from("print_orders").select("id,order_number,total_amount,status,payment_phone,customer_phone,status_token_hash").eq("id",data.orderId).maybeSingle();
     if(error || !order || !order.status_token_hash || !(await verifyOrderAccessToken(data.statusToken,order.status_token_hash))) throw new Error("Order not found.");
+    const phone=kenyanPhoneSchema.parse(order.payment_phone || order.customer_phone);
     if(order.status==="paid" || order.status==="processing" || order.status==="completed") throw new Error("This order has already been paid.");
     if(!["awaiting_payment","payment_pending","payment_failed"].includes(String(order.status))) throw new Error("This order is not eligible for another M-Pesa payment attempt. Contact Muchera if you need help.");
     const {data:pending,error:pendingError}=await db.from("print_order_payments").select("id").eq("order_id",order.id).eq("status","pending").maybeSingle();
     if(pendingError) throw new Error("Could not verify an existing M-PESA prompt. Please try again.");
     if(pending) throw new Error("An M-PESA prompt is already pending. Check your phone before requesting another.");
+    const {data:recentAttempt,error:recentAttemptError}=await db.from("print_order_payments").select("created_at").eq("order_id",order.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(recentAttemptError) throw new Error("Could not verify the last payment attempt. Please try again.");
+    if(recentAttempt?.created_at && Date.now()-new Date(recentAttempt.created_at).getTime()<60_000) throw new Error("Please wait one minute before requesting another M-PESA prompt for this order.");
     const amount=Number(order.total_amount);
     const {data:payment,error:insertError}=await db.from("print_order_payments").insert({order_id:order.id,amount,phone,status:"pending"}).select("id").single();
     if(insertError || !payment) {
