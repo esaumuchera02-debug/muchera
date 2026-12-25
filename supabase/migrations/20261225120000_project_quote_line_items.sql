@@ -34,6 +34,9 @@ begin
     v_quantity := (v_item->>'quantity')::numeric;
     v_unit_price := (v_item->>'unit_price')::numeric;
 
+    if v_quantity is null or v_unit_price is null then
+      raise exception 'Quote item quantity and rate are required';
+    end if;
     if char_length(v_description) not between 1 and 180 then
       raise exception 'Quote item descriptions must contain 1 to 180 characters';
     end if;
