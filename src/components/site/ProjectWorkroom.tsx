@@ -36,7 +36,8 @@ const formatDayDivider = (value: string) => {
 };
 
 export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen = false, searchOpen = false, openMeetingDialog = false, onMeetingDialogClose, onCloseSearch, projectTitle, projectReference, serviceName, projectStatus, participantName, participantEmail, paymentPreference, serviceSlug }: { projectId: string; studio: boolean; inbox?: boolean; detailsOpen?: boolean; searchOpen?: boolean; openMeetingDialog?: boolean; onMeetingDialogClose?: () => void; onCloseSearch?: () => void; projectTitle?: string; projectReference?: string; serviceName?: string; projectStatus?: string; participantName?: string; participantEmail?: string; paymentPreference?: string; serviceSlug?: string }) {
-  const sendMessageAction = useServerFn(sendProjectMessage);\n  const notifyMessageAction = useServerFn(notifyProjectMessage);
+  const sendMessageAction = useServerFn(sendProjectMessage);
+  const notifyMessageAction = useServerFn(notifyProjectMessage);
   const saveProjectAction = useServerFn(updateProject);
   const queryClient = useQueryClient();
   const [quickAction, setQuickAction] = useState<"quote" | "proof" | "payment" | "status" | "approve" | "pay" | null>(null);
