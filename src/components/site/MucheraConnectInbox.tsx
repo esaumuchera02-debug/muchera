@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -17,7 +17,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const projectIds = useMemo(() => rows.map(project => project.id), [rows]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [closingChat, setClosingChat] = useState(false);
-  const closeChatTimerRef = useState<ReturnType<typeof setTimeout> | null>(null);
+  const closeChatTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [meetingDialogOpen, setMeetingDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "unread" | "active" | "completed">("all");
@@ -57,8 +57,8 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const selected = rows.find(project => project.id === selectedId) ?? null;
   function closeSelectedChat() {
     setClosingChat(true);
-    if (closeChatTimerRef[0]) clearTimeout(closeChatTimerRef[0]);
-    closeChatTimerRef[1](window.setTimeout(() => { setSelectedId(null); setClosingChat(false); closeChatTimerRef[1](null); }, 190));
+    if (closeChatTimerRef.current) clearTimeout(closeChatTimerRef.current);
+    closeChatTimerRef.current = window.setTimeout(() => { setSelectedId(null); setClosingChat(false); closeChatTimerRef.current = null; }, 190);
   }
   const conversationRows = [...rows].sort((a, b) => new Date(latestMessages[b.id]?.created_at ?? b.updated_at).getTime() - new Date(latestMessages[a.id]?.created_at ?? a.updated_at).getTime());
   const filtered = conversationRows.filter(project => {
