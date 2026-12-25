@@ -106,7 +106,10 @@ async function calculatePrintDelivery(address: string, zone: string) {
   const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
   if (!apiKey) throw new Error("Delivery pricing is not yet activated. Please contact Muchera on WhatsApp.");
   const destination = [address.trim(), zone.trim(), "Kenya"].filter(Boolean).join(", ");
-  const cacheDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(destination.toLowerCase().replace(/\s+/g, " ").trim()));
+  const cacheSecret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!cacheSecret) throw new Error("Delivery quotes are temporarily unavailable. Please contact Muchera for a quote.");
+  const cacheHmacKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(cacheSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const cacheDigest = await crypto.subtle.sign("HMAC", cacheHmacKey, new TextEncoder().encode("muchera-print-delivery-cache-v1:" + destination.toLowerCase().replace(/\s+/g, " ").trim()));
   const cacheKey = Array.from(new Uint8Array(cacheDigest), byte => byte.toString(16).padStart(2, "0")).join("");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
