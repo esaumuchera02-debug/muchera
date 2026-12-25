@@ -59,7 +59,7 @@ function ClientPortalLayout() {
           </div>
         </div>
       </div>
-      <div className="container-x pb-2 sm:hidden"><Link to="/" className="inline-flex min-h-9 items-center gap-2 text-xs font-medium text-muted-foreground"><ArrowLeft className="h-3.5 w-3.5" />Back to site</Link></div>
+      
     </header>
     {isProjectDetail && <div aria-hidden="true" className="client-projects-underlay pointer-events-none opacity-45"><main className="container-x py-6"><ProjectsList /></main></div>}
     <div className="client-portal-content"><Outlet /></div>
