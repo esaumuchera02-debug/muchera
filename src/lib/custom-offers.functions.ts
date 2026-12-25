@@ -133,7 +133,7 @@ export const requestCustomOfferPayment = createServerFn({ method: "POST" })
       const result = await sendStkPush({ phone, amount: data.amount, accountReference: offer.offer_number, description: "Muchera offer payment" });
       const { error: updateError } = await db.from("custom_offer_payments").update({ merchant_request_id: result.MerchantRequestID, checkout_request_id: result.CheckoutRequestID, updated_at: new Date().toISOString() }).eq("id", payment.id);
       if (updateError) throw new Error("STK was sent but its tracking record could not be saved. Contact the studio before retrying.");
-      return { requested: true, amount: data.amount, phone };
+      return { requested: true, amount: data.amount };
     } catch (error) {
       await db.from("custom_offer_payments").update({ result_description: error instanceof Error ? error.message : "STK result uncertain; reconcile before retrying.", updated_at: new Date().toISOString() }).eq("id", payment.id);
       throw error;
