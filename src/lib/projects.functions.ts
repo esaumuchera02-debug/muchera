@@ -4,7 +4,6 @@ import { requireRegisteredSupabaseAuth } from "./registered-account.middleware";
 import { projectInput, projectUpdateInput, projectStatusLabels } from "./project-schemas";
 import { serviceCatalog } from "./service-catalog";
 
-const STUDIO_NOTIFICATION_EMAIL = process.env["ADMIN_NOTIFICATION_EMAIL"];
 
 export const sendProjectMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -25,7 +24,7 @@ export const sendProjectMessage = createServerFn({ method: "POST" })
     const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (role.error) { console.error("[Muchera Connect] Message saved but sender role could not be verified."); return { id: message.id, notificationEmail: "failed" as const }; }
     const isStudioSender = !!role.data;
-    const recipient = isStudioSender ? project.contact_email : STUDIO_NOTIFICATION_EMAIL;
+    const recipient = isStudioSender ? project.contact_email : process.env["ADMIN_NOTIFICATION_EMAIL"];
     if (!recipient) { console.warn("[Muchera Connect] Message saved but studio notification recipient is not configured."); return { id: message.id, notificationEmail: "failed" as const }; }
     const senderName = isStudioSender ? "Muchera studio" : project.contact_name;
     try {
