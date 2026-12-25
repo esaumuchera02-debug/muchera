@@ -11,7 +11,8 @@ type LatestMessage = { id: string; project_id: string; body: string; created_at:
 export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const projects = useQuery(projectsQuery(studio));
   const rows = projects.data ?? [];
-  const [latestMessages, setLatestMessages] = useState<Record<string, LatestMessage>>({});\n  const messageProjectMapRef = useRef<Record<string, string>>({});
+  const [latestMessages, setLatestMessages] = useState<Record<string, LatestMessage>>({});
+  const messageProjectMapRef = useRef<Record<string, string>>({});
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [currentUserId, setCurrentUserId] = useState("");
   const projectIds = useMemo(() => rows.map(project => project.id), [rows]);
