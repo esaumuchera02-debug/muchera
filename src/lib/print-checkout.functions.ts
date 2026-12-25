@@ -215,6 +215,9 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
         .select("created_at").eq("email", email).maybeSingle();
       if (previousError) throw previousError;
       if (previous?.created_at && Date.now() - new Date(previous.created_at).getTime() < 60_000) {
+        const { error: rebindError } = await db.from("print_discount_verifications")
+          .update({ session_token_hash: sessionTokenHash }).eq("email", email);
+        if (rebindError) throw rebindError;
         return { sent: true, expiresInMinutes: 10, sessionToken };
       }
 
