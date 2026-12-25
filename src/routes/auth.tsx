@@ -14,6 +14,7 @@ import {
   MailCheck,
   MoveUpRight,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -61,9 +62,28 @@ function AuthPage() {
   const [sent, setSent] = useState(false);
   const [resetSent, setResetSent] = useState(false);
   const [passwordUpdated, setPasswordUpdated] = useState(false);
+  const [rememberEmail, setRememberEmail] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("mode") === "up") setMode("up");
+    try {
+      const remembered = localStorage.getItem("muchera-auth-email");
+      if (remembered) { setEmail(remembered); setRememberEmail(true); }
+    } catch { /* Storage may be unavailable in private browsing. */ }
+  }, []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("mode") === "up") setMode("up");
+    if (params.get("oauth") === "1") {
+      void (async () => {
+        const { data } = await supabase.auth.getUser();
+        if (!data.user) return;
+        qc.clear();
+        const role = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
+        navigate({ to: role.data === true ? "/admin" : "/projects" });
+      })();
+    }
     const { data } = supabase.auth.onAuthStateChange(event => {
       if (event === "PASSWORD_RECOVERY") {
         setMode("reset");
@@ -74,7 +94,28 @@ function AuthPage() {
       }
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [navigate, qc]);
+
+  async function signInWithGoogle() {
+    setGoogleBusy(true);
+    setMsg(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth?oauth=1` },
+    });
+    if (error) { setMsg(error.message); setGoogleBusy(false); }
+  }
+
+  function updateRememberEmail(checked: boolean) {
+    setRememberEmail(checked);
+    try {
+      if (checked && email.trim()) localStorage.setItem("muchera-auth-email", email.trim());
+      else localStorage.removeItem("muchera-auth-email");
+    } catch { /* Storage may be unavailable. */ }
+  }
+
+  const passwordScore = [password.length >= 8, /[A-Z]/.test(password) && /[a-z]/.test(password), /\d/.test(password), /[^A-Za-z0-9]/.test(password)].filter(Boolean).length;
+  const passwordStrength = password.length === 0 ? 0 : passwordScore;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -91,6 +132,8 @@ function AuthPage() {
     }
 
     if (mode === "in") {
+      if (rememberEmail) { try { localStorage.setItem("muchera-auth-email", email.trim()); } catch {} }
+      else { try { localStorage.removeItem("muchera-auth-email"); } catch {} }
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       setBusy(false);
       if (error) return setMsg(error.message);
@@ -306,9 +349,19 @@ function AuthPage() {
                     </button>
                   </div>
                   {!signingIn && (
-                    <p id="password-hint" className="text-xs leading-5 text-muted-foreground">
-                      Use at least 8 characters.
-                    </p>
+                    <div id="password-hint" className="space-y-2 pt-1">
+                      <div className="flex items-center justify-between text-xs text-muted-foreground"><span>Make it a strong password</span><span className="font-semibold text-ink">{password.length === 0 ? "At least 8 characters" : ["", "Weak", "Fair", "Good", "Strong"][passwordStrength]}</span></div>
+                      <div className="grid grid-cols-4 gap-1.5" aria-label={`Password strength: ${passwordStrength} of 4`}>
+                        {[0,1,2,3].map(i => <span key={i} className={cn("h-1 rounded-full transition-colors duration-300", i < passwordStrength ? "bg-ink" : "bg-black/10")} />)}
+                      </div>
+                      <p className="text-[11px] leading-4 text-muted-foreground">Include uppercase and lowercase letters, a number and a symbol.</p>
+                    </div>
+                  )}
+                  {signingIn && (
+                    <label className="flex cursor-pointer items-center gap-2.5 text-xs text-muted-foreground transition-colors hover:text-ink">
+                      <input type="checkbox" checked={rememberEmail} onChange={e => updateRememberEmail(e.target.checked)} className="h-4 w-4 rounded border-line accent-black" />
+                      Remember my email on this device
+                    </label>
                   )}
                 </div>
 
@@ -353,6 +406,19 @@ function AuthPage() {
                   </button>
                 )}
 
+                {!resetting && (
+                  <div className="relative py-1.5">
+                    <div className="absolute inset-x-0 top-1/2 border-t border-line" />
+                    <span className="relative mx-auto block w-fit bg-[#f8f8f6] px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Or continue with</span>
+                  </div>
+                )}
+                {!resetting && (
+                  <Button type="button" variant="outline" onClick={signInWithGoogle} disabled={googleBusy || busy} className="h-[3.2rem] w-full gap-3 rounded-2xl border-black/10 bg-white text-sm font-semibold text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:border-black/20 hover:bg-white">
+                    {googleBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <GoogleMark />}
+                    Continue with Google
+                  </Button>
+                )}
+
                 <div className="flex items-start justify-center gap-2 border-t border-line pt-5 text-center text-xs leading-5 text-muted-foreground">
                   <Fingerprint className="mt-0.5 h-4 w-4 shrink-0" />
                   <p>
@@ -375,6 +441,10 @@ function AuthPage() {
       <ProofPanel />
     </section>
   );
+}
+
+function GoogleMark() {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[18px] w-[18px]"><path fill="#4285F4" d="M21.6 12.23c0-.72-.06-1.42-.19-2.09H12v3.95h5.38a4.6 4.6 0 0 1-2 3.02v2.56h3.24c1.9-1.75 2.98-4.33 2.98-7.44Z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.24-2.56c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.58-4.12H3.07v2.64A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.42 13.85a6 6 0 0 1 0-3.7V7.51H3.07a10 10 0 0 0 0 8.98l3.35-2.64Z"/><path fill="#EA4335" d="M12 5.98c1.47 0 2.79.5 3.82 1.5l2.87-2.87C16.95 2.97 14.7 2 12 2a10 10 0 0 0-8.93 5.51l3.35 2.64C7.2 7.74 9.4 5.98 12 5.98Z"/></svg>;
 }
 
 function SuccessState({
@@ -436,7 +506,7 @@ function ProofPanel() {
         </span>
       </div>
 
-      <div className="relative my-8 max-w-xl sm:my-12 lg:my-16">
+      <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }} className="relative my-8 max-w-xl sm:my-12 lg:my-16">
         <p className="mb-6 text-[10px] font-semibold uppercase tracking-[0.25em] text-service-accent">
           Good work. Clear progress.
         </p>
@@ -446,8 +516,10 @@ function ProofPanel() {
         <p className="mt-5 max-w-md text-sm leading-7 text-white/65">
           One considered space to share your ideas, follow the work and receive everything your project needs.
         </p>
-
-      </div>
+        <div className="mt-8 grid max-w-md grid-cols-3 gap-2.5">
+          {[{ n: "01", t: "Share your brief" }, { n: "02", t: "Follow progress" }, { n: "03", t: "Get your files" }].map((item, i) => <motion.div key={item.n} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 + i * 0.12, duration: 0.5 }} className="rounded-2xl border border-white/15 bg-black/20 p-3 backdrop-blur-md"><span className="text-[9px] font-bold tracking-[0.18em] text-service-accent">{item.n}</span><p className="mt-2 text-[11px] font-medium leading-4 text-white/80">{item.t}</p></motion.div>)}
+        </div>
+      </motion.div>
 
       <div className="relative flex items-end justify-between border-t border-white/10 pt-5">
         <div>
