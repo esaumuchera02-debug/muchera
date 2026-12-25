@@ -6,13 +6,18 @@ const money = (value: number) => "KES " + Number(value || 0).toLocaleString("en-
 export async function sendCustomOfferReceiptEmail(sale: any, paymentReceipt?: string | null) {
   // Resolve recipient and receipt details from the persisted sale, never from request data.
   const { data: savedSale, error: saleError } = await db.from("custom_offer_sales")
-    .select("id,client_email,client_name,offer_number,line_items,subtotal,discount,amount_kes,payment_method,paid_at")
+    .select("id,client_email,client_name,offer_number,line_items,subtotal,discount,amount_kes,payment_method,paid_at,status,receipt_email_status")
     .eq("id", sale?.id)
     .maybeSingle();
   if (saleError || !savedSale) {
     console.error("[CUSTOM OFFER RECEIPT EMAIL] Saved sale record unavailable.", { errorCode: saleError?.code ?? null });
     return { sent: false as const, reason: "sale_unavailable" as const };
   }
+  if (savedSale.status !== "paid") return { sent: false as const, reason: "not_paid" as const };
+  const { data: claimedSale, error: claimError } = await db.from("custom_offer_sales")
+    .update({ receipt_email_status: "sending", receipt_email_error: null })
+    .eq("id", savedSale.id).eq("receipt_email_status", "pending").select("id").maybeSingle();
+  if (claimError || !claimedSale) return { sent: false as const, reason: "already_processed" as const };
   sale = savedSale;
   const email = String(sale.client_email || "").trim();
   if (!email) {
