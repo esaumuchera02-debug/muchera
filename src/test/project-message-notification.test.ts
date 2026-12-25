@@ -50,6 +50,7 @@ describe("Muchera Connect email notification recipient", () => {
   });
 
   it("notifies the client at their own address when the studio sends a message", async () => {
+    messageSingle.mockResolvedValue({ data: { id: messageId, project_id: projectId, sender_id: "studio-user", body: "The draft is ready.", created_at: "2026-12-25T17:00:00.000Z" }, error: null });
     expect(await run(true)).toEqual({ notificationEmail: "sent" });
     expect(sendTemplateEmail).toHaveBeenCalledWith("project-message", "alex@example.com", expect.objectContaining({
       templateData: expect.objectContaining({
