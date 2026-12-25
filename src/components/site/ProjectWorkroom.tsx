@@ -38,6 +38,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   const shouldStickToBottomRef = useRef(true);
   const [showJumpToLatest, setShowJumpToLatest] = useState(false);
   const [hasUnreadBelow, setHasUnreadBelow] = useState(false);
+  const previousMessageCountRef = useRef(0);
   const [deliveryState, setDeliveryState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const notifiedEventsRef = useRef<Set<string>>(new Set());
   const initializedEventsRef = useRef(false);
@@ -224,8 +225,10 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
 
   useEffect(() => {
     const list = messageListRef.current;
+    const hasNewMessages = messages.length > previousMessageCountRef.current;
+    previousMessageCountRef.current = messages.length;
     if (list && shouldStickToBottomRef.current) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
-    else if (list && messages.length) setHasUnreadBelow(true);
+    else if (list && hasNewMessages) setHasUnreadBelow(true);
   }, [messages, otherTyping]);
 
   function handleMessageKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
