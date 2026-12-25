@@ -240,10 +240,12 @@ export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     await assertPrintDiscountAvailable(db, email);
+    const sessionTokenHash = await hashPrintDiscountSessionToken(data.sessionToken);
     const { data: verification, error } = await db.from("print_discount_verifications")
-      .select("code_hash,expires_at,verified_at,attempts").eq("email", email).maybeSingle();
-    if (error || !verification) throw new Error("Request a verification code first.");
-    if (verification.verified_at && new Date(verification.expires_at).getTime() > Date.now()) return { verified: true };
+      .select("code_hash,expires_at,verified_at,consumed_at,attempts")
+      .eq("email", email).eq("session_token_hash", sessionTokenHash).maybeSingle();
+    if (error || !verification || verification.consumed_at) throw new Error("We could not verify this discount request. Request a new code and try again.");
+    if (verification.verified_at && new Date(verification.expires_at).getTime() > Date.now()) return { verified: true, sessionToken: data.sessionToken };
     if (new Date(verification.expires_at).getTime() <= Date.now()) throw new Error("Your verification code has expired. Request a new one.");
     if (Number(verification.attempts) >= 5) throw new Error("Too many incorrect attempts. Request a new verification code.");
     const candidate = await hashPrintDiscountCode(email, data.code);
