@@ -10,6 +10,7 @@ import { ProjectPayments } from "@/components/site/ProjectPayments";
 import { ProjectArtworkReview } from "@/components/site/ProjectArtworkReview";
 import { ProjectReview } from "@/components/site/ProjectReview";
 import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
+import { ProjectMilestones } from "@/components/site/ProjectMilestones";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { contact } from "@/lib/site";
 import { studioProfileQuery } from "@/lib/studio-profile";
@@ -121,6 +122,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
       <div className="col-span-2 sm:col-span-1"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground">Payment plan</p><p className="mt-1 text-sm font-semibold">{quoteSummary.data.payment_plan === "50_50" ? "50% deposit · 50% balance" : "100% upfront"}</p></div>
     </section>}
     <ProjectWorkroom projectId={id} studio={studio} />
+    <ProjectMilestones projectId={id} studio={studio} />
 
     {project.status === "client_review" && <section className="client-review-banner mt-4 rounded-2xl border border-line bg-card p-5" aria-label="Your turn to review"><p className="text-xs font-semibold uppercase tracking-[.14em] text-muted-foreground">CLIENT REVIEW</p><h2 className="mt-1 font-display text-xl">Your feedback belongs here</h2><p className="mt-2 text-sm text-muted-foreground">Open the artwork review below to preview the latest version, approve it or request specific changes. Your decision and comments are saved in this project.</p><Button type="button" variant="brand" size="pill" className="mt-4" onClick={() => document.getElementById("project-artwork-approvals")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Review submitted work <Check className="h-4 w-4" /></Button></section>}
     <details id="project-artwork-approvals" open={project.status === "client_review"} className="group border-b border-line py-4 scroll-mt-24"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold [&::-webkit-details-marker]:hidden"><span>Artwork approvals</span><span className="text-xs font-normal text-muted-foreground group-open:hidden">Review versions</span><span className="hidden text-xs font-normal text-muted-foreground group-open:inline">Close</span></summary><div className="pt-3"><ProjectArtworkReview projectId={id} studio={studio} /></div></details>
