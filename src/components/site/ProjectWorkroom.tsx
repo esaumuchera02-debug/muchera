@@ -136,40 +136,50 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     return messages.filter(message => message.body.toLocaleLowerCase().includes(query) || formatDate(message.created_at).toLocaleLowerCase().includes(query));
   }, [messages, messageSearch]);
 
-  async function refresh() {
-    const [m, mt, f] = await Promise.all([
-      (supabase as any).from("project_messages").select("id,project_id,sender_id,body,created_at,kind,metadata").eq("project_id", projectId).order("created_at", { ascending: true }).limit(200),
-      (supabase as any).from("project_meetings").select("id,title,agenda,meeting_type,meeting_channel,starts_at,ends_at,timezone,status,meeting_url,meeting_provider,studio_note").eq("project_id", projectId).order("starts_at", { ascending: true }).limit(50),
-      (supabase as any).from("project_files").select("id,file_name,storage_path,mime_type,size_bytes,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(50),
+  async function refreshReadReceipts(messageRows: Message[]) {
+    const userId = userIdRef.current;
+    if (!messageRows.length || !userId) return;
+    const incoming = messageRows.filter(message => message.sender_id !== userId);
+    const messageIds = messageRows.map(message => message.id);
+    const [receipts, existing] = await Promise.all([
+      (supabase as any).from("project_message_reads").select("message_id,reader_id,read_at").in("message_id", messageIds),
+      incoming.length
+        ? (supabase as any).from("project_message_reads").select("message_id").eq("reader_id", userId).in("message_id", incoming.map(message => message.id))
+        : Promise.resolve({ data: [], error: null }),
     ]);
-    if (m.error || mt.error || f.error) throw m.error ?? mt.error ?? f.error;
-    const messageRows = (m.data ?? []) as Message[];
-    setMessages(messageRows);
-    if (messageRows.length && userIdRef.current) {
-      const messageIds = messageRows.map(message => message.id);
-      const receipts = await (supabase as any).from("project_message_reads").select("message_id,reader_id,read_at").in("message_id", messageIds);
-      if (!receipts.error) {
-        const receiptRows = receipts.data ?? [];
-        setReadMessageIds(new Set(receiptRows.filter((receipt: MessageRead) => receipt.reader_id !== userIdRef.current).map((receipt: MessageRead) => receipt.message_id)));
-      }
-      const incoming = messageRows.filter(message => message.sender_id !== userIdRef.current);
-      if (incoming.length) {
-        const existing = await (supabase as any).from("project_message_reads").select("message_id").eq("reader_id", userIdRef.current).in("message_id", incoming.map(message => message.id));
-        if (!existing.error) {
-          const seen = new Set((existing.data ?? []).map((receipt: { message_id: string }) => receipt.message_id));
-          const unread = incoming.filter(message => !seen.has(message.id));
-          if (unread.length) {
-            const marked = await (supabase as any).from("project_message_reads").insert(unread.map(message => ({ message_id: message.id, reader_id: userIdRef.current })));
-            if (!marked.error) setReadMessageIds(previous => new Set([...previous, ...unread.map(message => message.id)]));
-          }
-        }
+    if (!receipts.error) {
+      const receiptRows = receipts.data ?? [];
+      setReadMessageIds(new Set(receiptRows.filter((receipt: MessageRead) => receipt.reader_id !== userId).map((receipt: MessageRead) => receipt.message_id)));
+    }
+    if (!existing.error && incoming.length) {
+      const seen = new Set((existing.data ?? []).map((receipt: { message_id: string }) => receipt.message_id));
+      const unread = incoming.filter(message => !seen.has(message.id));
+      if (unread.length) {
+        const marked = await (supabase as any).from("project_message_reads").insert(unread.map(message => ({ message_id: message.id, reader_id: userId })));
+        if (!marked.error) setReadMessageIds(previous => new Set([...previous, ...unread.map(message => message.id)]));
       }
     }
-    setMeetings((mt.data ?? []) as Meeting[]);
-    setFiles((f.data ?? []) as SharedFile[]);
   }
 
-  
+  async function refreshMessages() {
+    const { data, error } = await (supabase as any)
+      .from("project_messages")
+      .select("id,project_id,sender_id,body,created_at,kind,metadata")
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: true })
+      .limit(200);
+    if (error) throw error;
+    const messageRows = (data ?? []) as Message[];
+    setMessages(messageRows);
+    // Read receipts are secondary UI metadata; never hold the chat transcript behind them.
+    void refreshReadReceipts(messageRows);
+  }
+
+  async function refresh() {
+    await refreshMessages();
+    void refreshAuxiliary();
+  }
+
   async function refreshAuxiliary() {
     const [mt, f] = await Promise.all([
       (supabase as any).from("project_meetings").select("id,title,agenda,meeting_type,meeting_channel,starts_at,ends_at,timezone,status,meeting_url,meeting_provider,studio_note").eq("project_id", projectId).order("starts_at", { ascending: true }).limit(50),
@@ -188,8 +198,10 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         if (!active) return;
         userIdRef.current = data.user.id;
         setUserId(data.user.id);
-        await chatChannelRef.current?.track({ user_id: data.user.id, studio, online_at: new Date().toISOString() });
-        await refresh();
+        // Presence is useful, but it must not delay the private message transcript.
+        void chatChannelRef.current?.track({ user_id: data.user.id, studio, online_at: new Date().toISOString() });
+        await refreshMessages();
+        if (active) void refreshAuxiliary();
       } catch (e) {
         if (active) setError(e instanceof Error ? e.message : "The workroom could not be loaded.");
       } finally {
