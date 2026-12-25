@@ -29,6 +29,18 @@ describe("Service enquiries", () => {
     expect(enquirySchema.safeParse(value).success).toBe(true);
     expect(enquirySchema.safeParse({ ...value, details: { ...value.details, platform: "" } }).success).toBe(false);
   });
+  it("accepts the expanded design package, turnaround, deliverables and asset links", () => {
+    const value = { ...base, department: "design", serviceSlug: "logo-design", details: { category: "Logo", description: "A new studio logo", style: "Minimal & modern", deadline: "2026-12-01", packageType: "multi_asset_pack", turnaround: "urgent", designDeliverables: ["print_ready", "editable_sources"], projectLinks: "https://drive.google.com/file", brandAssetsLink: "https://figma.com/file" } };
+    const parsed = enquirySchema.safeParse(value);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.details).toMatchObject({ packageType: "multi_asset_pack", turnaround: "urgent", designDeliverables: ["print_ready", "editable_sources"] });
+  });
+  it("accepts motion duration, format, add-ons and large footage links", () => {
+    const value = { ...base, department: "motion", serviceSlug: "reels-editing", details: { videoType: "Reel", duration: "30–60s", format: "9:16", platform: "Instagram", requirements: "Captions", deadline: "2026-12-01", packageType: "ongoing_monthly", turnaround: "standard", addOns: ["captions", "colour_grading"], rawFootageLink: "https://drive.google.com/file", projectLinks: "https://frame.io/project" } };
+    const parsed = enquirySchema.safeParse(value);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.details).toMatchObject({ format: "9:16", addOns: ["captions", "colour_grading"], packageType: "ongoing_monthly" });
+  });
   it("rejects invalid contact details and unsafe reference links", () => {
     expect(enquirySchema.safeParse({ ...printing, email: "invalid" }).success).toBe(false);
     expect(enquirySchema.safeParse({ ...base, department: "design", serviceSlug: "logo-design", details: { category: "Logo", description: "Brief", style: "Minimal", deadline: "2026-12-01", references: "javascript:alert(1)" } }).success).toBe(false);
