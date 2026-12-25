@@ -21,7 +21,7 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
       .eq("id", quote.project_id).maybeSingle();
     if (projectError || !project) throw new Error("The project linked to this invoice could not be found.");
     if (!isAdmin && project.user_id !== context.userId) throw new Error("You do not have permission to pay this invoice.");
-    if (!["direct", "discuss", "upfront"].includes(project.payment_preference)) throw new Error("This project uses an external payment arrangement. Please follow the agreed payment method in your project chat.");
+    if (!["direct", "discuss"].includes(project.payment_preference)) throw new Error("This project uses an external payment arrangement. Please follow the agreed payment method in your project chat.");
     const phone = kenyanPhoneSchema.parse(project.contact_phone);
     const total = Number(quote.total_amount);
     if (!Number.isSafeInteger(total) || total <= 0 || (quote.payment_plan === "50_50" && total < 2)) throw new Error("The accepted invoice has an invalid total for its payment plan.");
@@ -38,6 +38,9 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
     const { data: pending, error: pendingError } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", data.paymentType).eq("status", "pending").maybeSingle();
     if (pendingError) throw new Error("We could not check for an existing M-PESA prompt. Please try again.");
     if (pending) throw new Error("An M-PESA prompt is already pending for this invoice stage. Complete or cancel it before trying again.");
+    const { data: recentAttempt, error: recentAttemptError } = await db.from("project_payments").select("created_at").eq("quote_id", quote.id).eq("payment_type", data.paymentType).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (recentAttemptError) throw new Error("We could not verify the last payment attempt. Please try again.");
+    if (recentAttempt?.created_at && Date.now() - new Date(recentAttempt.created_at).getTime() < 60_000) throw new Error("Please wait one minute before requesting another M-PESA prompt for this invoice stage.");
     const amount = data.paymentType === "full" ? total : data.paymentType === "deposit" ? Math.ceil(total / 2) : total - Math.ceil(total / 2);
     const { data: row, error: insertError } = await db.from("project_payments").insert({
       project_id: project.id, quote_id: quote.id, payment_type: data.paymentType, amount, phone, status: "pending", created_by: context.userId,
