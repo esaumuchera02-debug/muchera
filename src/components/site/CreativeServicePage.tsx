@@ -14,13 +14,15 @@ import { ServicePriceList } from "./ServicePriceList";
 export function CreativeServicePage({ service }: { service: StudioService }) {
   const editorial = serviceEditorial[service.slug];
   const design = service.department === "design";
+  const webDevelopment = service.slug === "website-design-development";
+  const departmentLabel = webDevelopment ? "Web Development" : design ? "Design Studio" : "Motion Studio";
   const whatsapp = `${contact.whatsapp}?text=${encodeURIComponent(`Hi Muchera, I'd like a quote for ${service.name}.`)}`;
   const price = priceFor(service.department, service.slug);
   const startingPrice = price?.options[0]?.amount;
   const priceLabel = startingPrice !== undefined ? `From KSh ${startingPrice.toLocaleString("en-KE")}` : "Custom quote";
   return <div className="print-page creative-service-page bg-paper-2 pb-40">
     <div className="catalog-container pt-8">
-      <nav className="flex flex-wrap gap-2 text-xs text-muted-foreground" aria-label="Breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/services">Services</Link><span>›</span><Link to={design ? "/services/design" : "/services/motion"}>{design ? "Design Studio" : "Motion Studio"}</Link><span>›</span><span className="text-foreground">{editorial?.[0] ?? service.name}</span></nav>
+      <nav className="flex flex-wrap gap-2 text-xs text-muted-foreground" aria-label="Breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/services">Services</Link><span>›</span><Link to={design ? "/services/design" : "/services/motion"}>{departmentLabel}</Link><span>›</span><span className="text-foreground">{editorial?.[0] ?? service.name}</span></nav>
       <Link to="/services" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-service-accent"><ArrowLeft className="h-4 w-4" />Back to Services</Link>
       <div className="mt-6 grid gap-6 rounded-3xl border border-line bg-paper p-4 shadow-sm sm:p-6 lg:grid-cols-[.38fr_.62fr] lg:items-start">
         <aside className="min-w-0 lg:sticky lg:top-24">
