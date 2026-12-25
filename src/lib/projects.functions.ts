@@ -77,7 +77,6 @@ export const notifyProjectMessage = createServerFn({ method: "POST" })
           title: project.title,
           reference: project.id.slice(0, 8),
           senderName: isStudioSender ? "Muchera studio" : project.contact_name,
-          note: message.body.slice(0, 600),
           updatedAt: new Date(message.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
           projectUrl: isStudioSender ? "https://muchera.co.ke/projects/" + project.id : "https://muchera.co.ke/admin?tab=messages",
           isMessageNotification: true,
