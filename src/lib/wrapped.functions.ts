@@ -10,7 +10,7 @@ const PAID = ["paid", "processing", "ready", "completed", "ready_for_collection"
 
 type PrintRow = { id: string; status: string; created_at: string; customer_name?: string; total_amount: number | string | null; items: unknown };
 
-function exactEmailPattern(email: string) { return email.replace(/[\\%_]/g, "\\function pageCount(items: unknown): number {"); }
+function exactEmailPattern(email: string) { return email.replace(/[\\%_]/g, "\\$&"); }
 
 function pageCount(items: unknown): number {
   if (!Array.isArray(items)) return 0;
