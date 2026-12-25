@@ -454,7 +454,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     }
     const { error: consumeReservationError } = await db.rpc("consume_print_artwork_upload_reservations", {
       p_order_id: row.id,
-      p_reservations: artworkReservationClaims,
+      p_reservations: artworkReservationClaims.map(({ path, token_hash }) => ({ object_path: path, token_hash })),
     });
     if (consumeReservationError) {
       if (data.claimDiscount) await db.from("print_discount_redemptions").delete().eq("order_id", row.id);
