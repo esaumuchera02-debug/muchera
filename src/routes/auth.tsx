@@ -13,9 +13,8 @@ import {
   Mail,
   MailCheck,
   MoveUpRight,
-  Check,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,7 +94,7 @@ function AuthPage() {
       }
     });
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [navigate, qc]);
 
   async function signInWithGoogle() {
     setGoogleBusy(true);
