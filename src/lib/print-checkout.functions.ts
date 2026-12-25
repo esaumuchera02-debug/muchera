@@ -586,7 +586,7 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
       const result=await sendStkPush({phone,amount,accountReference:order.id.slice(0,8),description:"Muchera print order"});
       const {error:updateError}=await db.from("print_order_payments").update({merchant_request_id:result.MerchantRequestID,checkout_request_id:result.CheckoutRequestID,updated_at:new Date().toISOString()}).eq("id",payment.id);
       if(updateError) throw new Error("STK was sent but could not be linked to the order. Do not retry; contact Muchera.");
-      return {requested:true,orderNumber:order.order_number,amount,phone};
+      return {requested:true,orderNumber:order.order_number,amount};
     }catch(error){
       const retrySafe = error instanceof StkPushRequestError && error.retrySafe;
       const message = error instanceof Error ? error.message : "STK request status uncertain";
