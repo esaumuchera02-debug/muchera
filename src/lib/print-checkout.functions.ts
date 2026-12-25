@@ -173,7 +173,7 @@ async function assertPrintDiscountAvailable(db: any, email: string) {
   const { data: priorPaidOrder, error: priorOrderError } = await db.from("print_orders")
     .select("id").eq("customer_email", email).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
   if (priorOrderError) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
-  if (priorPaidOrder) throw new Error("The 5% welcome discount is only available on your first completed printing order.");
+  if (priorPaidOrder) throw new Error("We could not verify welcome-offer eligibility for this email. Check the details or contact Muchera for help.");
   const { data: redemption, error } = await db.from("print_discount_redemptions")
     .select("email,order_id,reserved_until,redeemed_at").eq("email", email).maybeSingle();
   if (error) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
@@ -182,10 +182,10 @@ async function assertPrintDiscountAvailable(db: any, email: string) {
   const alreadyPaid = redemption.redeemed_at || ["paid", "processing", "ready", "completed"].includes(String(order?.status ?? ""));
   if (alreadyPaid) {
     if (!redemption.redeemed_at) await db.from("print_discount_redemptions").update({ redeemed_at: new Date().toISOString() }).eq("email", email);
-    throw new Error("This email has already used its 5% first-order printing discount.");
+    throw new Error("We could not verify welcome-offer eligibility for this email. Check the details or contact Muchera for help.");
   }
   if (new Date(redemption.reserved_until).getTime() > Date.now()) {
-    throw new Error("Your 5% discount is already attached to an earlier checkout. Continue that order or contact Muchera if it has expired.");
+    throw new Error("We could not verify welcome-offer eligibility for this email. Check the details or contact Muchera for help.");
   }
   await db.from("print_discount_redemptions").delete().eq("email", email);
 }
