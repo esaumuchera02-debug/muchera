@@ -8,6 +8,7 @@ import { projectsQuery, statusLabel } from "@/lib/projects";
 import { serviceCatalog } from "@/lib/service-catalog";
 
 type LatestMessage = { project_id: string; body: string; created_at: string; sender_id: string };
+type ConversationFilter = "all" | "unread" | "in_progress" | "completed";
 
 export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const projects = useQuery(projectsQuery(studio));
@@ -63,13 +64,19 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const [meetingDialogOpen, setMeetingDialogOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [conversationFilter, setConversationFilter] = useState<ConversationFilter>("all");
   const selected = rows.find(project => project.id === selectedId) ?? null;
   const conversationRows = [...rows].sort((a, b) => new Date(latestMessages[b.id]?.created_at ?? b.updated_at).getTime() - new Date(latestMessages[a.id]?.created_at ?? a.updated_at).getTime());
   const filtered = conversationRows.filter(project => {
     const term = search.trim().toLocaleLowerCase();
-    return !term || project.title.toLocaleLowerCase().includes(term) ||
+    const matchesSearch = !term || project.title.toLocaleLowerCase().includes(term) ||
       (project.contact_name ?? "").toLocaleLowerCase().includes(term) ||
       (serviceCatalog.find(item => item.slug === project.service_slug)?.name ?? "").toLocaleLowerCase().includes(term);
+    const matchesFilter = conversationFilter === "all" ||
+      (conversationFilter === "unread" && !!unreadCounts[project.id]) ||
+      (conversationFilter === "completed" && project.status === "delivered") ||
+      (conversationFilter === "in_progress" && ["in_progress", "client_review", "approved"].includes(project.status));
+    return matchesSearch && matchesFilter;
   });
 
   useEffect(() => {
@@ -93,6 +100,9 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
           <div className="border-b border-line p-4">
             <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">All conversations</h2><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{rows.length}</span></div>
             <label className="mt-3 flex h-10 items-center gap-2 rounded-xl border border-line bg-background px-3"><Search className="h-4 w-4 text-muted-foreground" /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search conversations…" aria-label="Search conversations" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" /></label>
+            <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Filter conversations">
+              {([{ id: "all", label: "All" }, { id: "unread", label: "Unread" }, { id: "in_progress", label: "In progress" }, { id: "completed", label: "Completed" }] as const).map(filter => <button key={filter.id} type="button" onClick={() => setConversationFilter(filter.id)} aria-pressed={conversationFilter === filter.id} className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${conversationFilter === filter.id ? "bg-foreground text-background" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{filter.label}</button>)}
+            </div>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-2">
             {filtered.length ? filtered.map(project => {
