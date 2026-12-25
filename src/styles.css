@@ -3685,3 +3685,41 @@ body { min-width: 320px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .connect-message-search { transition: none !important; } }
+
+
+/* Studio Connect takes over the mobile workspace so the message composer sits
+   directly above the phone's safe-area instead of behind the bottom dock. */
+@media (max-width: 767px) {
+  .admin-shell:has(.connect-chat-open) .admin-mobile-tabs { display: none !important; }
+  .admin-shell:has(.connect-chat-open) > .admin-connect-workspace.is-connect-active {
+    display: flex;
+    height: calc(100dvh - 4rem);
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0 !important;
+  }
+  .admin-connect-workspace.is-connect-active > .admin-page-intro { display: none !important; }
+  .admin-connect-workspace.is-connect-active > .grid {
+    display: block;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+  .admin-connect-workspace.is-connect-active .admin-panel {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .admin-connect-workspace.is-connect-active .connect-chat-open {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .admin-connect-workspace.is-connect-active .connect-chat-open > div {
+    height: 100%;
+    min-height: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
