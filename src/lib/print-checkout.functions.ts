@@ -256,15 +256,15 @@ export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
       .eq("email", email).eq("session_token_hash", sessionTokenHash).maybeSingle();
     if (error || !verification || verification.consumed_at) throw new Error("We could not verify this discount request. Request a new code and try again.");
     if (verification.verified_at && new Date(verification.expires_at).getTime() > Date.now()) return { verified: true, sessionToken: data.sessionToken };
-    if (new Date(verification.expires_at).getTime() <= Date.now()) throw new Error("Your verification code has expired. Request a new one.");
-    if (Number(verification.attempts) >= 5) throw new Error("Too many incorrect attempts. Request a new verification code.");
+    if (new Date(verification.expires_at).getTime() <= Date.now()) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
+    if (Number(verification.attempts) >= 5) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     const candidate = await hashPrintDiscountCode(email, data.code);
     if (candidate !== verification.code_hash) {
       await db.from("print_discount_verifications").update({ attempts: Number(verification.attempts) + 1 }).eq("email", email);
-      throw new Error("That code doesn't match. Check the email and try again.");
+      throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     }
     const { error: updateError } = await db.from("print_discount_verifications").update({ verified_at: new Date().toISOString() }).eq("email", email);
-    if (updateError) throw new Error("We couldn't confirm your email. Please try again.");
+    if (updateError) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     return { verified: true, sessionToken: data.sessionToken };
   });
 
