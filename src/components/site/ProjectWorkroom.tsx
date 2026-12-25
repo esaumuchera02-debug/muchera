@@ -237,7 +237,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
     else await refresh().catch(() => undefined);
   }
 
-  async function uploadFile(file?: File, fileKind?: "voice_note"): Promise<boolean> {
+  async function uploadFile(file?: File): Promise<boolean> {
     if (!file || !userId || busy) return false;
     if (!allowedTypes.has(file.type) || file.size < 1 || file.size > 20 * 1024 * 1024) { setError("Use a supported project file or voice note up to 20 MB."); return false; }
     setBusy(true); setError(""); setNotice("");
@@ -250,9 +250,8 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
       await supabase.storage.from("project-workroom-files").remove([path]);
       setError("The file record could not be saved. The upload was rolled back.");
     } else {
-      const shared = await (supabase as any).from("project_messages").insert({ project_id: projectId, sender_id: userId, body: `Shared a file: ${file.name.slice(0, 180)}`, kind: "file", metadata: { file_id: record.data.id, file_name: file.name.slice(0, 180), mime_type: file.type, size_bytes: file.size, ...(fileKind ? { file_kind: fileKind } : {}) } });
-      if (shared.error) setNotice("File uploaded to Shared files, but could not be added to the conversation.");
-      else setNotice("File shared in the conversation.");
+      // The project_files AFTER INSERT trigger creates the conversation file message.
+      setNotice("File shared in the conversation.");
       await refresh().catch(() => undefined);
     }
     setBusy(false);
