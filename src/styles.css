@@ -3752,17 +3752,26 @@ body { min-width: 320px; }
 }
 
 
-/* Keep the Connect message composer pinned to the visible phone viewport.
-   Sticky positioning can be clipped by nested admin/client scroll containers. */
+/* Keep the composer inside the chat's flex column. A fixed element can be
+   clipped by the nested overflow containers used by mobile inbox/preview shells. */
 @media (max-width: 767px) {
+  .connect-chat-open > div > div,
+  .connect-chat-open > div > div > section {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+  }
   .connect-chat-open .connect-message-composer {
-    position: fixed !important;
-    inset-inline: 0;
+    position: sticky !important;
+    inset-inline: auto;
     bottom: 0;
-    z-index: 120;
+    z-index: 30;
+    display: block;
+    flex: 0 0 auto;
     width: 100%;
     max-width: none;
-    margin: 0 !important;
+    margin: .5rem 0 0 !important;
     border-inline: 0;
     border-bottom: 0;
     border-radius: 1rem 1rem 0 0;
@@ -3773,7 +3782,9 @@ body { min-width: 320px; }
     backdrop-filter: blur(20px);
   }
   .connect-chat-open [aria-live="polite"] {
-    scroll-padding-bottom: 9rem;
-    padding-bottom: 9rem;
+    flex: 1 1 0%;
+    min-height: 0;
+    scroll-padding-bottom: 1rem;
+    padding-bottom: 1rem;
   }
 }
