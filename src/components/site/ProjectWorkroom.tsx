@@ -241,7 +241,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     const temporaryId = `optimistic-${crypto.randomUUID()}`;
     const optimisticMessage: Message = { id: temporaryId, project_id: projectId, sender_id: userId, body: messageBody, created_at: new Date().toISOString(), kind: "text", deliveryStatus: "sending" };
     setBusy(true); setError(""); setNotice(""); setBody("");
-    setMessages(previous => [...previous, optimisticMessage]);
+    setMessages(previous => [...previous.filter(message => !(message.deliveryStatus === "failed" && message.body === messageBody)), optimisticMessage]);
     shouldStickToBottomRef.current = true;
     void chatChannelRef.current?.send({ type: "broadcast", event: "typing", payload: { user_id: userId, typing: false } });
     try {
