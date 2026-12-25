@@ -24,7 +24,7 @@ const itemSchema = z.object({
 const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(254),
   privacyAcknowledged: z.literal(true), ageConfirmation: z.literal(true),
-  phone: z.string().min(9).max(20), offers: z.boolean().default(false), claimDiscount: z.boolean().default(false),
+  phone: z.string().min(9).max(20), offers: z.boolean().default(false), claimDiscount: z.boolean().default(false), discountSessionToken: z.string().uuid().optional(),
   company: z.string().max(160).optional(), kraPin: z.string().max(20).optional(), etims: z.boolean().default(false),
   fulfilment: z.enum(["delivery","pickup","matatu"]), address: z.string().max(500).optional(),
   zone: z.string().max(160).optional(), deliveryNotes: z.string().max(1000).optional(),
@@ -34,6 +34,7 @@ const checkoutSchema = z.object({
   items: z.array(itemSchema).min(1).max(30),
   artworkFiles: z.array(artworkFileSchema).max(10).default([]),
 }).superRefine((data, ctx) => {
+  if (data.claimDiscount && !data.discountSessionToken) ctx.addIssue({ code: "custom", path: ["discountSessionToken"], message: "Verify the email again before applying the discount." });
   if (data.etims) {
     if (!data.company?.trim()) ctx.addIssue({ code: "custom", path: ["company"], message: "Enter the company name for the eTIMS invoice." });
     if (!data.kraPin?.trim()) ctx.addIssue({ code: "custom", path: ["kraPin"], message: "Enter the KRA PIN for the eTIMS invoice." });
@@ -159,7 +160,12 @@ export const getPrintDeliveryQuote = createServerFn({ method:"POST" })
 
 
 const discountEmailSchema = z.object({ email: z.string().trim().email().max(254) });
-const discountVerifySchema = z.object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/) });
+const discountVerifySchema = z.object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/), sessionToken: z.string().uuid() });
+
+async function hashPrintDiscountSessionToken(token: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 
 async function hashPrintDiscountCode(email: string, code: string) {
   const secret = process.env["LOVABLE_API_KEY"];
@@ -204,9 +210,12 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
     const randomValues = crypto.getRandomValues(new Uint32Array(1));
     const code = String(randomValues[0]! % 1_000_000).padStart(6, "0");
     const codeHash = await hashPrintDiscountCode(email, code);
+    const sessionToken = crypto.randomUUID();
+    const sessionTokenHash = await hashPrintDiscountSessionToken(sessionToken);
     const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
     const { error } = await db.from("print_discount_verifications").upsert({
-      email, code_hash: codeHash, expires_at: expiresAt, verified_at: null, attempts: 0, created_at: new Date().toISOString(),
+      email, code_hash: codeHash, session_token_hash: sessionTokenHash, expires_at: expiresAt,
+      verified_at: null, consumed_at: null, attempts: 0, created_at: new Date().toISOString(),
     }, { onConflict: "email" });
     if (error) throw new Error("We couldn't prepare your verification code. Please try again.");
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
@@ -221,7 +230,7 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
       console.error("[PRINT DISCOUNT] Verification email failed", error);
       throw new Error("We couldn't send the verification email. Check the address or try again shortly.");
     }
-    return { sent: true, expiresInMinutes: 10 };
+    return { sent: true, expiresInMinutes: 10, sessionToken };
   });
 
 export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
