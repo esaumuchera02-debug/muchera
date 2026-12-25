@@ -6,7 +6,7 @@ describe("itemized Muchera project quotes", () => {
     expect(normalizeProjectQuoteLineItems([
       { description: " Logo design ", quantity: "1", unitPrice: "12000" },
       { description: "Business cards", quantity: "100", unitPrice: "15" },
-    })).toEqual({
+    ])).toEqual({
       items: [
         { description: "Logo design", quantity: 1, unit_price: 12000 },
         { description: "Business cards", quantity: 100, unit_price: 15 },
