@@ -22,6 +22,7 @@ const run = () => handler({ data, context: { userId: "client-user", supabase: { 
 
 describe("Studio email for new project submissions", () => {
   beforeEach(() => {
+    vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "mucheramodani@outlook.com");
     vi.clearAllMocks();
     single.mockResolvedValue({ data: { id }, error: null });
     vi.mocked(sendTemplateEmail).mockResolvedValue({ sent: true });
