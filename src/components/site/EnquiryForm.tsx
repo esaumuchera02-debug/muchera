@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type FormEvent } from "react";
+import { useEffect, useState, type ReactNode, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowUpRight, Check, Loader2, MessageCircle, Upload, X, ShieldCheck } from "lucide-react";
@@ -12,6 +12,7 @@ import { submitEnquiry } from "@/lib/enquiries.functions";
 import { enquirySchema, validateFiles, whatsappEnquiry, type Enquiry } from "@/lib/enquiry-schema";
 import type { StudioService } from "@/lib/service-catalog";
 import { paymentPreferenceLabels, paymentPreferences } from "@/lib/creative-payments";
+import { supabase } from "@/integrations/supabase/client";
 
 function EnquiryField({ id, label, children, errors }: { id: string; label: string; children: ReactNode; errors: Record<string, string> }) {
     return <div className="space-y-2"><Label htmlFor={id}>{label}</Label>{children}{errors[id] && <p id={`${id}-error`} className="text-sm text-foreground" role="alert">{errors[id]}</p>}</div>;
@@ -20,6 +21,13 @@ function EnquiryField({ id, label, children, errors }: { id: string; label: stri
 export function EnquiryForm({ service, compact = false, formId }: { service: StudioService; compact?: boolean; formId?: string }) {
   const submit = useServerFn(submitEnquiry);
   const [files, setFiles] = useState<File[]>([]);
+  const [prefill, setPrefill] = useState({ name: "", email: "" });
+  const [packageType, setPackageType] = useState("single_project");
+  const [turnaround, setTurnaround] = useState("standard");
+  const [designStyle, setDesignStyle] = useState("");
+  const [duration, setDuration] = useState("");
+  const [format, setFormat] = useState("9:16");
+  useEffect(() => { let active = true; void supabase.auth.getUser().then(({ data }) => { if (active && data.user) setPrefill({ name: String(data.user.user_metadata?.full_name ?? data.user.user_metadata?.name ?? ""), email: data.user.email ?? "" }); }); return () => { active = false; }; }, []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
@@ -37,7 +45,7 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
     setFailure("");
     const form = new FormData(event.currentTarget);
     const read = (name: string) => String(form.get(name) ?? "");
-    const details = d === "printing" ? { product: read("product"), quantity: read("quantity"), size: read("size"), finishing: accessory ? "Not applicable" : read("finishing"), instructions: read("instructions"), fulfilment, deliveryAddress: read("deliveryAddress") } : d === "design" ? { category: read("category"), description: read("description"), style: read("style"), deadline: read("deadline"), references: read("references"), paymentPreference } : { videoType: read("videoType"), duration: read("duration"), platform, requirements: read("requirements"), references: read("references"), deadline: read("deadline"), paymentPreference };
+    const details = d === "printing" ? { product: read("product"), quantity: read("quantity"), size: read("size"), finishing: accessory ? "Not applicable" : read("finishing"), instructions: read("instructions"), fulfilment, deliveryAddress: read("deliveryAddress") } : d === "design" ? { category: read("category"), description: read("description"), style: designStyle, deadline: read("deadline"), references: read("references"), projectLinks: read("projectLinks"), brandAssetsLink: read("brandAssetsLink"), packageType, turnaround, designDeliverables: form.getAll("designDeliverables"), paymentPreference } : { videoType: read("videoType"), duration, format, platform, requirements: read("requirements"), references: read("references"), projectLinks: read("projectLinks"), rawFootageLink: read("rawFootageLink"), addOns: form.getAll("addOns"), packageType, turnaround, deadline: read("deadline"), paymentPreference };
     const consentError = !form.get("privacyAcknowledged") || !form.get("ageConfirmation");
     const parsed = enquirySchema.safeParse({ department: d, serviceSlug: service.slug, name: read("name"), email: read("email"), phone: read("phone"), details });
     const fileError = validateFiles(files);
@@ -86,7 +94,7 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
   </div>;
   return <form id={formId} onSubmit={send} noValidate aria-label={`${service.name} enquiry`} className={compact ? "creative-enquiry space-y-7" : "space-y-8"}>
     <div className="rounded-2xl border border-line bg-paper p-5 shadow-sm sm:p-7"><div className="mb-7 flex items-center justify-between gap-3 border-b border-line pb-5"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-service-accent">01 / Brief, files & payment</p><h2 className="mt-1 font-display text-xl sm:text-2xl">Tell us what you have in mind</h2></div><span className="rounded-full bg-paper-2 px-3 py-1.5 text-[10px] font-semibold text-muted-foreground">Step 1 of 2</span></div><fieldset disabled={busy} className="space-y-8"><legend className="sr-only">Enquiry details</legend>
-      <div className="grid gap-6 sm:grid-cols-2">{input("name", "Your name *", { maxLength: 100, placeholder: "Full name" })}{input("email", "Email address *", { type: "email", maxLength: 255, placeholder: "you@example.com" })}{input("phone", "Phone / WhatsApp *", { type: "tel", maxLength: 30, placeholder: "+254…" })}</div>
+      <div className="grid gap-6 sm:grid-cols-2">{input("name", "Your name *", { maxLength: 100, placeholder: "Full name", defaultValue: prefill.name })}{input("email", "Email address *", { type: "email", maxLength: 255, placeholder: "you@example.com", defaultValue: prefill.email })}{input("phone", "Phone / WhatsApp *", { type: "tel", maxLength: 30, placeholder: "+254…" })}</div>
       <div className="border-t border-line pt-8"><h3 className="mb-6 font-display text-xl">Your {accessory ? "accessory enquiry" : d === "printing" ? "print order" : "project brief"}</h3><div className="space-y-6">
         {d === "printing" && <>{input("product", "Product *", { defaultValue: service.name })}<div className="grid gap-6 sm:grid-cols-2">{input("quantity", "Quantity *", { type: "number", min: 1, placeholder: "Number of items" })}{input("size", accessory ? "Phone model / compatibility *" : "Size *", { placeholder: accessory ? "e.g. iPhone 15, USB-C, or not applicable" : service.slug === "lamination" ? "A3 or A4" : "e.g. A4, A5 or custom dimensions" })}</div>{!accessory && input("finishing", "Paper type / finishing *", { placeholder: "Your preference, or ask for advice" })}{area("instructions", "Additional instructions")}
           <div><Label>Collection or delivery *</Label><RadioGroup value={fulfilment} onValueChange={setFulfilment} className="mt-4 flex flex-wrap gap-6"><div className="flex items-center gap-2"><RadioGroupItem value="collection" id="collection" /><Label htmlFor="collection">Collection</Label></div><div className="flex items-center gap-2"><RadioGroupItem value="delivery" id="delivery" /><Label htmlFor="delivery">Delivery</Label></div></RadioGroup></div>{fulfilment === "delivery" && input("deliveryAddress", "Delivery address / area *", { maxLength: 500, placeholder: "Location for a delivery quote" })}</>}
