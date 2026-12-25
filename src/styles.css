@@ -3750,3 +3750,30 @@ body { min-width: 320px; }
     overflow: hidden;
   }
 }
+
+
+/* Keep the Connect message composer pinned to the visible phone viewport.
+   Sticky positioning can be clipped by nested admin/client scroll containers. */
+@media (max-width: 767px) {
+  .connect-chat-open .connect-message-composer {
+    position: fixed !important;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 120;
+    width: 100%;
+    max-width: none;
+    margin: 0 !important;
+    border-inline: 0;
+    border-bottom: 0;
+    border-radius: 1rem 1rem 0 0;
+    padding: .55rem .65rem calc(.55rem + env(safe-area-inset-bottom));
+    background: color-mix(in oklab, var(--background) 97%, transparent);
+    box-shadow: 0 -8px 28px rgb(0 0 0 / 12%);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+  .connect-chat-open [aria-live="polite"] {
+    scroll-padding-bottom: 9rem;
+    padding-bottom: 9rem;
+  }
+}
