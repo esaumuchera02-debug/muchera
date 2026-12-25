@@ -3673,3 +3673,13 @@ body { min-width: 320px; }
 @media (prefers-reduced-motion: reduce) {
   .client-portal-bottom-nav, .client-bottom-link, .admin-mobile-tabs > * { transition: none !important; }
 }
+
+
+/* Full-screen client chat on phones: message list owns scrolling, composer clears the home indicator. */
+@media (max-width: 767px) {
+  .client-portal:has(.connect-chat-open) .client-portal-bottom-nav { display: none !important; }
+  .client-portal:has(.connect-chat-open) .client-workspace { padding: 0 !important; height: calc(100dvh - 4rem); overflow: hidden; }
+  .client-portal:has(.connect-chat-open) .client-workspace-private-note { display: none !important; }
+  .connect-chat-open { height: 100%; min-height: 0; overflow: hidden; }
+  .connect-chat-open > div { height: 100%; border-radius: 0; box-shadow: none; }
+}
