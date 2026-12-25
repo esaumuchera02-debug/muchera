@@ -101,13 +101,14 @@ export const respondToCustomOffer = createServerFn({ method: "POST" })
   });
 
 export const requestCustomOfferPayment = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ token: z.string().regex(/^[a-f0-9]{64}$/), phone: kenyanPhoneSchema, amount: z.number().int().positive().max(100000000) }).parse(input))
+  .inputValidator((input: unknown) => z.object({ token: z.string().regex(/^[a-f0-9]{64}$/), amount: z.number().int().positive().max(100000000) }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const hash = await tokenHash(data.token);
-    const { data: offer, error } = await db.from("custom_offers").select("id,offer_number,total_amount,status,expires_at").eq("access_token_hash", hash).maybeSingle();
+    const { data: offer, error } = await db.from("custom_offers").select("id,offer_number,total_amount,status,expires_at,client_phone").eq("access_token_hash", hash).maybeSingle();
     if (error || !offer || !["accepted", "partially_paid"].includes(offer.status)) throw new Error("Accept this offer before making a payment.");
+    const phone = kenyanPhoneSchema.parse(offer.client_phone);
     if (offer.expires_at && new Date(offer.expires_at).getTime() < Date.now()) throw new Error("This offer has expired.");
     const { data: paidRows, error: paidRowsError } = await db.from("custom_offer_payments").select("amount").eq("offer_id", offer.id).eq("status", "paid");
     if (paidRowsError) throw new Error("We could not verify the payments already received. Please try again.");
@@ -119,17 +120,20 @@ export const requestCustomOfferPayment = createServerFn({ method: "POST" })
     const { data: pending, error: pendingError } = await db.from("custom_offer_payments").select("id").eq("offer_id", offer.id).eq("status", "pending").maybeSingle();
     if (pendingError) throw new Error("We could not check for an existing payment prompt. Please try again.");
     if (pending) throw new Error("A payment prompt is already pending. Complete it before requesting another.");
-    const { data: payment, error: insertError } = await db.from("custom_offer_payments").insert({ offer_id: offer.id, amount: data.amount, phone: data.phone, status: "pending" }).select("id").single();
+    const { data: recentAttempt, error: recentAttemptError } = await db.from("custom_offer_payments").select("created_at").eq("offer_id", offer.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (recentAttemptError) throw new Error("We could not verify the last payment attempt. Please try again.");
+    if (recentAttempt?.created_at && Date.now() - new Date(recentAttempt.created_at).getTime() < 60_000) throw new Error("Please wait one minute before requesting another payment prompt for this offer.");
+    const { data: payment, error: insertError } = await db.from("custom_offer_payments").insert({ offer_id: offer.id, amount: data.amount, phone, status: "pending" }).select("id").single();
     if (insertError || !payment) {
       if (isUniqueConstraintViolation(insertError)) throw new Error("A payment prompt is already pending for this offer. Complete it before requesting another.");
       throw new Error("Could not create the payment attempt.");
     }
     try {
       const { sendStkPush } = await import("./mpesa.server");
-      const result = await sendStkPush({ phone: data.phone, amount: data.amount, accountReference: offer.offer_number, description: "Muchera offer payment" });
+      const result = await sendStkPush({ phone, amount: data.amount, accountReference: offer.offer_number, description: "Muchera offer payment" });
       const { error: updateError } = await db.from("custom_offer_payments").update({ merchant_request_id: result.MerchantRequestID, checkout_request_id: result.CheckoutRequestID, updated_at: new Date().toISOString() }).eq("id", payment.id);
       if (updateError) throw new Error("STK was sent but its tracking record could not be saved. Contact the studio before retrying.");
-      return { requested: true, amount: data.amount, phone: data.phone };
+      return { requested: true, amount: data.amount, phone };
     } catch (error) {
       await db.from("custom_offer_payments").update({ result_description: error instanceof Error ? error.message : "STK result uncertain; reconcile before retrying.", updated_at: new Date().toISOString() }).eq("id", payment.id);
       throw error;
