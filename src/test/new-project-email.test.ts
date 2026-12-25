@@ -38,8 +38,13 @@ describe("Studio email for new project submissions", () => {
     expect(sendTemplateEmail).toHaveBeenCalledWith("new-project", "mucheramodani@outlook.com", {
       idempotencyKey: `new-project:${id}`,
       replyTo: "client@example.com",
-      templateData: { title: "Brand identity", name: "Alex", contactEmail: "client@example.com", serviceName: "Logo Design", reference: "141d14ee", projectUrl: `https://muchera.co.ke/projects/${id}` },
+      templateData: { title: "Brand identity", name: "Alex", contactEmail: "client@example.com", serviceName: "Logo Design", reference: "141d14ee", projectUrl: "https://muchera.co.ke/admin?tab=projects" },
     });
+  });
+  it("uses the safe fallback when ADMIN_NOTIFICATION_EMAIL is blank", async () => {
+    vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "");
+    expect(await run()).toEqual({ id, notificationEmail: "sent" });
+    expect(sendTemplateEmail).toHaveBeenCalledWith("new-project", "mucheramodani@outlook.com", expect.anything());
   });
   it("never notifies the studio for a failed submission", async () => {
     single.mockResolvedValue({ data: null, error: new Error("save failed") });

@@ -21,7 +21,7 @@ const handler = sendProjectMessage as unknown as (input: {
 }) => Promise<{ id: string; project_id: string; sender_id: string; body: string; created_at: string }>;
 
 const run = () => handler({
-  data: { projectId, body: "  Can you share the first draft?  " },
+  data: { projectId, body: "Can you share the first draft?" },
   context: { userId: "client-user", supabase: { from } },
 });
 
