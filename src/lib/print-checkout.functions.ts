@@ -255,7 +255,7 @@ export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
     }
     const { error: updateError } = await db.from("print_discount_verifications").update({ verified_at: new Date().toISOString() }).eq("email", email);
     if (updateError) throw new Error("We couldn't confirm your email. Please try again.");
-    return { verified: true };
+    return { verified: true, sessionToken: data.sessionToken };
   });
 
 async function reservePrintArtworkUpload(bytes: number) {
@@ -417,9 +417,11 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     let discountAmount = 0;
     const normalizedEmail = data.email.trim().toLowerCase();
     if (data.claimDiscount) {
+      const discountSessionHash = await hashPrintDiscountSessionToken(data.discountSessionToken!);
       const { data: verification, error: verificationError } = await db.from("print_discount_verifications")
-        .select("verified_at,expires_at").eq("email", normalizedEmail).maybeSingle();
-      if (verificationError || !verification?.verified_at || new Date(verification.expires_at).getTime() <= Date.now()) {
+        .select("verified_at,expires_at,consumed_at").eq("email", normalizedEmail)
+        .eq("session_token_hash", discountSessionHash).maybeSingle();
+      if (verificationError || !verification?.verified_at || verification.consumed_at || new Date(verification.expires_at).getTime() <= Date.now()) {
         throw new Error("Verify your email to claim the 5% first-order printing discount.");
       }
       await assertPrintDiscountAvailable(db, normalizedEmail);
@@ -480,12 +482,29 @@ export const createPrintOrder = createServerFn({ method:"POST" })
         throw new Error("This email's first-order discount has already been claimed. Refresh eligibility or contact Muchera.");
       }
     }
+    if (data.claimDiscount) {
+      const discountSessionHash = await hashPrintDiscountSessionToken(data.discountSessionToken!);
+      const { data: consumedVerification, error: consumeDiscountError } = await db.from("print_discount_verifications")
+        .update({ consumed_at: new Date().toISOString() })
+        .eq("email", normalizedEmail).eq("session_token_hash", discountSessionHash)
+        .is("consumed_at", null).select("email").maybeSingle();
+      if (consumeDiscountError || !consumedVerification) {
+        await db.from("print_discount_redemptions").delete().eq("order_id", row.id);
+        await db.from("print_orders").delete().eq("id", row.id);
+        throw new Error("We could not securely apply the welcome discount. Please verify your email again and retry.");
+      }
+    }
     const { error: consumeReservationError } = await db.rpc("consume_print_artwork_upload_reservations", {
       p_order_id: row.id,
       p_reservations: artworkReservationClaims.map(({ path, token_hash }) => ({ object_path: path, token_hash })),
     });
     if (consumeReservationError) {
-      if (data.claimDiscount) await db.from("print_discount_redemptions").delete().eq("order_id", row.id);
+      if (data.claimDiscount) {
+        await db.from("print_discount_redemptions").delete().eq("order_id", row.id);
+        const discountSessionHash = await hashPrintDiscountSessionToken(data.discountSessionToken!);
+        await db.from("print_discount_verifications").update({ consumed_at: null })
+          .eq("email", normalizedEmail).eq("session_token_hash", discountSessionHash);
+      }
       await db.from("print_orders").delete().eq("id", row.id);
       console.error("[PRINT ARTWORK] Reservation consumption failed", { code: consumeReservationError.code });
       throw new Error("We couldn't securely attach the uploaded artwork to this order. No payment has been requested. Please upload the artwork again and retry.");
