@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock3, LayoutDashboard, LogOut, Mail, Moon, Search, Settings2, Sparkles, Sun, Printer, FileText, ListTodo, Banknote, MessageSquareText, MoreHorizontal } from "lucide-react";
+import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock3, LayoutDashboard, LogOut, Mail, Moon, Search, Settings2, Sparkles, Sun, Printer, FileText, ListTodo, Banknote, MessageSquareText, MoreHorizontal, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -102,6 +102,7 @@ function AdminPage() {
   const [recentProjectIds, setRecentProjectIds] = useState<string[]>([]);
   const [enquiryStatusEvents, setEnquiryStatusEvents] = useState<{ id: string; title: string; customer: string; status: string; date: string }[]>([]);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [focusedProjectId, setFocusedProjectId] = useState<string | null>(null);
   const [focusedEnquiryId, setFocusedEnquiryId] = useState<string | null>(null);
@@ -265,9 +266,10 @@ function AdminPage() {
     <div className="mx-auto max-w-[1440px] px-4 pb-24 pt-7 sm:px-6 sm:pt-10 lg:px-8">
       {access.isLoading ? <div className="admin-loading rounded-3xl border p-10 text-center text-sm text-muted-foreground"><Activity className="mx-auto mb-3 h-5 w-5 animate-pulse" />Preparing your workspace…</div> : access.isError ? <div role="alert" className="mx-auto my-16 max-w-lg rounded-3xl border border-destructive/30 p-8 text-center text-sm text-destructive">Studio access could not be verified. Refresh the page and try again.</div> : !access.data?.isAdmin ? <div className="mx-auto my-16 max-w-lg rounded-3xl border bg-card p-8 text-center"><div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-muted"><Settings2 /></div><h2 className="mt-5 font-display text-2xl">Admin access required</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">This account does not have studio admin permissions. Sign in with the studio owner's confirmed account.</p><Button asChild variant="brand" className="mt-6"><Link to="/auth">Go to sign in</Link></Button></div> : <>
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-[var(--admin-accent)]">MUCHERA ORIGIN / CONTROL ROOM</p><h1 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">{greeting}, {firstName}.</h1><p className="mt-2 text-sm text-muted-foreground">Your studio at a glance. {attentionCount > 0 ? `${attentionCount} items are waiting for your attention.` : "You're up to date with incoming work."}</p></div><p className="text-xs text-muted-foreground">Studio workspace</p></div>
-        <div className="grid min-w-0 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">
-          <aside className="hidden lg:block">
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[auto_minmax(0,1fr)]">
+          <aside className={`hidden lg:block ${sidebarCollapsed ? "w-16" : "w-52 xl:w-60"}`}>
             <nav aria-label="Studio workspace sections" className="sticky top-24 rounded-2xl border border-[var(--admin-border)] bg-card p-2">
+              <div className={`flex items-center ${sidebarCollapsed ? "justify-center" : "justify-end"} px-1 pb-2`}><button type="button" onClick={() => setSidebarCollapsed(value => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">{sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}</button></div>
               {[
                 { heading: "TODAY", items: [{ id: "overview" as AdminTab, label: "Today", icon: LayoutDashboard }, { id: "tasks" as AdminTab, label: "Tasks", icon: ListTodo }] },
                 { heading: "INBOX", items: [{ id: "messages" as AdminTab, label: "Messages", icon: MessageSquareText }, { id: "enquiries" as AdminTab, label: "Enquiries", icon: Mail }, { id: "support" as AdminTab, label: "Support", icon: MessageSquareText }] },
@@ -275,9 +277,9 @@ function AdminPage() {
                 { heading: "MONEY", items: [{ id: "finance" as AdminTab, label: "Finance", icon: Banknote }] },
                 { heading: "PREFERENCES", items: [{ id: "settings" as AdminTab, label: "Settings", icon: Settings2 }] },
               ].map(group => <section key={group.heading} className="mb-3 last:mb-0">
-                <p className="px-3 pb-1 pt-3 text-[10px] font-semibold tracking-[.16em] text-muted-foreground">{group.heading}</p>
-                {group.items.map(({ id, label, icon: Icon }) => <button key={id} id={`admin-tab-desktop-${id}`} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => changeTab(id)} className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors ${tab === id ? "bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent)]" : "text-foreground hover:bg-muted"}`}>
-                  <Icon className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1">{label}</span>
+                {!sidebarCollapsed && <p className="px-3 pb-1 pt-3 text-[10px] font-semibold tracking-[.16em] text-muted-foreground">{group.heading}</p>}
+                {group.items.map(({ id, label, icon: Icon }) => <button key={id} id={`admin-tab-desktop-${id}`} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => changeTab(id)} className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors ${sidebarCollapsed ? "justify-center" : ""} ${tab === id ? "bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent)]" : "text-foreground hover:bg-muted"}`} title={sidebarCollapsed ? label : undefined}>
+                  <Icon className="h-4 w-4 shrink-0" />{!sidebarCollapsed && <span className="min-w-0 flex-1">{label}</span>}
                   {id === "enquiries" && newCount > 0 && <span className="admin-tab-count">{newCount}</span>}
                 </button>)}
               </section>)}
