@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -12,6 +12,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const projects = useQuery(projectsQuery(studio));
   const rows = projects.data ?? [];
   const [latestMessages, setLatestMessages] = useState<Record<string, LatestMessage>>({});
+  const messageProjectMapRef = useRef<Record<string, string>>({});
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [currentUserId, setCurrentUserId] = useState("");
   const projectIds = useMemo(() => rows.map(project => project.id), [rows]);
@@ -31,7 +32,12 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
       if (!active || error) return;
       const messages = (data ?? []) as LatestMessage[];
       const next: Record<string, LatestMessage> = {};
-      for (const message of messages) if (!next[message.project_id]) next[message.project_id] = message;
+      const messageProjectMap: Record<string, string> = {};
+      for (const message of messages) {
+        messageProjectMap[message.id] = message.project_id;
+        if (!next[message.project_id]) next[message.project_id] = message;
+      }
+      messageProjectMapRef.current = messageProjectMap;
       setLatestMessages(next);
       const user = await supabase.auth.getUser();
       if (!active || !user.data.user) return;
@@ -47,8 +53,13 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
     };
     void loadLatest();
     const channel = supabase.channel(`connect-inbox-${studio ? "studio" : "client"}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "project_messages" }, () => { void loadLatest(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "project_message_reads" }, () => { void loadLatest(); }).subscribe();
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_messages" }, ({ new: message }: { new: LatestMessage }) => {
+        if (message?.project_id && projectIds.includes(message.project_id)) void loadLatest();
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reads" }, ({ new: receipt }: { new: { message_id?: string } }) => {
+        const affectedProject = receipt?.message_id ? messageProjectMapRef.current[receipt.message_id] : undefined;
+        if (affectedProject && projectIds.includes(affectedProject)) void loadLatest();
+      }).subscribe();
     const timer = window.setInterval(() => { void loadLatest(); }, 30000);
     return () => { active = false; window.clearInterval(timer); void supabase.removeChannel(channel); };
   }, [projectIds, studio]);
