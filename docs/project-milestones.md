@@ -1,6 +1,6 @@
 # Muchera Connect project milestones
 
-Apply `supabase/migrations/20261225160000_project_milestones.sql` after the workroom, notification and project-event migrations.
+Apply `supabase/migrations/20261225170000_project_milestones.sql` after the workroom, notification and project-event migrations.
 
 ## Behavior
 
