@@ -35,6 +35,24 @@ describe("Service enquiries", () => {
     expect(parsed.success).toBe(true);
     if (parsed.success) expect(parsed.data.details).toMatchObject({ packageType: "multi_asset_pack", turnaround: "urgent", designDeliverables: ["print_ready", "editable_sources"] });
   });
+  it("validates a dedicated Web Development brief without requiring graphic-design fields", () => {
+    const value = { ...base, department: "design", serviceSlug: "website-design-development", details: { website: { websiteType: "Business website", scope: "new", pages: "Home, About, Services, Contact", features: ["contact_form", "booking", "seo_analytics"], designDirection: "Use my existing brand", contentStatus: "partial", domainHosting: "need", targetLaunchDate: "2027-01-15" }, packageType: "multi_asset_pack", turnaround: "standard", references: "https://example.com", projectLinks: "https://drive.google.com/file" } };
+    const parsed = enquirySchema.safeParse(value);
+    expect(parsed.success).toBe(true);
+    if (parsed.success && "website" in parsed.data.details) {
+      expect(parsed.data.details.website).toMatchObject({ websiteType: "Business website", scope: "new", features: ["contact_form", "booking", "seo_analytics"], targetLaunchDate: "2027-01-15" });
+      const message = new URL(whatsappEnquiry(parsed.data, [], "web-reference")).searchParams.get("text") ?? "";
+      expect(message).toContain("Website type: Business website");
+      expect(message).toContain("Website features: contact_form, booking, seo_analytics");
+      expect(message).toContain("Target launch date: 2027-01-15");
+    }
+  });
+  it("requires the dedicated website brief only for the Web Development service", () => {
+    const incomplete = { ...base, department: "design", serviceSlug: "website-design-development", details: { packageType: "single_project", turnaround: "standard" } };
+    expect(enquirySchema.safeParse(incomplete).success).toBe(false);
+    const design = { ...base, department: "design", serviceSlug: "logo-design", details: { category: "Logo", description: "A new studio logo", style: "Minimal", deadline: "2027-01-15" } };
+    expect(enquirySchema.safeParse(design).success).toBe(true);
+  });
   it("accepts motion duration, format, add-ons and large footage links", () => {
     const value = { ...base, department: "motion", serviceSlug: "reels-editing", details: { videoType: "Reel", duration: "30–60s", format: "9:16", platform: "Instagram", requirements: "Captions", deadline: "2026-12-01", packageType: "ongoing_monthly", turnaround: "standard", addOns: ["captions", "colour_grading"], rawFootageLink: "https://drive.google.com/file", projectLinks: "https://frame.io/project" } };
     const parsed = enquirySchema.safeParse(value);
