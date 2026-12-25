@@ -313,6 +313,8 @@ async function settlePayment(ledger: PaymentLedger, payment: any, receipt: strin
       return;
     }
 
+    // Only the first atomic paid transition may send the customer receipt.
+    if (settlement.already_settled === true) return;
     await sendPrintReceipt(payment, receipt);
     return;
   }
