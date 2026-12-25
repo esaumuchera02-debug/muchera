@@ -28,7 +28,7 @@ const run = (isAdmin: boolean) => handler({
   context: { userId: isAdmin ? "studio-user" : "client-user", supabase: { from, rpc } },
 });
 
-describe("Muchera Connect message email notifications", () => {
+describe("Muchera Connect message persistence", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   beforeEach(() => {
