@@ -4,7 +4,7 @@ import { isVerifiedSupabaseUser } from "./verified-supabase-user";
 import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { printConfigs } from "./print-configs";
-import { MATATU_DELIVERY_FEE_KES, isNairobiDeliveryZone, qualifiesForFreeNairobiDelivery } from "./print-delivery";
+import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES, isNairobiDeliveryZone } from "./print-delivery";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
@@ -68,6 +68,7 @@ async function hashArtworkReservationToken(token: string) {
 const DELIVERY_ORIGIN = "Highlands Plaza, Ground Floor, opposite Qwetu Parklands, Ngara, Nairobi, Kenya";
 const DELIVERY_BASE_FEE_KES = 150;
 const DELIVERY_PER_KM_KES = 30;
+const deliveryQuoteCache = new Map<string, { value: { distanceKm: number; deliveryFee: number; isNairobiCounty: boolean }; expiresAt: number }>();
 
 async function reservePrintDeliveryQuote() {
   const ip = getRequestIP({ xForwardedFor: true });
@@ -107,9 +108,13 @@ async function calculatePrintDelivery(address: string, zone: string) {
   const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
   if (!apiKey) throw new Error("Delivery pricing is not yet activated. Please contact Muchera on WhatsApp.");
   const destination = [address.trim(), zone.trim(), "Kenya"].filter(Boolean).join(", ");
+  const cacheDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(destination.toLowerCase().replace(/\s+/g, " ").trim()));
+  const cacheKey = Array.from(new Uint8Array(cacheDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+  const cached = deliveryQuoteCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.value;
   const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
     method: "POST",
-    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "routes.distanceMeters" },
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "routes.distanceMeters,routes.legs.endLocation.latLng" },
     body: JSON.stringify({
       origin: { address: DELIVERY_ORIGIN },
       destination: { address: destination },
@@ -122,8 +127,14 @@ async function calculatePrintDelivery(address: string, zone: string) {
     console.error("[PRINT DELIVERY] Google Routes API failed", { status: response.status });
     throw new Error("We couldn't calculate the road distance. Check the address and area, then try again.");
   }
-  const result = await response.json() as { routes?: Array<{ distanceMeters?: number }> };
-  const meters = result.routes?.[0]?.distanceMeters;
+  const result = await response.json() as { routes?: Array<{ distanceMeters?: number; legs?: Array<{ endLocation?: { latLng?: { latitude?: number; longitude?: number } } }> }> };
+  const route = result.routes?.[0];
+  const meters = route?.distanceMeters;
+  const destinationPoint = route?.legs?.at(-1)?.endLocation?.latLng;
+  const latitude = destinationPoint?.latitude;
+  const longitude = destinationPoint?.longitude;
+  // This coordinate is returned by Google Routes; the customer-entered zone label is not proof of location.
+  const isNairobiCounty = typeof latitude === "number" && typeof longitude === "number" && latitude >= -1.45 && latitude <= -1.15 && longitude >= 36.65 && longitude <= 37.15;
   if (typeof meters !== "number" || !Number.isFinite(meters) || meters <= 0) {
     throw new Error("We couldn't find that delivery location. Enter a more specific building, road or estate.");
   }
@@ -133,7 +144,13 @@ async function calculatePrintDelivery(address: string, zone: string) {
   if (!Number.isSafeInteger(deliveryFee) || deliveryFee > 20000) {
     throw new Error("That delivery location is outside our current online delivery range. Please contact Muchera on WhatsApp.");
   }
-  return { distanceKm, deliveryFee };
+  const quote = { distanceKm, deliveryFee, isNairobiCounty };
+  if (deliveryQuoteCache.size >= 500) {
+    for (const [key, entry] of deliveryQuoteCache) if (entry.expiresAt <= Date.now()) deliveryQuoteCache.delete(key);
+    if (deliveryQuoteCache.size >= 500) deliveryQuoteCache.clear();
+  }
+  deliveryQuoteCache.set(cacheKey, { value: quote, expiresAt: Date.now() + 2 * 60_000 });
+  return quote;
 }
 
 export const getPrintDeliveryQuote = createServerFn({ method:"POST" })
@@ -339,7 +356,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const phone = kenyanPhoneSchema.parse(data.phone);
     if(data.fulfilment==="delivery" && (!data.address?.trim() || !data.zone?.trim())) throw new Error("Enter your delivery address and area.");
     if(data.fulfilment==="matatu" && (!data.matatuDestination?.trim() || !data.matatuRoute?.trim() || !data.matatuRecipient?.trim() || !data.matatuRecipientPhone?.trim())) throw new Error("Complete the matatu destination and recipient details.");
-    const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:data.fulfilment==="matatu"?MATATU_DELIVERY_FEE_KES:0};
+    const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:data.fulfilment==="matatu"?MATATU_DELIVERY_FEE_KES:0,isNairobiCounty:false};
     if(data.preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.preferredDate)) throw new Error("Choose a valid preferred date.");
     const artworkReservationClaims: Array<{ path: string; token_hash: string }> = [];
     for(const file of data.artworkFiles){
@@ -399,7 +416,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     }
     const originalDeliveryFee = deliveryQuote.deliveryFee;
     const freeNairobiDelivery = data.fulfilment === "delivery" &&
-      qualifiesForFreeNairobiDelivery(subtotal, data.zone ?? "");
+      subtotal >= FREE_NAIROBI_DELIVERY_THRESHOLD && deliveryQuote.isNairobiCounty;
     const deliveryFee = data.fulfilment === "matatu" ? MATATU_DELIVERY_FEE_KES : freeNairobiDelivery ? 0 : originalDeliveryFee;
     const isNairobiArea = (value: string) => {
       const normalized = value.toLowerCase().replace(/[^a-z0-9 ]/g, " ");
