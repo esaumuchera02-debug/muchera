@@ -3718,3 +3718,7 @@ body { min-width: 320px; }
   .connect-composer-action,.connect-chat-open button { transition:none!important; }
   .connect-chat-open button:not(:disabled):active { transform:none; }
 }
+
+.connect-quick-replies-enter { transform-origin:top; animation:connect-quick-replies-in 180ms ease-out both; }
+@keyframes connect-quick-replies-in { from { opacity:0; transform:translateY(-5px) scaleY(.94); } to { opacity:1; transform:translateY(0) scaleY(1); } }
+@media (prefers-reduced-motion:reduce) { .connect-quick-replies-enter { animation:none!important; } }
