@@ -376,11 +376,11 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
 
   async function loadVoiceNote(message: Message) {
     const fileId = message.metadata?.["file_id"];
-    if (typeof fileId !== "string") { setError("This voice note is no longer available in the project file vault."); return; }
+    if (typeof fileId !== "string") { setError("This attachment is no longer available in the project file vault."); return; }
     const { data: file, error: fileError } = await (supabase as any).from("project_files").select("storage_path").eq("id", fileId).eq("project_id", projectId).maybeSingle();
-    if (fileError || !file || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${projectId}/`)) { setError("The voice note could not be loaded. Check your project access and try again."); return; }
+    if (fileError || !file || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${projectId}/`)) { setError("The attachment could not be loaded. Check your project access and try again."); return; }
     const { data, error } = await supabase.storage.from("project-workroom-files").createSignedUrl(file.storage_path, 300);
-    if (error || !data?.signedUrl) { setError("The voice note could not be loaded. Check your project access and try again."); return; }
+    if (error || !data?.signedUrl) { setError("The attachment could not be loaded. Check your project access and try again."); return; }
     setVoiceUrls(current => ({ ...current, [message.id]: data.signedUrl }));
   }
 
