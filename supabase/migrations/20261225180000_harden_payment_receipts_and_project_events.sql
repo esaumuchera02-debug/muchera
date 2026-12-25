@@ -97,6 +97,7 @@ begin
       v_body := 'Project enquiry received. The studio will review the brief and prepare a quote.';
       v_meta := jsonb_build_object('event_type','enquiry_received','project_status',new.status);
     elsif tg_op = 'UPDATE' and new.status is distinct from old.status then
+      v_sender := coalesce(auth.uid(), new.user_id);
       v_body := case when new.status = 'delivered' then 'Project completed and final files are ready.' else 'Project status updated to ' || replace(new.status,'_',' ') || '.' end;
       v_meta := jsonb_build_object('event_type',case when new.status = 'delivered' then 'completed' else 'project_status' end,'project_status',new.status);
     else
