@@ -237,6 +237,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
 
   function handleMessageChange(value: string) {
     setBody(value);
+    setDeliveryState("idle");
     if (!userId || !chatChannelRef.current) return;
     void chatChannelRef.current.send({ type: "broadcast", event: "typing", payload: { user_id: userId, typing: true } });
     if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
