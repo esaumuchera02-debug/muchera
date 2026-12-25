@@ -195,7 +195,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
       const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
       const uploaded = await supabase.storage.from("project-workroom-files").upload(path, meetingAttachment, { contentType: meetingAttachment.type, upsert: false });
       if (uploaded.error) { setError("Meeting attachment upload failed. The meeting was not requested."); setBusy(false); return; }
-      const fileRecord = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: meetingAttachment.name.slice(0, 180), storage_path: path, mime_type: meetingAttachment.type, size_bytes: meetingAttachment.size }).select("id").single();
+      const fileRecord = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: meetingAttachment.name.slice(0, 180), mime_type: meetingAttachment.type, size_bytes: meetingAttachment.size }).select("id").single();
       if (fileRecord.error || !fileRecord.data) {
         await supabase.storage.from("project-workroom-files").remove([path]);
         setError("The meeting attachment could not be saved to secure project storage."); setBusy(false); return;
@@ -249,7 +249,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
     const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
     const uploaded = await supabase.storage.from("project-workroom-files").upload(path, file, { contentType: file.type, upsert: false });
     if (uploaded.error) { setError("File upload failed. Please try again."); setBusy(false); return false; }
-    const record = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: file.name.slice(0, 180), storage_path: path, mime_type: file.type, size_bytes: file.size }).select("id").single();
+    const record = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: file.name.slice(0, 180), mime_type: file.type, size_bytes: file.size }).select("id").single();
     if (record.error || !record.data) {
       await supabase.storage.from("project-workroom-files").remove([path]);
       setError("The file record could not be saved. The upload was rolled back.");
@@ -314,6 +314,21 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
 
   function stopVoiceRecording() {
     if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
+  }
+
+  async function downloadFileById(fileId: string) {
+    if (!fileId || fileId.length > 128) { setError("This attachment is no longer available in the project file vault."); return; }
+    const { data: file, error: fileError } = await (supabase as any)
+      .from("project_files")
+      .select("id,file_name,storage_path,mime_type,size_bytes,created_at")
+      .eq("id", fileId)
+      .eq("project_id", projectId)
+      .maybeSingle();
+    if (fileError || !file || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${projectId}/`)) {
+      setError("This attachment could not be found in the current project.");
+      return;
+    }
+    await downloadFile(file as SharedFile);
   }
 
   async function loadVoiceNote(message: Message) {
