@@ -39,7 +39,7 @@ export const sendProjectMessage = createServerFn({ method: "POST" })
     queueProjectEmail("message notification", "project-message", recipient, {
       idempotencyKey: "project-message:" + message.id,
       replyTo: isStudioSender ? undefined : project.contact_email,
-      templateData: { name: isStudioSender ? project.contact_name : "Muchera studio", title: project.title, reference: project.id.slice(0, 8), senderName, note: messageBody.slice(0, 600), updatedAt: new Date(message.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT", projectUrl: "https://muchera.co.ke/projects/" + project.id, isMessageNotification: true },
+      templateData: { name: isStudioSender ? project.contact_name : "Muchera studio", title: project.title, reference: project.id.slice(0, 8), senderName, note: messageBody.slice(0, 600), updatedAt: new Date(message.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT", projectUrl: isStudioSender ? "https://muchera.co.ke/projects/" + project.id : "https://muchera.co.ke/admin?tab=messages", isMessageNotification: true },
     });
     // The message is already persisted. Return without waiting for the email provider.
     return { id: message.id, notificationEmail: "queued" as const };
@@ -55,7 +55,7 @@ export const submitProject = createServerFn({ method: "POST" }).middleware([requ
       title: data.title, name: data.contact_name, contactEmail: data.contact_email,
       serviceName: serviceCatalog.find(service => service.slug === data.service_slug)?.name ?? data.service_slug,
       reference: result.data.id.slice(0, 8),
-      projectUrl: `https://muchera.co.ke/projects/${result.data.id}`,
+      projectUrl: "https://muchera.co.ke/admin?tab=projects",
     },
   });
   return { ...result.data, notificationEmail: "queued" as const };
