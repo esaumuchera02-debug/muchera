@@ -164,7 +164,7 @@ const discountVerifySchema = z.object({ email: z.string().trim().email().max(254
 
 function exactEmailPattern(email: string) { return email.replace(/[\\%_]/g, "\\$&"); }
 
-function hashPrintDiscountSessionToken(token: string) {
+async function hashPrintDiscountSessionToken(token: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
