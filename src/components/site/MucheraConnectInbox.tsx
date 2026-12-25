@@ -88,7 +88,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
 
     {projects.isLoading ? <div className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground" aria-busy="true">Loading your conversations…</div>
       : projects.isError ? <div role="alert" className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground">Your conversations could not load. Refresh the page and try again.</div>
-      : rows.length ? <div className="grid min-h-[min(76vh,820px)] overflow-hidden rounded-[1.4rem] border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.35)] lg:grid-cols-[19rem_minmax(0,1fr)_20rem]">
+      : rows.length ? <div className="grid min-h-[min(76vh,820px)] overflow-hidden rounded-[1.4rem] border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.35)] lg:grid-cols-[19rem_minmax(0,1fr)]">
         <aside className={`min-h-0 border-line lg:border-r ${selected ? "hidden lg:flex lg:flex-col" : "flex flex-col"}`} aria-label="Conversations">
           <div className="border-b border-line p-4">
             <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">All conversations</h2><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{rows.length}</span></div>
