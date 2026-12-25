@@ -59,7 +59,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   const [otherOnline, setOtherOnline] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
   const [readMessageIds, setReadMessageIds] = useState<Set<string>>(() => new Set());
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);\n  const messageIdsRef = useRef<Set<string>>(new Set());\n  useEffect(() => { messageIdsRef.current = new Set(messages.map(message => message.id)); }, [messages]);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [recordingLevel, setRecordingLevel] = useState(0);
@@ -212,14 +212,15 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
           const next = existing ? previous.map(message => message.id === row.id ? { ...row, deliveryStatus: "sent" as const } : message) : [...previous, { ...row, deliveryStatus: "sent" as const }];
           return next.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
         });
+        if (row.sender_id !== userIdRef.current && userIdRef.current) {
+          void (supabase as any).from("project_message_reads").insert({ message_id: row.id, reader_id: userIdRef.current }).then(({ error }: { error: unknown }) => {
+            if (!error) setReadMessageIds(previous => new Set([...previous, row.id]));
+          });
+        }
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "project_message_reads" }, ({ new: row }: { new: MessageRead }) => {
-        if (!row?.message_id || row.reader_id === userIdRef.current) return;
-        setMessages(current => {
-          if (!current.some(message => message.id === row.message_id)) return current;
-          setReadMessageIds(previous => new Set([...previous, row.message_id]));
-          return current;
-        });
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reads" }, ({ new: row }: { new: MessageRead }) => {
+        if (!row?.message_id || row.reader_id === userIdRef.current || !messageIdsRef.current.has(row.message_id)) return;
+        setReadMessageIds(previous => new Set([...previous, row.message_id]));
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "project_meetings", filter: `project_id=eq.${projectId}` }, () => { void refreshAuxiliary(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "project_files", filter: `project_id=eq.${projectId}` }, () => { void refreshAuxiliary(); })
