@@ -265,11 +265,26 @@ function AdminPage() {
     <div className="mx-auto max-w-[1440px] px-4 pb-24 pt-7 sm:px-6 sm:pt-10 lg:px-8">
       {access.isLoading ? <div className="admin-loading rounded-3xl border p-10 text-center text-sm text-muted-foreground"><Activity className="mx-auto mb-3 h-5 w-5 animate-pulse" />Preparing your workspace…</div> : access.isError ? <div role="alert" className="mx-auto my-16 max-w-lg rounded-3xl border border-destructive/30 p-8 text-center text-sm text-destructive">Studio access could not be verified. Refresh the page and try again.</div> : !access.data?.isAdmin ? <div className="mx-auto my-16 max-w-lg rounded-3xl border bg-card p-8 text-center"><div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-muted"><Settings2 /></div><h2 className="mt-5 font-display text-2xl">Admin access required</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">This account does not have studio admin permissions. Sign in with the studio owner's confirmed account.</p><Button asChild variant="brand" className="mt-6"><Link to="/auth">Go to sign in</Link></Button></div> : <>
         <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-[var(--admin-accent)]">MUCHERA ORIGIN / CONTROL ROOM</p><h1 className="mt-2 font-display text-3xl tracking-tight sm:text-4xl">{greeting}, {firstName}.</h1><p className="mt-2 text-sm text-muted-foreground">Your studio at a glance. {attentionCount > 0 ? `${attentionCount} items are waiting for your attention.` : "You're up to date with incoming work."}</p></div><p className="text-xs text-muted-foreground">Studio workspace</p></div>
-        <nav role="tablist" aria-label="Workspace sections" className="admin-tabs sticky top-16 z-30 mb-7 flex gap-1 overflow-x-auto rounded-2xl border p-1.5">
-          {tabs.map(({ id, label, icon: Icon }) => <button key={id} id={`admin-tab-desktop-${id}`} role="tab" aria-selected={tab === id} aria-controls={`admin-panel-${id}`} tabIndex={tab === id ? 0 : -1} type="button" onKeyDown={event => { if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); const index = tabs.findIndex(item => item.id === id); const next = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length]; if (next && changeTab(next.id)) document.getElementById(`admin-tab-desktop-${next.id}`)?.focus(); } }} onClick={() => changeTab(id)} className={`admin-tab flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-medium ${tab === id ? "is-active" : ""}`}><Icon className="h-4 w-4" />{label}{id === "enquiries" && newCount > 0 && <span className="admin-tab-count">{newCount}</span>}</button>)}
-          <span aria-hidden="true" className="admin-tab-indicator" data-active={tab} />
-        </nav>
-        <div key={tab} id={`admin-panel-${tab}`} className="admin-panel" role="tabpanel" aria-label={tabs.find(item => item.id === tab)?.label} tabIndex={0}>
+        <div className="grid min-w-0 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">
+          <aside className="hidden lg:block">
+            <nav aria-label="Studio workspace sections" className="sticky top-24 rounded-2xl border border-[var(--admin-border)] bg-card p-2">
+              {[
+                { heading: "TODAY", items: [{ id: "overview" as AdminTab, label: "Today", icon: LayoutDashboard }, { id: "tasks" as AdminTab, label: "Tasks", icon: ListTodo }] },
+                { heading: "INBOX", items: [{ id: "messages" as AdminTab, label: "Messages", icon: MessageSquareText }, { id: "enquiries" as AdminTab, label: "Enquiries", icon: Mail }, { id: "support" as AdminTab, label: "Support", icon: MessageSquareText }] },
+                { heading: "WORK", items: [{ id: "projects" as AdminTab, label: "Projects", icon: BriefcaseBusiness }, { id: "print-orders" as AdminTab, label: "Print orders", icon: Printer }, { id: "custom-offers" as AdminTab, label: "Custom offers", icon: FileText }] },
+                { heading: "MONEY", items: [{ id: "finance" as AdminTab, label: "Finance", icon: Banknote }] },
+                { heading: "PREFERENCES", items: [{ id: "settings" as AdminTab, label: "Settings", icon: Settings2 }] },
+              ].map(group => <section key={group.heading} className="mb-3 last:mb-0">
+                <p className="px-3 pb-1 pt-3 text-[10px] font-semibold tracking-[.16em] text-muted-foreground">{group.heading}</p>
+                {group.items.map(({ id, label, icon: Icon }) => <button key={id} id={`admin-tab-desktop-${id}`} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => changeTab(id)} className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors ${tab === id ? "bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent)]" : "text-foreground hover:bg-muted"}`}>
+                  <Icon className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1">{label}</span>
+                  {id === "enquiries" && newCount > 0 && <span className="admin-tab-count">{newCount}</span>}
+                </button>)}
+              </section>)}
+            </nav>
+          </aside>
+          <div className="min-w-0">
+            <div key={tab} id={`admin-panel-${tab}`} className="admin-panel" role="tabpanel" aria-label={tabs.find(item => item.id === tab)?.label} tabIndex={0}>
           {tab === "overview" && <section>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">OVERVIEW</p><h2 className="mt-1 font-display text-2xl">Your studio pulse</h2><p className="mt-1 text-sm text-muted-foreground">{attentionCount} items may need your attention today.</p></div><span className="admin-live inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs"><span className="admin-live-dot" />Live overview</span></div>
             <section className="admin-attention mt-6 rounded-2xl border p-5 sm:p-6"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[var(--admin-accent)]" /><h3 className="font-semibold">Needs your attention</h3></div><div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -308,6 +323,8 @@ function AdminPage() {
           {tab === "messages" && <MucheraConnectInbox studio />}
           {tab === "support" && <AdminSupportTickets />}
           {tab === "settings" && <StudioProfileForm onDirtyChange={setHasUnsavedChanges} />}
+            </div>
+          </div>
         </div>
       </>}
     </div>
@@ -322,6 +339,9 @@ function AdminPage() {
         {!!enquiries.length && <CommandGroup heading="Enquiries">{enquiries.map(enquiry => <CommandItem key={enquiry.id} value={`enquiry ${enquiry.service_name} ${enquiry.customer_name}`} onSelect={() => { if (changeTab("enquiries")) { setPaletteOpen(false); setFocusedEnquiryId(enquiry.id); setFilter("all"); } }}><Mail className="h-4 w-4" /><span className="min-w-0 flex-1 truncate">{enquiry.service_name} · {enquiry.customer_name}</span><CommandShortcut>Enquiry</CommandShortcut></CommandItem>)}</CommandGroup>}
       </CommandList>
     </CommandDialog>
-    <nav aria-label="Studio navigation" className="admin-mobile-tabs">{([{ id: "overview", label: "Home", icon: LayoutDashboard }, { id: "projects", label: "Projects", icon: BriefcaseBusiness }, { id: "enquiries", label: "Enquiries", icon: Mail }, { id: "messages", label: "Messages", icon: MessageSquareText }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => changeTab(id)}><Icon className="h-5 w-5" /><span>{label}</span></button>)}<button type="button" aria-label="More workspace sections" onClick={() => setPaletteOpen(true)}><MoreHorizontal className="h-5 w-5" /><span>More</span></button></nav>
+    <nav aria-label="Studio navigation" className="admin-mobile-tabs">
+      {([{ id: "overview", label: "Today", icon: LayoutDashboard }, { id: "messages", label: "Inbox", icon: MessageSquareText }, { id: "projects", label: "Work", icon: BriefcaseBusiness }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id || (id === "messages" && ["enquiries", "support"].includes(tab)) || (id === "projects" && ["print-orders", "custom-offers"].includes(tab)) ? "page" : undefined} onClick={() => changeTab(id)}><Icon className="h-5 w-5" /><span>{label}</span>{id === "messages" && newCount > 0 && <span className="admin-tab-count">{newCount}</span>}</button>)}
+      <button type="button" aria-label="More workspace sections" onClick={() => setPaletteOpen(true)}><MoreHorizontal className="h-5 w-5" /><span>More</span></button>
+    </nav>
   </div>;
 }
