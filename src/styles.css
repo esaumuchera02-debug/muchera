@@ -3752,42 +3752,63 @@ body { min-width: 320px; }
 }
 
 
-/* Anchor the composer to the actual conversation panel on phones.
-   This avoids sticky/fixed positioning being lost inside nested preview shells. */
+/* Mobile Connect must own a real viewport-height flex column. The previous
+   100%-height chain had no definite parent height in the client route, so the
+   message list expanded past the screen and pushed the composer below it. */
 @media (max-width: 767px) {
+  .client-portal:has(.connect-chat-open) .client-portal-content,
+  .client-portal:has(.connect-chat-open) .client-workspace,
+  .connect-chat-open {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+  }
+  .connect-chat-open {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100%;
+  }
+  .connect-chat-open > div {
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    width: 100%;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
   .connect-chat-open > div > section {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    min-height: 0;
-    height: 100%;
-    overflow: hidden;
+    display: flex !important;
+    flex: 1 1 0% !important;
+    flex-direction: column !important;
+    width: 100%;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
     padding-bottom: 0;
   }
   .connect-chat-open .connect-message-composer {
-    position: absolute !important;
-    inset-inline: 0;
-    bottom: 0;
+    position: relative !important;
+    inset: auto !important;
     z-index: 60;
-    display: block;
-    flex: none;
+    display: block !important;
+    flex: 0 0 auto !important;
     width: 100%;
     max-width: none;
-    margin: 0 !important;
+    margin: .5rem 0 0 !important;
     border-inline: 0;
     border-bottom: 0;
     border-radius: 1rem 1rem 0 0;
     padding: .65rem .75rem calc(.65rem + env(safe-area-inset-bottom));
     background: var(--card);
     box-shadow: 0 -8px 28px rgb(0 0 0 / 14%);
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
   }
   .connect-chat-open [aria-live="polite"] {
-    flex: 1 1 0%;
-    min-height: 0;
-    padding-bottom: 10rem;
-    scroll-padding-bottom: 10rem;
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    padding-bottom: 1rem;
+    scroll-padding-bottom: 1rem;
   }
 }
