@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, CalendarPlus, MessageCircle, PanelRight, Paperclip, Plus, Search, Video } from "lucide-react";
+import { ArrowLeft, ArrowRight, MessageCircle, PanelRight, Plus, Search, Video } from "lucide-react";
 import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
 import { projectsQuery, statusLabel } from "@/lib/projects";
 import { serviceCatalog } from "@/lib/service-catalog";
@@ -62,8 +62,8 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   });
   useEffect(() => { if (selectedId && !rows.some(project => project.id === selectedId)) setSelectedId(null); }, [rows, selectedId]);
   useEffect(() => { const close = () => setDetailsOpen(false); const presence = (event: Event) => setStudioOnline((event as CustomEvent<boolean>).detail === true); window.addEventListener("muchera-connect-close-details", close); window.addEventListener("muchera-connect-presence", presence); return () => { window.removeEventListener("muchera-connect-close-details", close); window.removeEventListener("muchera-connect-presence", presence); }; }, []);
-  return <section aria-labelledby="connect-title" className={`w-full max-w-full min-w-0 ${selected ? "connect-chat-open h-full px-0 pt-0" : "px-3 sm:px-5"}`}>
-    <header className={`mx-auto max-w-screen-2xl ${selected ? "hidden" : "mb-4 px-1 sm:mb-5"}`}><p className="client-kicker">MUCHERA CONNECT</p><div className="mt-2 flex flex-wrap items-end justify-between gap-3"><div><h1 id="connect-title" className="font-display text-3xl sm:text-4xl">Messages</h1><p className="mt-1 text-sm text-muted-foreground">Your private conversations with Muchera Origin.</p></div><span className="inline-flex items-center gap-2 rounded-full border border-line bg-card px-3 py-1.5 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full bg-emerald-500" />Live project chat</span></div></header>
+  return <section aria-label="Muchera Connect conversations" className={`w-full max-w-full min-w-0 ${selected ? "connect-chat-open h-full px-0 pt-0" : "px-3 sm:px-5"}`}>
+    
     {projects.isLoading ? <div className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground" aria-busy="true">Loading your conversations…</div> : projects.isError ? <div role="alert" className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground">Your conversations could not load. Refresh the page and try again.</div> : rows.length ? <div className={`mx-auto grid h-[calc(100dvh-4rem)] min-h-0 w-full min-w-0 max-w-screen-2xl md:h-[calc(100dvh-4.5rem)] grid-cols-1 overflow-hidden border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.25)] sm:rounded-[1.4rem] lg:grid-cols-[15rem_minmax(0,1fr)]`}>
       <aside className={`min-h-0 min-w-0 border-line lg:border-r ${selected ? "hidden lg:flex lg:flex-col" : "flex flex-col"}`} aria-label="Conversations">
         <div className="border-b border-line p-4"><div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Conversations</h2><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{rows.length}</span></div>
