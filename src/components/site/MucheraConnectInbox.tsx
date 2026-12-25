@@ -60,6 +60,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
     if (closeChatTimerRef.current) clearTimeout(closeChatTimerRef.current);
     closeChatTimerRef.current = window.setTimeout(() => { setSelectedId(null); setClosingChat(false); closeChatTimerRef.current = null; }, 190);
   }
+  useEffect(() => () => { if (closeChatTimerRef.current) clearTimeout(closeChatTimerRef.current); }, []);
   const conversationRows = [...rows].sort((a, b) => new Date(latestMessages[b.id]?.created_at ?? b.updated_at).getTime() - new Date(latestMessages[a.id]?.created_at ?? a.updated_at).getTime());
   const filtered = conversationRows.filter(project => {
     const term = search.trim().toLocaleLowerCase();
