@@ -670,7 +670,7 @@ export const getPrintOrderTracking = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: order, error } = await db.from("print_orders")
-      .select("id,order_number,status,created_at,total_amount,subtotal,discount_amount,delivery_fee,turnaround,preferred_date,fulfilment_method,delivery_address,delivery_zone,matatu_destination,matatu_route,matatu_recipient,matatu_recipient_phone,items,artwork_files,status_token_hash")
+      .select("id,order_number,status,created_at,total_amount,subtotal,discount_amount,delivery_fee,turnaround,preferred_date,fulfilment_method,items,artwork_files,status_token_hash")
       .eq("id", data.orderId)
       .maybeSingle();
 
@@ -727,14 +727,8 @@ export const getPrintOrderTracking = createServerFn({ method: "POST" })
       turnaround: order.turnaround,
       preferredDate: order.preferred_date,
       fulfilmentMethod: order.fulfilment_method,
-      deliveryAddress: order.delivery_address,
-      deliveryZone: order.delivery_zone,
-      matatuDestination: order.matatu_destination,
-      matatuRoute: order.matatu_route,
-      matatuRecipient: order.matatu_recipient,
-      matatuRecipientPhone: order.matatu_recipient_phone,
       items,
-      artworkFiles: files.map((file: any) => ({ name: String(file?.name ?? "Artwork file").slice(0, 255) })),
+      artworkFileCount: files.length,
     };
   });
 
