@@ -100,14 +100,16 @@ begin
     )
   );
 
-  perform public.create_user_notification(
-    v_project.user_id,
-    v_notification_title,
-    v_notification_body,
-    '/projects/' || v_project.id::text,
-    'milestone',
-    new.id
-  );
+  if v_project.user_id is not null then
+    perform public.create_user_notification(
+      v_project.user_id,
+      v_notification_title,
+      v_notification_body,
+      '/projects/' || v_project.id::text,
+      'milestone',
+      new.id
+    );
+  end if;
 
   return new;
 end;
