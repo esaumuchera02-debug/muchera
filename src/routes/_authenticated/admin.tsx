@@ -7,13 +7,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { StudioDashboard } from "@/components/site/StudioDashboard";
 import { StudioProfileForm } from "@/components/site/StudioProfileForm";
-import { AdminEnquiries } from "@/components/site/AdminEnquiries";
 import { AdminPrintOrders } from "@/components/site/AdminPrintOrders";
 import { AdminCustomOffers } from "@/components/site/AdminCustomOffers";
 import { AdminTasks } from "@/components/site/AdminTasks";
 import { AdminFinance } from "@/components/site/AdminFinance";
-import { AdminSupportTickets } from "@/components/site/AdminSupportTickets";
-import { MucheraConnectInbox } from "@/components/site/MucheraConnectInbox";
+import { AdminUnifiedInbox } from "@/components/site/AdminUnifiedInbox";
 import { Logo } from "@/components/site/Logo";
 import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
 
@@ -272,15 +270,15 @@ function AdminPage() {
               <div className={`flex items-center ${sidebarCollapsed ? "justify-center" : "justify-end"} px-1 pb-2`}><button type="button" onClick={() => setSidebarCollapsed(value => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">{sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}</button></div>
               {[
                 { heading: "TODAY", items: [{ id: "overview" as AdminTab, label: "Today", icon: LayoutDashboard }, { id: "tasks" as AdminTab, label: "Tasks", icon: ListTodo }] },
-                { heading: "INBOX", items: [{ id: "messages" as AdminTab, label: "Messages", icon: MessageSquareText }, { id: "enquiries" as AdminTab, label: "Enquiries", icon: Mail }, { id: "support" as AdminTab, label: "Support", icon: MessageSquareText }] },
+                { heading: "INBOX", items: [{ id: "messages" as AdminTab, label: "Inbox", icon: MessageSquareText }] },
                 { heading: "WORK", items: [{ id: "projects" as AdminTab, label: "Projects", icon: BriefcaseBusiness }, { id: "print-orders" as AdminTab, label: "Print orders", icon: Printer }, { id: "custom-offers" as AdminTab, label: "Custom offers", icon: FileText }] },
                 { heading: "MONEY", items: [{ id: "finance" as AdminTab, label: "Finance", icon: Banknote }] },
                 { heading: "PREFERENCES", items: [{ id: "settings" as AdminTab, label: "Settings", icon: Settings2 }] },
               ].map(group => <section key={group.heading} className="mb-3 last:mb-0">
                 {!sidebarCollapsed && <p className="px-3 pb-1 pt-3 text-[10px] font-semibold tracking-[.16em] text-muted-foreground">{group.heading}</p>}
-                {group.items.map(({ id, label, icon: Icon }) => <button key={id} id={`admin-tab-desktop-${id}`} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => changeTab(id)} className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors ${sidebarCollapsed ? "justify-center" : ""} ${tab === id ? "bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent)]" : "text-foreground hover:bg-muted"}`} title={sidebarCollapsed ? label : undefined}>
+                {group.items.map(({ id, label, icon: Icon }) => <button key={id} id={`admin-tab-desktop-${id}`} type="button" aria-current={(id === "messages" && ["messages", "enquiries", "support"].includes(tab)) || tab === id ? "page" : undefined} onClick={() => changeTab(id)} className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors ${sidebarCollapsed ? "justify-center" : ""} ${((id === "messages" && ["messages", "enquiries", "support"].includes(tab)) || tab === id) ? "bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent)]" : "text-foreground hover:bg-muted"}`} title={sidebarCollapsed ? label : undefined}>
                   <Icon className="h-4 w-4 shrink-0" />{!sidebarCollapsed && <span className="min-w-0 flex-1">{label}</span>}
-                  {id === "enquiries" && newCount > 0 && <span className="admin-tab-count">{newCount}</span>}
+                  {id === "messages" && newCount > 0 && <span className="admin-tab-count">{newCount}</span>}
                 </button>)}
               </section>)}
             </nav>
@@ -317,13 +315,13 @@ function AdminPage() {
             <section className="admin-activity mt-8" aria-labelledby="activity-heading"><div className="mb-4"><h3 id="activity-heading" className="font-display text-xl">Recent activity</h3><p className="mt-1 text-sm text-muted-foreground">A running view of new requests and project movement.</p></div>{recentActivity.length === 0 ? <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Activity will appear here as clients get in touch and projects move forward.</p> : <ol className="admin-activity-list">{recentActivity.map(item => <li key={item.key}><span className="admin-activity-dot" /><div className="min-w-0 flex-1"><p className="text-[11px] font-semibold uppercase tracking-[.1em] text-[var(--admin-accent)]">{item.kind}</p><p className="mt-1 truncate text-sm font-semibold">{item.title}</p><p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{item.detail}</p></div><time className="shrink-0 text-xs text-muted-foreground" dateTime={item.date} title={new Date(item.date).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}>{relativeTime(item.date)}</time></li>)}</ol>}</section>
           </section>}
           {tab === "projects" && <StudioDashboard initialFilter={projectFilter} focusedProjectId={focusedProjectId} onProjectFocusHandled={() => setFocusedProjectId(null)} highlightedProjectIds={recentProjectIds} />}
-          {tab === "enquiries" && <AdminEnquiries enquiries={enquiries} loading={list.isLoading} error={!!list.error} filter={filter} onFilter={setFilter} highlightedIds={recentEnquiryIds} focusedEnquiryId={focusedEnquiryId} onEnquiryFocusHandled={() => setFocusedEnquiryId(null)} onStatusChanged={event => setEnquiryStatusEvents(current => [event, ...current].slice(0, 12))} />}
+          {["messages", "enquiries", "support"].includes(tab) && <AdminUnifiedInbox activeSection={tab as "messages" | "enquiries" | "support"} onSectionChange={section => changeTab(section)} enquiryProps={{ enquiries, loading: list.isLoading, error: !!list.error, filter, onFilter: setFilter, highlightedIds: recentEnquiryIds, focusedEnquiryId, onEnquiryFocusHandled: () => setFocusedEnquiryId(null), onStatusChanged: event => setEnquiryStatusEvents(current => [event, ...current].slice(0, 12)) }} />}
           {tab === "print-orders" && <AdminPrintOrders />}
           {tab === "custom-offers" && <AdminCustomOffers />}
           {tab === "tasks" && <AdminTasks />}
           {tab === "finance" && <AdminFinance />}
-          {tab === "messages" && <MucheraConnectInbox studio />}
-          {tab === "support" && <AdminSupportTickets />}
+          
+          
           {tab === "settings" && <StudioProfileForm onDirtyChange={setHasUnsavedChanges} />}
             </div>
           </div>
