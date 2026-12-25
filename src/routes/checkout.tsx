@@ -79,6 +79,8 @@ function CheckoutPage() {
   const [discountBusy, setDiscountBusy] = useState(false);
   const [discountMessage, setDiscountMessage] = useState("");
   const [phone, setPhone] = useState("");
+  const [mpesaPhone, setMpesaPhone] = useState("");
+  const [useSameMpesaPhone, setUseSameMpesaPhone] = useState(true);
   const [paymentMessage, setPaymentMessage] = useState("");
   const [createdOrderNumber, setCreatedOrderNumber] = useState("");
   const [createdOrderId, setCreatedOrderId] = useState("");
@@ -123,6 +125,7 @@ function CheckoutPage() {
       setName(typeof metadataName === "string" ? metadataName : "");
       const metadataPhone = toKenyanPhone(String(user.user_metadata?.["phone"] ?? ""));
       setPhone(metadataPhone);
+      setMpesaPhone(metadataPhone);
       setAddress(String(user.user_metadata?.["delivery_address"] ?? ""));
       setZone(String(user.user_metadata?.["delivery_zone"] ?? ""));
     });
@@ -172,6 +175,8 @@ function CheckoutPage() {
       if (typeof saved["email"] === "string") setEmail(saved["email"]);
       if (saved["claimDiscount"] === true) { setClaimDiscount(true); setDiscountVerified(true); }
       if (typeof saved["phone"] === "string") setPhone(saved["phone"]);
+      if (typeof saved["mpesaPhone"] === "string") setMpesaPhone(saved["mpesaPhone"]);
+      if (typeof saved["phone"] === "string" && typeof saved["mpesaPhone"] === "string") setUseSameMpesaPhone(saved["phone"] === saved["mpesaPhone"]);
       if (typeof saved["fulfilment"] === "string" && ["pickup", "delivery", "matatu"].includes(saved["fulfilment"])) setFulfilment(saved["fulfilment"] as Fulfilment);
       if (typeof saved["address"] === "string") setAddress(saved["address"]);
       if (typeof saved["zone"] === "string") setZone(saved["zone"]);
@@ -270,11 +275,12 @@ function CheckoutPage() {
     name: name.trim().length < 2 ? "Enter your full name" : "",
     email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? "" : "Enter a valid email address",
     phone: phoneError(phone),
+    mpesa: useSameMpesaPhone ? "" : phoneError(mpesaPhone),
     company: needEtims && !company.trim() ? "Enter the company name for the eTIMS invoice" : "",
     kraPin: needEtims && !kraPin.trim() ? "Enter the KRA PIN for the eTIMS invoice" : "",
     consent: privacyAcknowledged && ageConfirmation ? "" : "Please confirm both statements to continue",
   };
-  const contactFieldIds = { name: "checkout-name", email: "checkout-email", phone: "checkout-phone", company: "checkout-company", kraPin: "checkout-kra", consent: "checkout-privacy" } as const;
+  const contactFieldIds = { name: "checkout-name", email: "checkout-email", phone: "checkout-phone", mpesa: "checkout-mpesa-phone", company: "checkout-company", kraPin: "checkout-kra", consent: "checkout-privacy" } as const;
   const markTouched = (key: string) => setTouched(current => current[key] ? current : { ...current, [key]: true });
   const fieldError = (key: keyof typeof contactErrors) => (attemptedContact || touched[key]) ? contactErrors[key] : "";
 
@@ -478,7 +484,7 @@ function CheckoutPage() {
       if (!orderId) {
         const created = await createPrintOrder({data:{
           privacyAcknowledged:true,ageConfirmation:true,
-          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,discountSessionToken:claimDiscount && discountVerified ? discountSessionToken : undefined,fulfilment,address,zone,deliveryNotes,
+          name,email,phone,paymentPhone:mpesaPhone || phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,discountSessionToken:claimDiscount && discountVerified ? discountSessionToken : undefined,fulfilment,address,zone,deliveryNotes,
           matatuDestination,matatuRoute,matatuRecipient,matatuRecipientPhone,
           speed,preferredDate:preferredDate || undefined,
           items,
@@ -493,7 +499,7 @@ function CheckoutPage() {
         setCompletedAmount(created.amount);
         const orderSnapshot = {
           orderId: created.orderId, statusToken: created.statusToken, orderNumber: created.orderNumber, amount: created.amount,
-          completedItems: items, name, email, phone, claimDiscount:claimDiscount && discountVerified, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
+          completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, claimDiscount:claimDiscount && discountVerified, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
           deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee,isNairobiCounty:created.isNairobiCounty} : null,
         };
         try { sessionStorage.setItem(checkoutAttemptKey, JSON.stringify(orderSnapshot)); } catch { /* Payment can proceed if session storage is unavailable. */ }
@@ -501,7 +507,7 @@ function CheckoutPage() {
       }
       await requestPrintOrderPayment({data:{orderId,statusToken:orderStatusToken}});
       setPaymentStatus("payment_pending");
-      setPaymentMessage(`M-Pesa prompt sent to ${phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
+      setPaymentMessage(`M-Pesa prompt sent to ${mpesaPhone || phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
     } catch(error) {
       setPaymentMessage(error instanceof Error ? error.message : "We couldn't start your payment. Please check your details and try again.");
       if (orderId) {
@@ -636,9 +642,10 @@ function CheckoutPage() {
                     </div>}
                   </div>
                   <div className="sm:col-span-2">
-                    <PhoneField id="checkout-phone" label="Phone" value={phone} onChange={setPhone} onBlur={() => markTouched("phone")} error={fieldError("phone")} />
-                    <p className="mt-2 text-xs text-muted-foreground">M-PESA prompts are sent only to this phone number saved with your order.</p>
+                    <PhoneField id="checkout-phone" label="Phone" value={phone} onChange={value => { setPhone(value); if (useSameMpesaPhone) setMpesaPhone(value); }} onBlur={() => markTouched("phone")} error={fieldError("phone")} />
+                    <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={useSameMpesaPhone} onChange={event => { setUseSameMpesaPhone(event.target.checked); if (event.target.checked) setMpesaPhone(phone); }} className="h-4 w-4 accent-current" />Use this number for M-Pesa payment</label>
                   </div>
+                  {!useSameMpesaPhone && <div className="sm:col-span-2"><PhoneField id="checkout-mpesa-phone" label="M-Pesa phone number" value={mpesaPhone} onChange={setMpesaPhone} onBlur={() => markTouched("mpesa")} error={fieldError("mpesa")} /><p className="mt-2 text-xs text-muted-foreground">We’ll send the payment prompt to this number.</p></div>}
                 </div>
 
                 <div className={`mt-5 space-y-3 rounded-xl border p-4 ${fieldError("consent") ? "border-destructive" : "border-line"}`}>
@@ -729,7 +736,7 @@ function CheckoutPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2"><p className="text-sm font-bold text-ink">Pay online with M-Pesa</p><span className="rounded-full bg-service-accent px-2 py-0.5 text-[10px] font-bold text-white">RECOMMENDED</span></div>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">Use the secure STK Push below. Safaricom confirmation is matched to this order automatically, so you can track payment status here without sending proof manually.</p>
-                        <p className="mt-2 text-xs font-semibold text-ink">Prompt sent to +254 {[localPhone(phone).slice(0,3),localPhone(phone).slice(3,6),localPhone(phone).slice(6,9)].filter(Boolean).join(" ")}</p>
+                        <p className="mt-2 text-xs font-semibold text-ink">Prompt sent to +254 {[localPhone(mpesaPhone||phone).slice(0,3),localPhone(mpesaPhone||phone).slice(3,6),localPhone(mpesaPhone||phone).slice(6,9)].filter(Boolean).join(" ")}</p>
                       </div>
                     </div>
                   </div>
