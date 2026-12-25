@@ -245,11 +245,6 @@ const LEDGER_TABLES: Record<PaymentLedger, string> = {
   sale: "custom_offer_sale_payments",
 };
 
-function maskPhoneNumber(value: unknown): string {
-  const digits = String(value ?? "").replace(/\D/g, "");
-  return digits.length >= 4 ? `••••${digits.slice(-4)}` : "[invalid]";
-}
-
 async function sendPrintReceipt(printPayment: any, receipt: string | null) {
     try {
       const {data:order,error:orderError}=await db.from("print_orders").select("id,order_number,customer_name,customer_email,customer_phone,items,total_amount,fulfilment_method,delivery_address").eq("id",printPayment.order_id).maybeSingle();
@@ -313,6 +308,8 @@ async function settlePayment(ledger: PaymentLedger, payment: any, receipt: strin
       return;
     }
 
+    // Only the call that performs the first paid transition may send the receipt email.
+    if (settlement.already_settled === true) return;
     await sendPrintReceipt(payment, receipt);
     return;
   }
@@ -410,7 +407,7 @@ export async function handleStkCallback(payload: any) {
     const quickReceipt = String(quickField("MpesaReceiptNumber") ?? "");
     if (!quickReceipt || quickAmount !== Number(quickOfferPayment.amount) || quickPhone !== quickOfferPayment.phone) {
       const reason = !quickReceipt ? "Safaricom callback did not include an M-PESA receipt number." : quickAmount !== Number(quickOfferPayment.amount) ? "Callback amount did not match the requested amount." : "Callback phone number did not match the STK phone number.";
-      console.error("[CUSTOM OFFER STK] Callback verification mismatch:", { checkoutId, reason, quickAmount, expectedAmount: quickOfferPayment.amount, quickPhone: maskPhoneNumber(quickPhone), expectedPhone: maskPhoneNumber(quickOfferPayment.phone) });
+      console.error("[CUSTOM OFFER STK] Callback verification mismatch:", { checkoutId, reason, quickAmount, expectedAmount: quickOfferPayment.amount,  });
       await db.from("custom_offer_sale_payments").update({ result_description: reason, updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
       return;
     }
@@ -500,8 +497,8 @@ export async function handleStkCallback(payload: any) {
     return;
   }
   if (payment.status === "paid") {
+    // A later callback may backfill a missing receipt code, but must not re-send the receipt email.
     if (!payment.mpesa_receipt) return backfillReceipt("project", payment, callback);
-    if (payment.receipt_email_status !== "sent" && payment.receipt_email_status !== "suppressed") await sendVerifiedPaymentReceipt(payment);
     return;
   }
   if (payment.status !== "pending") return;
