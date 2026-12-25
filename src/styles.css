@@ -2365,12 +2365,12 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
   .client-portal-content { min-width: 0; }
   .client-workspace { width: 100%; min-width: 0; padding-top: 1.15rem; padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
   .client-portal-content { padding-bottom: 0 !important; }
-  .client-workspace > .grid { display: flex; min-width: 0; flex-direction: column; gap: 1.15rem; }
-  .client-workspace > .grid > aside { position: static; width: 100%; min-width: 0; gap: .65rem; }
-  .client-workspace > .grid > aside > .flex:first-child { padding: .75rem .85rem; }
+  .client-workspace > div.grid { display: flex; min-width: 0; flex-direction: column; gap: 1.15rem; }
+  .client-workspace > div.grid > aside { position: static; width: 100%; min-width: 0; gap: .65rem; }
+  .client-workspace > div.grid > aside > .flex:first-child { padding: .75rem .85rem; }
   /* The eight-section workspace tabs remain desktop/tablet navigation only. */
-  .client-workspace > .grid > aside nav[aria-label="Client space"] { display: none !important; }
-  .client-workspace > .grid > .min-w-0 { width: 100%; min-width: 0; }
+  .client-workspace > div.grid > aside nav[aria-label="Client space"] { display: none !important; }
+  .client-workspace > div.grid > .min-w-0 { width: 100%; min-width: 0; }
   .client-workspace .client-tab-panel { min-width: 0; overflow-wrap: anywhere; }
   .client-workspace h1 { font-size: clamp(1.8rem, 7.4vw, 2.35rem); line-height: 1.08; overflow-wrap: anywhere; }
   .client-workspace h2 { overflow-wrap: anywhere; }
@@ -2418,7 +2418,7 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
 }
 @media (max-width: 380px) {
   .client-portal-topbar .client-portal-logo { max-width: 7.25rem; }
-  .client-workspace > .grid > aside nav[aria-label="Client space"] button { font-size: .62rem; }
+  .client-workspace > div.grid > aside nav[aria-label="Client space"] button { font-size: .62rem; }
   .client-workspace .grid.grid-cols-2 { gap: .55rem; }
   .client-workspace .grid.grid-cols-2 > * { padding: .75rem; }
   .client-portal-bottom-nav { padding-inline: .15rem; }
@@ -2426,15 +2426,15 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   /* Tablet: one full-width horizontal client nav above the workspace content. */
-  .client-workspace > .grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-  .client-workspace > .grid > aside { min-width: 0; }
-  .client-workspace > .grid > aside nav[aria-label="Client space"] {
+  .client-workspace > div.grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .client-workspace > div.grid > aside { min-width: 0; }
+  .client-workspace > div.grid > aside nav[aria-label="Client space"] {
     flex-wrap: nowrap;
     scrollbar-width: none;
     overscroll-behavior-inline: contain;
   }
-  .client-workspace > .grid > aside nav[aria-label="Client space"]::-webkit-scrollbar { display: none; }
-  .client-workspace > .grid > aside nav[aria-label="Client space"] button { flex: 0 0 auto; }
+  .client-workspace > div.grid > aside nav[aria-label="Client space"]::-webkit-scrollbar { display: none; }
+  .client-workspace > div.grid > aside nav[aria-label="Client space"] button { flex: 0 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .client-portal-bottom-nav, .client-workspace * { scroll-behavior: auto; }
