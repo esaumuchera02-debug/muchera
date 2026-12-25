@@ -13,6 +13,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const projects = useQuery(projectsQuery(studio));
   const rows = projects.data ?? [];
   const [latestMessages, setLatestMessages] = useState<Record<string, LatestMessage>>({});
+  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const projectIds = useMemo(() => rows.map(project => project.id), [rows]);
 
   useEffect(() => {
@@ -30,6 +31,26 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
         if (!next[message.project_id]) next[message.project_id] = message;
       }
       setLatestMessages(next);
+      const { data: auth } = await supabase.auth.getUser();
+      if (!auth.user) { setUnreadCounts({}); return; }
+      const { data: incoming, error: incomingError } = await (supabase as any).from("project_messages")
+        .select("id,project_id")
+        .in("project_id", projectIds)
+        .neq("sender_id", auth.user.id)
+        .order("created_at", { ascending: false })
+        .limit(1000);
+      if (!active || incomingError) return;
+      const incomingRows = (incoming ?? []) as Array<{ id: string; project_id: string }>;
+      if (!incomingRows.length) { setUnreadCounts({}); return; }
+      const { data: reads, error: readsError } = await (supabase as any).from("project_message_reads")
+        .select("message_id")
+        .eq("reader_id", auth.user.id)
+        .in("message_id", incomingRows.map(message => message.id));
+      if (!active || readsError) return;
+      const readIds = new Set((reads ?? []).map((receipt: { message_id: string }) => receipt.message_id));
+      const counts: Record<string, number> = {};
+      for (const message of incomingRows) if (!readIds.has(message.id)) counts[message.project_id] = (counts[message.project_id] ?? 0) + 1;
+      setUnreadCounts(counts);
     };
     void loadLatest();
     const channel = supabase.channel(`connect-inbox-${studio ? "studio" : "client"}`)
@@ -40,6 +61,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   }, [projectIds, studio]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [meetingDialogOpen, setMeetingDialogOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [search, setSearch] = useState("");
   const selected = rows.find(project => project.id === selectedId) ?? null;
   const conversationRows = [...rows].sort((a, b) => new Date(latestMessages[b.id]?.created_at ?? b.updated_at).getTime() - new Date(latestMessages[a.id]?.created_at ?? a.updated_at).getTime());
@@ -66,7 +88,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
 
     {projects.isLoading ? <div className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground" aria-busy="true">Loading your conversations…</div>
       : projects.isError ? <div role="alert" className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground">Your conversations could not load. Refresh the page and try again.</div>
-      : rows.length ? <div className="grid min-h-[min(76vh,820px)] overflow-hidden rounded-[1.4rem] border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.35)] lg:grid-cols-[19rem_minmax(0,1fr)]">
+      : rows.length ? <div className="grid min-h-[min(76vh,820px)] overflow-hidden rounded-[1.4rem] border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.35)] lg:grid-cols-[19rem_minmax(0,1fr)_20rem]">
         <aside className={`min-h-0 border-line lg:border-r ${selected ? "hidden lg:flex lg:flex-col" : "flex flex-col"}`} aria-label="Conversations">
           <div className="border-b border-line p-4">
             <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">All conversations</h2><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{rows.length}</span></div>
@@ -81,8 +103,8 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
               const preview = latest?.body || "No messages yet — say hello";
               const when = latest ? new Date(latest.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "short" }) : "";
               return <button key={project.id} type="button" onClick={() => setSelectedId(project.id)} aria-current={active ? "true" : undefined} className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition-colors ${active ? "border-line bg-muted/80 shadow-sm" : "border-transparent hover:bg-muted/60"}`}>
-                <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted text-foreground"><MessageCircle className="h-5 w-5" /><span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500" /></span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{participant}</span><span className="mt-0.5 block truncate text-xs font-medium text-foreground/80">{project.title} · {service}</span><span className="mt-1 block truncate text-xs text-muted-foreground">{preview}</span><span className="mt-1 block truncate text-[11px] text-muted-foreground">{statusLabel(project.status)}{when ? ` · ${when}` : ""}</span></span>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted text-foreground"><MessageCircle className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{participant}</span><span className="mt-0.5 block truncate text-xs font-medium text-foreground/80">{project.title} · {service}</span><span className={`mt-1 block truncate text-xs ${unreadCounts[project.id] ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{preview}</span>{!!unreadCounts[project.id] && <span className="mt-1 inline-flex min-w-5 items-center justify-center rounded-full bg-foreground px-1.5 py-0.5 text-[10px] font-semibold text-background" aria-label={`${unreadCounts[project.id]} unread messages`}>{unreadCounts[project.id] > 99 ? "99+" : unreadCounts[project.id]}</span>}<span className="mt-1 block truncate text-[11px] text-muted-foreground">{statusLabel(project.status)}{when ? ` · ${when}` : ""}</span></span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
               </button>;
             }) : <p className="p-4 text-center text-sm text-muted-foreground">No conversations match that search.</p>}
@@ -96,10 +118,10 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
               <button type="button" onClick={() => setSelectedId(null)} aria-label="Back to conversations" className="grid h-9 w-9 shrink-0 place-items-center rounded-full hover:bg-muted lg:hidden"><ArrowLeft className="h-4 w-4" /></button>
               <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"><MessageCircle className="h-5 w-5" /></span>
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{studio ? (selected.contact_name || "Client") : "Muchera Origin"}</span><span className="block truncate text-xs text-muted-foreground">{selected.title} · {serviceCatalog.find(item => item.slug === selected.service_slug)?.name ?? "Studio project"} · {statusLabel(selected.status)}</span></span>
-              <div className="ml-auto flex shrink-0 items-center gap-1"><button type="button" onClick={() => setMeetingDialogOpen(true)} aria-label="Schedule a meeting" title="Schedule a meeting" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><CalendarPlus className="h-5 w-5" /></button><button type="button" onClick={() => setMeetingDialogOpen(true)} aria-label="Video call options" title="Video call options" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Video className="h-5 w-5" /></button><button type="button" onClick={() => document.getElementById(`workroom-file-input-${selected.id}`)?.click()} aria-label="Attach a file" title="Attach a file" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Paperclip className="h-5 w-5" /></button></div>
+              <div className="ml-auto flex shrink-0 items-center gap-1"><button type="button" onClick={() => setDetailsOpen(true)} aria-label="View meetings and files" title="View meetings and files" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><CalendarPlus className="h-5 w-5" /></button><button type="button" onClick={() => setMeetingDialogOpen(true)} aria-label="Request a meeting" title="Request a meeting" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Video className="h-5 w-5" /></button><button type="button" onClick={() => document.getElementById(`workroom-file-input-${selected.id}`)?.click()} aria-label="Attach a file" title="Attach a file" className="grid h-10 w-10 place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><Paperclip className="h-5 w-5" /></button></div>
             </header>
             <div className="min-h-0 flex-1 overflow-y-auto bg-background/40 px-3 py-2 sm:px-5">
-              <ProjectWorkroom key={selected.id} projectId={selected.id} studio={studio} inbox openMeetingDialog={meetingDialogOpen} onMeetingDialogClose={() => setMeetingDialogOpen(false)} />
+              <ProjectWorkroom key={selected.id} projectId={selected.id} studio={studio} inbox openMeetingDialog={meetingDialogOpen} detailsOpen={detailsOpen} onDetailsClose={() => setDetailsOpen(false)} onMeetingDialogClose={() => setMeetingDialogOpen(false)} />
             </div>
           </> : <div className="hidden flex-1 flex-col items-center justify-center p-8 text-center lg:flex"><span className="grid h-16 w-16 place-items-center rounded-full bg-muted"><MessageCircle className="h-7 w-7 text-muted-foreground" /></span><h2 className="mt-4 font-display text-xl">Your inbox is ready</h2><p className="mt-2 max-w-xs text-sm text-muted-foreground">Choose a conversation on the left. Your messages, shared files and meetings will open here.</p></div>}
         </div>
