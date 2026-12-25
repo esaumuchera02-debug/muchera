@@ -1,7 +1,7 @@
 import { WrappedPromoBanner } from "@/components/site/WrappedPromoBanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Clapperboard, Eye, MessageCircle, Palette, Printer, Sparkles, Video } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Clapperboard, Eye, FileCheck2, LockKeyhole, MapPin, MessageCircle, PackageCheck, Palette, Printer, ShieldCheck, Smartphone, Sparkles, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
@@ -147,6 +147,63 @@ function Home() {
           </Reveal>
         </div>
         <a className="origin-scroll-cue" href="#trusted" aria-label="Scroll to explore"><span /></a>
+      </section>
+
+      <section className="border-y border-line bg-paper-2/70 py-12 sm:py-16" aria-labelledby="order-online-heading">
+        <div className="container-x">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="origin-eyebrow">A CLEARER WAY TO ORDER</p>
+            <h2 id="order-online-heading" className="mt-3 font-display text-3xl tracking-tight sm:text-4xl">Your print order, <span className="text-service-accent">on your terms.</span></h2>
+            <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">Start online when it suits you. Review the options and estimate, choose collection or an available delivery method, then decide when you're ready to place the order.</p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button asChild size="xl" className="origin-primary-btn"><Link to="/services">Browse services & start an order <ArrowRight /></Link></Button>
+              <Button asChild size="xl" variant="outline" className="origin-ghost-btn"><a href={contact.whatsapp + "?text=" + encodeURIComponent("Hello Muchera Origin, I have a question before placing an online order.")} target="_blank" rel="noopener noreferrer">Ask us before ordering <MessageCircle /></a></Button>
+            </div>
+          </div>
+
+          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <article className="rounded-2xl border border-line bg-card p-5">
+              <FileCheck2 className="h-6 w-6 text-service-accent" aria-hidden="true" />
+              <h3 className="mt-4 font-semibold">1. Choose your service</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">Explore print options and provide the document or job details the service asks for.</p>
+            </article>
+            <article className="rounded-2xl border border-line bg-card p-5">
+              <Eye className="h-6 w-6 text-service-accent" aria-hidden="true" />
+              <h3 className="mt-4 font-semibold">2. Review the estimate</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">Check quantities, print choices, fulfilment and the estimated total before submitting.</p>
+            </article>
+            <article className="rounded-2xl border border-line bg-card p-5">
+              <Smartphone className="h-6 w-6 text-service-accent" aria-hidden="true" />
+              <h3 className="mt-4 font-semibold">3. Pay with M-Pesa</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">Where online checkout is available, approve the STK prompt on your phone. Never enter your M-Pesa PIN on this website.</p>
+            </article>
+            <article className="rounded-2xl border border-line bg-card p-5">
+              <PackageCheck className="h-6 w-6 text-service-accent" aria-hidden="true" />
+              <h3 className="mt-4 font-semibold">4. Follow your order</h3>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">Use the private tracking link in your order confirmation to check payment and production progress.</p>
+            </article>
+          </div>
+
+          <div className="mt-6 grid gap-3 lg:grid-cols-3">
+            <div className="flex gap-3 rounded-2xl border border-line bg-card p-5">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-service-accent" aria-hidden="true" />
+              <div><h3 className="text-sm font-semibold">Know how your information is used</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">We explain what information and uploaded files may be used for, the service providers involved and how to make a privacy request.</p><Link to="/privacy" className="mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-semibold underline underline-offset-4">Read our privacy policy <ArrowUpRight className="h-3.5 w-3.5" /></Link></div>
+            </div>
+            <div className="flex gap-3 rounded-2xl border border-line bg-card p-5">
+              <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-service-accent" aria-hidden="true" />
+              <div><h3 className="text-sm font-semibold">Payment status is not assumed</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">An order should show as paid only after payment verification. If a prompt is still pending, don't pay again until its status is resolved.</p></div>
+            </div>
+            <div className="flex gap-3 rounded-2xl border border-line bg-card p-5">
+              <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-service-accent" aria-hidden="true" />
+              <div><h3 className="text-sm font-semibold">A real studio to contact</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">MUCHERA ORIGIN is an independent creative studio in Ngara, Nairobi, Kenya.</p><a href={contact.whatsapp} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-8 items-center gap-1 text-xs font-semibold underline underline-offset-4">Contact the studio <ArrowUpRight className="h-3.5 w-3.5" /></a></div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl bg-foreground px-5 py-5 text-background sm:flex-row sm:items-center sm:px-7">
+            <div><p className="text-sm font-semibold">Prefer to speak to someone first?</p><p className="mt-1 text-xs text-background/70">Ask about pricing, artwork or the right service before placing an order.</p></div>
+            <a href={contact.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-background px-5 text-sm font-semibold text-foreground sm:w-auto">WhatsApp Muchera <MessageCircle className="h-4 w-4" /></a>
+          </div>
+        </div>
       </section>
 
       <ProductMarquee />
