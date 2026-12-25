@@ -62,6 +62,12 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
   const canSend = body.trim().length > 0 && body.trim().length <= 5000;
   const quickReplies = studio ? ["Thanks for the update — we’re on it.", "Your proof is ready for review.", "We’ll share the next update shortly."] : ["Any update?", "Approved for print.", "Please confirm pickup time."];
   const nextConfirmedMeeting = useMemo(() => meetings.filter(meeting => meeting.status === "confirmed" && meeting.meeting_url && new Date(meeting.starts_at).getTime() >= Date.now()).sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0] ?? null, [meetings]);
+  useEffect(() => {
+    if (!isRecording) { setRecordingSeconds(0); return; }
+    const startedAt = Date.now();
+    const timer = window.setInterval(() => setRecordingSeconds(Math.floor((Date.now() - startedAt) / 1000)), 250);
+    return () => window.clearInterval(timer);
+  }, [isRecording]);
   useEffect(() => () => {
     const recorder = mediaRecorderRef.current;
     if (recorder?.state === "recording") { recorder.onstop = null; recorder.stop(); }
