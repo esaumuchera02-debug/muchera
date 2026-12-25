@@ -17,7 +17,6 @@ function PublicCustomOffer() {
   const { token } = Route.useParams();
   const queryClient = useQueryClient();
   const offerQuery = useQuery({ queryKey: ["public-custom-offer", token], queryFn: () => getPublicCustomOffer({ data: { token } }) });
-  const [phone, setPhone] = useState("");
   const [amount, setAmount] = useState("");
   const [busy, setBusy] = useState(false);
   const offer = offerQuery.data;
@@ -29,11 +28,10 @@ function PublicCustomOffer() {
     finally { setBusy(false); }
   }
   async function pay() {
-    const normalized = phone.replace(/\D/g, "").replace(/^0/, "254").replace(/^\+/, "");
     const value = Number(amount);
-    if (!/^254[17]\d{8}$/.test(normalized) || !Number.isSafeInteger(value) || value <= 0 || value > Number(offer?.balance)) { toast.error("Enter a valid Kenyan number and an amount within the outstanding balance."); return; }
+    if (!Number.isSafeInteger(value) || value <= 0 || value > Number(offer?.balance)) { toast.error("Enter an amount within the outstanding balance."); return; }
     setBusy(true);
-    try { await requestCustomOfferPayment({ data: { token, phone: normalized, amount: value } }); toast.success("M-PESA prompt sent. Complete it on your phone."); }
+    try { await requestCustomOfferPayment({ data: { token, amount: value } }); toast.success("M-PESA prompt sent to the phone saved with this offer. Complete it on your phone."); }
     catch (error) { toast.error(error instanceof Error ? error.message : "Could not send the M-PESA prompt."); }
     finally { setBusy(false); }
   }
@@ -46,7 +44,7 @@ function PublicCustomOffer() {
     {offer.notes&&<div className="mt-6 rounded-xl bg-muted/40 p-4"><h2 className="text-sm font-semibold">Notes</h2><p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{offer.notes}</p></div>}{offer.terms&&<div className="mt-4 rounded-xl border p-4"><h2 className="text-sm font-semibold">Terms</h2><p className="mt-2 whitespace-pre-wrap text-sm text-muted-foreground">{offer.terms}</p></div>}
     {offer.expires_at&&<p className="mt-5 text-xs text-muted-foreground">Offer expires {new Date(offer.expires_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"})} EAT.</p>}
     {offer.status==="sent"&&!expired&&<div className="mt-7 flex flex-wrap gap-3"><Button disabled={busy} onClick={()=>void respond("accepted")}>Accept offer</Button><Button variant="outline" disabled={busy} onClick={()=>void respond("declined")}>Decline</Button></div>}
-    {offer.status==="accepted"||offer.status==="partially_paid"?<div className="mt-7 rounded-2xl border p-5"><h2 className="font-semibold">Pay securely with M-PESA</h2><p className="mt-1 text-sm text-muted-foreground">You can pay the full balance or make a partial payment. A prompt will be sent to your phone.</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="text-xs font-medium">M-PESA phone number<Input value={phone} onChange={event=>setPhone(event.target.value)} placeholder="07XXXXXXXX" className="mt-2"/></label><label className="text-xs font-medium">Amount (KES)<Input value={amount} onChange={event=>setAmount(event.target.value)} inputMode="numeric" placeholder={String(offer.balance)} className="mt-2"/></label></div><Button disabled={busy||expired||Number(offer.balance)<=0} onClick={()=>void pay()} className="mt-4 w-full sm:w-auto">{busy?"Please wait…":"Send M-PESA prompt"}</Button></div>:null}
+    {offer.status==="accepted"||offer.status==="partially_paid"?<div className="mt-7 rounded-2xl border p-5"><h2 className="font-semibold">Pay securely with M-PESA</h2><p className="mt-1 text-sm text-muted-foreground">You can pay the full balance or make a partial payment. A prompt will be sent to your phone.</p><div className="mt-4 grid gap-3"><p className="text-xs text-muted-foreground">The payment prompt will go to the phone number saved with this offer.</p><label className="text-xs font-medium">Amount (KES)<Input value={amount} onChange={event=>setAmount(event.target.value)} inputMode="numeric" placeholder={String(offer.balance)} className="mt-2"/></label></div><Button disabled={busy||expired||Number(offer.balance)<=0} onClick={()=>void pay()} className="mt-4 w-full sm:w-auto">{busy?"Please wait…":"Send M-PESA prompt"}</Button></div>:null}
     {(offer.payments as any[]).length>0&&<div className="mt-7 rounded-2xl border p-5"><h2 className="font-semibold">Confirmed payment history</h2><div className="mt-3 divide-y">{(offer.payments as any[]).map((payment,index)=><div key={payment.mpesa_receipt||index} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"><div><p className="font-medium">{payment.mpesa_receipt||"M-PESA payment"}</p><p className="mt-1 text-xs text-muted-foreground">{payment.paid_at?new Date(payment.paid_at).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"}):"Confirmed"}</p></div><p className="font-semibold">{money(Number(payment.amount))}</p></div>)}</div></div>}
     {offer.status==="paid"&&<p className="mt-7 rounded-xl bg-muted p-4 text-sm font-semibold">This offer has been fully paid. Thank you.</p>}
     {offer.status==="declined"&&<p className="mt-7 rounded-xl bg-muted p-4 text-sm">You declined this offer.</p>}
