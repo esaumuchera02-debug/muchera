@@ -78,7 +78,7 @@ export const getPublicCustomOffer = createServerFn({ method: "GET" })
       .select("id,offer_number,client_name,title,description,line_items,subtotal,discount,total_amount,deposit_amount,notes,terms,status,expires_at,created_at")
       .eq("access_token_hash", hash).maybeSingle();
     if (error || !offer) throw new Error("This offer link is invalid or no longer available.");
-    if (offer.expires_at && new Date(offer.expires_at).getTime() <= Date.now()) {
+    if (offer.status === "expired" || (offer.expires_at && new Date(offer.expires_at).getTime() <= Date.now())) {
       throw new Error("This offer link is invalid or no longer available.");
     }
     const { data: payments } = await db.from("custom_offer_payments").select("amount,status,mpesa_receipt,paid_at").eq("offer_id", offer.id).eq("status", "paid").order("paid_at", { ascending: true });
