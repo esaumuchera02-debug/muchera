@@ -186,7 +186,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
       setError("Choose a future time and a meeting duration of up to three hours."); return;
     }
     setBusy(true); setError(""); setNotice("");
-    let attachment: { id: string; path: string; name: string; mimeType: string; size: number } | null = null;
+    let attachment: { path: string; name: string; mimeType: string; size: number } | null = null;
     if (meetingAttachment) {
       if (!allowedTypes.has(meetingAttachment.type) || meetingAttachment.size < 1 || meetingAttachment.size > 20 * 1024 * 1024) {
         setError("Use a PDF, image, ZIP, MP4, DOCX, XLSX or audio file up to 20 MB."); setBusy(false); return;
@@ -195,28 +195,24 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
       const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
       const uploaded = await supabase.storage.from("project-workroom-files").upload(path, meetingAttachment, { contentType: meetingAttachment.type, upsert: false });
       if (uploaded.error) { setError("Meeting attachment upload failed. The meeting was not requested."); setBusy(false); return; }
-      const fileRecord = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: meetingAttachment.name.slice(0, 180), storage_path: path, mime_type: meetingAttachment.type, size_bytes: meetingAttachment.size }).select("id").single();
-      if (fileRecord.error || !fileRecord.data) {
-        await supabase.storage.from("project-workroom-files").remove([path]);
-        setError("The meeting attachment could not be saved to secure project storage."); setBusy(false); return;
-      }
-      attachment = { id: fileRecord.data.id, path, name: meetingAttachment.name.slice(0, 180), mimeType: meetingAttachment.type, size: meetingAttachment.size };
+      attachment = { path, name: meetingAttachment.name.slice(0, 180), mimeType: meetingAttachment.type, size: meetingAttachment.size };
     }
     const result = rescheduleMeetingId
       ? await (supabase as any).rpc("reschedule_project_meeting", { p_meeting_id: rescheduleMeetingId, p_title: title.trim(), p_agenda: agenda.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString() }).then(({ data, error }: { data: string | null; error: unknown }) => ({ data: data ? { id: data } : null, error }))
       : await (supabase as any).from("project_meetings").insert({ project_id: projectId, created_by: userId, title: title.trim(), agenda: agenda.trim(), meeting_type: "project_review", meeting_channel: "video", starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: "Africa/Nairobi", meeting_provider: preferredProvider === "none" ? null : preferredProvider }).select("id").single();
     if (result.error || !result.data) {
-      if (attachment) {
-        await (supabase as any).from("project_files").delete().eq("id", attachment.id);
-        await supabase.storage.from("project-workroom-files").remove([attachment.path]);
-      }
+      if (attachment) await supabase.storage.from("project-workroom-files").remove([attachment.path]);
       setError("Meeting request could not be sent. Please check the date and try again.");
     } else {
+      let attachmentSaved = true;
       if (attachment) {
-        const shared = await (supabase as any).from("project_messages").insert({ project_id: projectId, sender_id: userId, body: `Shared a file for the meeting: ${attachment.name}`, kind: "file", metadata: { file_id: attachment.id, file_name: attachment.name, mime_type: attachment.mimeType, size_bytes: attachment.size, meeting_id: result.data.id, meeting_title: title.trim() } });
-        if (shared.error) setNotice("Meeting request sent. The attachment is available in Shared files.");
-        else setNotice("Meeting request and attachment sent. The studio will confirm the meeting.");
-      } else setNotice(rescheduleMeetingId ? "Reschedule request sent. The previous meeting has been cancelled and the studio will confirm the new time." : "Meeting request sent. The studio will confirm it and share joining details.");
+        const fileRecord = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: attachment.name, storage_path: attachment.path, mime_type: attachment.mimeType, size_bytes: attachment.size }).select("id").single();
+        if (fileRecord.error || !fileRecord.data) {
+          attachmentSaved = false;
+          await supabase.storage.from("project-workroom-files").remove([attachment.path]);
+        }
+      }
+      setNotice(attachment ? (attachmentSaved ? "Meeting request and attachment sent. The attachment is available in the project conversation." : "Meeting request sent, but the attachment could not be saved. You can upload it in the conversation.") : rescheduleMeetingId ? "Reschedule request sent. The previous meeting has been cancelled and the studio will confirm the new time." : "Meeting request sent. The studio will confirm it and share joining details.");
       setAgenda(""); setMeetingAttachment(null); setRescheduleMeetingId(null); setPreferredProvider("none"); setMeetingDialogOpen(false); onMeetingDialogClose?.(); await refresh().catch(() => undefined);
     }
     setBusy(false);
