@@ -5,6 +5,7 @@ import { Logo } from "@/components/site/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { ProjectsList } from "@/components/site/ProjectsList";
 import { projectsQuery } from "@/lib/projects";
+import { useUnreadProjectMessageCount } from "@/lib/project-unread";
 
 type PortalUser = { name: string; email: string };
 export const Route = createFileRoute("/_authenticated/projects")({
@@ -20,6 +21,7 @@ function ClientPortalLayout() {
   const isProjectDetail = useRouterState({ select: state => state.location.pathname.startsWith("/projects/") && state.location.pathname !== "/projects/" });
   const currentUrl = useRouterState({ select: state => state.location.href });
   const activeTab = new URL(currentUrl, "https://muchera.co.ke").searchParams.get("tab") ?? "projects";
+  const unreadMessageCount = useUnreadProjectMessageCount();
   useEffect(() => {
     let active = true;
     const load = async () => {
@@ -65,7 +67,7 @@ function ClientPortalLayout() {
     <div className="client-portal-content"><Outlet /></div>
     <nav aria-label="Client workspace navigation" className="client-portal-bottom-nav px-2 pt-2 pb-2 backdrop-blur-xl">
       <Link to="/projects" search={{ tab: "home" }} aria-current={["home", "projects"].includes(activeTab) ? "page" : undefined} className="client-bottom-link"><FolderOpen className="h-5 w-5" /><span>Home</span></Link>
-      <Link to="/projects" search={{ tab: "connect" }} aria-current={activeTab === "connect" ? "page" : undefined} className="client-bottom-link"><MessageSquareText className="h-5 w-5" /><span>Messages</span></Link>
+      <Link to="/projects" search={{ tab: "connect" }} aria-current={activeTab === "connect" ? "page" : undefined} aria-label={unreadMessageCount > 0 ? `Messages, ${unreadMessageCount} unread` : "Messages"} className="client-bottom-link"><span className="relative inline-flex"><MessageSquareText className="h-5 w-5" />{unreadMessageCount > 0 && <span aria-label={`${unreadMessageCount} unread messages`} className="absolute -right-3 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full border-2 border-background bg-red-600 px-1 text-[9px] font-bold leading-none text-white shadow-sm">{unreadMessageCount > 99 ? "99+" : unreadMessageCount}</span>}</span><span>Messages</span></Link>
       <Link to="/projects" search={{ tab: "orders" }} aria-current={["orders", "projects", "print-orders", "new"].includes(activeTab) ? "page" : undefined} className="client-bottom-link"><ShoppingBag className="h-5 w-5" /><span>Orders</span></Link>
       <Link to="/projects" search={{ tab: "files-invoices" }} aria-current={["files-invoices", "files", "invoices"].includes(activeTab) ? "page" : undefined} className="client-bottom-link"><FileText className="h-5 w-5" /><span>Files &amp; invoices</span></Link>
       <Link to="/projects" search={{ tab: "account" }} aria-current={["account", "profile", "help"].includes(activeTab) ? "page" : undefined} className="client-bottom-link"><UserRound className="h-5 w-5" /><span>Account</span></Link>
