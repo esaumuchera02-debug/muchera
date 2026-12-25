@@ -109,7 +109,7 @@ export const requestCustomOfferPayment = createServerFn({ method: "POST" })
     const { data: offer, error } = await db.from("custom_offers").select("id,offer_number,total_amount,status,expires_at,client_phone").eq("access_token_hash", hash).maybeSingle();
     if (error || !offer || !["accepted", "partially_paid"].includes(offer.status)) throw new Error("Accept this offer before making a payment.");
     const phone = kenyanPhoneSchema.parse(offer.client_phone);
-    if (offer.expires_at && new Date(offer.expires_at).getTime() < Date.now()) throw new Error("This offer has expired.");
+    if (offer.expires_at && new Date(offer.expires_at).getTime() <= Date.now()) throw new Error("This offer link is invalid or no longer available.");
     const { data: paidRows, error: paidRowsError } = await db.from("custom_offer_payments").select("amount").eq("offer_id", offer.id).eq("status", "paid");
     if (paidRowsError) throw new Error("We could not verify the payments already received. Please try again.");
     const paid = (paidRows ?? []).reduce((sum: number, row: any) => sum + Number(row.amount), 0);
