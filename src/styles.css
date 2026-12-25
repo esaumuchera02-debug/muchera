@@ -3722,3 +3722,7 @@ body { min-width: 320px; }
 .connect-quick-replies-enter { transform-origin:top; animation:connect-quick-replies-in 180ms ease-out both; }
 @keyframes connect-quick-replies-in { from { opacity:0; transform:translateY(-5px) scaleY(.94); } to { opacity:1; transform:translateY(0) scaleY(1); } }
 @media (prefers-reduced-motion:reduce) { .connect-quick-replies-enter { animation:none!important; } }
+
+.connect-chat-screen-exit { animation:connect-chat-slide-out 180ms cubic-bezier(.4,0,.7,.2) both; pointer-events:none; }
+@keyframes connect-chat-slide-out { to { opacity:0; transform:translateX(18px); } }
+@media (prefers-reduced-motion:reduce) { .connect-chat-screen-exit { animation:none!important; } }
