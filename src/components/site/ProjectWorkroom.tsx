@@ -285,7 +285,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
         }
       };
       recorder.onstop = () => {
-        const mimeType = (recorder.mimeType || "audio/webm").split(";")[0];
+        const mimeType = (recorder.mimeType || "audio/webm").split(";")[0] ?? "audio/webm";
         const blob = new Blob(recordingChunksRef.current, { type: mimeType });
         if (blob.size > 0 && blob.size <= 20 * 1024 * 1024 && allowedTypes.has(mimeType)) {
           const extension = mimeType === "audio/mp4" ? "m4a" : mimeType === "audio/ogg" ? "ogg" : mimeType === "audio/mpeg" ? "mp3" : "webm";
