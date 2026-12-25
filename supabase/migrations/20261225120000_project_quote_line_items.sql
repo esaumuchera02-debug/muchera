@@ -24,6 +24,9 @@ begin
   if jsonb_array_length(new.line_items) > 30 then
     raise exception 'A quote can contain at most 30 line items';
   end if;
+  if tg_op = 'INSERT' and jsonb_array_length(new.line_items) = 0 then
+    raise exception 'New quotes must include at least one itemized line';
+  end if;
 
   for v_item in select value from jsonb_array_elements(new.line_items)
   loop
