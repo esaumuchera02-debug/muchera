@@ -69,8 +69,6 @@ async function hashArtworkReservationToken(token: string) {
 const DELIVERY_ORIGIN = "Highlands Plaza, Ground Floor, opposite Qwetu Parklands, Ngara, Nairobi, Kenya";
 const DELIVERY_BASE_FEE_KES = 150;
 const DELIVERY_PER_KM_KES = 30;
-const deliveryQuoteCache = new Map<string, { value: { distanceKm: number; deliveryFee: number; isNairobiCounty: boolean }; expiresAt: number }>();
-
 async function reservePrintDeliveryQuote() {
   const ip = getRequestIP({ xForwardedFor: true });
   const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
@@ -110,8 +108,17 @@ async function calculatePrintDelivery(address: string, zone: string) {
   const destination = [address.trim(), zone.trim(), "Kenya"].filter(Boolean).join(", ");
   const cacheDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(destination.toLowerCase().replace(/\s+/g, " ").trim()));
   const cacheKey = Array.from(new Uint8Array(cacheDigest), byte => byte.toString(16).padStart(2, "0")).join("");
-  const cached = deliveryQuoteCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) return cached.value;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db = supabaseAdmin as any;
+  const { data: cachedQuote, error: cacheReadError } = await db.from("print_delivery_quote_cache")
+    .select("distance_km,delivery_fee,is_nairobi_county")
+    .eq("destination_hash", cacheKey).gt("expires_at", new Date().toISOString()).maybeSingle();
+  if (cacheReadError) console.warn("[PRINT DELIVERY] Quote cache lookup failed.", { code: cacheReadError.code ?? "unknown" });
+  if (cachedQuote) return {
+    distanceKm: Number(cachedQuote.distance_km),
+    deliveryFee: Number(cachedQuote.delivery_fee),
+    isNairobiCounty: cachedQuote.is_nairobi_county === true,
+  };
   await reservePrintDeliveryQuote();
   const response = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
     method: "POST",
@@ -146,11 +153,14 @@ async function calculatePrintDelivery(address: string, zone: string) {
     throw new Error("That delivery location is outside our current online delivery range. Please contact Muchera on WhatsApp.");
   }
   const quote = { distanceKm, deliveryFee, isNairobiCounty };
-  if (deliveryQuoteCache.size >= 500) {
-    for (const [key, entry] of deliveryQuoteCache) if (entry.expiresAt <= Date.now()) deliveryQuoteCache.delete(key);
-    if (deliveryQuoteCache.size >= 500) deliveryQuoteCache.clear();
-  }
-  deliveryQuoteCache.set(cacheKey, { value: quote, expiresAt: Date.now() + 2 * 60_000 });
+  const { error: cacheWriteError } = await db.from("print_delivery_quote_cache").upsert({
+    destination_hash: cacheKey,
+    distance_km: distanceKm,
+    delivery_fee: deliveryFee,
+    is_nairobi_county: isNairobiCounty,
+    expires_at: new Date(Date.now() + 2 * 60_000).toISOString(),
+  }, { onConflict: "destination_hash" });
+  if (cacheWriteError) console.warn("[PRINT DELIVERY] Quote cache write failed.", { code: cacheWriteError.code ?? "unknown" });
   return quote;
 }
 
