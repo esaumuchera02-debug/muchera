@@ -485,7 +485,7 @@ function CheckoutPage() {
       if (!orderId) {
         const created = await createPrintOrder({data:{
           privacyAcknowledged:true,ageConfirmation:true,
-          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,discountSessionToken:claimDiscount && discountVerified ? discountSessionToken : undefined,fulfilment,address,zone,deliveryNotes,
+          name,email,phone,paymentPhone:mpesaPhone || phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,discountSessionToken:claimDiscount && discountVerified ? discountSessionToken : undefined,fulfilment,address,zone,deliveryNotes,
           matatuDestination,matatuRoute,matatuRecipient,matatuRecipientPhone,
           speed,preferredDate:preferredDate || undefined,
           items,
@@ -506,7 +506,7 @@ function CheckoutPage() {
         try { sessionStorage.setItem(checkoutAttemptKey, JSON.stringify(orderSnapshot)); } catch { /* Payment can proceed if session storage is unavailable. */ }
         if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee});
       }
-      await requestPrintOrderPayment({data:{orderId,statusToken:orderStatusToken,phone:mpesaPhone || phone}});
+      await requestPrintOrderPayment({data:{orderId,statusToken:orderStatusToken}});
       setPaymentStatus("payment_pending");
       setPaymentMessage(`M-Pesa prompt sent to ${mpesaPhone || phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
     } catch(error) {
