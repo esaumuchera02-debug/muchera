@@ -46,7 +46,7 @@ function ClientPortalLayout() {
     setDark(next);
   }
   const initials = user.name.split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase()).join("") || user.email.slice(0, 1).toUpperCase() || "U";
-  return <div className="client-portal min-h-screen bg-background text-foreground">
+  return <div className={`client-portal min-h-screen bg-background text-foreground ${activeTab === "connect" ? "is-connect-view" : ""}`}>
     <header className="client-portal-topbar sticky top-0 z-40 border-b border-line bg-background/90 backdrop-blur-xl">
       <div className="container-x flex min-h-16 items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-4"><Logo className="client-portal-logo" /><span className="hidden h-7 w-px bg-border sm:block" /><Link to="/" className="hidden items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground sm:inline-flex"><ArrowLeft className="h-3.5 w-3.5" />Back to site</Link></div>
