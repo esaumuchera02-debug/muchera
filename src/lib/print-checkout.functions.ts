@@ -162,7 +162,7 @@ export const getPrintDeliveryQuote = createServerFn({ method:"POST" })
 const discountEmailSchema = z.object({ email: z.string().trim().email().max(254) });
 const discountVerifySchema = z.object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/), sessionToken: z.string().uuid() });
 
-async function exactEmailPattern(email: string) { return email.replace(/[\\%_]/g, "\\function hashPrintDiscountSessionToken(token: string) {"); }
+function exactEmailPattern(email: string) { return email.replace(/[\\%_]/g, "\\$&"); }
 
 function hashPrintDiscountSessionToken(token: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
