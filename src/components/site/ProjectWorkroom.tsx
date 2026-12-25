@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { createZoomProjectMeeting } from "@/lib/project-meetings.functions";
 import { sendProjectMessage } from "@/lib/projects.functions";
@@ -374,15 +374,15 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     if (mediaRecorderRef.current?.state === "recording") mediaRecorderRef.current.stop();
   }
 
-  async function loadVoiceNote(message: Message) {
+  const loadVoiceNote = useCallback(async (message: Message) => {
     const fileId = message.metadata?.["file_id"];
     if (typeof fileId !== "string") { setError("This attachment is no longer available in the project file vault."); return; }
     const { data: file, error: fileError } = await (supabase as any).from("project_files").select("storage_path").eq("id", fileId).eq("project_id", projectId).maybeSingle();
     if (fileError || !file || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${projectId}/`)) { setError("The attachment could not be loaded. Check your project access and try again."); return; }
-    const { data, error } = await supabase.storage.from("project-workroom-files").createSignedUrl(file.storage_path, 300);
+    const { data, error } = await supabase.storage.from("project-workroom-files").createSignedUrl(file.storage_path, 3600);
     if (error || !data?.signedUrl) { setError("The attachment could not be loaded. Check your project access and try again."); return; }
     setVoiceUrls(current => ({ ...current, [message.id]: data.signedUrl }));
-  }
+  }, [projectId]);
 
   useEffect(() => {
     for (const message of messages) {
@@ -391,7 +391,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       loadingPreviewIdsRef.current.add(message.id);
       void loadVoiceNote(message).finally(() => loadingPreviewIdsRef.current.delete(message.id));
     }
-  }, [messages, voiceUrls]);
+  }, [loadVoiceNote, messages, voiceUrls]);
 
   async function downloadFileById(fileId: string) {
     const { data: file, error } = await (supabase as any).from("project_files").select("id,file_name,storage_path,mime_type,size_bytes,created_at").eq("id", fileId).eq("project_id", projectId).maybeSingle();
