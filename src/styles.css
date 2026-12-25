@@ -3723,3 +3723,28 @@ body { min-width: 320px; }
     box-shadow: none;
   }
 }
+
+
+@media (max-width: 767px) {
+  .admin-connect-workspace.is-connect-active > .grid > .min-w-0 {
+    height: 100%;
+    min-height: 0;
+  }
+  .admin-connect-workspace.is-connect-active .admin-panel > section[aria-label="Unified studio inbox"] {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    gap: 0;
+  }
+  .admin-connect-workspace.is-connect-active section[aria-label="Unified studio inbox"] > header,
+  .admin-connect-workspace.is-connect-active section[aria-label="Unified studio inbox"] > nav {
+    display: none !important;
+  }
+  .admin-connect-workspace.is-connect-active section[aria-label="Unified studio inbox"] > [role="tabpanel"] {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+}
