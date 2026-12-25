@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CalendarDays, FileUp, MessageCircle, Paperclip, Search, Send, Video } from "lucide-react";
+import { CalendarDays, FileUp, MessageCircle, Mic, Paperclip, Search, Send, Square, Video, X } from "lucide-react";
 
 type Message = { id: string; project_id: string; sender_id: string; body: string; created_at: string; kind?: "text" | "file" | "event"; metadata?: Record<string, unknown> };
 type MessageRead = { message_id: string; reader_id: string; read_at: string };
@@ -16,7 +16,7 @@ type MeetingProvider = "zoom" | "google_meet" | "microsoft_teams" | "custom";
 type Meeting = { id: string; title: string; agenda: string; meeting_type: string; meeting_channel: string; starts_at: string; ends_at: string; timezone: string; status: string; meeting_url: string | null; meeting_provider: MeetingProvider | null; studio_note: string };
 type SharedFile = { id: string; file_name: string; storage_path: string; mime_type: string; size_bytes: number; created_at: string };
 
-const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "application/zip", "video/mp4", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
+const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "application/zip", "video/mp4", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg"]);
 const formatDate = (value: string) => new Date(value).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" });
 
 export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingDialog = false, onMeetingDialogClose }: { projectId: string; studio: boolean; inbox?: boolean; openMeetingDialog?: boolean; onMeetingDialogClose?: () => void }) {
@@ -32,6 +32,13 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
   const [otherTyping, setOtherTyping] = useState(false);
   const [readMessageIds, setReadMessageIds] = useState<Set<string>>(() => new Set());
   const [messages, setMessages] = useState<Message[]>([]);
+  const [isRecording, setIsRecording] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<File | null>(null);
+  const [voicePreviewUrl, setVoicePreviewUrl] = useState("");
+  const [voiceUrls, setVoiceUrls] = useState<Record<string, string>>({});
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const recordingChunksRef = useRef<BlobPart[]>([]);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [files, setFiles] = useState<SharedFile[]>([]);
   const [body, setBody] = useState("");
@@ -228,25 +235,26 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, openMeetingD
     else await refresh().catch(() => undefined);
   }
 
-  async function uploadFile(file?: File) {
-    if (!file || !userId) return;
-    if (!allowedTypes.has(file.type) || file.size < 1 || file.size > 20 * 1024 * 1024) { setError("Use a PDF, image, ZIP, MP4, DOCX or XLSX file up to 20 MB."); return; }
+  async function uploadFile(file?: File, fileKind?: "voice_note"): Promise<boolean> {
+    if (!file || !userId || busy) return false;
+    if (!allowedTypes.has(file.type) || file.size < 1 || file.size > 20 * 1024 * 1024) { setError("Use a supported project file or voice note up to 20 MB."); return false; }
     setBusy(true); setError(""); setNotice("");
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 150) || "shared-file";
     const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
     const uploaded = await supabase.storage.from("project-workroom-files").upload(path, file, { contentType: file.type, upsert: false });
-    if (uploaded.error) { setError("File upload failed. Please try again."); setBusy(false); return; }
+    if (uploaded.error) { setError("File upload failed. Please try again."); setBusy(false); return false; }
     const record = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: file.name.slice(0, 180), storage_path: path, mime_type: file.type, size_bytes: file.size }).select("id").single();
     if (record.error || !record.data) {
       await supabase.storage.from("project-workroom-files").remove([path]);
       setError("The file record could not be saved. The upload was rolled back.");
     } else {
-      const shared = await (supabase as any).from("project_messages").insert({ project_id: projectId, sender_id: userId, body: `Shared a file: ${file.name.slice(0, 180)}`, kind: "file", metadata: { file_id: record.data.id, file_name: file.name.slice(0, 180), storage_path: path, mime_type: file.type, size_bytes: file.size } });
+      const shared = await (supabase as any).from("project_messages").insert({ project_id: projectId, sender_id: userId, body: `Shared a file: ${file.name.slice(0, 180)}`, kind: "file", metadata: { file_id: record.data.id, file_name: file.name.slice(0, 180), storage_path: path, mime_type: file.type, size_bytes: file.size, ...(fileKind ? { file_kind: fileKind } : {}) } });
       if (shared.error) setNotice("File uploaded to Shared files, but could not be added to the conversation.");
       else setNotice("File shared in the conversation.");
       await refresh().catch(() => undefined);
     }
     setBusy(false);
+    return !record.error && !!record.data;
   }
 
   async function downloadFile(file: SharedFile) {
