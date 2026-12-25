@@ -27,7 +27,7 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
   const [designStyle, setDesignStyle] = useState("");
   const [duration, setDuration] = useState("");
   const [format, setFormat] = useState("9:16");
-  useEffect(() => { let active = true; void supabase.auth.getUser().then(({ data }) => { if (active && data.user) setPrefill({ name: String(data.user.user_metadata?.full_name ?? data.user.user_metadata?.name ?? ""), email: data.user.email ?? "" }); }).catch(() => undefined); return () => { active = false; }; }, []);
+  useEffect(() => { let active = true; void supabase.auth.getUser().then(({ data }) => { if (active && data.user) setPrefill({ name: String(data.user.user_metadata?.full_name ?? data.user.user_metadata?.name ?? data.user.user_metadata?.display_name ?? ""), email: data.user.email ?? "" }); }).catch(() => undefined); return () => { active = false; }; }, []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
