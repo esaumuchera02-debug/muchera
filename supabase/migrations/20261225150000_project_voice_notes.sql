@@ -16,11 +16,11 @@ alter table public.project_files
 
 update storage.buckets
 set allowed_mime_types = array(
-  select distinct mime
+  select distinct allowed.mime_type
   from unnest(
     coalesce(allowed_mime_types, array[]::text[])
     || array['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg']::text[]
-  ) as mime
+  ) as allowed(mime_type)
 )
 where id = 'project-workroom-files';
 
