@@ -109,7 +109,7 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
   const [filter, setFilter] = useState<"all" | "active" | Status>(initialFilter);
   const [replying, setReplying] = useState(false);
   const [selected, setSelected] = useState<Project | null>(null);
-  const [view, setView] = useState<"cards" | "list">("list");
+  const [view, setView] = useState<"cards" | "list">("cards");
   const [search, setSearch] = useState("");
   const projects = query.data ?? [];
   const rows = projects.filter((p) => (filter === "all" || (filter === "active" ? p.status !== "delivered" : p.status === filter)) && (!search.trim() || (p.title + " " + p.contact_name + " " + p.contact_email + " " + p.service_slug).toLowerCase().includes(search.trim().toLowerCase())));
@@ -153,15 +153,51 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
         const service = serviceName(p.service_slug);
         const message = encodeURIComponent(`Hi ${p.contact_name}, I'm following up on your project “${p.title}”.`);
         return <motion.article key={p.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4, scale: 0.985 }} transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }} role="group" aria-label={`Project: ${p.title}`} onClick={() => openProject(p)} style={{ animationDelay: `${index * 40}ms` }} className={`admin-project-card admin-enter group rounded-2xl border bg-card p-4 text-left sm:p-5 ${view === "list" ? "is-compact" : ""} ${highlightedProjectIds.includes(p.id) ? "is-new" : ""}`}>
-          <div className="flex items-start gap-3">
-            <span className="admin-avatar grid h-10 w-10 shrink-0 place-items-center rounded-full text-xs font-bold">{initials(p.contact_name)}</span>
-            <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-display text-xl">{p.title}</h3><span className={`admin-status-pill status-${status}`}><i />{label(status)}</span></div><p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span>{p.contact_name}</span><span aria-hidden="true">·</span><span>{p.contact_phone || "No M-PESA number"}</span><span aria-hidden="true">·</span><span className="admin-service-tag">{service}</span></p></div>
-            <button type="button" onClick={event => { event.stopPropagation(); openProject(p); }} aria-label={`Open ${p.title} details`} className="admin-open-affordance grid h-11 w-11 shrink-0 place-items-center rounded-full border"><ArrowUpRight className="h-4 w-4" /></button>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="break-words font-display text-lg font-bold leading-tight sm:text-xl">{p.title}</h3>
+                <span className={`client-status-pill client-stage-${status} admin-status-pill status-${status}`}><i aria-hidden="true" />{label(status)}</span>
+              </div>
+              <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground sm:text-sm">
+                <span className="font-medium text-foreground">{p.contact_name || "Client"}</span>
+                <span aria-hidden="true">·</span><span>{service}</span>
+              </p>
+              <p className="mt-1 truncate text-[11px] text-muted-foreground">{p.contact_email}</p>
+            </div>
+            <button type="button" onClick={event => { event.stopPropagation(); openProject(p); }} aria-label={`Open ${p.title} details`} className="admin-open-affordance grid h-10 w-10 shrink-0 place-items-center rounded-full border">
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
           </div>
-          <div className="mt-5"><div className="admin-stepper" aria-label={`Project stage: ${label(status)}`}>{stageOrder.map((stage, index) => <div key={stage} className={`admin-step ${index <= stageIndex ? "is-reached" : ""} ${index === stageIndex ? "is-current" : ""}`}><span className="admin-step-dot">{index < stageIndex ? "✓" : index + 1}</span><span>{projectStatusLabels[stage]}</span></div>)}</div></div>
-          <div className="mt-4 flex flex-wrap items-center gap-2"><span className={`admin-payment-chip ${p.payment_stage === "not_agreed" ? "is-warning" : "is-agreed"}`}>{p.payment_stage === "not_agreed" ? "!" : "✓"} {paymentStageLabel(p.payment_stage)}</span>{waiting && <span className="admin-waiting-chip"><Clock3 className="h-3.5 w-3.5" />Waiting on you</span>}</div>
-          <div className="mt-4 flex items-start justify-between gap-3 border-t pt-4"><div className="min-w-0 flex-1"><p className="text-[11px] font-semibold uppercase tracking-[.12em] text-muted-foreground">Latest update</p>{p.progress_note ? <p className="admin-update-quote mt-1 line-clamp-2 text-sm italic">“{p.progress_note}”</p> : <p className="mt-1 text-sm text-muted-foreground">No update sent yet.</p>}</div><time className="shrink-0 pt-4 text-xs text-muted-foreground" dateTime={p.updated_at}>{relativeTime(p.updated_at)}</time></div>
-          <div className="mt-4 flex flex-wrap items-center gap-2" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}><Button variant="brand-outline" size="pill" onClick={() => openProject(p, true)}><Send className="h-4 w-4" />Reply &amp; update</Button><Button asChild variant="ghost" size="icon" aria-label={`Email ${p.contact_name}`}><a href={`mailto:${p.contact_email}?subject=${encodeURIComponent(`Your project: ${p.title}`)}`}><Mail className="h-4 w-4" /></a></Button><Button asChild variant="ghost" size="icon" aria-label={`WhatsApp about ${p.title}`}><a href={`https://wa.me/?text=${message}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /></a></Button><span className="ml-auto text-xs text-muted-foreground">Open details <ChevronRight className="inline h-3.5 w-3.5" /></span></div>
+          <div className="mt-4">
+            <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+              <span className="font-semibold">{label(status)} <span className="font-normal text-muted-foreground">· {Math.max(0, stageIndex + 1)} of {stageOrder.length}</span></span>
+              {status === "delivered" ? <span className="inline-flex items-center gap-1 font-semibold text-[var(--admin-accent)]"><CheckCircle2 className="h-3.5 w-3.5" />Complete</span> : <span className="text-muted-foreground">{Math.round((Math.max(0, stageIndex + 1) / stageOrder.length) * 100)}%</span>}
+            </div>
+            <div className="flex h-1.5 gap-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`Project progress: ${label(status)}`} aria-valuemin={0} aria-valuemax={stageOrder.length} aria-valuenow={Math.max(0, stageIndex + 1)}>
+              {stageOrder.map((stage, i) => <span key={stage} className={`min-w-0 flex-1 rounded-full ${i <= stageIndex ? "bg-[var(--admin-accent)]" : "bg-muted-foreground/20"}`} />)}
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-1 text-[9px] text-muted-foreground sm:text-[10px]">
+              <span>Brief</span><span>Review</span><span>Quoted</span><span>In progress</span><span>Client review</span><span>Approved</span><span>Done</span>
+            </div>
+          </div>
+          <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-muted/45 px-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-semibold uppercase tracking-[.12em] text-muted-foreground">Latest studio update</p>
+              <p className="mt-1 line-clamp-2 text-xs leading-relaxed sm:text-sm">{p.progress_note ? p.progress_note : <span className="text-muted-foreground">No update sent yet.</span>}</p>
+            </div>
+            <time className="shrink-0 text-[10px] text-muted-foreground sm:text-xs" dateTime={p.updated_at}>{relativeTime(p.updated_at)}</time>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className={`admin-payment-chip ${p.payment_stage === "not_agreed" ? "is-warning" : "is-agreed"}`}>{p.payment_stage === "not_agreed" ? "!" : "✓"} {paymentStageLabel(p.payment_stage)}</span>
+            {waiting && <span className="admin-waiting-chip"><Clock3 className="h-3.5 w-3.5" />Waiting on you</span>}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
+            <Button variant="brand-outline" size="pill" onClick={() => openProject(p, true)}><Send className="h-4 w-4" />Reply &amp; update</Button>
+            <Button asChild variant="ghost" size="icon" aria-label={`Email ${p.contact_name}`}><a href={`mailto:${p.contact_email}?subject=${encodeURIComponent(`Your project: ${p.title}`)}`}><Mail className="h-4 w-4" /></a></Button>
+            <Button asChild variant="ghost" size="icon" aria-label={`WhatsApp about ${p.title}`}><a href={`https://wa.me/?text=${message}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /></a></Button>
+            <span className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground">Open project <ChevronRight className="h-3.5 w-3.5" /></span>
+          </div>
         </motion.article>;
       })}
       </AnimatePresence>
