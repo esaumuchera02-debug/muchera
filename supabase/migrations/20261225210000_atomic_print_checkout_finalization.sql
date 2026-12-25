@@ -61,8 +61,9 @@ begin
 
   -- Insert the complete server-validated order. The row and its notification
   -- trigger are part of this transaction and roll back if later checks fail.
-  insert into public.print_orders
-  select (jsonb_populate_record(null::public.print_orders, p_order)).*
+  insert into public.print_orders (order_number, status_token_hash, customer_user_id, customer_name, customer_email, customer_phone, privacy_acknowledged_at, terms_accepted_at, age_or_guardian_confirmed_at, privacy_notice_version, terms_version, offers_opt_in, company_name, kra_pin, etims_requested, fulfilment_method, delivery_address, delivery_zone, delivery_notes, delivery_distance_km, matatu_destination, matatu_route, matatu_recipient, matatu_recipient_phone, turnaround, preferred_date, items, artwork_files, subtotal, discount_email, discount_amount, delivery_fee, turnaround_fee, total_amount, payment_phone)
+  select r.order_number, r.status_token_hash, r.customer_user_id, r.customer_name, r.customer_email, r.customer_phone, r.privacy_acknowledged_at, r.terms_accepted_at, r.age_or_guardian_confirmed_at, r.privacy_notice_version, r.terms_version, r.offers_opt_in, r.company_name, r.kra_pin, r.etims_requested, r.fulfilment_method, r.delivery_address, r.delivery_zone, r.delivery_notes, r.delivery_distance_km, r.matatu_destination, r.matatu_route, r.matatu_recipient, r.matatu_recipient_phone, r.turnaround, r.preferred_date, r.items, r.artwork_files, r.subtotal, r.discount_email, r.discount_amount, r.delivery_fee, r.turnaround_fee, r.total_amount, r.payment_phone
+  from jsonb_populate_record(null::public.print_orders, p_order) as r
   returning * into v_order;
 
   if v_email is not null then
