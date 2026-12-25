@@ -75,6 +75,7 @@ function CheckoutPage() {
   const [discountCode, setDiscountCode] = useState("");
   const [discountCodeSent, setDiscountCodeSent] = useState(false);
   const [discountVerified, setDiscountVerified] = useState(false);
+  const [discountSessionToken, setDiscountSessionToken] = useState("");
   const [discountBusy, setDiscountBusy] = useState(false);
   const [discountMessage, setDiscountMessage] = useState("");
   const [phone, setPhone] = useState("");
@@ -307,7 +308,8 @@ function CheckoutPage() {
     setDiscountBusy(true);
     setDiscountMessage("");
     try {
-      await requestPrintDiscountCode({ data: { email } });
+      const result = await requestPrintDiscountCode({ data: { email } });
+      setDiscountSessionToken(result.sessionToken);
       setDiscountCodeSent(true);
       setDiscountVerified(false);
       setDiscountMessage("Verification code sent. Check your inbox and spam folder. It expires in 10 minutes.");
@@ -326,7 +328,7 @@ function CheckoutPage() {
     setDiscountBusy(true);
     setDiscountMessage("");
     try {
-      await verifyPrintDiscountCode({ data: { email, code: discountCode.trim() } });
+      await verifyPrintDiscountCode({ data: { email, code: discountCode.trim(), sessionToken: discountSessionToken } });
       setDiscountVerified(true);
       setDiscountMessage("Email verified. Your 5% first-order discount will be applied at checkout.");
     } catch (error) {
@@ -483,7 +485,7 @@ function CheckoutPage() {
       if (!orderId) {
         const created = await createPrintOrder({data:{
           privacyAcknowledged:true,ageConfirmation:true,
-          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,fulfilment,address,zone,deliveryNotes,
+          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,discountSessionToken:claimDiscount && discountVerified ? discountSessionToken : undefined,fulfilment,address,zone,deliveryNotes,
           matatuDestination,matatuRoute,matatuRecipient,matatuRecipientPhone,
           speed,preferredDate:preferredDate || undefined,
           items,
