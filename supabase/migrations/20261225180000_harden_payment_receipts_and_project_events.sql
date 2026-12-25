@@ -84,6 +84,7 @@ begin
       v_body := 'A proof is ready for your review.';
       v_meta := jsonb_build_object('event_type','proof_sent','review_id',new.id,'version',new.version,'file_name',new.file_name);
     elsif tg_op = 'UPDATE' and new.status is distinct from old.status then
+      v_sender := coalesce(auth.uid(), new.created_by);
       v_body := case when new.status = 'approved' then 'The customer approved the proof.' else 'The customer requested changes to the proof.' end;
       v_meta := jsonb_build_object('event_type',new.status,'review_id',new.id,'version',new.version,'comment',new.client_comment);
     else
