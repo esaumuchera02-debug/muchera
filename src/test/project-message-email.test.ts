@@ -22,7 +22,7 @@ const rpc = vi.fn();
 const handler = sendProjectMessage as unknown as (input: {
   data: { projectId: string; body: string };
   context: { userId: string; supabase: { from: typeof from; rpc: typeof rpc } };
-}) => Promise<{ id: string; notificationEmail: "sent" | "suppressed" | "failed" }>;
+}) => Promise<{ id: string; notificationEmail: "queued" | "failed" }>;
 const run = (isAdmin: boolean) => handler({
   data: { projectId, body: "  Can you share the first draft?  " },
   context: { userId: isAdmin ? "studio-user" : "client-user", supabase: { from, rpc } },
@@ -41,7 +41,8 @@ describe("Muchera Connect message email notifications", () => {
   });
 
   it("notifies the studio when a client sends a message", async () => {
-    expect(await run(false)).toEqual({ id: messageId, notificationEmail: "sent" });
+    expect(await run(false)).toEqual({ id: messageId, notificationEmail: "queued" });
+    await vi.waitFor(() => expect(sendTemplateEmail).toHaveBeenCalledOnce());
     expect(insert).toHaveBeenCalledWith({ project_id: projectId, sender_id: "client-user", body: "Can you share the first draft?" });
     expect(sendTemplateEmail).toHaveBeenCalledWith("project-message", "mucheramodani@outlook.com", expect.objectContaining({
       idempotencyKey: "project-message:" + messageId,
@@ -50,7 +51,8 @@ describe("Muchera Connect message email notifications", () => {
   });
 
   it("notifies the client when the studio sends a message", async () => {
-    expect(await run(true)).toEqual({ id: messageId, notificationEmail: "sent" });
+    expect(await run(true)).toEqual({ id: messageId, notificationEmail: "queued" });
+    await vi.waitFor(() => expect(sendTemplateEmail).toHaveBeenCalledOnce());
     expect(sendTemplateEmail).toHaveBeenCalledWith("project-message", "alex@example.com", expect.objectContaining({
       templateData: expect.objectContaining({ senderName: "Muchera studio", name: "Alex" }),
     }));
@@ -59,9 +61,16 @@ describe("Muchera Connect message email notifications", () => {
   it("keeps the saved message when email delivery fails", async () => {
     vi.mocked(sendTemplateEmail).mockRejectedValue(new Error("provider unavailable"));
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await run(false)).toEqual({ id: messageId, notificationEmail: "failed" });
+    expect(await run(false)).toEqual({ id: messageId, notificationEmail: "queued" });
+    await vi.waitFor(() => expect(error).toHaveBeenCalled());
     expect(insert).toHaveBeenCalledOnce();
     error.mockRestore();
+  });
+
+  it("uses the safe studio fallback when the environment setting is missing", async () => {
+    vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "");
+    expect(await run(false)).toEqual({ id: messageId, notificationEmail: "queued" });
+    await vi.waitFor(() => expect(sendTemplateEmail).toHaveBeenCalledWith("project-message", "mucheramodani@outlook.com", expect.anything()));
   });
 
   it("does not send to either party if the sender role lookup fails", async () => {
