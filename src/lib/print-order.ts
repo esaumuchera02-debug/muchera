@@ -1,7 +1,7 @@
 import { bannerTerms, servicePrices } from "./service-prices";
 import { bulkEstimate, type BulkJob } from "./bulk-calculator";
 import { contact } from "./site";
-export type PrintArtworkFile = { path: string; reservationToken: string; name: string; size: number; type: string; documentId?: string };
+export type PrintArtworkFile = { path: string; reservationToken?: string; name: string; size: number; type: string; documentId?: string };
 export type PrintOrder = { bulkDetails?: { job: BulkJob; sides: 1 | 2 }; artworkFiles?: PrintArtworkFile[]; slug: string; name: string; quantity: number; unit: string; selections: Record<string, string>; laminate: boolean; speed: string; delivery: string; artwork: string; notes: string; width: string; height: string };
 export function orderEstimate(order: PrintOrder) {
   if (order.bulkDetails) {
