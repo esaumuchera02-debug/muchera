@@ -308,6 +308,8 @@ async function settlePayment(ledger: PaymentLedger, payment: any, receipt: strin
       return;
     }
 
+    // Only the call that performs the first paid transition may send the receipt email.
+    if (settlement.already_settled === true) return;
     await sendPrintReceipt(payment, receipt);
     return;
   }
@@ -495,8 +497,8 @@ export async function handleStkCallback(payload: any) {
     return;
   }
   if (payment.status === "paid") {
+    // A later callback may backfill a missing receipt code, but must not re-send the receipt email.
     if (!payment.mpesa_receipt) return backfillReceipt("project", payment, callback);
-    if (payment.receipt_email_status !== "sent" && payment.receipt_email_status !== "suppressed") await sendVerifiedPaymentReceipt(payment);
     return;
   }
   if (payment.status !== "pending") return;
