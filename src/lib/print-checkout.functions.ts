@@ -162,7 +162,9 @@ export const getPrintDeliveryQuote = createServerFn({ method:"POST" })
 const discountEmailSchema = z.object({ email: z.string().trim().email().max(254) });
 const discountVerifySchema = z.object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/), sessionToken: z.string().uuid() });
 
-async function hashPrintDiscountSessionToken(token: string) {
+async function exactEmailPattern(email: string) { return email.replace(/[\\%_]/g, "\\function hashPrintDiscountSessionToken(token: string) {"); }
+
+function hashPrintDiscountSessionToken(token: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -177,7 +179,7 @@ async function hashPrintDiscountCode(email: string, code: string) {
 
 async function assertPrintDiscountAvailable(db: any, email: string) {
   const { data: priorPaidOrder, error: priorOrderError } = await db.from("print_orders")
-    .select("id").eq("customer_email", email).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
+    .select("id").ilike("customer_email", exactEmailPattern(email)).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
   if (priorOrderError) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
   if (priorPaidOrder) throw new Error("We could not verify welcome-offer eligibility for this email. Check the details or contact Muchera for help.");
   const { data: redemption, error } = await db.from("print_discount_redemptions")
