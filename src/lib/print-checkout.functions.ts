@@ -21,10 +21,10 @@ const itemSchema = z.object({
   notes: z.string().max(3000), width: z.string().max(30), height: z.string().max(30),
   bulkDetails: z.object({ job: z.object({ documents: z.array(z.object({ pages:z.number().int().min(1).max(100000), copies:z.number().int().min(1).max(100000) })).min(1).max(30), colour:z.enum(["bw","colour"]), paper:z.enum(["white80","cream80","white100","glossy150"]), binding:z.enum(["none","tape","thread","spiral"]), size:z.enum(["A4","A3"]).optional(), notes:z.string().max(3000).optional() }), sides:z.union([z.literal(1),z.literal(2)]) }).optional(),
 });
-const checkoutSchema = z.object({
+export const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(254),
   privacyAcknowledged: z.literal(true), ageConfirmation: z.literal(true),
-  phone: z.string().min(9).max(20), paymentPhone: kenyanPhoneSchema.optional(), offers: z.boolean().default(false), claimDiscount: z.boolean().default(false), discountSessionToken: z.string().uuid().optional(),
+  phone: kenyanPhoneSchema, offers: z.boolean().default(false), claimDiscount: z.boolean().default(false), discountSessionToken: z.string().uuid().optional(),
   company: z.string().max(160).optional(), kraPin: z.string().max(20).optional(), etims: z.boolean().default(false),
   fulfilment: z.enum(["delivery","pickup","matatu"]), address: z.string().max(500).optional(),
   zone: z.string().max(160).optional(), deliveryNotes: z.string().max(1000).optional(),
@@ -396,7 +396,6 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const db=supabaseAdmin as any;
     const phone = kenyanPhoneSchema.parse(data.phone);
-    const paymentPhone = kenyanPhoneSchema.parse(data.paymentPhone || data.phone);
     if(data.fulfilment==="delivery" && (!data.address?.trim() || !data.zone?.trim())) throw new Error("Enter your delivery address and area.");
     if(data.fulfilment==="matatu" && (!data.matatuDestination?.trim() || !data.matatuRoute?.trim() || !data.matatuRecipient?.trim() || !data.matatuRecipientPhone?.trim())) throw new Error("Complete the matatu destination and recipient details.");
     const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:data.fulfilment==="matatu"?MATATU_DELIVERY_FEE_KES:0,isNairobiCounty:false};
@@ -493,7 +492,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       matatu_destination:data.fulfilment==="matatu"?data.matatuDestination:null, matatu_route:data.fulfilment==="matatu"?data.matatuRoute:null,
       matatu_recipient:data.fulfilment==="matatu"?data.matatuRecipient:null, matatu_recipient_phone:data.fulfilment==="matatu"?kenyanPhoneSchema.parse(data.matatuRecipientPhone):null,
       turnaround:data.speed, preferred_date:data.preferredDate || null, items:safeItems, artwork_files:safeArtworkFiles,
-      subtotal, discount_email:data.claimDiscount?normalizedEmail:null, discount_amount:discountAmount, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:paymentPhone,
+      subtotal, discount_email:data.claimDiscount?normalizedEmail:null, discount_amount:discountAmount, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
     }).select("id,order_number,total_amount").single();
     if(error || !row) {
       console.error("[PRINT ORDER] Database insert failed", {
@@ -549,7 +548,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       sendTemplateEmail("print-order-admin",adminEmail,{templateData:emailData,idempotencyKey:"print-order-admin:"+row.id}),
     ]);
     emailResults.forEach((result,index)=>{if(result.status==="rejected")console.error("[PRINT ORDER EMAIL] Notification failed",{orderId:row.id,type:index===0?"customer_confirmation":"admin_notification",message:result.reason instanceof Error?result.reason.message:"Unknown error"});});
-    return {orderId:row.id,statusToken,orderNumber:row.order_number,amount:Number(row.total_amount),phone,paymentPhone,deliveryFee,originalDeliveryFee,distanceKm:deliveryQuote.distanceKm,isNairobiCounty:deliveryQuote.isNairobiCounty,discountAmount};
+    return {orderId:row.id,statusToken,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee,originalDeliveryFee,distanceKm:deliveryQuote.distanceKm,isNairobiCounty:deliveryQuote.isNairobiCounty,discountAmount};
   });
 
 export const requestPrintOrderPayment = createServerFn({ method:"POST" })
