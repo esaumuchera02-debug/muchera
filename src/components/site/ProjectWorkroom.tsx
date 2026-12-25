@@ -59,7 +59,9 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   const [otherOnline, setOtherOnline] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
   const [readMessageIds, setReadMessageIds] = useState<Set<string>>(() => new Set());
-  const [messages, setMessages] = useState<Message[]>([]);\n  const messageIdsRef = useRef<Set<string>>(new Set());\n  useEffect(() => { messageIdsRef.current = new Set(messages.map(message => message.id)); }, [messages]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const messageIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => { messageIdsRef.current = new Set(messages.map(message => message.id)); }, [messages]);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [recordingLevel, setRecordingLevel] = useState(0);
