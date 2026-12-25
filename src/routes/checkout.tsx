@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment, requestPrintDiscountCode, verifyPrintDiscountCode } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate } from "@/lib/print-cart";
-import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES, qualifiesForFreeNairobiDelivery } from "@/lib/print-delivery";
+import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES } from "@/lib/print-delivery";
 import { orderEstimate } from "@/lib/print-order";
 import { downloadBrandedDocument } from "@/lib/branded-document";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,6 +75,7 @@ function CheckoutPage() {
   const [discountCode, setDiscountCode] = useState("");
   const [discountCodeSent, setDiscountCodeSent] = useState(false);
   const [discountVerified, setDiscountVerified] = useState(false);
+  const [discountSessionToken, setDiscountSessionToken] = useState("");
   const [discountBusy, setDiscountBusy] = useState(false);
   const [discountMessage, setDiscountMessage] = useState("");
   const [phone, setPhone] = useState("");
@@ -95,7 +96,7 @@ function CheckoutPage() {
   const [address, setAddress] = useState("");
   const [zone, setZone] = useState("");
   useEffect(() => { try { const destination = localStorage.getItem("muchera-cart-destination"); if (destination && !zone) setZone(destination); } catch { /* Destination is optional; checkout remains editable. */ } }, []);
-  const [deliveryQuote, setDeliveryQuote] = useState<{distanceKm:number;deliveryFee:number}|null>(null);
+  const [deliveryQuote, setDeliveryQuote] = useState<{distanceKm:number;deliveryFee:number;isNairobiCounty:boolean}|null>(null);
   const [quotingDelivery, setQuotingDelivery] = useState(false);
   const [deliveryQuoteError, setDeliveryQuoteError] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
@@ -185,7 +186,7 @@ function CheckoutPage() {
       if (typeof saved["matatuRecipientPhone"] === "string") setMatatuRecipientPhone(saved["matatuRecipientPhone"]);
       if (saved["speed"] === "Rush" || saved["speed"] === "Standard") setSpeed(saved["speed"]); else if (saved["speed"] === "Express") setSpeed("Standard");
       if (typeof saved["preferredDate"] === "string") setPreferredDate(saved["preferredDate"]);
-      if (saved["deliveryQuote"] && typeof saved["deliveryQuote"] === "object") setDeliveryQuote(saved["deliveryQuote"] as {distanceKm:number;deliveryFee:number});
+      if (saved["deliveryQuote"] && typeof saved["deliveryQuote"] === "object") { const quote = saved["deliveryQuote"] as {distanceKm:number;deliveryFee:number;isNairobiCounty?:boolean}; setDeliveryQuote({...quote,isNairobiCounty:quote.isNairobiCounty===true}); }
       void getPrintOrderPaymentStatus({data:{orderId,statusToken}}).then(result => {
         if (!active) return;
         setPaymentStatus(result.status);
@@ -241,8 +242,7 @@ function CheckoutPage() {
   // Once an order exists, use its immutable item snapshot for eligibility too.
   const displayItems = createdOrderId ? completedItems : items;
   const displayEstimate = useMemo(() => cartEstimate(displayItems.map(item => ({ ...item, speed: "Standard" }))), [displayItems]);
-  const freeNairobiDelivery = fulfilment === "delivery" &&
-    qualifiesForFreeNairobiDelivery(displayEstimate.knownTotal, zone);
+  const freeNairobiDelivery = fulfilment === "delivery" && displayEstimate.knownTotal >= FREE_NAIROBI_DELIVERY_THRESHOLD && deliveryQuote?.isNairobiCounty === true;
   const deliveryFee = fulfilment === "matatu"
     ? MATATU_DELIVERY_FEE_KES
     : fulfilment === "delivery"
@@ -307,10 +307,11 @@ function CheckoutPage() {
     setDiscountBusy(true);
     setDiscountMessage("");
     try {
-      await requestPrintDiscountCode({ data: { email } });
+      const result = await requestPrintDiscountCode({ data: { email } });
+      setDiscountSessionToken(result.sessionToken);
       setDiscountCodeSent(true);
       setDiscountVerified(false);
-      setDiscountMessage("Verification code sent. Check your inbox and spam folder. It expires in 10 minutes.");
+      setDiscountMessage("If this email is eligible, a verification code has been sent. Check your inbox and spam folder. It expires in 10 minutes.");
     } catch (error) {
       setDiscountMessage(error instanceof Error ? error.message : "We couldn't send the verification code.");
     } finally {
@@ -326,7 +327,7 @@ function CheckoutPage() {
     setDiscountBusy(true);
     setDiscountMessage("");
     try {
-      await verifyPrintDiscountCode({ data: { email, code: discountCode.trim() } });
+      await verifyPrintDiscountCode({ data: { email, code: discountCode.trim(), sessionToken: discountSessionToken } });
       setDiscountVerified(true);
       setDiscountMessage("Email verified. Your 5% first-order discount will be applied at checkout.");
     } catch (error) {
@@ -483,7 +484,7 @@ function CheckoutPage() {
       if (!orderId) {
         const created = await createPrintOrder({data:{
           privacyAcknowledged:true,ageConfirmation:true,
-          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,fulfilment,address,zone,deliveryNotes,
+          name,email,phone,paymentPhone:mpesaPhone || phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,discountSessionToken:claimDiscount && discountVerified ? discountSessionToken : undefined,fulfilment,address,zone,deliveryNotes,
           matatuDestination,matatuRoute,matatuRecipient,matatuRecipientPhone,
           speed,preferredDate:preferredDate || undefined,
           items,
@@ -499,12 +500,12 @@ function CheckoutPage() {
         const orderSnapshot = {
           orderId: created.orderId, statusToken: created.statusToken, orderNumber: created.orderNumber, amount: created.amount,
           completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, claimDiscount:claimDiscount && discountVerified, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
-          deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee} : null,
+          deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee,isNairobiCounty:created.isNairobiCounty} : null,
         };
         try { sessionStorage.setItem(checkoutAttemptKey, JSON.stringify(orderSnapshot)); } catch { /* Payment can proceed if session storage is unavailable. */ }
-        if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee});
+        if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee,isNairobiCounty:created.isNairobiCounty});
       }
-      await requestPrintOrderPayment({data:{orderId,statusToken:orderStatusToken,phone:mpesaPhone || phone}});
+      await requestPrintOrderPayment({data:{orderId,statusToken:orderStatusToken}});
       setPaymentStatus("payment_pending");
       setPaymentMessage(`M-Pesa prompt sent to ${mpesaPhone || phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
     } catch(error) {
