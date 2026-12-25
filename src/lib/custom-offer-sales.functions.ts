@@ -44,7 +44,7 @@ export const createCustomOfferSale = createServerFn({ method: "POST" })
     const paidImmediately = data.paymentMethod !== "mpesa";
     const phone = data.paymentMethod === "mpesa" ? kenyanPhoneSchema.parse(data.mpesaPhone) : (data.clientPhone ? kenyanPhoneSchema.parse(data.clientPhone) : null);
     if (data.paymentMethod === "mpesa") {
-      const { data: pending, error } = await db.from("custom_offer_sales").select("id").eq("client_phone", phone).eq("status", "pending_payment").gte("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString()).limit(1);
+      const { data: pending, error } = await db.from("custom_offer_sales").select("id").eq("client_phone", phone).eq("payment_method", "mpesa").gte("created_at", new Date(Date.now() - 60_000).toISOString()).limit(1);
       if (error) throw new Error("Could not check for an existing payment prompt.");
       if (pending?.length) throw new Error("A recent M-PESA prompt is already pending for this number. Check its status before retrying.");
     }
