@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({ middleware() { return this; }, inputValidator() { return this; }, handler: (fn: unknown) => fn }),
@@ -21,6 +21,8 @@ const handler = submitProject as unknown as (input: { data: typeof data; context
 const run = () => handler({ data, context: { userId: "client-user", supabase: { from } } });
 
 describe("Studio email for new project submissions", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
     vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "mucheramodani@outlook.com");
     vi.clearAllMocks();
