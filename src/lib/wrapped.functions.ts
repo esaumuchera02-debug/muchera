@@ -10,6 +10,8 @@ const PAID = ["paid", "processing", "ready", "completed", "ready_for_collection"
 
 type PrintRow = { id: string; status: string; created_at: string; customer_name?: string; total_amount: number | string | null; items: unknown };
 
+function exactEmailPattern(email: string) { return email.replace(/[\\%_]/g, "\\$&"); }
+
 function pageCount(items: unknown): number {
   if (!Array.isArray(items)) return 0;
   return items.reduce((sum, raw) => {
@@ -137,13 +139,13 @@ export const getMucheraWrapped = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const [customerRowsResult, projectResult, offerResult] = await Promise.all([
       db.from("print_orders").select("id,status,created_at,customer_name,total_amount,items")
-        .eq("customer_email", email).gte("created_at", start).lt("created_at", end)
+        .ilike("customer_email", exactEmailPattern(email)).gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(1000),
       db.from("client_projects").select("id,service_slug,status,payment_stage,created_at")
-        .eq("contact_email", email).gte("created_at", start).lt("created_at", end)
+        .ilike("contact_email", exactEmailPattern(email)).gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(1000),
       db.from("custom_offers").select("id,status,created_at")
-        .eq("client_email", email).gte("created_at", start).lt("created_at", end)
+        .ilike("client_email", exactEmailPattern(email)).gte("created_at", start).lt("created_at", end)
         .order("created_at", { ascending: false }).limit(1000).then(optionalTable),
     ]);
     if (customerRowsResult.error || projectResult.error || offerResult.error) {

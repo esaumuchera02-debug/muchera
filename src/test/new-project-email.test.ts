@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({ middleware() { return this; }, inputValidator() { return this; }, handler: (fn: unknown) => fn }),
@@ -21,17 +21,20 @@ const handler = submitProject as unknown as (input: { data: typeof data; context
 const run = () => handler({ data, context: { userId: "client-user", supabase: { from } } });
 
 describe("Studio email for new project submissions", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   beforeEach(() => {
+    vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "mucheramodani@outlook.com");
     vi.clearAllMocks();
     single.mockResolvedValue({ data: { id }, error: null });
     vi.mocked(sendTemplateEmail).mockResolvedValue({ sent: true });
   });
   it("validates and saves the required client phone number with the project brief", async () => {
+    expect(process.env["ADMIN_NOTIFICATION_EMAIL"]).toBe("mucheramodani@outlook.com");
     expect(projectInput.safeParse(data).success).toBe(true);
     expect(await run()).toEqual({ id, notificationEmail: "sent" });
     expect(insert).toHaveBeenCalledWith({ ...data, user_id: "client-user" });
     expect(data.contact_phone).toBe("0712345678");
-    expect(template.to).toBe("mucheramodani@outlook.com");
     expect(sendTemplateEmail).toHaveBeenCalledWith("new-project", "mucheramodani@outlook.com", {
       idempotencyKey: `new-project:${id}`,
       replyTo: "client@example.com",

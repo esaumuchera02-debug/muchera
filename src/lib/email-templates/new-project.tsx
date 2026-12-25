@@ -23,7 +23,6 @@ function NewProjectEmail({ title, reference, name, contactEmail, serviceName, pr
 
 export const template = {
   component: NewProjectEmail,
-  to: 'mucheramodani@outlook.com',
   subject: 'New project submitted | MUCHERA ORIGIN',
   displayName: 'New client project',
   previewData: { title: 'Brand identity', reference: '141d14ee', name: 'Alex', contactEmail: 'alex@example.com', serviceName: 'Logo design', projectUrl: 'https://muchera.co.ke/admin' },

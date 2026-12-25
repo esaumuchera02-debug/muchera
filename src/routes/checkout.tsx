@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment, requestPrintDiscountCode, verifyPrintDiscountCode } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate } from "@/lib/print-cart";
-import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES, qualifiesForFreeNairobiDelivery } from "@/lib/print-delivery";
+import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES } from "@/lib/print-delivery";
 import { orderEstimate } from "@/lib/print-order";
 import { downloadBrandedDocument } from "@/lib/branded-document";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,11 +75,10 @@ function CheckoutPage() {
   const [discountCode, setDiscountCode] = useState("");
   const [discountCodeSent, setDiscountCodeSent] = useState(false);
   const [discountVerified, setDiscountVerified] = useState(false);
+  const [discountSessionToken, setDiscountSessionToken] = useState("");
   const [discountBusy, setDiscountBusy] = useState(false);
   const [discountMessage, setDiscountMessage] = useState("");
   const [phone, setPhone] = useState("");
-  const [mpesaPhone, setMpesaPhone] = useState("");
-  const [useSameMpesaPhone, setUseSameMpesaPhone] = useState(true);
   const [paymentMessage, setPaymentMessage] = useState("");
   const [createdOrderNumber, setCreatedOrderNumber] = useState("");
   const [createdOrderId, setCreatedOrderId] = useState("");
@@ -95,7 +94,7 @@ function CheckoutPage() {
   const [address, setAddress] = useState("");
   const [zone, setZone] = useState("");
   useEffect(() => { try { const destination = localStorage.getItem("muchera-cart-destination"); if (destination && !zone) setZone(destination); } catch { /* Destination is optional; checkout remains editable. */ } }, []);
-  const [deliveryQuote, setDeliveryQuote] = useState<{distanceKm:number;deliveryFee:number}|null>(null);
+  const [deliveryQuote, setDeliveryQuote] = useState<{distanceKm:number;deliveryFee:number;isNairobiCounty:boolean}|null>(null);
   const [quotingDelivery, setQuotingDelivery] = useState(false);
   const [deliveryQuoteError, setDeliveryQuoteError] = useState("");
   const [deliveryNotes, setDeliveryNotes] = useState("");
@@ -124,7 +123,6 @@ function CheckoutPage() {
       setName(typeof metadataName === "string" ? metadataName : "");
       const metadataPhone = toKenyanPhone(String(user.user_metadata?.["phone"] ?? ""));
       setPhone(metadataPhone);
-      setMpesaPhone(metadataPhone);
       setAddress(String(user.user_metadata?.["delivery_address"] ?? ""));
       setZone(String(user.user_metadata?.["delivery_zone"] ?? ""));
     });
@@ -174,8 +172,6 @@ function CheckoutPage() {
       if (typeof saved["email"] === "string") setEmail(saved["email"]);
       if (saved["claimDiscount"] === true) { setClaimDiscount(true); setDiscountVerified(true); }
       if (typeof saved["phone"] === "string") setPhone(saved["phone"]);
-      if (typeof saved["mpesaPhone"] === "string") setMpesaPhone(saved["mpesaPhone"]);
-      if (typeof saved["phone"] === "string" && typeof saved["mpesaPhone"] === "string") setUseSameMpesaPhone(saved["phone"] === saved["mpesaPhone"]);
       if (typeof saved["fulfilment"] === "string" && ["pickup", "delivery", "matatu"].includes(saved["fulfilment"])) setFulfilment(saved["fulfilment"] as Fulfilment);
       if (typeof saved["address"] === "string") setAddress(saved["address"]);
       if (typeof saved["zone"] === "string") setZone(saved["zone"]);
@@ -185,7 +181,7 @@ function CheckoutPage() {
       if (typeof saved["matatuRecipientPhone"] === "string") setMatatuRecipientPhone(saved["matatuRecipientPhone"]);
       if (saved["speed"] === "Rush" || saved["speed"] === "Standard") setSpeed(saved["speed"]); else if (saved["speed"] === "Express") setSpeed("Standard");
       if (typeof saved["preferredDate"] === "string") setPreferredDate(saved["preferredDate"]);
-      if (saved["deliveryQuote"] && typeof saved["deliveryQuote"] === "object") setDeliveryQuote(saved["deliveryQuote"] as {distanceKm:number;deliveryFee:number});
+      if (saved["deliveryQuote"] && typeof saved["deliveryQuote"] === "object") { const quote = saved["deliveryQuote"] as {distanceKm:number;deliveryFee:number;isNairobiCounty?:boolean}; setDeliveryQuote({...quote,isNairobiCounty:quote.isNairobiCounty===true}); }
       void getPrintOrderPaymentStatus({data:{orderId,statusToken}}).then(result => {
         if (!active) return;
         setPaymentStatus(result.status);
@@ -241,8 +237,7 @@ function CheckoutPage() {
   // Once an order exists, use its immutable item snapshot for eligibility too.
   const displayItems = createdOrderId ? completedItems : items;
   const displayEstimate = useMemo(() => cartEstimate(displayItems.map(item => ({ ...item, speed: "Standard" }))), [displayItems]);
-  const freeNairobiDelivery = fulfilment === "delivery" &&
-    qualifiesForFreeNairobiDelivery(displayEstimate.knownTotal, zone);
+  const freeNairobiDelivery = fulfilment === "delivery" && displayEstimate.knownTotal >= FREE_NAIROBI_DELIVERY_THRESHOLD && deliveryQuote?.isNairobiCounty === true;
   const deliveryFee = fulfilment === "matatu"
     ? MATATU_DELIVERY_FEE_KES
     : fulfilment === "delivery"
@@ -275,12 +270,11 @@ function CheckoutPage() {
     name: name.trim().length < 2 ? "Enter your full name" : "",
     email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) ? "" : "Enter a valid email address",
     phone: phoneError(phone),
-    mpesa: useSameMpesaPhone ? "" : phoneError(mpesaPhone),
     company: needEtims && !company.trim() ? "Enter the company name for the eTIMS invoice" : "",
     kraPin: needEtims && !kraPin.trim() ? "Enter the KRA PIN for the eTIMS invoice" : "",
     consent: privacyAcknowledged && ageConfirmation ? "" : "Please confirm both statements to continue",
   };
-  const contactFieldIds = { name: "checkout-name", email: "checkout-email", phone: "checkout-phone", mpesa: "checkout-mpesa-phone", company: "checkout-company", kraPin: "checkout-kra", consent: "checkout-privacy" } as const;
+  const contactFieldIds = { name: "checkout-name", email: "checkout-email", phone: "checkout-phone", company: "checkout-company", kraPin: "checkout-kra", consent: "checkout-privacy" } as const;
   const markTouched = (key: string) => setTouched(current => current[key] ? current : { ...current, [key]: true });
   const fieldError = (key: keyof typeof contactErrors) => (attemptedContact || touched[key]) ? contactErrors[key] : "";
 
@@ -307,10 +301,11 @@ function CheckoutPage() {
     setDiscountBusy(true);
     setDiscountMessage("");
     try {
-      await requestPrintDiscountCode({ data: { email } });
+      const result = await requestPrintDiscountCode({ data: { email } });
+      setDiscountSessionToken(result.sessionToken);
       setDiscountCodeSent(true);
       setDiscountVerified(false);
-      setDiscountMessage("Verification code sent. Check your inbox and spam folder. It expires in 10 minutes.");
+      setDiscountMessage("If this email is eligible, a verification code has been sent. Check your inbox and spam folder. It expires in 10 minutes.");
     } catch (error) {
       setDiscountMessage(error instanceof Error ? error.message : "We couldn't send the verification code.");
     } finally {
@@ -326,7 +321,7 @@ function CheckoutPage() {
     setDiscountBusy(true);
     setDiscountMessage("");
     try {
-      await verifyPrintDiscountCode({ data: { email, code: discountCode.trim() } });
+      await verifyPrintDiscountCode({ data: { email, code: discountCode.trim(), sessionToken: discountSessionToken } });
       setDiscountVerified(true);
       setDiscountMessage("Email verified. Your 5% first-order discount will be applied at checkout.");
     } catch (error) {
@@ -483,7 +478,7 @@ function CheckoutPage() {
       if (!orderId) {
         const created = await createPrintOrder({data:{
           privacyAcknowledged:true,ageConfirmation:true,
-          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,fulfilment,address,zone,deliveryNotes,
+          name,email,phone,company:needEtims?company.trim():undefined,kraPin:needEtims?kraPin.trim():undefined,etims:needEtims,claimDiscount:claimDiscount && discountVerified,discountSessionToken:claimDiscount && discountVerified ? discountSessionToken : undefined,fulfilment,address,zone,deliveryNotes,
           matatuDestination,matatuRoute,matatuRecipient,matatuRecipientPhone,
           speed,preferredDate:preferredDate || undefined,
           items,
@@ -498,15 +493,15 @@ function CheckoutPage() {
         setCompletedAmount(created.amount);
         const orderSnapshot = {
           orderId: created.orderId, statusToken: created.statusToken, orderNumber: created.orderNumber, amount: created.amount,
-          completedItems: items, name, email, phone, mpesaPhone: mpesaPhone || phone, claimDiscount:claimDiscount && discountVerified, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
-          deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee} : null,
+          completedItems: items, name, email, phone, claimDiscount:claimDiscount && discountVerified, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
+          deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee,isNairobiCounty:created.isNairobiCounty} : null,
         };
         try { sessionStorage.setItem(checkoutAttemptKey, JSON.stringify(orderSnapshot)); } catch { /* Payment can proceed if session storage is unavailable. */ }
-        if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee});
+        if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee,isNairobiCounty:created.isNairobiCounty});
       }
-      await requestPrintOrderPayment({data:{orderId,statusToken:orderStatusToken,phone:mpesaPhone || phone}});
+      await requestPrintOrderPayment({data:{orderId,statusToken:orderStatusToken}});
       setPaymentStatus("payment_pending");
-      setPaymentMessage(`M-Pesa prompt sent to ${mpesaPhone || phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
+      setPaymentMessage(`M-Pesa prompt sent to ${phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
     } catch(error) {
       setPaymentMessage(error instanceof Error ? error.message : "We couldn't start your payment. Please check your details and try again.");
       if (orderId) {
@@ -641,10 +636,9 @@ function CheckoutPage() {
                     </div>}
                   </div>
                   <div className="sm:col-span-2">
-                    <PhoneField id="checkout-phone" label="Phone" value={phone} onChange={value => { setPhone(value); if (useSameMpesaPhone) setMpesaPhone(value); }} onBlur={() => markTouched("phone")} error={fieldError("phone")} />
-                    <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={useSameMpesaPhone} onChange={event => { setUseSameMpesaPhone(event.target.checked); if (event.target.checked) setMpesaPhone(phone); }} className="h-4 w-4 accent-current" />Use this number for M-Pesa payment</label>
+                    <PhoneField id="checkout-phone" label="Phone" value={phone} onChange={setPhone} onBlur={() => markTouched("phone")} error={fieldError("phone")} />
+                    <p className="mt-2 text-xs text-muted-foreground">M-PESA prompts are sent only to this phone number saved with your order.</p>
                   </div>
-                  {!useSameMpesaPhone && <div className="sm:col-span-2"><PhoneField id="checkout-mpesa-phone" label="M-Pesa phone number" value={mpesaPhone} onChange={setMpesaPhone} onBlur={() => markTouched("mpesa")} error={fieldError("mpesa")} /><p className="mt-2 text-xs text-muted-foreground">We’ll send the payment prompt to this number.</p></div>}
                 </div>
 
                 <div className={`mt-5 space-y-3 rounded-xl border p-4 ${fieldError("consent") ? "border-destructive" : "border-line"}`}>
@@ -735,7 +729,7 @@ function CheckoutPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2"><p className="text-sm font-bold text-ink">Pay online with M-Pesa</p><span className="rounded-full bg-service-accent px-2 py-0.5 text-[10px] font-bold text-white">RECOMMENDED</span></div>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">Use the secure STK Push below. Safaricom confirmation is matched to this order automatically, so you can track payment status here without sending proof manually.</p>
-                        <p className="mt-2 text-xs font-semibold text-ink">Prompt sent to +254 {[localPhone(mpesaPhone||phone).slice(0,3),localPhone(mpesaPhone||phone).slice(3,6),localPhone(mpesaPhone||phone).slice(6,9)].filter(Boolean).join(" ")}</p>
+                        <p className="mt-2 text-xs font-semibold text-ink">Prompt sent to +254 {[localPhone(phone).slice(0,3),localPhone(phone).slice(3,6),localPhone(phone).slice(6,9)].filter(Boolean).join(" ")}</p>
                       </div>
                     </div>
                   </div>
