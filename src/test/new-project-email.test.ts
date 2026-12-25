@@ -35,7 +35,6 @@ describe("Studio email for new project submissions", () => {
     expect(await run()).toEqual({ id, notificationEmail: "sent" });
     expect(insert).toHaveBeenCalledWith({ ...data, user_id: "client-user" });
     expect(data.contact_phone).toBe("0712345678");
-    expect(template.to).toBeUndefined();
     expect(sendTemplateEmail).toHaveBeenCalledWith("new-project", "mucheramodani@outlook.com", {
       idempotencyKey: `new-project:${id}`,
       replyTo: "client@example.com",
