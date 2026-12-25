@@ -24,7 +24,7 @@ const itemSchema = z.object({
 const checkoutSchema = z.object({
   name: z.string().trim().min(2).max(160), email: z.string().trim().email().max(254),
   privacyAcknowledged: z.literal(true), ageConfirmation: z.literal(true),
-  phone: z.string().min(9).max(20), offers: z.boolean().default(false), claimDiscount: z.boolean().default(false), discountSessionToken: z.string().uuid().optional(),
+  phone: z.string().min(9).max(20), paymentPhone: kenyanPhoneSchema.optional(), offers: z.boolean().default(false), claimDiscount: z.boolean().default(false), discountSessionToken: z.string().uuid().optional(),
   company: z.string().max(160).optional(), kraPin: z.string().max(20).optional(), etims: z.boolean().default(false),
   fulfilment: z.enum(["delivery","pickup","matatu"]), address: z.string().max(500).optional(),
   zone: z.string().max(160).optional(), deliveryNotes: z.string().max(1000).optional(),
@@ -106,7 +106,10 @@ async function calculatePrintDelivery(address: string, zone: string) {
   const apiKey = process.env["GOOGLE_MAPS_API_KEY"];
   if (!apiKey) throw new Error("Delivery pricing is not yet activated. Please contact Muchera on WhatsApp.");
   const destination = [address.trim(), zone.trim(), "Kenya"].filter(Boolean).join(", ");
-  const cacheDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(destination.toLowerCase().replace(/\s+/g, " ").trim()));
+  const cacheSecret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!cacheSecret) throw new Error("Delivery quotes are temporarily unavailable. Please contact Muchera for a quote.");
+  const cacheHmacKey = await crypto.subtle.importKey("raw", new TextEncoder().encode(cacheSecret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const cacheDigest = await crypto.subtle.sign("HMAC", cacheHmacKey, new TextEncoder().encode("muchera-print-delivery-cache-v1:" + destination.toLowerCase().replace(/\s+/g, " ").trim()));
   const cacheKey = Array.from(new Uint8Array(cacheDigest), byte => byte.toString(16).padStart(2, "0")).join("");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
@@ -278,14 +281,11 @@ export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
     if (Number(verification.attempts) >= 5) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     const candidate = await hashPrintDiscountCode(email, data.code);
     if (candidate !== verification.code_hash) {
-      await db.from("print_discount_verifications").update({ attempts: Number(verification.attempts) + 1 })
-        .eq("email", email).eq("session_token_hash", sessionTokenHash);
+      await db.from("print_discount_verifications").update({ attempts: Number(verification.attempts) + 1 }).eq("email", email);
       throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     }
-    const { data: updatedVerification, error: updateError } = await db.from("print_discount_verifications")
-      .update({ verified_at: new Date().toISOString() })
-      .eq("email", email).eq("session_token_hash", sessionTokenHash).select("email").maybeSingle();
-    if (updateError || !updatedVerification) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
+    const { error: updateError } = await db.from("print_discount_verifications").update({ verified_at: new Date().toISOString() }).eq("email", email);
+    if (updateError) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     return { verified: true, sessionToken: data.sessionToken };
   });
 
@@ -396,6 +396,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const {supabaseAdmin}=await import("@/integrations/supabase/client.server");
     const db=supabaseAdmin as any;
     const phone = kenyanPhoneSchema.parse(data.phone);
+    const paymentPhone = kenyanPhoneSchema.parse(data.paymentPhone || data.phone);
     if(data.fulfilment==="delivery" && (!data.address?.trim() || !data.zone?.trim())) throw new Error("Enter your delivery address and area.");
     if(data.fulfilment==="matatu" && (!data.matatuDestination?.trim() || !data.matatuRoute?.trim() || !data.matatuRecipient?.trim() || !data.matatuRecipientPhone?.trim())) throw new Error("Complete the matatu destination and recipient details.");
     const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:data.fulfilment==="matatu"?MATATU_DELIVERY_FEE_KES:0,isNairobiCounty:false};
@@ -492,7 +493,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       matatu_destination:data.fulfilment==="matatu"?data.matatuDestination:null, matatu_route:data.fulfilment==="matatu"?data.matatuRoute:null,
       matatu_recipient:data.fulfilment==="matatu"?data.matatuRecipient:null, matatu_recipient_phone:data.fulfilment==="matatu"?kenyanPhoneSchema.parse(data.matatuRecipientPhone):null,
       turnaround:data.speed, preferred_date:data.preferredDate || null, items:safeItems, artwork_files:safeArtworkFiles,
-      subtotal, discount_email:data.claimDiscount?normalizedEmail:null, discount_amount:discountAmount, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
+      subtotal, discount_email:data.claimDiscount?normalizedEmail:null, discount_amount:discountAmount, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:paymentPhone,
     }).select("id,order_number,total_amount").single();
     if(error || !row) {
       console.error("[PRINT ORDER] Database insert failed", {
@@ -548,7 +549,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       sendTemplateEmail("print-order-admin",adminEmail,{templateData:emailData,idempotencyKey:"print-order-admin:"+row.id}),
     ]);
     emailResults.forEach((result,index)=>{if(result.status==="rejected")console.error("[PRINT ORDER EMAIL] Notification failed",{orderId:row.id,type:index===0?"customer_confirmation":"admin_notification",message:result.reason instanceof Error?result.reason.message:"Unknown error"});});
-    return {orderId:row.id,statusToken,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee,originalDeliveryFee,distanceKm:deliveryQuote.distanceKm,isNairobiCounty:deliveryQuote.isNairobiCounty,discountAmount};
+    return {orderId:row.id,statusToken,orderNumber:row.order_number,amount:Number(row.total_amount),phone,paymentPhone,deliveryFee,originalDeliveryFee,distanceKm:deliveryQuote.distanceKm,isNairobiCounty:deliveryQuote.isNairobiCounty,discountAmount};
   });
 
 export const requestPrintOrderPayment = createServerFn({ method:"POST" })
