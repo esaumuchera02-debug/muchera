@@ -345,7 +345,7 @@ async function failPayment(ledger: PaymentLedger, payment: any, result: { Result
 
 /** A callback that arrives after the query already settled the payment still supplies the receipt code. */
 async function backfillReceipt(ledger: PaymentLedger, payment: any, callback: any) {
-  if (payment.mpesa_receipt) return;
+  if (payment.mpesa_receipt || payment.status !== "paid") return;
   const parsed = parseStkCallback({ Body: { stkCallback: callback } });
   if (!parsed || parsed.checkoutRequestId !== payment.checkout_request_id || parsed.resultCode !== "0") return;
   if (parsed.merchantRequestId && payment.merchant_request_id && parsed.merchantRequestId !== payment.merchant_request_id) return;
@@ -354,7 +354,34 @@ async function backfillReceipt(ledger: PaymentLedger, payment: any, callback: an
   if (parsed.metadata.phone !== undefined && parsed.metadata.phone !== payment.phone) return;
   const receipt = parsed.metadata.receipt;
   if (!receipt) return;
-  await db.from(LEDGER_TABLES[ledger]).update({ mpesa_receipt: receipt, updated_at: new Date().toISOString() }).eq("id", payment.id).is("mpesa_receipt", null);
+
+  // A late callback is not independently authenticated by Daraja. Re-query the
+  // exact checkout before accepting its receipt metadata into an already-paid row.
+  try {
+    const verified = await verifyStkPayment(String(payment.checkout_request_id), payment.merchant_request_id);
+    const evidence = validateSuccessfulStkEvidence({
+      checkoutRequestId: String(payment.checkout_request_id),
+      merchantRequestId: payment.merchant_request_id ? String(payment.merchant_request_id) : null,
+      amount: Number(payment.amount),
+      phone: String(payment.phone),
+    }, parsed, verified);
+    if (!evidence.valid || evidence.receipt !== receipt) {
+      console.warn("[M-PESA receipt] Late receipt callback did not match independently verified transaction evidence.", {
+        ledger, paymentId: payment.id, reason: evidence.valid ? "Receipt metadata mismatch." : evidence.reason,
+      });
+      return;
+    }
+  } catch (error) {
+    console.warn("[M-PESA receipt] Could not independently verify late receipt callback; receipt was not backfilled.", {
+      ledger, paymentId: payment.id, reason: error instanceof Error ? error.message.slice(0, 240) : "Unknown verification error",
+    });
+    return;
+  }
+
+  const { error } = await db.from(LEDGER_TABLES[ledger])
+    .update({ mpesa_receipt: receipt, updated_at: new Date().toISOString() })
+    .eq("id", payment.id).eq("status", "paid").is("mpesa_receipt", null);
+  if (error) console.error("[M-PESA receipt] Verified receipt backfill failed.", { ledger, paymentId: payment.id, databaseCode: error.code ?? "unknown" });
 }
 
 /** Asks Safaricom about a pending attempt, so a lost callback cannot leave it pending forever. */
