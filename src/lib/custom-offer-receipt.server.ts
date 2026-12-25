@@ -4,6 +4,16 @@ const db = supabaseAdmin as any;
 const money = (value: number) => "KES " + Number(value || 0).toLocaleString("en-KE");
 
 export async function sendCustomOfferReceiptEmail(sale: any, paymentReceipt?: string | null) {
+  // Resolve recipient and receipt details from the persisted sale, never from request data.
+  const { data: savedSale, error: saleError } = await db.from("custom_offer_sales")
+    .select("id,client_email,client_name,offer_number,line_items,subtotal,discount,amount_kes,payment_method,paid_at")
+    .eq("id", sale?.id)
+    .maybeSingle();
+  if (saleError || !savedSale) {
+    console.error("[CUSTOM OFFER RECEIPT EMAIL] Saved sale record unavailable.", { errorCode: saleError?.code ?? null });
+    return { sent: false as const, reason: "sale_unavailable" as const };
+  }
+  sale = savedSale;
   const email = String(sale.client_email || "").trim();
   if (!email) {
     await db.from("custom_offer_sales").update({ receipt_email_status: "not_provided", receipt_email_error: "No client email was supplied." }).eq("id", sale.id);
