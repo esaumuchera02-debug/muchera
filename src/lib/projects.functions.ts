@@ -14,32 +14,66 @@ export const sendProjectMessage = createServerFn({ method: "POST" })
     return { projectId: value.projectId, body: value.body.trim() };
   })
   .handler(async ({ data, context }) => {
-    // Normalize again in the handler so tests and non-UI callers get the same persisted content.
-    const messageBody = data.body.trim();
-    // Persist first; notification delivery must never cause a successfully saved message to be reposted.
-    const { data: message, error: messageError } = await (context.supabase as any).from("project_messages").insert({ project_id: data.projectId, sender_id: context.userId, body: messageBody }).select("id,created_at").single();
-    if (messageError || !message) throw new Error("Message not sent. Check your connection and try again.");
-    const { data: project, error: projectError } = await (context.supabase as any).from("client_projects").select("id,title,user_id,contact_name,contact_email").eq("id", data.projectId).single();
-    if (projectError || !project) { console.error("[Muchera Connect] Message saved but project notification details were unavailable."); return { id: message.id, notificationEmail: "failed" as const }; }
+    const { data: message, error } = await (context.supabase as any)
+      .from("project_messages")
+      .insert({ project_id: data.projectId, sender_id: context.userId, body: data.body })
+      .select("id,project_id,sender_id,body,created_at,kind,metadata")
+      .single();
+    if (error || !message) throw new Error("Message not sent. Check your connection and try again.");
+    return message;
+  });
+
+export const notifyProjectMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const value = input as { messageId?: unknown };
+    if (typeof value?.messageId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.messageId)) throw new Error("Invalid message.");
+    return { messageId: value.messageId };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: message, error: messageError } = await (context.supabase as any)
+      .from("project_messages")
+      .select("id,project_id,sender_id,body,created_at")
+      .eq("id", data.messageId)
+      .single();
+    if (messageError || !message || message.sender_id !== context.userId) return { notificationEmail: "skipped" as const };
+
+    const { data: project, error: projectError } = await (context.supabase as any)
+      .from("client_projects")
+      .select("id,title,contact_name,contact_email")
+      .eq("id", message.project_id)
+      .single();
+    if (projectError || !project) return { notificationEmail: "failed" as const };
+
     const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    if (role.error) { console.error("[Muchera Connect] Message saved but sender role could not be verified."); return { id: message.id, notificationEmail: "failed" as const }; }
+    if (role.error) return { notificationEmail: "failed" as const };
     const isStudioSender = !!role.data;
     const recipient = isStudioSender ? project.contact_email : process.env["ADMIN_NOTIFICATION_EMAIL"];
-    if (!recipient) { console.warn("[Muchera Connect] Message saved but studio notification recipient is not configured."); return { id: message.id, notificationEmail: "failed" as const }; }
-    const senderName = isStudioSender ? "Muchera studio" : project.contact_name;
+    if (!recipient) return { notificationEmail: "skipped" as const };
+
     try {
       const { sendTemplateEmail } = await import("./email-templates/send-email");
       const sent = await sendTemplateEmail("project-message", recipient, {
         idempotencyKey: "project-message:" + message.id,
         replyTo: isStudioSender ? undefined : project.contact_email,
-        templateData: { name: isStudioSender ? project.contact_name : "Muchera studio", title: project.title, reference: project.id.slice(0, 8), senderName, note: messageBody.slice(0, 600), updatedAt: new Date(message.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT", projectUrl: "https://muchera.co.ke/projects/" + project.id, isMessageNotification: true },
+        templateData: {
+          name: isStudioSender ? project.contact_name : "Muchera studio",
+          title: project.title,
+          reference: project.id.slice(0, 8),
+          senderName: isStudioSender ? "Muchera studio" : project.contact_name,
+          note: message.body.slice(0, 600),
+          updatedAt: new Date(message.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
+          projectUrl: "https://muchera.co.ke/projects/" + project.id,
+          isMessageNotification: true,
+        },
       });
-      return { id: message.id, notificationEmail: sent.sent ? "sent" as const : "suppressed" as const };
+      return { notificationEmail: sent.sent ? "sent" as const : "suppressed" as const };
     } catch (error) {
       console.error("[Muchera Connect] Message saved, but email notification failed:", { errorType: error instanceof Error ? error.name : "unknown" });
-      return { id: message.id, notificationEmail: "failed" as const };
+      return { notificationEmail: "failed" as const };
     }
   });
+
 export const submitProject = createServerFn({ method: "POST" }).middleware([requireRegisteredSupabaseAuth]).inputValidator((input: unknown) => projectInput.parse(input)).handler(async ({ data, context }) => {
   const result = await context.supabase.from("client_projects").insert({ ...data, user_id: context.userId }).select("id").single();
   if (result.error || !result.data) throw new Error("Your project could not be submitted. Please try again.");
