@@ -134,8 +134,11 @@ $function$;
 
 -- Remove sensitive fields from historical chat events as well.
 update public.project_messages
-set metadata = metadata - 'receipt' - 'file_path' - 'storage_path'
-where metadata ?| array['receipt','file_path','storage_path'];
+set metadata = metadata - 'receipt' - 'file_path' -
+  case when metadata->>'file_kind' = 'voice_note' then '' else 'storage_path' end
+where metadata ? 'receipt'
+   or metadata ? 'file_path'
+   or (metadata ? 'storage_path' and metadata->>'file_kind' is distinct from 'voice_note');
 
 commit;
 
@@ -154,4 +157,6 @@ order by event_object_table;
 -- Verification: no project message metadata should retain sensitive fields.
 select count(*) as messages_with_sensitive_metadata
 from public.project_messages
-where metadata ?| array['receipt','file_path','storage_path'];
+where metadata ? 'receipt'
+   or metadata ? 'file_path'
+   or (metadata ? 'storage_path' and metadata->>'file_kind' is distinct from 'voice_note');
