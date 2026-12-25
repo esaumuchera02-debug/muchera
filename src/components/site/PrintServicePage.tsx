@@ -62,7 +62,7 @@ export function PrintServicePage({service}:{service:StudioService}) {
       const prepared=await createPrintArtworkUpload({data:{fileName:file.name,contentType:file.type||"application/octet-stream",size:file.size}});
       const uploaded=await supabase.storage.from("print-artwork").uploadToSignedUrl(prepared.path,prepared.token,file);
       if(uploaded.error)throw uploaded.error;
-      update({artwork:"Your design",artworkFiles:[...(order.artworkFiles??[]),{path:prepared.path,name:file.name,size:file.size,type:file.type||"application/octet-stream",documentId}]});
+      update({artwork:"Your design",artworkFiles:[...(order.artworkFiles??[]),{path:prepared.path,reservationToken:prepared.reservationToken,name:file.name,size:file.size,type:file.type||"application/octet-stream",documentId}]});
       setDocumentPreview(documentId,file);
     } catch(error) {
       setArtworkError(error instanceof Error?error.message:"The upload failed. Please try again or send your artwork on WhatsApp.");

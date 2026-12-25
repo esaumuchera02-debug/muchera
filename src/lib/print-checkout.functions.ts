@@ -11,7 +11,7 @@ import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken 
 import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
 import { shouldReconcilePendingPayment, isOverdue, OVERDUE_PAYMENT_MESSAGE } from "./print-payment-status";
 
-const artworkFileSchema = z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) });
+const artworkFileSchema = z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), reservationToken:z.string().uuid(), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) });
 const itemSchema = z.object({
   artworkFiles: z.array(artworkFileSchema).min(1, "Upload at least one print-ready file for each online print job.").max(10),
   slug: z.string().min(1).max(120), name: z.string().min(1).max(180),
@@ -59,6 +59,11 @@ const checkoutSchema = z.object({
   }
 });
 const uploadSchema = z.object({ fileName:z.string().min(1).max(255), contentType:z.string().min(1).max(120), size:z.number().int().positive().max(52428800) });
+
+async function hashArtworkReservationToken(token: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
 
 const DELIVERY_ORIGIN = "Highlands Plaza, Ground Floor, opposite Qwetu Parklands, Ngara, Nairobi, Kenya";
 const DELIVERY_BASE_FEE_KES = 150;
@@ -285,9 +290,19 @@ export const createPrintArtworkUpload = createServerFn({ method:"POST" })
     if (!mimeByExtension[extension]?.includes(data.contentType)) throw new Error("Upload a supported artwork file with its matching file type.");
     await reservePrintArtworkUpload(data.size);
     const path = `customer-artwork/${crypto.randomUUID()}/${data.fileName.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+    const reservationToken = crypto.randomUUID();
+    const reservationHash = await hashArtworkReservationToken(reservationToken);
+    const expiresAt = new Date(Date.now() + 30 * 60_000).toISOString();
     const {data: signed,error} = await db.storage.from("print-artwork").createSignedUploadUrl(path);
     if(error || !signed) throw new Error("Could not prepare a secure artwork upload. Please try again.");
-    return {path,token:signed.token};
+    const { error: reservationError } = await db.from("print_artwork_upload_reservations").insert({
+      object_path: path, token_hash: reservationHash, expires_at: expiresAt,
+    });
+    if (reservationError) {
+      console.error("[PRINT ARTWORK] Reservation creation failed", { code: reservationError.code });
+      throw new Error("Could not reserve this artwork upload securely. Please try again.");
+    }
+    return {path,token:signed.token,reservationToken};
   });
 
 async function getVerifiedPrintOrderCustomerId(): Promise<string | null> {
@@ -326,7 +341,17 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     if(data.fulfilment==="matatu" && (!data.matatuDestination?.trim() || !data.matatuRoute?.trim() || !data.matatuRecipient?.trim() || !data.matatuRecipientPhone?.trim())) throw new Error("Complete the matatu destination and recipient details.");
     const deliveryQuote = data.fulfilment==="delivery" ? await calculatePrintDelivery(data.address!,data.zone!) : {distanceKm:0,deliveryFee:data.fulfilment==="matatu"?MATATU_DELIVERY_FEE_KES:0};
     if(data.preferredDate && !/^\d{4}-\d{2}-\d{2}$/.test(data.preferredDate)) throw new Error("Choose a valid preferred date.");
+    const artworkReservationClaims: Array<{ path: string; token_hash: string }> = [];
     for(const file of data.artworkFiles){
+      const tokenHash = await hashArtworkReservationToken(file.reservationToken);
+      const { data: reservation, error: reservationError } = await db.from("print_artwork_upload_reservations")
+        .select("object_path,token_hash,expires_at,consumed_at")
+        .eq("object_path", file.path).maybeSingle();
+      if (reservationError || !reservation || reservation.token_hash !== tokenHash ||
+          reservation.consumed_at || new Date(reservation.expires_at).getTime() <= Date.now()) {
+        throw new Error("An artwork upload has expired or is not reserved for this checkout. Please upload it again.");
+      }
+      artworkReservationClaims.push({ path: file.path, token_hash: tokenHash });
       const {data:object,error} = await db.storage.from("print-artwork").list(file.path.split("/").slice(0,2).join("/"));
       const entry = object?.find((candidate:any)=>candidate.name===file.path.split("/").pop());
       const actualSize = Number(entry?.metadata?.size ?? entry?.metadata?.contentLength);
@@ -390,6 +415,11 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     const orderNumber = "MOR-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
     const statusToken = generateOrderAccessToken();
     const statusTokenHash = await hashOrderAccessToken(statusToken);
+    const safeArtworkFiles = data.artworkFiles.map(({ path, name, size, type }) => ({ path, name, size, type }));
+    const safeItems = normalizedItems.map(item => ({
+      ...item,
+      artworkFiles: (item.artworkFiles ?? []).map(({ path, name, size, type }) => ({ path, name, size, type })),
+    }));
     const consentRecordedAt = new Date().toISOString();
     const {data:row,error} = await db.from("print_orders").insert({
       order_number:orderNumber, status_token_hash:statusTokenHash, customer_user_id:customerUserId, customer_name:data.name, customer_email:data.email.trim().toLowerCase(), customer_phone:phone,
@@ -400,7 +430,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       delivery_zone:data.fulfilment==="delivery"?data.zone:null, delivery_notes:data.deliveryNotes || null, delivery_distance_km:data.fulfilment==="delivery"?deliveryQuote.distanceKm:null,
       matatu_destination:data.fulfilment==="matatu"?data.matatuDestination:null, matatu_route:data.fulfilment==="matatu"?data.matatuRoute:null,
       matatu_recipient:data.fulfilment==="matatu"?data.matatuRecipient:null, matatu_recipient_phone:data.fulfilment==="matatu"?kenyanPhoneSchema.parse(data.matatuRecipientPhone):null,
-      turnaround:data.speed, preferred_date:data.preferredDate || null, items:normalizedItems, artwork_files:data.artworkFiles,
+      turnaround:data.speed, preferred_date:data.preferredDate || null, items:safeItems, artwork_files:safeArtworkFiles,
       subtotal, discount_email:data.claimDiscount?normalizedEmail:null, discount_amount:discountAmount, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
     }).select("id,order_number,total_amount").single();
     if(error || !row) {
@@ -421,6 +451,16 @@ export const createPrintOrder = createServerFn({ method:"POST" })
         await db.from("print_orders").delete().eq("id", row.id);
         throw new Error("This email's first-order discount has already been claimed. Refresh eligibility or contact Muchera.");
       }
+    }
+    const { error: consumeReservationError } = await db.rpc("consume_print_artwork_upload_reservations", {
+      p_order_id: row.id,
+      p_reservations: artworkReservationClaims.map(({ path, token_hash }) => ({ object_path: path, token_hash })),
+    });
+    if (consumeReservationError) {
+      if (data.claimDiscount) await db.from("print_discount_redemptions").delete().eq("order_id", row.id);
+      await db.from("print_orders").delete().eq("id", row.id);
+      console.error("[PRINT ARTWORK] Reservation consumption failed", { code: consumeReservationError.code });
+      throw new Error("We couldn't securely attach the uploaded artwork to this order. No payment has been requested. Please upload the artwork again and retry.");
     }
     const emailData = {name:data.name,email:data.email,phone,orderNumber:row.order_number,items:normalizedItems.map(item=>({name:item.name,quantity:item.quantity,unit:item.unit})),amount:Number(row.total_amount),trackingUrl:"https://muchera.co.ke/track?order="+encodeURIComponent(row.id)+"&token="+encodeURIComponent(statusToken)};
     const adminEmail = process.env["ADMIN_NOTIFICATION_EMAIL"] || "mucheramodani@outlook.com";
