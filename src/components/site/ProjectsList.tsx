@@ -60,12 +60,40 @@ export function ProjectsList({ studio = false }: { studio?: boolean }) {
       const step = stageOrder.indexOf(project.status as typeof stageOrder[number]);
       const files = deliveryFiles(project.delivery_files);
       const action = project.status === "client_review" ? "Review & reply" : project.status === "delivered" ? "Download files" : "View progress";
-      return <Link key={project.id} to="/projects/$project" params={{project:project.id}} className={`client-project-card group block rounded-2xl border border-line bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--admin-accent)] sm:p-5 ${highlightId === project.id ? "is-new" : ""}`} style={{animationDelay:`${index*40}ms`}}>
-        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-display text-xl sm:text-2xl">{project.title}</h3><span className={`client-status-pill ${stageClass(project.status)}`}><i aria-hidden="true" />{statusLabel(project.status)}</span></div><p className="mt-1 text-sm text-muted-foreground">{service}</p></div><span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-muted-foreground transition-all group-hover:border-[var(--admin-accent)] group-hover:text-[var(--admin-accent)]"><ArrowUpRight className="h-4 w-4" /></span></div>
-        <ol className="client-stage-stepper mt-5" aria-label={`Progress: ${statusLabel(project.status)}`}>{stageOrder.map((stage,i)=><li key={stage} className={`client-stage-step ${i<step?"is-complete":""} ${i===step?"is-current":""}`}><span>{i<step?<Check className="h-3 w-3"/>:i+1}</span><small>{projectStatusLabels[stage]}</small></li>)}</ol>
-        <p className="mt-3 text-sm font-medium">{nextLine[project.status] ?? "We’ll share your next update here."}</p>
-        <div className="mt-4 flex flex-wrap items-start justify-between gap-3 border-t border-line pt-4"><div className="min-w-0 flex-1"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Latest studio update</p>{project.progress_note ? <p className="client-update-quote mt-1 line-clamp-2 text-sm">“{project.progress_note}”</p> : <p className="mt-1 text-sm text-muted-foreground">We’ll post an update here when there’s news.</p>}</div><time className="shrink-0 pt-4 text-xs text-muted-foreground" dateTime={project.updated_at} title={fullDate(project.updated_at)}>{relativeTime(project.updated_at)}</time></div>
-        <div className="mt-4 flex items-center justify-between gap-3"><span className="inline-flex items-center gap-2 text-xs text-muted-foreground">{project.payment_stage === "not_agreed" ? <span className="client-payment-chip is-warning">! Payment to confirm</span> : <span className="client-payment-chip is-agreed">✓ Payment agreed</span>}{project.status === "delivered" && files.length > 0 ? <span className="text-xs text-[var(--admin-accent)]">{files.length} {files.length === 1 ? "file" : "files"} ready</span> : null}</span><span className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[var(--admin-accent-soft)] px-4 text-xs font-semibold text-[var(--admin-accent)]">{action}{project.status === "delivered" ? <Download className="h-3.5 w-3.5"/> : <ArrowUpRight className="h-3.5 w-3.5"/>}</span></div>
+      const completed = project.status === "delivered";
+      const progress = Math.max(0, Math.min(stageOrder.length, step + 1));
+      const progressPercent = (progress / stageOrder.length) * 100;
+      return <Link key={project.id} to="/projects/$project" params={{project:project.id}} className={`client-project-card group block rounded-2xl border border-line bg-card p-3.5 transition-all duration-200 hover:border-[var(--admin-accent)] sm:p-4 ${highlightId === project.id ? "is-new" : ""}`} style={{animationDelay:`${index*40}ms`}}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="break-words font-display text-lg font-bold leading-tight sm:text-xl">{project.title}</h3>
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">{service}</p>
+          </div>
+          <span className={`client-status-pill mt-0.5 shrink-0 ${stageClass(project.status)}`}><i aria-hidden="true" />{statusLabel(project.status)}</span>
+        </div>
+        <div className="mt-4">
+          <div className="mb-2 flex items-center justify-between gap-3 text-xs">
+            <span className="font-semibold">{statusLabel(project.status)} <span className="font-normal text-muted-foreground">· {progress} of {stageOrder.length}</span></span>
+            {completed ? <span className="inline-flex items-center gap-1 font-semibold text-[var(--admin-accent)]"><Check className="h-3.5 w-3.5" /> Complete</span> : <span className="text-muted-foreground">{Math.round(progressPercent)}%</span>}
+          </div>
+          <div className="flex h-1.5 gap-1 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`Project progress: ${statusLabel(project.status)}`} aria-valuemin={0} aria-valuemax={stageOrder.length} aria-valuenow={progress}>
+            {stageOrder.map((stage,i)=><span key={stage} className={`min-w-0 flex-1 rounded-full ${i < progress ? "bg-[var(--admin-accent)]" : "bg-muted-foreground/20"}`} />)}
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-muted-foreground sm:text-[11px]">
+            <span>Brief</span><span>Review</span><span>Quoted</span><span>In progress</span><span>Client review</span><span>Approved</span><span>Completed</span>
+          </div>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-muted/45 px-3 py-2.5">
+          <p className="min-w-0 flex-1 truncate text-xs leading-relaxed sm:text-sm">{project.progress_note ? <><span className="font-semibold text-foreground">Studio update: </span>“{project.progress_note}”</> : <span className="text-muted-foreground">{nextLine[project.status] ?? "We’ll share your next update here."}</span>}</p>
+          <time className="shrink-0 text-[10px] text-muted-foreground sm:text-xs" dateTime={project.updated_at} title={fullDate(project.updated_at)}>{relativeTime(project.updated_at)}</time>
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {project.payment_stage === "not_agreed" ? <span className="client-payment-chip is-warning">! Payment to confirm</span> : <span className="client-payment-chip is-agreed">✓ Payment agreed</span>}
+            {completed && files.length > 0 ? <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><FolderOpen className="h-3.5 w-3.5" />{files.length} {files.length === 1 ? "file" : "files"}</span> : null}
+          </div>
+          <span className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full bg-[var(--admin-accent-soft)] px-3.5 text-xs font-semibold text-[var(--admin-accent)]">{action}{completed ? <Download className="h-3.5 w-3.5"/> : <ArrowUpRight className="h-3.5 w-3.5"/>}</span>
+        </div>
       </Link>;
     })}</div>
     {projects.length === 100 && <p className="mt-4 text-sm text-muted-foreground">Showing the 100 most recent projects. Contact the studio for an older project.</p>}
