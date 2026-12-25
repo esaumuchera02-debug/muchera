@@ -160,6 +160,7 @@ begin
     if p_meeting_url is null
        or char_length(p_meeting_url) > 2048
        or p_meeting_url !~ '^https://[^/@[:space:]]+(/|$)'
+       or p_meeting_provider is null
        or p_meeting_provider not in ('zoom', 'google_meet', 'microsoft_teams', 'custom') then
       raise exception 'A valid HTTPS meeting link and provider are required';
     end if;
