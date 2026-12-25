@@ -410,7 +410,7 @@ export async function handleStkCallback(payload: any) {
     const quickReceipt = String(quickField("MpesaReceiptNumber") ?? "");
     if (!quickReceipt || quickAmount !== Number(quickOfferPayment.amount) || quickPhone !== quickOfferPayment.phone) {
       const reason = !quickReceipt ? "Safaricom callback did not include an M-PESA receipt number." : quickAmount !== Number(quickOfferPayment.amount) ? "Callback amount did not match the requested amount." : "Callback phone number did not match the STK phone number.";
-      console.error("[CUSTOM OFFER STK] Callback verification mismatch:", { checkoutId, reason, quickAmount, expectedAmount: quickOfferPayment.amount, quickPhone: maskPhoneNumber(quickPhone), expectedPhone: maskPhoneNumber(quickOfferPayment.phone) });
+      console.error("[CUSTOM OFFER STK] Callback verification mismatch:", { checkoutId, reason, quickAmount, expectedAmount: quickOfferPayment.amount,  });
       await db.from("custom_offer_sale_payments").update({ result_description: reason, updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
       return;
     }
