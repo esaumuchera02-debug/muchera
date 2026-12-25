@@ -1,19 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, Clock3, FileText, PackageCheck, RefreshCw, Truck, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock3, PackageCheck, RefreshCw, Truck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getPrintOrderTracking } from "@/lib/print-checkout.functions";
 import { contact } from "@/lib/site";
 
 type TrackingStatus = "awaiting_payment" | "payment_pending" | "payment_failed" | "payment_cancelled" | "payment_timeout" | "paid" | "processing" | "ready" | "completed" | "cancelled";
 type TrackingItem = { name: string; quantity: number; unit: string };
-type TrackingArtworkFile = { name: string };
+
 type PrintOrderTracking = {
   orderNumber: string; status: TrackingStatus; createdAt: string; totalAmount: number;
   subtotal: number; discountAmount: number; deliveryFee: number; turnaround: string | null; preferredDate: string | null;
-  fulfilmentMethod: string; deliveryAddress: string | null; deliveryZone: string | null;
-  matatuDestination: string | null; matatuRoute: string | null; matatuRecipient: string | null; matatuRecipientPhone: string | null;
-  items: TrackingItem[]; artworkFiles: TrackingArtworkFile[];
+  fulfilmentMethod: string; items: TrackingItem[]; artworkFileCount: number;
 };
 
 export const Route = createFileRoute("/track")({
@@ -54,7 +52,7 @@ function PrintOrderTrackingPage() {
   const paymentIssue = status === "payment_failed" || status === "payment_cancelled" || status === "payment_timeout";
   const paymentConfirmed = ["paid", "processing", "ready", "completed"].includes(status || "");
   const productionStarted = ["processing", "ready", "completed"].includes(status || "");
-  const artworkReceived = (data?.artworkFiles.length || 0) > 0;
+  const artworkReceived = (data?.artworkFileCount || 0) > 0;
   const progressStep = cancelled ? 0 : status === "completed" || status === "ready" ? 4 : status === "processing" ? 3 : paymentConfirmed ? 2 : 1;
   const whatsappText = data
     ? "Hello Muchera Origin, please help me with order " + data.orderNumber + ". Tracking link: https://muchera.co.ke/track?order=" + encodeURIComponent(order) + "&token=" + encodeURIComponent(token)
@@ -109,8 +107,6 @@ function PrintOrderTrackingPage() {
                 <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Fulfilment</p><p className="mt-1 text-sm font-semibold">{data.fulfilmentMethod === "delivery" ? "Rider delivery" : data.fulfilmentMethod === "matatu" ? "Matatu parcel" : "Studio pickup"}</p></div>
                 <div><p className="text-[10px] font-bold uppercase tracking-[.14em] text-muted-foreground">Turnaround</p><p className="mt-1 text-sm font-semibold">{data.turnaround || "To be confirmed"}</p></div>
               </div>
-              {data.fulfilmentMethod === "matatu" && <div className="border-t border-line bg-paper-2/50 p-5 sm:px-7"><p className="text-sm font-semibold">Matatu parcel details</p><p className="mt-2 text-xs text-muted-foreground">{data.matatuDestination} · {data.matatuRoute}</p><p className="mt-1 text-xs text-muted-foreground">Recipient: {data.matatuRecipient} · {data.matatuRecipientPhone}</p><p className="mt-2 text-xs text-muted-foreground">The parcel fare is paid separately to the matatu / parcel operator.</p></div>}
-              {data.fulfilmentMethod === "delivery" && data.deliveryAddress && <div className="border-t border-line bg-paper-2/50 p-5 sm:px-7"><p className="text-sm font-semibold">Delivery address</p><p className="mt-2 text-xs text-muted-foreground">{data.deliveryAddress} · {data.deliveryZone}</p></div>}
 
               <div className="border-t border-line p-5 sm:p-7">
                 <div className="flex items-center justify-between gap-3">
@@ -121,7 +117,7 @@ function PrintOrderTrackingPage() {
                 <ol className="mt-5 space-y-5">
                   <li className="flex gap-3"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /><div><p className="text-sm font-semibold">Order received</p><p className="mt-1 text-xs text-muted-foreground">Your order has been saved by Muchera Origin.</p></div></li>
                   <li className="flex gap-3">{paymentConfirmed ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : paymentIssue ? <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" /> : <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">M-Pesa payment</p><p className="mt-1 text-xs text-muted-foreground">{paymentConfirmed ? "Safaricom has confirmed your payment." : status === "payment_cancelled" ? "You cancelled the M-Pesa request. You can contact the studio to retry payment on this order." : status === "payment_timeout" ? "The M-Pesa request timed out. Contact the studio if you need a fresh payment prompt." : status === "payment_failed" ? "The payment was not completed. Contact the studio if you need help retrying." : status === "payment_pending" ? "Safaricom is processing your payment prompt." : "Payment confirmation is still pending."}</p></div></li>
-                  <li className="flex gap-3">{artworkReceived ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">Artwork received</p><p className="mt-1 text-xs text-muted-foreground">{artworkReceived ? data.artworkFiles.length + " artwork file(s) attached to your order." : "No artwork file was attached at checkout. Contact the studio to supply artwork if needed."}</p></div></li>
+                  <li className="flex gap-3">{artworkReceived ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">Artwork received</p><p className="mt-1 text-xs text-muted-foreground">{artworkReceived ? data.artworkFileCount + " artwork file(s) attached to your order." : "No artwork file was attached at checkout. Contact the studio to supply artwork if needed."}</p></div></li>
                   <li className="flex gap-3">{productionStarted ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : <Clock3 className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">Production</p><p className="mt-1 text-xs text-muted-foreground">{status === "processing" ? "Your order is being prepared." : status === "ready" || status === "completed" ? "Production is complete." : paymentConfirmed ? "Your order is awaiting production." : "Production starts after payment and artwork approval."}</p></div></li>
                   <li className="flex gap-3">{status === "ready" || status === "completed" ? <PackageCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" /> : cancelled ? <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" /> : <Truck className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />}<div><p className="text-sm font-semibold">Collection / delivery</p><p className="mt-1 text-xs text-muted-foreground">{status === "ready" ? "Your order is ready. The studio will coordinate collection or delivery." : status === "completed" ? "This order has been completed." : cancelled ? "This order was cancelled." : "You'll be notified when your order is ready."}</p></div></li>
                 </ol>
@@ -132,7 +128,6 @@ function PrintOrderTrackingPage() {
                 <div className="mt-3 divide-y divide-line">
                   {data.items.map((item, index) => <div key={item.name + "-" + index} className="flex justify-between gap-4 py-3 text-sm"><span className="min-w-0">{item.name}<span className="ml-2 text-xs text-muted-foreground">{item.quantity} {item.unit}</span></span></div>)}
                 </div>
-                {data.artworkFiles.length > 0 && <div className="mt-4 rounded-xl bg-muted/40 p-4"><p className="text-xs font-semibold">Artwork files received</p><ul className="mt-2 space-y-1">{data.artworkFiles.map((file, index) => <li key={index} className="break-all text-xs text-muted-foreground"><FileText className="mr-1 inline h-3.5 w-3.5" />{file.name}</li>)}</ul></div>}
               </div>
             </section>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
