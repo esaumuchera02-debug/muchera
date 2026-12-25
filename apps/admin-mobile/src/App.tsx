@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Activity, ArrowDownLeft, ArrowUpRight, BriefcaseBusiness, CheckCircle2, ChevronRight, CircleDollarSign, LayoutDashboard, LockKeyhole, LogOut, RefreshCw, ShieldCheck, Smartphone, UserRound, XCircle } from "lucide-react";
+import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, ChevronRight, LayoutDashboard, LockKeyhole, LogOut, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
 import { missingSupabaseConfig, supabase } from "./lib/supabase";
 
 type Project = {
