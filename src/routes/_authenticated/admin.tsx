@@ -41,7 +41,7 @@ const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "custom-offers", label: "Custom Offers", icon: FileText },
   { id: "tasks", label: "Tasks", icon: ListTodo },
   { id: "finance", label: "Finance", icon: Banknote },
-  { id: "messages", label: "Messages", icon: MessageSquareText },
+  { id: "messages", label: "Muchera Connect", icon: MessageSquareText },
   { id: "support", label: "Support inbox", icon: MessageSquareText },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
@@ -270,7 +270,7 @@ function AdminPage() {
               <div className={`flex items-center ${sidebarCollapsed ? "justify-center" : "justify-end"} px-1 pb-2`}><button type="button" onClick={() => setSidebarCollapsed(value => !value)} aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">{sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}</button></div>
               {[
                 { heading: "TODAY", items: [{ id: "overview" as AdminTab, label: "Today", icon: LayoutDashboard }, { id: "tasks" as AdminTab, label: "Tasks", icon: ListTodo }] },
-                { heading: "INBOX", items: [{ id: "messages" as AdminTab, label: "Inbox", icon: MessageSquareText }] },
+                { heading: "INBOX", items: [{ id: "messages" as AdminTab, label: "Muchera Connect", icon: MessageSquareText }] },
                 { heading: "WORK", items: [{ id: "projects" as AdminTab, label: "Projects", icon: BriefcaseBusiness }, { id: "print-orders" as AdminTab, label: "Print orders", icon: Printer }, { id: "custom-offers" as AdminTab, label: "Custom offers", icon: FileText }] },
                 { heading: "MONEY", items: [{ id: "finance" as AdminTab, label: "Finance", icon: Banknote }] },
                 { heading: "PREFERENCES", items: [{ id: "settings" as AdminTab, label: "Settings", icon: Settings2 }] },
@@ -340,7 +340,7 @@ function AdminPage() {
       </CommandList>
     </CommandDialog>
     <nav aria-label="Studio navigation" className="admin-mobile-tabs">
-      {([{ id: "overview", label: "Today", icon: LayoutDashboard }, { id: "messages", label: "Inbox", icon: MessageSquareText }, { id: "projects", label: "Work", icon: BriefcaseBusiness }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id || (id === "messages" && ["enquiries", "support"].includes(tab)) || (id === "projects" && ["print-orders", "custom-offers"].includes(tab)) ? "page" : undefined} onClick={() => changeTab(id)}><Icon className="h-5 w-5" /><span>{label}</span>{id === "messages" && newCount > 0 && <span className="admin-tab-count">{newCount}</span>}</button>)}
+      {([{ id: "overview", label: "Today", icon: LayoutDashboard }, { id: "messages", label: "Connect", icon: MessageSquareText }, { id: "projects", label: "Work", icon: BriefcaseBusiness }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id || (id === "messages" && ["enquiries", "support"].includes(tab)) || (id === "projects" && ["print-orders", "custom-offers"].includes(tab)) ? "page" : undefined} onClick={() => changeTab(id)}><Icon className="h-5 w-5" /><span>{label}</span>{id === "messages" && newCount > 0 && <span className="admin-tab-count">{newCount}</span>}</button>)}
       <button type="button" aria-label="More workspace sections" onClick={() => setPaletteOpen(true)}><MoreHorizontal className="h-5 w-5" /><span>More</span></button>
     </nav>
   </div>;
