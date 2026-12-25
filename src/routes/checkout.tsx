@@ -730,7 +730,7 @@ function CheckoutPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2"><p className="text-sm font-bold text-ink">Pay online with M-Pesa</p><span className="rounded-full bg-service-accent px-2 py-0.5 text-[10px] font-bold text-white">RECOMMENDED</span></div>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">Use the secure STK Push below. Safaricom confirmation is matched to this order automatically, so you can track payment status here without sending proof manually.</p>
-                        <p className="mt-2 text-xs font-semibold text-ink">Prompt sent to +254 {[localPhone(phone).slice(0,3),localPhone(mpesaPhone||phone).slice(3,6),localPhone(mpesaPhone||phone).slice(6,9)].filter(Boolean).join(" ")}</p>
+                        <p className="mt-2 text-xs font-semibold text-ink">Prompt sent to +254 {[localPhone(phone).slice(0,3),localPhone(phone).slice(3,6),localPhone(phone).slice(6,9)].filter(Boolean).join(" ")}</p>
                       </div>
                     </div>
                   </div>
