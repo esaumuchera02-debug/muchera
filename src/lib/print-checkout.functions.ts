@@ -446,16 +446,16 @@ export const createPrintOrder = createServerFn({ method:"POST" })
     if (estimates.some(estimate => !Number.isSafeInteger(estimate.subtotal) || (estimate.subtotal ?? 0) < 0)) throw new Error("We could not verify the catalogue price for one or more items. Please contact the studio.");
     const subtotal = estimates.reduce((sum,estimate)=>sum+(estimate.subtotal ?? 0),0);
     let discountAmount = 0;
+    let discountSessionHash: string | null = null;
     const normalizedEmail = data.email.trim().toLowerCase();
     if (data.claimDiscount) {
-      const discountSessionHash = await hashPrintDiscountSessionToken(data.discountSessionToken!);
+      discountSessionHash = await hashPrintDiscountSessionToken(data.discountSessionToken!);
       const { data: verification, error: verificationError } = await db.from("print_discount_verifications")
         .select("verified_at,expires_at,consumed_at").eq("email", normalizedEmail)
         .eq("session_token_hash", discountSessionHash).maybeSingle();
       if (verificationError || !verification?.verified_at || verification.consumed_at || new Date(verification.expires_at).getTime() <= Date.now()) {
         throw new Error("Verify your email to claim the 5% first-order printing discount.");
       }
-      await assertPrintDiscountAvailable(db, normalizedEmail);
       discountAmount = Math.round(subtotal * 0.05);
     }
     const originalDeliveryFee = deliveryQuote.deliveryFee;
@@ -482,8 +482,8 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       artworkFiles: (item.artworkFiles ?? []).map(({ path, name, size, type }) => ({ path, name, size, type })),
     }));
     const consentRecordedAt = new Date().toISOString();
-    const {data:row,error} = await db.from("print_orders").insert({
-      order_number:orderNumber, status_token_hash:statusTokenHash, customer_user_id:customerUserId, customer_name:data.name, customer_email:data.email.trim().toLowerCase(), customer_phone:phone,
+    const orderPayload = {
+      order_number:orderNumber, status_token_hash:statusTokenHash, customer_user_id:customerUserId, customer_name:data.name, customer_email:normalizedEmail, customer_phone:phone,
       privacy_acknowledged_at:consentRecordedAt, terms_accepted_at:consentRecordedAt,
       age_or_guardian_confirmed_at:consentRecordedAt, privacy_notice_version:"2026-12-22", terms_version:"2026-12-22",
       offers_opt_in:data.offers, company_name:data.company || null, kra_pin:data.kraPin || null, etims_requested:data.etims,
@@ -493,52 +493,19 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       matatu_recipient:data.fulfilment==="matatu"?data.matatuRecipient:null, matatu_recipient_phone:data.fulfilment==="matatu"?kenyanPhoneSchema.parse(data.matatuRecipientPhone):null,
       turnaround:data.speed, preferred_date:data.preferredDate || null, items:safeItems, artwork_files:safeArtworkFiles,
       subtotal, discount_email:data.claimDiscount?normalizedEmail:null, discount_amount:discountAmount, delivery_fee:deliveryFee, turnaround_fee:turnaroundFee, total_amount:total, payment_phone:phone,
-    }).select("id,order_number,total_amount").single();
-    if(error || !row) {
-      console.error("[PRINT ORDER] Database insert failed", {
+    };
+    const {data:row,error} = await db.rpc("finalize_print_order_checkout", {
+      p_order: orderPayload,
+      p_reservations: artworkReservationClaims.map(({ path, token_hash }) => ({ object_path: path, token_hash })),
+      p_discount_session_hash: discountSessionHash,
+    });
+    if(error || !row?.id || !row?.order_number) {
+      console.error("[PRINT ORDER] Atomic checkout finalization failed", {
         orderNumber,
         code: error?.code ?? null,
-        message: error?.message ?? "Insert returned no order row",
-        details: error?.details ?? null,
-        hint: error?.hint ?? null,
+        message: error?.message ?? "Finalization returned no order",
       });
-      throw new Error("Your order could not be saved. Please try again. No payment has been requested. If this keeps happening, contact Muchera and share the time of your attempt.");
-    }
-    if (data.claimDiscount) {
-      const { error: redemptionError } = await db.from("print_discount_redemptions").insert({
-        email: normalizedEmail, order_id: row.id, reserved_until: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
-      });
-      if (redemptionError) {
-        await db.from("print_orders").delete().eq("id", row.id);
-        throw new Error("This email's first-order discount has already been claimed. Refresh eligibility or contact Muchera.");
-      }
-    }
-    if (data.claimDiscount) {
-      const discountSessionHash = await hashPrintDiscountSessionToken(data.discountSessionToken!);
-      const { data: consumedVerification, error: consumeDiscountError } = await db.from("print_discount_verifications")
-        .update({ consumed_at: new Date().toISOString() })
-        .eq("email", normalizedEmail).eq("session_token_hash", discountSessionHash)
-        .is("consumed_at", null).select("email").maybeSingle();
-      if (consumeDiscountError || !consumedVerification) {
-        await db.from("print_discount_redemptions").delete().eq("order_id", row.id);
-        await db.from("print_orders").delete().eq("id", row.id);
-        throw new Error("We could not securely apply the welcome discount. Please verify your email again and retry.");
-      }
-    }
-    const { error: consumeReservationError } = await db.rpc("consume_print_artwork_upload_reservations", {
-      p_order_id: row.id,
-      p_reservations: artworkReservationClaims.map(({ path, token_hash }) => ({ object_path: path, token_hash })),
-    });
-    if (consumeReservationError) {
-      if (data.claimDiscount) {
-        await db.from("print_discount_redemptions").delete().eq("order_id", row.id);
-        const discountSessionHash = await hashPrintDiscountSessionToken(data.discountSessionToken!);
-        await db.from("print_discount_verifications").update({ consumed_at: null })
-          .eq("email", normalizedEmail).eq("session_token_hash", discountSessionHash);
-      }
-      await db.from("print_orders").delete().eq("id", row.id);
-      console.error("[PRINT ARTWORK] Reservation consumption failed", { code: consumeReservationError.code });
-      throw new Error("We couldn't securely attach the uploaded artwork to this order. No payment has been requested. Please upload the artwork again and retry.");
+      throw new Error("Your order could not be saved securely. No payment has been requested. Please try again or contact Muchera.");
     }
     const emailData = {name:data.name,email:data.email,phone,orderNumber:row.order_number,items:normalizedItems.map(item=>({name:item.name,quantity:item.quantity,unit:item.unit})),amount:Number(row.total_amount),trackingUrl:"https://muchera.co.ke/track?order="+encodeURIComponent(row.id)+"&token="+encodeURIComponent(statusToken)};
     const adminEmail = process.env["ADMIN_NOTIFICATION_EMAIL"] || "mucheramodani@outlook.com";
