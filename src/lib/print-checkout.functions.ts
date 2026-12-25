@@ -278,11 +278,14 @@ export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
     if (Number(verification.attempts) >= 5) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     const candidate = await hashPrintDiscountCode(email, data.code);
     if (candidate !== verification.code_hash) {
-      await db.from("print_discount_verifications").update({ attempts: Number(verification.attempts) + 1 }).eq("email", email);
+      await db.from("print_discount_verifications").update({ attempts: Number(verification.attempts) + 1 })
+        .eq("email", email).eq("session_token_hash", sessionTokenHash);
       throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     }
-    const { error: updateError } = await db.from("print_discount_verifications").update({ verified_at: new Date().toISOString() }).eq("email", email);
-    if (updateError) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
+    const { data: updatedVerification, error: updateError } = await db.from("print_discount_verifications")
+      .update({ verified_at: new Date().toISOString() })
+      .eq("email", email).eq("session_token_hash", sessionTokenHash).select("email").maybeSingle();
+    if (updateError || !updatedVerification) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     return { verified: true, sessionToken: data.sessionToken };
   });
 
