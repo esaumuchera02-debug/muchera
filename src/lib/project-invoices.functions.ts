@@ -28,6 +28,10 @@ export const sendProjectInvoice = createServerFn({ method: "POST" })
       const issueDate = new Date(quote.sent_at || quote.created_at).toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" });
       const projectReference = "MUCH-" + String(project.id).slice(0, 8).toUpperCase();
       const invoiceNumber = "MUCH-INV-" + quote.id.slice(0, 8).toUpperCase();
+      const itemRows = Array.isArray(quote.line_items) ? quote.line_items.map((item: { description: string; quantity: number; unit_price: number }) => ({
+        label: `${item.description} · ${item.quantity} × ${money(Number(item.unit_price))}`,
+        value: money(Number(item.quantity) * Number(item.unit_price)),
+      })) : [];
       const paymentRows = [
         { label: "Payment plan", value: quote.payment_plan === "50_50" ? "50% deposit + 50% balance" : "100% upfront" },
         { label: "M-PESA Buy Goods Till", value: "4713044" },
@@ -38,7 +42,7 @@ export const sendProjectInvoice = createServerFn({ method: "POST" })
       const commonPdf = {
         date: issueDate, recipient: String(project.contact_name || "Client"), email: String(project.contact_email),
         title: String(project.title || "Creative project"), description: String(quote.scope || "As agreed with the studio."),
-        rows: paymentRows, totalLabel: "TOTAL AGREED AMOUNT", total: money(total),
+        rows: [...itemRows, ...paymentRows], totalLabel: "TOTAL AGREED AMOUNT", total: money(total),
         note: quote.payment_plan === "50_50" ? "A 50% deposit is due upon acceptance to commence work. The remaining 50% is due before final delivery." : "100% of the invoice amount is due upon acceptance before work commences.",
       };
       const quotePdf = buildBrandedPdf({ ...commonPdf, kind: "QUOTE", number: "MUCH-Q-" + quote.id.slice(0, 8).toUpperCase() });
