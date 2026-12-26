@@ -272,8 +272,6 @@ export interface FileRoutesByFullPath {
   '/projects/$project': typeof AuthenticatedProjectsProjectRoute
   '/api/mpesa/callback': typeof ApiMpesaCallbackRoute
   '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
-  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
-  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -305,6 +303,7 @@ export interface FileRoutesByTo {
   '/work': typeof WorkIndexRoute
   '/projects/$project': typeof AuthenticatedProjectsProjectRoute
   '/api/mpesa/callback': typeof ApiMpesaCallbackRoute
+  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -345,6 +344,7 @@ export interface FileRoutesById {
   '/work/': typeof WorkIndexRoute
   '/_authenticated/projects/$project': typeof AuthenticatedProjectsProjectRoute
   '/api/mpesa/callback': typeof ApiMpesaCallbackRoute
+  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -388,6 +388,7 @@ export interface FileRouteTypes {
     | '/api/paypal/webhook'
     | '/api/paypal/webhook'
     | '/api/paypal/webhook'
+    | '/api/paypal/webhook'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -419,6 +420,7 @@ export interface FileRouteTypes {
     | '/work'
     | '/projects/$project'
     | '/api/mpesa/callback'
+    | '/api/paypal/webhook'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -458,6 +460,7 @@ export interface FileRouteTypes {
     | '/work/'
     | '/_authenticated/projects/$project'
     | '/api/mpesa/callback'
+    | '/api/paypal/webhook'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
