@@ -21,6 +21,7 @@ dist-ssr
 .env.*
 !.env.example
 !.env.sample
+!.env.production
 
 # Wrangler / Cloudflare
 .wrangler/
