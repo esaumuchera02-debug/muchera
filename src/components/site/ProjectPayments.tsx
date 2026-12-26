@@ -69,10 +69,6 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
   const nextAmount = accepted ? nextType === "full" ? Number(accepted.total_amount) : nextType === "deposit" ? Math.ceil(Number(accepted.total_amount) / 2) : Number(accepted.total_amount) - Math.ceil(Number(accepted.total_amount) / 2) : 0;
   const mutation = useMutation({
     mutationFn: (paymentType: "deposit" | "full" | "balance") => request({ data: { quoteId: accepted!.id, paymentType } }),
-  const paypalMutation = useMutation({
-    mutationFn: (paymentType: "deposit" | "full" | "balance") => createPayPal({ data: { quoteId: accepted!.id, paymentType } }),
-    onSuccess: (result) => { window.location.assign(result.approvalUrl); },
-  });
     onSuccess: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["project-payments", projectId] }),
@@ -82,6 +78,10 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
         client.invalidateQueries({ queryKey: ["client-invoices"] }),
       ]);
     },
+  });
+  const paypalMutation = useMutation({
+    mutationFn: (paymentType: "deposit" | "full" | "balance") => createPayPal({ data: { quoteId: accepted!.id, paymentType } }),
+    onSuccess: (result) => { window.location.assign(result.approvalUrl); },
   });
   if (quotes.isLoading || payments.isLoading) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><p className="text-sm text-muted-foreground">Loading payment status…</p></section>;
   if (quotes.isError || payments.isError) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><h2 className="font-display text-xl">M-PESA payments</h2><p role="alert" className="mt-2 text-sm text-destructive">We couldn’t load your payment details right now. Your payment history has not been changed. Please try again or contact the studio if the problem continues.</p><Button type="button" variant="outline" className="mt-4" disabled={quotes.isFetching || payments.isFetching} onClick={() => { void quotes.refetch(); void payments.refetch(); }}>{quotes.isFetching || payments.isFetching ? "Checking…" : "Try again"}</Button></section>;
