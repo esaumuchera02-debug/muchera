@@ -743,7 +743,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   useEffect(() => {
     for (const message of messages) {
       const mimeType = String(message.metadata?.["mime_type"] ?? "");
-      if (message.kind !== "file" || !mimeType.startsWith("image/") || voiceUrls[message.id] || loadingPreviewIdsRef.current.has(message.id)) continue;
+      if (message.kind !== "file" || (!mimeType.startsWith("image/") && !mimeType.startsWith("audio/")) || voiceUrls[message.id] || loadingPreviewIdsRef.current.has(message.id)) continue;
       loadingPreviewIdsRef.current.add(message.id);
       void loadVoiceNote(message).finally(() => loadingPreviewIdsRef.current.delete(message.id));
     }
