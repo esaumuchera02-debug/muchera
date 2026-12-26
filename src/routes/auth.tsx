@@ -49,7 +49,7 @@ export const Route = createFileRoute("/auth")({
 type Mode = "in" | "up" | "reset";
 
 const fieldClass =
-  "h-[3.35rem] rounded-2xl border-line/80 bg-paper px-4 text-base shadow-[0_1px_2px_rgba(0,0,0,0.025)] transition-all duration-200 placeholder:text-muted-foreground/55 hover:border-ink/20 focus-visible:border-ink focus-visible:ring-4 focus-visible:ring-ink/5 md:text-sm";
+  "h-[3.35rem] rounded-2xl border-line bg-paper text-ink px-4 text-base shadow-sm transition-all duration-200 placeholder:text-muted-foreground/70 hover:border-service-accent/50 focus-visible:border-service-accent focus-visible:ring-4 focus-visible:ring-service-accent/15 md:text-sm";
 
 function AuthPage() {
   const navigate = useNavigate();
@@ -195,13 +195,13 @@ function AuthPage() {
   const resetting = mode === "reset";
 
   return (
-    <section className="auth-page grid min-h-svh overflow-hidden bg-[#f4f4f1] lg:grid-cols-[minmax(0,1fr)_minmax(440px,0.92fr)]">
-      <div className="relative z-10 flex min-w-0 flex-col bg-[#f8f8f6] px-5 py-6 sm:px-10 sm:py-9 lg:px-14 xl:px-20">
+    <section className="auth-page grid min-h-svh overflow-hidden bg-paper-2 text-ink lg:grid-cols-[minmax(0,1fr)_minmax(440px,0.92fr)]">
+      <div className="relative z-10 flex min-w-0 flex-col bg-paper px-5 py-6 text-ink sm:px-10 sm:py-9 lg:px-14 xl:px-20">
         <div className="flex items-center justify-between">
           <Logo className="[&_.site-brand-logo]:h-9 sm:[&_.site-brand-logo]:h-10" />
           <Link
             to="/"
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-black/[0.06] bg-white/70 px-4 py-2 text-xs font-semibold text-muted-foreground shadow-sm transition-all hover:border-black/15 hover:bg-white hover:text-ink"
+            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-paper-2 px-4 py-2 text-xs font-semibold text-muted-foreground shadow-sm transition-all hover:border-service-accent/60 hover:bg-paper-2 hover:text-ink"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to website
@@ -210,7 +210,7 @@ function AuthPage() {
 
         <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-10 sm:py-14 lg:py-16">
           <div className="mb-8">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-black/[0.07] bg-white px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground shadow-[0_2px_8px_rgba(0,0,0,0.035)]">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-paper-2 px-3.5 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground shadow-[0_2px_8px_rgba(0,0,0,0.035)]">
               <span className="h-1.5 w-1.5 rounded-full bg-service-accent shadow-[0_0_0_3px_var(--service-tint)]" />
               Secure client access
             </div>
@@ -253,7 +253,7 @@ function AuthPage() {
                 <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
                   {resetting ? "Account recovery" : signingIn ? "Your workspace awaits" : "Join the studio"}
                 </p>
-                <h1 className="max-w-[12ch] font-display text-[2.8rem] font-semibold leading-[0.96] tracking-[-0.065em] text-[#111] sm:text-[3.35rem]">
+                <h1 className="max-w-[12ch] font-display text-[2.8rem] font-semibold leading-[0.96] tracking-[-0.065em] text-ink sm:text-[3.35rem]">
                   {resetting ? "Set a new password." : signingIn ? "Good to have you back." : "Let’s get started."}
                 </h1>
                 <p className="mt-4 max-w-[36ch] text-sm leading-6 text-muted-foreground sm:text-[15px]">
@@ -273,7 +273,7 @@ function AuthPage() {
                 <div
                   role="group"
                   aria-label="Sign in or create an account"
-                  className="mb-7 grid grid-cols-2 rounded-2xl border border-black/[0.07] bg-[#ededeb] p-1.5"
+                  className="mb-7 grid grid-cols-2 rounded-2xl border border-line bg-paper-2 p-1.5"
                 >
                   {(["in", "up"] as const).map(m => (
                     <button
@@ -284,7 +284,7 @@ function AuthPage() {
                       className={cn(
                         "h-11 cursor-pointer rounded-xl text-sm font-semibold transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-offset-2",
                         mode === m
-                          ? "bg-[#111] text-white shadow-[0_5px_16px_-8px_rgba(0,0,0,0.55)]"
+                          ? "bg-ink text-paper shadow-[0_5px_16px_-8px_rgba(0,0,0,0.35)]"
                           : "text-muted-foreground hover:text-ink",
                       )}
                     >
@@ -361,7 +361,7 @@ function AuthPage() {
                     <div id="password-hint" className="space-y-2 pt-1">
                       <div className="flex items-center justify-between text-xs text-muted-foreground"><span>Make it a strong password</span><span className="font-semibold text-ink">{password.length === 0 ? "At least 8 characters" : ["", "Weak", "Fair", "Good", "Strong"][passwordStrength]}</span></div>
                       <div className="grid grid-cols-4 gap-1.5" aria-label={`Password strength: ${passwordStrength} of 4`}>
-                        {[0,1,2,3].map(i => <span key={i} className={cn("h-1 rounded-full transition-colors duration-300", i < passwordStrength ? "bg-ink" : "bg-black/10")} />)}
+                        {[0,1,2,3].map(i => <span key={i} className={cn("h-1 rounded-full transition-colors duration-300", i < passwordStrength ? "bg-service-accent" : "bg-line")} />)}
                       </div>
                       <p className="text-[11px] leading-4 text-muted-foreground">Include uppercase and lowercase letters, a number and a symbol.</p>
                     </div>
@@ -388,7 +388,7 @@ function AuthPage() {
                   type="submit"
                   variant="brand"
                   size="pill"
-                  className="group h-[3.35rem] w-full justify-center gap-2 rounded-2xl bg-[#111] text-sm font-semibold text-white shadow-[0_12px_25px_-16px_rgba(0,0,0,0.65)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#292929] hover:shadow-[0_16px_30px_-16px_rgba(0,0,0,0.55)]"
+                  className="group h-[3.35rem] w-full justify-center gap-2 rounded-2xl bg-ink text-sm font-semibold text-paper shadow-lg transition-all duration-300 hover:-translate-y-0.5 hover:bg-service-accent hover:text-[#071011] hover:shadow-xl"
                   disabled={busy}
                 >
                   {busy ? (
@@ -418,11 +418,11 @@ function AuthPage() {
                 {!resetting && (
                   <div className="relative py-1.5">
                     <div className="absolute inset-x-0 top-1/2 border-t border-line" />
-                    <span className="relative mx-auto block w-fit bg-[#f8f8f6] px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Or continue with</span>
+                    <span className="relative mx-auto block w-fit bg-paper px-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Or continue with</span>
                   </div>
                 )}
                 {!resetting && (
-                  <Button type="button" variant="outline" onClick={signInWithGoogle} disabled={googleBusy || busy} className="h-[3.2rem] w-full gap-3 rounded-2xl border-black/10 bg-white text-sm font-semibold text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:border-black/20 hover:bg-white">
+                  <Button type="button" variant="outline" onClick={signInWithGoogle} disabled={googleBusy || busy} className="h-[3.2rem] w-full gap-3 rounded-2xl border-line bg-paper-2 text-sm font-semibold text-ink shadow-sm transition-all hover:-translate-y-0.5 hover:border-service-accent/60 hover:bg-paper">
                     {googleBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <GoogleMark />}
                     Continue with Google
                   </Button>
@@ -519,7 +519,7 @@ function ProofPanel() {
         <p className="mb-6 text-[10px] font-semibold uppercase tracking-[0.25em] text-service-accent">
           Good work. Clear progress.
         </p>
-        <h2 className="max-w-[10ch] font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl xl:text-6xl">
+        <h2 className="max-w-[10ch] font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] text-white sm:text-5xl xl:text-6xl">
           From first brief to final file.
         </h2>
         <p className="mt-5 max-w-md text-sm leading-7 text-white/65">
@@ -533,9 +533,9 @@ function ProofPanel() {
       <div className="relative flex items-end justify-between border-t border-white/10 pt-5">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">MUCHERA ORIGIN</p>
-          <p className="mt-1 text-[10px] text-white/40">Design · Print · Motion</p>
+          <p className="mt-1 text-[10px] text-white/75">Design · Print · Motion</p>
         </div>
-        <span className="inline-flex items-center gap-2 text-[10px] text-white/45">
+        <span className="inline-flex items-center gap-2 text-[10px] text-white/75">
           Made with intention <ArrowUpRight className="h-3 w-3" />
         </span>
       </div>
