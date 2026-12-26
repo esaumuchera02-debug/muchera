@@ -678,7 +678,6 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         const source = audioContext.createMediaStreamSource(stream);
         source.connect(analyser);
         const samples = new Uint8Array(analyser.fftSize);
-        let lastLevel = 0;
         const sampleLevel = () => {
           if (audioContext.state !== "running") {
             analyserFrameRef.current = window.requestAnimationFrame(sampleLevel);
@@ -689,7 +688,6 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
           for (const sample of samples) { const normalized = (sample - 128) / 128; energy += normalized * normalized; }
           const rms = Math.sqrt(energy / samples.length);
           const level = Math.min(100, Math.round(rms * 520));
-          lastLevel = level;
           setRecordingLevel(level);
           analyserFrameRef.current = window.requestAnimationFrame(sampleLevel);
         };
