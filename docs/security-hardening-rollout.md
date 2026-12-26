@@ -15,6 +15,7 @@ Apply the following files in timestamp order, after the earlier Muchera Connect 
 7. `20261225180000_harden_payment_receipts_and_project_events.sql`
 8. `20261225190000_bind_print_discount_verification_sessions.sql`
 9. `20261225200000_print_delivery_quote_cache.sql`
+10. `20261226130000_harden_support_ticket_timestamps.sql`
 
 The first six feature migrations are tracked in their respective Muchera Connect and print-order pull requests. This PR adds the final three security migrations.
 
@@ -39,6 +40,8 @@ The admin notification email is intentionally configured server-side rather than
 - Project chat event metadata no longer exposes M-PESA receipt numbers or private storage paths. File messages resolve their private file record by ID and project membership.
 - Custom-offer receipt emails resolve the recipient and sale details from the persisted paid sale.
 - Email matching uses escaped exact patterns rather than user-controlled wildcard matching.
+- Support-ticket creation timestamps are assigned by a database trigger and cannot be backdated or rewritten by clients.
+- Email-provider diagnostics log error types rather than raw provider messages that may contain customer contact details.
 
 ## Deployment and smoke tests
 
@@ -52,5 +55,6 @@ The admin notification email is intentionally configured server-side rather than
 8. Confirm project file messages contain `file_id` but no `storage_path`, `file_path` or receipt field.
 9. Confirm client and studio accounts can play/download only files belonging to their own project.
 10. Confirm admin notification emails use `ADMIN_NOTIFICATION_EMAIL`.
+11. Insert and update a support ticket through an authenticated session; confirm `created_at` is assigned by the database and remains unchanged on update.
 
 Do not run live M-PESA transactions as part of automated CI. Use the configured Safaricom test environment or an explicitly approved low-value production smoke test.
