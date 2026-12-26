@@ -36,37 +36,60 @@ function amountFor(total: number, paymentType: "deposit" | "full" | "balance") {
 }
 
 async function settleProjectPayPalSession(db: any, session: any, capture: any) {
-  const purchase = capture.purchase_units?.[0];
-  const captureInfo = purchase?.payments?.captures?.[0];
-  if (capture.status !== "COMPLETED" || !captureInfo || captureInfo.status !== "COMPLETED" ||
+  const purchase = capture.purchase_units?.find((unit: any) => unit.reference_id === session.id);
+  const captureInfo = purchase?.payments?.captures?.find((item: any) => item.status === "COMPLETED");
+  if (capture.status !== "COMPLETED" || !captureInfo ||
       captureInfo.amount?.currency_code !== "USD" ||
       captureInfo.amount?.value !== Number(session.amount_usd).toFixed(2) ||
       purchase?.reference_id !== session.id) {
-    throw new Error("PayPal did not confirm the exact amount for this invoice payment.");
+    throw new Error("PayPal has not confirmed the exact amount for this invoice payment.");
   }
-  const now = new Date().toISOString();
-  const { data: updated, error } = await db.from("paypal_payment_sessions").update({
-    status: "completed",
-    paypal_capture_id: captureInfo.id,
-    paypal_payer_id: capture.payer?.payer_id ?? null,
-    paypal_payer_email: capture.payer?.email_address ?? null,
-    paid_at: now,
-    updated_at: now,
-  }).eq("id", session.id).in("status", ["created", "approved"]).select("id").maybeSingle();
-  if (error) throw new Error("PayPal confirmed payment, but the payment session needs reconciliation.");
-  if (!updated) {
-    const { data: latest } = await db.from("paypal_payment_sessions").select("status").eq("id", session.id).maybeSingle();
-    if (latest?.status !== "completed") throw new Error("Payment is awaiting reconciliation. Do not pay again.");
-  }
+
   const paymentId = session.metadata?.project_payment_id;
   if (typeof paymentId !== "string") throw new Error("The invoice payment ledger reference is missing.");
-  const { error: paymentError } = await db.from("project_payments").update({
-    status: "paid",
-    paid_at: now,
-    updated_at: now,
-    result_description: "PayPal capture verified server-side.",
-  }).eq("id", paymentId).eq("paypal_session_id", session.id).in("status", ["pending", "paid"]);
-  if (paymentError) throw new Error("PayPal capture is recorded; project invoice settlement needs reconciliation.");
+  const now = new Date().toISOString();
+
+  const { data: ledger, error: ledgerReadError } = await db.from("project_payments")
+    .select("id,status,payment_method,paypal_session_id")
+    .eq("id", paymentId).eq("paypal_session_id", session.id).maybeSingle();
+  if (ledgerReadError || !ledger) throw new Error("PayPal confirmed payment, but the invoice ledger needs reconciliation. Do not pay again.");
+
+  if (session.status !== "completed") {
+    const { data: sessionUpdated, error: sessionError } = await db.from("paypal_payment_sessions").update({
+      status: "completed",
+      paypal_capture_id: captureInfo.id,
+      paypal_payer_id: capture.payer?.payer_id ?? null,
+      paypal_payer_email: capture.payer?.email_address ?? null,
+      paid_at: session.paid_at ?? now,
+      updated_at: now,
+    }).eq("id", session.id).in("status", ["created", "approved", "expired"]).select("id").maybeSingle();
+    if (sessionError) throw new Error("PayPal confirmed payment, but the payment session needs reconciliation. Do not pay again.");
+    if (!sessionUpdated) {
+      const { data: latest, error: latestError } = await db.from("paypal_payment_sessions")
+        .select("status,paypal_capture_id").eq("id", session.id).maybeSingle();
+      if (latestError || latest?.status !== "completed" || latest.paypal_capture_id !== captureInfo.id) {
+        throw new Error("PayPal confirmed payment, but the payment session needs reconciliation. Do not pay again.");
+      }
+    }
+  } else if (session.paypal_capture_id && session.paypal_capture_id !== captureInfo.id) {
+    throw new Error("The PayPal capture reference does not match this completed session. Contact the studio.");
+  }
+
+  if (ledger.status !== "paid") {
+    const { data: paymentUpdated, error: paymentError } = await db.from("project_payments").update({
+      status: "paid", paid_at: ledger.paid_at ?? now, updated_at: now,
+      result_description: "PayPal capture verified server-side.",
+    }).eq("id", paymentId).eq("paypal_session_id", session.id).eq("status", "pending")
+      .select("id").maybeSingle();
+    if (paymentError) throw new Error("PayPal capture is recorded; invoice settlement is awaiting reconciliation. Do not pay again.");
+    if (!paymentUpdated) {
+      const { data: latestPayment, error: latestPaymentError } = await db.from("project_payments")
+        .select("status").eq("id", paymentId).eq("paypal_session_id", session.id).maybeSingle();
+      if (latestPaymentError || latestPayment?.status !== "paid") {
+        throw new Error("PayPal capture is recorded; invoice settlement is awaiting reconciliation. Do not pay again.");
+      }
+    }
+  }
   return { completed: true, amountKes: Number(session.amount_kes), amountUsd: session.amount_usd };
 }
 
@@ -92,21 +115,38 @@ export const createPayPalProjectInvoiceCheckout = createServerFn({ method: "POST
     if (existing?.status === "paid") throw new Error("This invoice payment stage has already been paid.");
     if (existing?.status === "pending" && existing.payment_method === "paypal" && existing.paypal_session_id) {
       const { data: priorSession, error: priorSessionError } = await db.from("paypal_payment_sessions")
-        .select("status,expires_at").eq("id", existing.paypal_session_id).maybeSingle();
-      if (priorSessionError) throw new Error("We could not verify the previous PayPal checkout.");
-      const expired = !priorSession || ["failed", "cancelled", "expired"].includes(priorSession.status) ||
-        new Date(priorSession.expires_at).getTime() <= Date.now();
-      if (expired) {
-        if (priorSession && ["created", "approved"].includes(priorSession.status)) {
-          await db.from("paypal_payment_sessions").update({ status: "expired", updated_at: new Date().toISOString() })
-            .eq("id", existing.paypal_session_id).in("status", ["created", "approved"]);
-        }
-        await db.from("project_payments").update({
-          status: "failed", result_description: "PayPal checkout expired before confirmation.",
-          updated_at: new Date().toISOString(),
-        }).eq("id", existing.id).eq("status", "pending");
+        .select("*").eq("id", existing.paypal_session_id).maybeSingle();
+      if (priorSessionError || !priorSession) throw new Error("We could not verify the previous PayPal checkout. It remains pending; do not pay again.");
+      if (priorSession.status === "completed") throw new Error("This invoice payment is already completed. Refresh the invoice to see the receipt.");
+      if (!priorSession.paypal_order_id) throw new Error("The previous PayPal checkout is still being prepared. Refresh and check its status before retrying.");
+      const { getPayPalOrder } = await import("@/lib/paypal.server");
+      let priorOrder;
+      try { priorOrder = await getPayPalOrder(priorSession.paypal_order_id); }
+      catch { throw new Error("We could not verify the previous PayPal transaction. It remains pending to prevent a duplicate charge. Please retry the status check shortly."); }
+      if (priorOrder.status === "COMPLETED") {
+        const result = await settleProjectPayPalSession(db, priorSession, priorOrder);
+        throw new Error(result.completed ? "This invoice payment has been confirmed. Refresh the invoice." : "Payment reconciliation is still pending. Do not pay again.");
+      }
+      if (priorOrder.status === "APPROVED") {
+        const { capturePayPalOrder } = await import("@/lib/paypal.server");
+        const recovered = await capturePayPalOrder(priorSession.paypal_order_id);
+        await settleProjectPayPalSession(db, priorSession, recovered);
+        throw new Error("Your previous PayPal payment has been confirmed. Refresh the invoice.");
+      }
+      if (priorOrder.status === "CREATED" && new Date(priorSession.expires_at).getTime() > Date.now()) {
+        const approvalUrl = priorOrder.links?.find((link: any) => link.rel === "approve" || link.rel === "payer-action")?.href;
+        if (approvalUrl) return { sessionId: priorSession.id, approvalUrl, amountKes: Number(priorSession.amount_kes), amountUsd: priorSession.amount_usd, exchangeRate: Number(priorSession.exchange_rate), expiresAt: priorSession.expires_at };
+        throw new Error("The existing PayPal checkout is still active. Reopen the invoice and check its status; do not create another payment.");
+      }
+      if (priorOrder.status === "CREATED" && new Date(priorSession.expires_at).getTime() <= Date.now()) {
+        const { error: expireError } = await db.from("paypal_payment_sessions").update({ status: "expired", updated_at: new Date().toISOString() })
+          .eq("id", priorSession.id).eq("status", "created");
+        if (expireError) throw new Error("The expired checkout could not be safely closed. Do not start another payment yet.");
+        const { error: ledgerError } = await db.from("project_payments").update({ status: "failed", result_description: "PayPal confirmed the order was not approved before expiry.", updated_at: new Date().toISOString() })
+          .eq("id", existing.id).eq("status", "pending");
+        if (ledgerError) throw new Error("The previous checkout was closed, but its ledger needs reconciliation before retrying.");
       } else {
-        throw new Error("A PayPal checkout is already open for this invoice stage. Complete it or wait for it to expire.");
+        throw new Error("The previous PayPal payment is still being reconciled. Do not start another checkout.");
       }
     } else if (existing?.status === "pending") {
       throw new Error("An M-PESA prompt is already pending for this invoice stage. Complete it or wait for it to be reconciled."); 
@@ -170,12 +210,31 @@ export const capturePayPalProjectInvoiceCheckout = createServerFn({ method: "POS
     if (quoteError || !quote || quote.status !== "accepted") throw new Error("The accepted invoice could not be verified.");
     const { data: project, error: projectError } = await db.from("client_projects").select("id,user_id").eq("id", quote.project_id).maybeSingle();
     if (projectError || !project || (!isAdmin && project.user_id !== context.userId)) throw new Error("You do not have permission to complete this invoice payment.");
-    if (session.status === "completed") return { completed: true, amountKes: Number(session.amount_kes) };
-    if (!["created", "approved"].includes(session.status) || new Date(session.expires_at).getTime() <= Date.now()) {
-      throw new Error("This PayPal checkout is no longer active. Refresh the invoice before retrying.");
-    }
+    const { getPayPalOrder, capturePayPalOrder } = await import("@/lib/paypal.server");
     if (!session.paypal_order_id) throw new Error("PayPal order reference is missing.");
-    const { capturePayPalOrder } = await import("@/lib/paypal.server");
-    const capture = await capturePayPalOrder(session.paypal_order_id);
-    return settleProjectPayPalSession(db, session, capture);
+    let order;
+    try { order = await getPayPalOrder(session.paypal_order_id); }
+    catch { throw new Error("PayPal's current payment status could not be verified. Your payment remains protected from duplicate checkout; try checking again shortly."); }
+    if (order.status === "COMPLETED") return settleProjectPayPalSession(db, session, order);
+    if (order.status === "APPROVED") {
+      const captured = await capturePayPalOrder(session.paypal_order_id);
+      return settleProjectPayPalSession(db, session, captured);
+    }
+    if (new Date(session.expires_at).getTime() <= Date.now() && order.status === "CREATED") {
+      const now = new Date().toISOString();
+      const { error: expireError } = await db.from("paypal_payment_sessions").update({ status: "expired", updated_at: now })
+        .eq("id", session.id).eq("status", "created");
+      if (expireError) throw new Error("The expired PayPal checkout could not be closed. Please retry the status check.");
+      const paymentId = session.metadata?.project_payment_id;
+      if (typeof paymentId === "string") {
+        const { error: ledgerError } = await db.from("project_payments").update({
+          status: "failed", result_description: "PayPal confirmed the order was not approved before expiry.", updated_at: now,
+        }).eq("id", paymentId).eq("paypal_session_id", session.id).eq("status", "pending");
+        if (ledgerError) throw new Error("The checkout expired, but its invoice ledger needs reconciliation.");
+      }
+      return { completed: false, expired: true, amountKes: Number(session.amount_kes) };
+    }
+    if (order.status === "VOIDED") throw new Error("PayPal confirms this checkout was voided. You may safely start a new payment.");
+    throw new Error("PayPal has not completed this payment yet. Return to PayPal or check again shortly.");
+
   });
