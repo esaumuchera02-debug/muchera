@@ -45,6 +45,7 @@ describe("Muchera Connect message persistence", () => {
       project_id: projectId,
       sender_id: "client-user",
       body: "Can you share the first draft?",
+      kind: "text",
     });
     expect(sendTemplateEmail).not.toHaveBeenCalled();
   });
