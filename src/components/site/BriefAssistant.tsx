@@ -5,10 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { draftBrief, type BriefResult } from "@/lib/brief.functions";
 import { Button } from "@/components/ui/button";
-import { contact } from "@/lib/site";
 import { briefMessage } from "@/lib/project-brief";
 import { projectDraftKey } from "@/lib/project-schemas";
-import { MessageCircle, Sparkles, LoaderCircle, ArrowUpRight } from "lucide-react";
+import { Sparkles, LoaderCircle, ArrowUpRight } from "lucide-react";
 
 export function BriefAssistant() {
   const navigate = useNavigate();
@@ -48,7 +47,7 @@ export function BriefAssistant() {
           catch { /* Submission remains available if browser storage is disabled. */ }
           void navigate({ to: "/projects", search: { tab: "new" }, hash: "submit-brief" });
         }}><ArrowUpRight />Submit & track project</Button>
-        <Button asChild variant="brand" size="pill" className="h-auto min-h-12 whitespace-normal"><a href={`${contact.whatsapp}?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer"><MessageCircle />Send brief on WhatsApp</a></Button>
+        
         <Button asChild variant="brand-outline" size="pill" className="h-auto min-h-12 whitespace-normal"><Link to={b.department === "design" ? "/services/design/$service" : b.department === "motion" ? "/services/motion/$service" : "/services/printing/$service"} params={{ service: b.slug }}><ArrowUpRight />View {b.serviceName}</Link></Button>
       </div>
     </div>}
