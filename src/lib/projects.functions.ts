@@ -56,7 +56,7 @@ export const notifyProjectMessage = createServerFn({ method: "POST" })
 
     const { data: project, error: projectError } = await (context.supabase as any)
       .from("client_projects")
-      .select("id,title,contact_name,contact_email")
+      .select("id,title,contact_name,contact_email,user_id")
       .eq("id", message.project_id)
       .single();
     if (projectError || !project) return { notificationEmail: "failed" as const };
@@ -64,6 +64,11 @@ export const notifyProjectMessage = createServerFn({ method: "POST" })
     const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     if (role.error) return { notificationEmail: "failed" as const };
     const isStudioSender = !!role.data;
+    if (isStudioSender) {
+      const preference = await context.supabase.rpc("project_message_email_enabled", { p_user_id: project.user_id });
+      if (preference.error) return { notificationEmail: "failed" as const };
+      if (preference.data === false) return { notificationEmail: "skipped" as const };
+    }
     const recipient = isStudioSender ? project.contact_email : getStudioNotificationEmail();
     if (!recipient) return { notificationEmail: "skipped" as const };
 
