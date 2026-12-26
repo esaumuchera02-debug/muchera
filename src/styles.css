@@ -3805,7 +3805,7 @@ body { min-width: 320px; }
     background: var(--card);
     box-shadow: 0 -8px 28px rgb(0 0 0 / 14%);
   }
-  .connect-chat-open [aria-live="polite"] {
+  .connect-chat-open .connect-message-list {
     flex: 1 1 0% !important;
     min-height: 0 !important;
     padding-bottom: 1rem;
@@ -3943,3 +3943,17 @@ html.dark .auth-page button[ type="button"][data-variant="outline"] { background
 html.dark .auth-page button[type="submit"] { background:#f1f7f7; color:#10191a; }
 .dark .auth-page button[type="submit"]:hover,
 html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#071011; }
+
+
+/* Keep the studio chat inside its reserved workspace height; only the client
+   full-screen chat should claim the complete viewport. */
+@media (max-width: 767px) {
+  .admin-shell:has(.connect-chat-open) .connect-chat-open,
+  .admin-shell:has(.connect-chat-open) .connect-chat-open > div,
+  .admin-shell:has(.connect-chat-open) .connect-chat-open > div > section {
+    height: 100% !important;
+    max-height: 100% !important;
+  }
+  .connect-chat-open .connect-message-list { flex: 1 1 0% !important; min-height: 0 !important; }
+  .connect-chat-open [aria-live="polite"]:not(.connect-message-list) { flex: 0 0 auto !important; min-height: auto !important; }
+}

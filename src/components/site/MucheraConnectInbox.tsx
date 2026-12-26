@@ -16,52 +16,86 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [currentUserId, setCurrentUserId] = useState("");
   const projectIds = useMemo(() => rows.map(project => project.id), [rows]);
+  const projectIdsKey = projectIds.join("|");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [meetingDialogOpen, setMeetingDialogOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "unread" | "active" | "completed">("all");
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [messageSearchOpen, setMessageSearchOpen] = useState(false);
-  const [studioOnline, setStudioOnline] = useState(false);
+  const [presenceByProject, setPresenceByProject] = useState<Record<string, boolean>>({});
+  const [inboxError, setInboxError] = useState("");
+  const [inboxRefreshing, setInboxRefreshing] = useState(false);
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id ?? "")); }, []);
   useEffect(() => {
-    if (!projectIds.length) { setLatestMessages({}); setUnreadCounts({}); return; }
+    const activeProjectIds = projectIdsKey ? projectIdsKey.split("|") : [];
+    if (!activeProjectIds.length) {
+      setLatestMessages({});
+      setUnreadCounts({});
+      setInboxError("");
+      return;
+    }
     if (!currentUserId) return;
     let active = true;
+    let loadingLatest = false;
     const loadLatest = async () => {
-      const { data, error } = await (supabase as any).from("project_messages").select("id,project_id,body,created_at,sender_id").in("project_id", projectIds).order("created_at", { ascending: false }).limit(500);
-      if (!active || error) return;
-      const messages = (data ?? []) as LatestMessage[];
-      const next: Record<string, LatestMessage> = {};
-      const messageProjectMap: Record<string, string> = {};
-      for (const message of messages) {
-        messageProjectMap[message.id] = message.project_id;
-        if (!next[message.project_id]) next[message.project_id] = message;
+      if (loadingLatest) return;
+      loadingLatest = true;
+      setInboxRefreshing(true);
+      try {
+        // Independent project queries prevent a busy conversation consuming a
+        // shared row cap and hiding previews or unread badges in quieter chats.
+        const results = await Promise.all(activeProjectIds.map(async projectId => {
+          const [latestResult, incomingResult] = await Promise.all([
+            (supabase as any).from("project_messages").select("id,project_id,body,created_at,sender_id").eq("project_id", projectId).order("created_at", { ascending: false }).limit(1),
+            (supabase as any).from("project_messages").select("id,project_id,body,created_at,sender_id").eq("project_id", projectId).neq("sender_id", currentUserId).order("created_at", { ascending: false }).limit(1000),
+          ]);
+          if (latestResult.error) throw latestResult.error;
+          if (incomingResult.error) throw incomingResult.error;
+          const incoming = (incomingResult.data ?? []) as LatestMessage[];
+          const receipts = incoming.length
+            ? await (supabase as any).from("project_message_reads").select("message_id").eq("reader_id", currentUserId).in("message_id", incoming.map(message => message.id))
+            : { data: [], error: null };
+          if (receipts.error) throw receipts.error;
+          const seen = new Set((receipts.data ?? []).map((receipt: { message_id: string }) => receipt.message_id));
+          return { projectId, latest: ((latestResult.data ?? [])[0] ?? null) as LatestMessage | null, incoming, unread: incoming.filter(message => !seen.has(message.id)).length };
+        }));
+        if (!active) return;
+        const nextLatest: Record<string, LatestMessage> = {};
+        const nextUnread: Record<string, number> = {};
+        const nextMessageProjectMap: Record<string, string> = {};
+        for (const result of results) {
+          if (result.latest) nextLatest[result.projectId] = result.latest;
+          for (const message of result.incoming) nextMessageProjectMap[message.id] = result.projectId;
+          if (result.unread) nextUnread[result.projectId] = result.unread;
+        }
+        messageProjectMapRef.current = nextMessageProjectMap;
+        setLatestMessages(nextLatest);
+        setUnreadCounts(nextUnread);
+        setInboxError("");
+      } catch {
+        if (active) setInboxError("Inbox messages or unread counts could not be refreshed. Check your connection and retry.");
+      } finally {
+        loadingLatest = false;
+        if (active) setInboxRefreshing(false);
       }
-      messageProjectMapRef.current = messageProjectMap;
-      setLatestMessages(next);
-      const incomingIds = messages.filter(message => message.sender_id !== currentUserId).map(message => message.id);
-      if (!incomingIds.length) { setUnreadCounts({}); return; }
-      const receipts = await (supabase as any).from("project_message_reads").select("message_id").eq("reader_id", currentUserId).in("message_id", incomingIds);
-      if (!active || receipts.error) return;
-      const seen = new Set((receipts.data ?? []).map((receipt: { message_id: string }) => receipt.message_id));
-      const counts: Record<string, number> = {};
-      for (const message of messages) if (message.sender_id !== currentUserId && !seen.has(message.id)) counts[message.project_id] = (counts[message.project_id] ?? 0) + 1;
-      setUnreadCounts(counts);
     };
     void loadLatest();
     const channel = supabase.channel(`connect-inbox-${studio ? "studio" : "client"}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_messages" }, ({ new: message }: { new: LatestMessage }) => {
-        if (message?.project_id && projectIds.includes(message.project_id)) void loadLatest();
+        if (message?.project_id && activeProjectIds.includes(message.project_id)) void loadLatest();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reads" }, ({ new: receipt }: { new: { message_id?: string } }) => {
         const affectedProject = receipt?.message_id ? messageProjectMapRef.current[receipt.message_id] : undefined;
-        if (affectedProject && projectIds.includes(affectedProject)) void loadLatest();
+        if (affectedProject && activeProjectIds.includes(affectedProject)) void loadLatest();
       }).subscribe();
+    const retry = () => { void loadLatest(); };
+    window.addEventListener("muchera-connect-retry-inbox", retry);
     const timer = window.setInterval(() => { void loadLatest(); }, 30000);
-    return () => { active = false; window.clearInterval(timer); void supabase.removeChannel(channel); };
-  }, [projectIds, studio, currentUserId]);
+    return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.clearInterval(timer); void supabase.removeChannel(channel); };
+  }, [projectIdsKey, studio, currentUserId]);
   const selected = rows.find(project => project.id === selectedId) ?? null;
+  const studioOnline = selectedId ? presenceByProject[selectedId] === true : false;
   const conversationRows = [...rows].sort((a, b) => new Date(latestMessages[b.id]?.created_at ?? b.updated_at).getTime() - new Date(latestMessages[a.id]?.created_at ?? a.updated_at).getTime());
   const filtered = conversationRows.filter(project => {
     const term = search.trim().toLocaleLowerCase();
@@ -71,10 +105,10 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
     return matchesSearch && matchesFilter;
   });
   useEffect(() => { if (selectedId && !rows.some(project => project.id === selectedId)) setSelectedId(null); }, [rows, selectedId]);
-  useEffect(() => { const close = () => setDetailsOpen(false); const presence = (event: Event) => setStudioOnline((event as CustomEvent<boolean>).detail === true); window.addEventListener("muchera-connect-close-details", close); window.addEventListener("muchera-connect-presence", presence); return () => { window.removeEventListener("muchera-connect-close-details", close); window.removeEventListener("muchera-connect-presence", presence); }; }, []);
+  useEffect(() => { const close = () => setDetailsOpen(false); const presence = (event: Event) => { const detail = (event as CustomEvent<{ projectId?: string; online?: boolean }>).detail; if (detail?.projectId) setPresenceByProject(previous => ({ ...previous, [detail.projectId!]: detail.online === true })); }; window.addEventListener("muchera-connect-close-details", close); window.addEventListener("muchera-connect-presence", presence); return () => { window.removeEventListener("muchera-connect-close-details", close); window.removeEventListener("muchera-connect-presence", presence); }; }, []);
   return <section aria-label="Muchera Connect conversations" className={`w-full max-w-full min-w-0 ${selected ? "connect-chat-open h-full px-0 pt-0" : "px-3 sm:px-5"}`}>
     
-    {projects.isLoading ? <div className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground" aria-busy="true">Loading your conversations…</div> : projects.isError ? <div role="alert" className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground">Your conversations could not load. Refresh the page and try again.</div> : rows.length ? <div className={`mx-auto grid h-full min-h-0 w-full min-w-0 max-w-screen-2xl md:h-[calc(100dvh-4.5rem)] grid-cols-1 overflow-hidden border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.25)] sm:rounded-[1.4rem] lg:grid-cols-[15rem_minmax(0,1fr)]`}>
+    {inboxError && <div role="alert" className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"><span>{inboxError}</span><button type="button" className="shrink-0 font-semibold underline" onClick={() => { setInboxError(""); window.dispatchEvent(new Event("muchera-connect-retry-inbox")); }}>Retry</button></div>}{inboxRefreshing && <span className="sr-only" aria-live="polite">Refreshing inbox</span>}{projects.isLoading ? <div className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground" aria-busy="true">Loading your conversations…</div> : projects.isError ? <div role="alert" className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground">Your conversations could not load. Refresh the page and try again.</div> : rows.length ? <div className={`mx-auto grid h-full min-h-0 w-full min-w-0 max-w-screen-2xl md:h-[calc(100dvh-4.5rem)] grid-cols-1 overflow-hidden border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.25)] sm:rounded-[1.4rem] lg:grid-cols-[15rem_minmax(0,1fr)]`}>
       <aside className={`min-h-0 min-w-0 border-line lg:border-r ${selected ? "hidden lg:flex lg:flex-col" : "flex flex-col"}`} aria-label="Conversations">
         <div className="border-b border-line p-4"><div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2.5"><span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-white p-1"><img src={logo.url} alt="Muchera Origin" className="h-full w-full object-contain" /></span><span className="min-w-0"><span className="block text-[9px] font-bold tracking-[.18em] text-teal-700">MUCHERA ORIGIN</span><h2 className="truncate text-sm font-semibold">Connect</h2></span></div><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{rows.length}</span></div>
           <label className="mt-3 flex h-10 items-center gap-2 rounded-xl border border-line bg-background px-3"><Search className="h-4 w-4 text-muted-foreground" /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search conversations…" aria-label="Search conversations" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" /></label>
