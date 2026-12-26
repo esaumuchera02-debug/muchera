@@ -78,8 +78,14 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
     if (!currentUserId) return;
     let active = true;
     let loadingLatest = false;
+    let refreshQueued = false;
     const loadLatest = async () => {
-      if (loadingLatest) return;
+      if (loadingLatest) {
+        // Keep the newest realtime event: a refresh already in flight must not
+        // swallow message/read-receipt updates that arrive before it completes.
+        refreshQueued = true;
+        return;
+      }
       loadingLatest = true;
       setInboxRefreshing(true);
       try {
@@ -126,6 +132,10 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
       } finally {
         loadingLatest = false;
         if (active) setInboxRefreshing(false);
+        if (active && refreshQueued) {
+          refreshQueued = false;
+          window.setTimeout(() => { if (active) void loadLatest(); }, 0);
+        }
       }
     };
     void loadLatest();
