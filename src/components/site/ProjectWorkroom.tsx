@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { createZoomProjectMeeting } from "@/lib/project-meetings.functions";
-import { sendProjectMessage, notifyProjectMessage, updateProject } from "@/lib/projects.functions";
+import { sendProjectMessage, notifyProjectMessage, updateProject, getProjectFileSignedUrl } from "@/lib/projects.functions";
 import { projectQuery, projectStatuses, projectStatusLabels, projectUpdateInput, deliveryFiles } from "@/lib/projects";
 import { paymentStageSchema } from "@/lib/creative-payments";
 import { serviceCatalog } from "@/lib/service-catalog";
@@ -24,7 +24,7 @@ type MessageReaction = { id: string; project_id: string; message_id: string; use
 const reactionChoices = ["👍", "❤️", "😂", "🎉", "👀", "🙏"] as const;
 type MeetingProvider = "zoom" | "google_meet" | "microsoft_teams" | "custom";
 type Meeting = { id: string; title: string; agenda: string; meeting_type: string; meeting_channel: string; starts_at: string; ends_at: string; timezone: string; status: string; meeting_url: string | null; meeting_provider: MeetingProvider | null; studio_note: string };
-type SharedFile = { id: string; file_name: string; storage_path: string; mime_type: string; size_bytes: number; created_at: string };
+type SharedFile = { id: string; file_name: string; mime_type: string; size_bytes: number; created_at: string };
 
 const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "application/zip", "video/mp4", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg"]);
 const formatDate = (value: string) => new Date(value).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" });
@@ -45,6 +45,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   const sendMessageAction = useServerFn(sendProjectMessage);
   const notifyMessageAction = useServerFn(notifyProjectMessage);
   const saveProjectAction = useServerFn(updateProject);
+  const getProjectFileSignedUrlAction = useServerFn(getProjectFileSignedUrl);
   const queryClient = useQueryClient();
   const [quickAction, setQuickAction] = useState<"quote" | "proof" | "payment" | "status" | "approve" | "pay" | null>(null);
   const statusProject = useQuery({ ...projectQuery(projectId), enabled: inbox && detailsOpen && studio && quickAction === "status" });
@@ -274,7 +275,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   async function refreshAuxiliary() {
     const [mt, f] = await Promise.all([
       (supabase as any).from("project_meetings").select("id,title,agenda,meeting_type,meeting_channel,starts_at,ends_at,timezone,status,meeting_url,meeting_provider,studio_note").eq("project_id", projectId).order("starts_at", { ascending: true }).limit(50),
-      (supabase as any).from("project_files").select("id,file_name,storage_path,mime_type,size_bytes,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(50),
+      (supabase as any).from("project_files").select("id,file_name,mime_type,size_bytes,created_at").eq("project_id", projectId).order("created_at", { ascending: false }).limit(50),
     ]);
     if (!mt.error) setMeetings((mt.data ?? []) as Meeting[]);
     if (!f.error) setFiles((f.data ?? []) as SharedFile[]);
@@ -588,12 +589,13 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   const loadVoiceNote = useCallback(async (message: Message) => {
     const fileId = message.metadata?.["file_id"];
     if (typeof fileId !== "string") { setError("This attachment is no longer available in the project file vault."); return; }
-    const { data: file, error: fileError } = await (supabase as any).from("project_files").select("storage_path").eq("id", fileId).eq("project_id", projectId).maybeSingle();
-    if (fileError || !file || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${projectId}/`)) { setError("The attachment could not be loaded. Check your project access and try again."); return; }
-    const { data, error } = await supabase.storage.from("project-workroom-files").createSignedUrl(file.storage_path, 3600);
-    if (error || !data?.signedUrl) { setError("The attachment could not be loaded. Check your project access and try again."); return; }
-    setVoiceUrls(current => ({ ...current, [message.id]: data.signedUrl }));
-  }, [projectId]);
+    try {
+      const result = await getProjectFileSignedUrlAction({ data: { projectId, fileId } }) as { signedUrl: string };
+      setVoiceUrls(current => ({ ...current, [message.id]: result.signedUrl }));
+    } catch {
+      setError("The attachment could not be loaded. Check your project access and try again.");
+    }
+  }, [getProjectFileSignedUrlAction, projectId]);
 
   useEffect(() => {
     for (const message of messages) {
@@ -604,8 +606,8 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     }
   }, [loadVoiceNote, messages, voiceUrls]);
 
-  // Storage preview URLs expire after an hour. Refresh already-open previews
-  // before expiry so long-running conversations do not show broken media.
+  // Signed preview URLs expire after five minutes. Refresh before expiry
+  // so long-running conversations do not leave broken media links.
   useEffect(() => {
     const timer = window.setInterval(() => {
       for (const message of messages) {
@@ -613,21 +615,25 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         loadingPreviewIdsRef.current.add(message.id);
         void loadVoiceNote(message).finally(() => loadingPreviewIdsRef.current.delete(message.id));
       }
-    }, 50 * 60 * 1000);
+    }, 4 * 60 * 1000);
     return () => window.clearInterval(timer);
   }, [loadVoiceNote, messages, voiceUrls]);
 
   async function downloadFileById(fileId: string) {
-    const { data: file, error } = await (supabase as any).from("project_files").select("id,file_name,storage_path,mime_type,size_bytes,created_at").eq("id", fileId).eq("project_id", projectId).maybeSingle();
-    if (error || !file || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${projectId}/`)) { setError("This attachment is no longer available in the project file vault."); return; }
-    await downloadFile(file as SharedFile);
+    try {
+      const result = await getProjectFileSignedUrlAction({ data: { projectId, fileId, download: true } }) as { signedUrl: string; fileName: string };
+      const link = document.createElement("a");
+      link.href = result.signedUrl;
+      link.download = result.fileName;
+      link.rel = "noopener noreferrer";
+      link.click();
+    } catch {
+      setError("This attachment is no longer available in the project file vault.");
+    }
   }
 
   async function downloadFile(file: SharedFile) {
-    if (!file.storage_path.startsWith(`${projectId}/`)) { setError("This file does not belong to the current project."); return; }
-    const { data, error: downloadError } = await supabase.storage.from("project-workroom-files").download(file.storage_path);
-    if (downloadError || !data) { setError("File download failed."); return; }
-    const url = URL.createObjectURL(data); const a = document.createElement("a"); a.href = url; a.download = file.file_name; a.click(); URL.revokeObjectURL(url);
+    await downloadFileById(file.id);
   }
 
   const upcoming = useMemo(() => meetings.filter(m => m.status === "requested" || m.status === "confirmed"), [meetings]);
