@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { projectDraftKey } from "@/lib/projects";
 import { pageHead } from "@/lib/seo";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/start-project")({
   staticData: { sitemap: true },
@@ -59,7 +60,7 @@ function StartProjectPage() {
   function continueToSubmission() {
     if (!selected) return;
     if (selected.department === "printing") {
-      void navigate({ to: "/services/$department/$service", params: { department: "printing", service: selected.slug } });
+      window.location.assign("/services/printing/" + selected.slug);
       return;
     }
     const description = [scope.trim(), deadline ? "Preferred deadline: " + deadline : "", reference.trim() ? "Reference link: " + reference.trim() : ""].filter(Boolean).join("\n\n");
@@ -69,7 +70,7 @@ function StartProjectPage() {
       setError("Your browser could not save this draft. Please enable session storage and try again.");
       return;
     }
-    void navigate({ to: "/auth", search: { next: "project" } });
+    void (async () => {\n      const { data } = await supabase.auth.getSession();\n      if (data.session) await navigate({ to: "/projects", search: { tab: "new" } });\n      else window.location.assign("/auth?next=project");\n    })();
   }
 
   return <main className="container-x min-h-[70svh] py-10 pb-24 sm:py-16">
