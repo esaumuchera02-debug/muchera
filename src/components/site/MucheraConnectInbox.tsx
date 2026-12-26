@@ -46,19 +46,27 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
         // Independent project queries prevent a busy conversation consuming a
         // shared row cap and hiding previews or unread badges in quieter chats.
         const results = await Promise.all(activeProjectIds.map(async projectId => {
-          const [latestResult, incomingResult] = await Promise.all([
-            (supabase as any).from("project_messages").select("id,project_id,body,created_at,sender_id").eq("project_id", projectId).order("created_at", { ascending: false }).limit(1),
-            (supabase as any).from("project_messages").select("id,project_id,body,created_at,sender_id").eq("project_id", projectId).neq("sender_id", currentUserId).order("created_at", { ascending: false }).limit(1000),
-          ]);
+          const latestResult = await (supabase as any).from("project_messages").select("id,project_id,body,created_at,sender_id").eq("project_id", projectId).order("created_at", { ascending: false }).limit(1);
           if (latestResult.error) throw latestResult.error;
-          if (incomingResult.error) throw incomingResult.error;
-          const incoming = (incomingResult.data ?? []) as LatestMessage[];
-          const receipts = incoming.length
-            ? await (supabase as any).from("project_message_reads").select("message_id").eq("reader_id", currentUserId).in("message_id", incoming.map(message => message.id))
-            : { data: [], error: null };
-          if (receipts.error) throw receipts.error;
-          const seen = new Set((receipts.data ?? []).map((receipt: { message_id: string }) => receipt.message_id));
-          return { projectId, latest: ((latestResult.data ?? [])[0] ?? null) as LatestMessage | null, incoming, unread: incoming.filter(message => !seen.has(message.id)).length };
+          const incoming: LatestMessage[] = [];
+          for (let offset = 0; ; offset += 1000) {
+            const pageResult = await (supabase as any).from("project_messages")
+              .select("id,project_id,body,created_at,sender_id").eq("project_id", projectId)
+              .neq("sender_id", currentUserId).order("created_at", { ascending: true }).range(offset, offset + 999);
+            if (pageResult.error) throw pageResult.error;
+            const page = (pageResult.data ?? []) as LatestMessage[];
+            incoming.push(...page);
+            if (page.length < 1000) break;
+          }
+          const readIds = new Set<string>();
+          for (let offset = 0; offset < incoming.length; offset += 500) {
+            const batch = incoming.slice(offset, offset + 500);
+            const receipts = await (supabase as any).from("project_message_reads").select("message_id")
+              .eq("reader_id", currentUserId).in("message_id", batch.map(message => message.id));
+            if (receipts.error) throw receipts.error;
+            for (const receipt of receipts.data ?? []) readIds.add(receipt.message_id);
+          }
+          return { projectId, latest: ((latestResult.data ?? [])[0] ?? null) as LatestMessage | null, incoming, unread: incoming.filter(message => !readIds.has(message.id)).length };
         }));
         if (!active) return;
         const nextLatest: Record<string, LatestMessage> = {};
