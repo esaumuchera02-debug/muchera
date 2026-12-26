@@ -637,7 +637,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         if (fileRecordCleanup.error || storageCleanup.error) console.warn("[Muchera Connect] File message rollback was incomplete.", fileRecordCleanup.error, storageCleanup.error);
         throw new Error(messageError instanceof Error ? messageError.message : "The file uploaded, but its conversation message could not be saved. Please try again.");
       }
-      setMessages(previous => [...previous.filter(message => message.id !== fileMessage.id), { ...fileMessage, deliveryStatus: "sent" }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
+      setMessages(previous => [...previous.filter(message => message.id !== fileMessage.id), { ...fileMessage, deliveryStatus: "sent" as const }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
       setNotice(file.type.startsWith("audio/") ? "Voice note sent." : "File shared in the conversation.");
       void notifyMessageAction({ data: { messageId: fileMessage.id } }).catch(() => undefined);
       await refresh().catch(() => undefined);
