@@ -70,7 +70,11 @@ function StartProjectPage() {
       setError("Your browser could not save this draft. Please enable session storage and try again.");
       return;
     }
-    void (async () => {\n      const { data } = await supabase.auth.getSession();\n      if (data.session) await navigate({ to: "/projects", search: { tab: "new" } });\n      else window.location.assign("/auth?next=project");\n    })();
+    void (async () => {
+      const { data } = await supabase.auth.getSession();
+      if (data.session) await navigate({ to: "/projects", search: { tab: "new" } });
+      else window.location.assign("/auth?next=project");
+    })();
   }
 
   return <main className="container-x min-h-[70svh] py-10 pb-24 sm:py-16">
