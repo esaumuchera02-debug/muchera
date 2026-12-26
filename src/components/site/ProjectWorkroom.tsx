@@ -218,7 +218,6 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     if (!query) return messages;
     return messages.filter(message => message.body.toLocaleLowerCase().includes(query) || formatDate(message.created_at).toLocaleLowerCase().includes(query));
   }, [messages, messageSearch]);
-
   async function refreshReadReceipts(messageRows: Message[]) {
     const userId = userIdRef.current;
     if (!messageRows.length || !userId) return;
@@ -437,8 +436,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         if (!row?.message_id || row.reader_id === userIdRef.current || !messageIdsRef.current.has(row.message_id)) return;
         setReadMessageIds(previous => new Set([...previous, row.message_id]));
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "project_meetings", filter: `project_id=eq.${projectId}` }, () => { void refreshAuxiliary(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "project_files", filter: `project_id=eq.${projectId}` }, () => { void refreshAuxiliary(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_meetings", filter: `project_id=eq.${projectId}` }, () => { void refreshAuxiliary(); })      .on("postgres_changes", { event: "*", schema: "public", table: "project_files", filter: `project_id=eq.${projectId}` }, () => { void refreshAuxiliary(); })
       .subscribe(async (status: string) => {
         if (status === "SUBSCRIBED") {
           setChatConnection("connected");
@@ -657,7 +655,6 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       setUploadingFileName("");
     }
   }
-
   async function startVoiceRecording() {
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       setError("Voice recording is not supported in this browser. You can still send a text message or upload an audio file.");
@@ -668,21 +665,39 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       mediaStreamRef.current = stream;
       recordingChunksRef.current = [];
       try {
-        const audioContext = new AudioContext();
-        const analyser = audioContext.createAnalyser();
-        analyser.fftSize = 256;
-        audioContext.createMediaStreamSource(stream).connect(analyser);
-        const samples = new Uint8Array(analyser.fftSize);
+        const AudioContextClass = window.AudioContext || (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioContextClass) throw new Error("Audio metering is not supported.");
+        const audioContext = new AudioContextClass();
         audioContextRef.current = audioContext;
+        // A newly-created context can remain suspended by browser autoplay policy.
+        // Resume it from the microphone-button gesture before starting the meter.
+        if (audioContext.state !== "running") await audioContext.resume();
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 512;
+        analyser.smoothingTimeConstant = 0.18;
+        const source = audioContext.createMediaStreamSource(stream);
+        source.connect(analyser);
+        const samples = new Uint8Array(analyser.fftSize);
+        let lastLevel = 0;
         const sampleLevel = () => {
+          if (audioContext.state !== "running") {
+            analyserFrameRef.current = window.requestAnimationFrame(sampleLevel);
+            return;
+          }
           analyser.getByteTimeDomainData(samples);
           let energy = 0;
           for (const sample of samples) { const normalized = (sample - 128) / 128; energy += normalized * normalized; }
-          setRecordingLevel(Math.min(100, Math.round(Math.sqrt(energy / samples.length) * 260)));
+          const rms = Math.sqrt(energy / samples.length);
+          const level = Math.min(100, Math.round(rms * 520));
+          lastLevel = level;
+          setRecordingLevel(level);
           analyserFrameRef.current = window.requestAnimationFrame(sampleLevel);
         };
         sampleLevel();
-      } catch { setRecordingLevel(0); }
+      } catch (meterError) {
+        console.warn("[Muchera Connect] Microphone level meter could not start.", meterError);
+        setRecordingLevel(0);
+      }
       const preferredType = ["audio/webm", "audio/mp4", "audio/ogg"].find(type => MediaRecorder.isTypeSupported(type));
       const recorder = new MediaRecorder(stream, preferredType ? { mimeType: preferredType } : undefined);
       mediaRecorderRef.current = recorder;
