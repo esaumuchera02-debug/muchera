@@ -151,6 +151,11 @@ export async function createPayPalOrder(input: {
   }, `muchera-${input.sessionId}`);
 }
 
+export async function getPayPalOrder(orderId: string): Promise<PayPalOrder> {
+  if (!/^[A-Z0-9-]{8,64}$/i.test(orderId)) throw new Error("Invalid PayPal order reference.");
+  return paypalRequest<PayPalOrder>(`/v2/checkout/orders/${encodeURIComponent(orderId)}`, { method: "GET" });
+}
+
 export async function capturePayPalOrder(orderId: string): Promise<PayPalOrder> {
   if (!/^[A-Z0-9-]{8,64}$/i.test(orderId)) throw new Error("Invalid PayPal order reference.");
   return paypalRequest<PayPalOrder>(`/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, {
