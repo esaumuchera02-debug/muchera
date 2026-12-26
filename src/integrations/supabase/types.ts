@@ -1270,6 +1270,18 @@ export type Database = {
         }
         Returns: undefined
       }
+      send_project_file_message: {
+        Args: { p_body: string; p_file_id: string; p_project_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          metadata: Json
+          project_id: string
+          sender_id: string
+        }[]
+      }
       project_message_email_enabled: {
         Args: { p_user_id: string }
         Returns: boolean
