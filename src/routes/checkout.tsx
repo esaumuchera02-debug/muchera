@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment, requestPrintDiscountCode, verifyPrintDiscountCode } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
-import { cartEstimate } from "@/lib/print-cart";
+import { cartEstimate, hasValidArtworkReservations } from "@/lib/print-cart";
 import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES } from "@/lib/print-delivery";
 import { orderEstimate } from "@/lib/print-order";
 import { downloadBrandedDocument } from "@/lib/branded-document";
@@ -263,7 +263,7 @@ function CheckoutPage() {
   const itemCount = displayItems.length;
   const itemCountLabel = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
   const preferredDateLabel = preferredDate ? new Date(`${preferredDate}T00:00:00`).toLocaleDateString("en-KE", { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "";
-  const itemsMissingArtwork = displayItems.some(item => !item.artworkFiles?.length);
+  const itemsMissingArtwork = displayItems.some(item => !hasValidArtworkReservations(item));
   const canPay = !(submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || itemsMissingArtwork || (fulfilment === "delivery" && !deliveryQuote));
 
   const contactErrors = {
@@ -461,6 +461,10 @@ function CheckoutPage() {
     event.preventDefault();
     if (submitting || paymentStatus === "payment_pending" || paymentStatus === "paid") return;
     if (!createdOrderId && !items.length) return;
+    if (!createdOrderId && items.some(item => !hasValidArtworkReservations(item))) {
+      setPaymentMessage("Your artwork needs to be re-uploaded before payment. Return to the relevant service page, upload each print-ready file again, then add the job to your cart.");
+      return;
+    }
     if (!createdOrderId && fulfilment === "delivery" && !deliveryQuote) {
       setDeliveryQuoteError("Calculate your delivery fee before continuing to payment.");
       return;
@@ -503,7 +507,9 @@ function CheckoutPage() {
       setPaymentStatus("payment_pending");
       setPaymentMessage(`M-Pesa prompt sent to ${phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
     } catch(error) {
-      setPaymentMessage(error instanceof Error ? error.message : "We couldn't start your payment. Please check your details and try again.");
+      const rawMessage = error instanceof Error ? error.message : "";
+      const artworkValidationFailed = rawMessage.includes("reservationToken") || rawMessage.includes("artworkFiles") || rawMessage.includes("items[") || /validation error|invalid input/i.test(rawMessage);
+      setPaymentMessage(artworkValidationFailed ? "Your artwork needs to be re-uploaded before payment. Return to the relevant service page, upload each print-ready file again, then add the job to your cart." : rawMessage || "We could not start your payment. Please check your details and try again.");
       if (orderId) {
         try {
           // Use the local order ID: React state may not have updated yet when
@@ -733,7 +739,7 @@ function CheckoutPage() {
                       </div>
                     </div>
                   </div>
-                  <Button type="button" variant="outline" className="mt-4 h-11 w-full rounded-full" disabled={displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} onClick={downloadProformaInvoice}>Need procurement approval? Download proforma (PDF)</Button>
+                  <Button type="button" variant="outline" className="mt-4 h-11 w-full rounded-full" disabled={itemsMissingArtwork || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} onClick={downloadProformaInvoice}>Need procurement approval? Download proforma (PDF)</Button>
                   <p className="mt-2 text-[11px] leading-5 text-muted-foreground">The proforma includes an alternative M-Pesa Till instruction. Manual Till payments may need additional verification before your order can proceed. Valid for 7 days; not a tax invoice.</p>
                 </section>
                 <div className="hidden gap-3 sm:flex"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={goBack}>Back</Button><Button type="submit" variant="brand" disabled={!canPay} className="h-12 flex-1 rounded-full">{submitting?"Preparing payment…":paymentStatus==="payment_pending"?"Safaricom processing…":createdOrderId?"Retry M-Pesa":"Pay with M-Pesa"} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
@@ -754,8 +760,8 @@ function CheckoutPage() {
               </div>
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(displayTotal)}</span></div>
               {displayEstimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
-              {itemsMissingArtwork && <p role="alert" className="mt-2 text-[11px] leading-5 text-destructive">Every print job needs its own uploaded print-ready file before online payment. Return to the relevant service page, upload the file and add the job to your cart again.</p>}
-              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || submitting || paymentStatus === "payment_pending" || paymentStatus === "paid" || !displayItems.length || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>{activeStep === 2 && <p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Pickup is free; matatu delivery is KES 200; rider delivery is calculated at checkout.</p>}
+              {itemsMissingArtwork && <p role="alert" className="mt-2 text-[11px] leading-5 text-destructive">Your artwork needs to be re-uploaded before payment. Return to the relevant service page, upload each print-ready file again, then add the job to your cart.</p>}
+              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || !canPay} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>{activeStep === 2 && <p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Pickup is free; matatu delivery is KES 200; rider delivery is calculated at checkout.</p>}
               {displayEstimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
                 try {
