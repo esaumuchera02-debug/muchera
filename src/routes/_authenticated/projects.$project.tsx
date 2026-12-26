@@ -23,6 +23,6 @@ export const Route = createFileRoute("/_authenticated/projects/$project")({
     const head = pageHead(`/projects/${project?.id ?? "$project"}`, title, description);
     return { ...head, meta: [...head.meta, { name: "robots", content: "noindex" }] };
   },
-  component: () => <ClientProjectDetail key={Route.useParams().project} id={Route.useParams().project} hideWorkroomFromConnect={Route.useSearch().source === "connect"} />,
+  component: () => <ClientProjectDetail key={Route.useParams().project} id={Route.useParams().project} />,
   errorComponent: () => <section className="container-x py-16"><h1 className="font-display text-3xl">Project unavailable</h1><p className="mt-4 text-muted-foreground">This project may not belong to your account, or it could not be loaded.</p><Button asChild variant="brand" className="mt-6"><Link to="/projects">My projects</Link></Button></section>,
 });
