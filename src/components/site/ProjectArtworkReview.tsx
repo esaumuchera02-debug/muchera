@@ -46,8 +46,7 @@ export function ProjectArtworkReview({ projectId, studio, reviewType = "design" 
       const uploaded = await supabase.storage.from("project-deliveries").upload(path, file, { contentType: file.type, upsert: false });
       if (uploaded.error) throw uploaded.error;
       uploadedPath = path;
-      const nextVersion = Math.max(0, ...(query.data ?? []).map(item => item.version)) + 1;
-      await create({ data: { projectId, filePath: path, fileName: file.name, version: nextVersion } });
+      await create({ data: { projectId, filePath: path, fileName: file.name } });
       reviewCreated = true;
       await qc.invalidateQueries({ queryKey: ["project-artwork-reviews", projectId] });
       await qc.invalidateQueries({ queryKey: ["project", projectId] });
