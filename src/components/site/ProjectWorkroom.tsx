@@ -20,7 +20,7 @@ import { CalendarDays, FileUp, MessageCircle, Mic, Paperclip, Plus, Reply, Searc
 
 type Message = { id: string; project_id: string; sender_id: string; body: string; created_at: string; kind?: "text" | "file" | "event"; metadata?: Record<string, unknown>; deliveryStatus?: "sending" | "sent" | "failed" };
 type MessageRead = { message_id: string; reader_id: string; read_at: string };
-type MessageReaction = { id: string; project_id: string; message_id: string; user_id: string; reaction: string; created_at: string };
+type MessageReaction = { id: string; project_id: string; message_id: string; user_id: string; reaction: string; is_active: boolean; created_at: string };
 const reactionChoices = ["👍", "❤️", "😂", "🎉", "👀", "🙏"] as const;
 type MeetingProvider = "zoom" | "google_meet" | "microsoft_teams" | "custom";
 type Meeting = { id: string; title: string; agenda: string; meeting_type: string; meeting_channel: string; starts_at: string; ends_at: string; timezone: string; status: string; meeting_url: string | null; meeting_provider: MeetingProvider | null; studio_note: string };
@@ -202,8 +202,8 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
 
   async function refreshMessageReactions() {
     const { data, error } = await (supabase as any).from("project_message_reactions")
-      .select("id,project_id,message_id,user_id,reaction,created_at")
-      .eq("project_id", projectId);
+      .select("id,project_id,message_id,user_id,reaction,is_active,created_at")
+      .eq("project_id", projectId).eq("is_active", true);
     if (!error) setMessageReactions((data ?? []) as MessageReaction[]);
   }
 
@@ -214,7 +214,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     try {
       const existing = messageReactions.find(item => item.message_id === messageId && item.user_id === userId && item.reaction === reaction);
       const result = existing
-        ? await (supabase as any).from("project_message_reactions").delete().eq("id", existing.id)
+        ? await (supabase as any).from("project_message_reactions").update({ is_active: false }).eq("id", existing.id)
         : await (supabase as any).from("project_message_reactions").insert({ project_id: projectId, message_id: messageId, user_id: userId, reaction });
       if (result.error) throw result.error;
       await refreshMessageReactions();
@@ -324,9 +324,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
           });
         }
       })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reactions", filter: `project_id=eq.${projectId}` }, () => { void refreshMessageReactions(); })
-      // Postgres Changes does not support DELETE filters; FULL replica identity lets us scope it safely.
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "project_message_reactions" }, ({ old: row }: { old: MessageReaction }) => { if (row?.project_id === projectId) void refreshMessageReactions(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_message_reactions", filter: `project_id=eq.${projectId}` }, () => { void refreshMessageReactions(); })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reads" }, ({ new: row }: { new: MessageRead }) => {
         if (!row?.message_id || row.reader_id === userIdRef.current || !messageIdsRef.current.has(row.message_id)) return;
         setReadMessageIds(previous => new Set([...previous, row.message_id]));
