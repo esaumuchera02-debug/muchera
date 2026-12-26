@@ -514,7 +514,7 @@ export const createPrintOrder = createServerFn({ method:"POST" })
       sendTemplateEmail("print-order-confirmation",data.email,{templateData:emailData,idempotencyKey:"print-order-confirmation:"+row.id}),
       sendTemplateEmail("print-order-admin",adminEmail,{templateData:emailData,idempotencyKey:"print-order-admin:"+row.id}),
     ]);
-    emailResults.forEach((result,index)=>{if(result.status==="rejected")console.error("[PRINT ORDER EMAIL] Notification failed",{orderId:row.id,type:index===0?"customer_confirmation":"admin_notification",message:result.reason instanceof Error?result.reason.message:"Unknown error"});});
+    emailResults.forEach((result,index)=>{if(result.status==="rejected")console.error("[PRINT ORDER EMAIL] Notification failed",{orderId:row.id,type:index===0?"customer_confirmation":"admin_notification",errorType:result.reason instanceof Error?result.reason.name:"unknown"});});
     return {orderId:row.id,statusToken,orderNumber:row.order_number,amount:Number(row.total_amount),phone,deliveryFee,originalDeliveryFee,distanceKm:deliveryQuote.distanceKm,isNairobiCounty:deliveryQuote.isNairobiCounty,discountAmount};
   });
 
