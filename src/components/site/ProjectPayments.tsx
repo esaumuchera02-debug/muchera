@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,6 +20,7 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
   const createPayPal = useServerFn(createPayPalProjectInvoiceCheckout);
   const capturePayPal = useServerFn(capturePayPalProjectInvoiceCheckout);
   const returnHandled = useRef(false);
+  const [paypalCheckout, setPaypalCheckout] = useState<{ approvalUrl: string; amountKes: number; amountUsd: string; exchangeRate: number } | null>(null);
   const quotes = useQuery({
     queryKey: ["project-payment-quotes", projectId],
     queryFn: async () => {
@@ -81,7 +82,7 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
   });
   const paypalMutation = useMutation({
     mutationFn: (paymentType: "deposit" | "full" | "balance") => createPayPal({ data: { quoteId: accepted!.id, paymentType } }),
-    onSuccess: (result) => { window.location.assign(result.approvalUrl); },
+    onSuccess: (result) => { setPaypalCheckout(result); },
   });
   if (quotes.isLoading || payments.isLoading) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><p className="text-sm text-muted-foreground">Loading payment status…</p></section>;
   if (quotes.isError || payments.isError) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><h2 className="font-display text-xl">M-PESA payments</h2><p role="alert" className="mt-2 text-sm text-destructive">We couldn’t load your payment details right now. Your payment history has not been changed. Please try again or contact the studio if the problem continues.</p><Button type="button" variant="outline" className="mt-4" disabled={quotes.isFetching || payments.isFetching} onClick={() => { void quotes.refetch(); void payments.refetch(); }}>{quotes.isFetching || payments.isFetching ? "Checking…" : "Try again"}</Button></section>;
@@ -103,6 +104,12 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
           {paypalMutation.isPending ? "Opening PayPal…" : `Pay with PayPal · ${money(nextAmount)}`}
         </Button>
       </div>
+      {paypalCheckout && <div className="mt-4 rounded-xl border border-line bg-muted/30 p-4">
+        <p className="text-sm font-semibold">PayPal checkout amount</p>
+        <p className="mt-1 text-lg font-semibold">{money(paypalCheckout.amountKes)} · USD {Number(paypalCheckout.amountUsd).toFixed(2)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Locked exchange rate: 1 KES = {paypalCheckout.exchangeRate.toFixed(8)} USD. The amount will not change during this checkout.</p>
+        <Button className="mt-3" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>
+      </div>}
       {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}{paypalMutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{paypalMutation.error instanceof Error ? paypalMutation.error.message : "PayPal checkout could not be started."}</p>}
       <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number saved with this project. PayPal opens a secure PayPal-hosted checkout. Do not start another payment while one is pending.</p>
     </div>}
