@@ -171,6 +171,48 @@ function RootComponent() {
     return () => data.subscription.unsubscribe();
   }, [queryClient, router]);
 
+  // Account-wide presence: a signed-in account stays online across the site,
+  // not only while its owner has Muchera Connect open.
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let trackedUserId = "";
+    const clearPresence = () => {
+      const previous = channel;
+      channel = null;
+      trackedUserId = "";
+      if (previous) void supabase.removeChannel(previous);
+    };
+    const connectPresence = async (user: { id: string } | null) => {
+      if (!active) return;
+      if (!user) { clearPresence(); return; }
+      if (trackedUserId === user.id && channel) return;
+      clearPresence();
+      const { data: roleData } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
+      if (!active) return;
+      const next = supabase.channel("muchera-account-presence", {
+        config: { presence: { key: user.id } },
+      });
+      channel = next;
+      trackedUserId = user.id;
+      next.subscribe(status => {
+        if (status === "SUBSCRIBED" && active && channel === next) {
+          void next.track({ user_id: user.id, studio: roleData === true, online_at: new Date().toISOString() });
+        }
+      });
+    };
+    void supabase.auth.getSession().then(({ data }) => connectPresence(data.session?.user ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      // Defer Supabase calls until the auth callback releases its internal lock.
+      queueMicrotask(() => { void connectPresence(session?.user ?? null); });
+    });
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+      clearPresence();
+    };
+  }, []);
+
   // Site-wide touch feedback: vibration where supported, safe no-op elsewhere.
   useEffect(() => installGlobalHaptics(), []);
   return (
