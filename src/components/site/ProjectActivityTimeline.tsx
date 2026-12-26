@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 type EventRow = { id: string; body: string; created_at: string; metadata: Record<string, unknown> | null };
 const db = supabase as unknown as { from: (table: string) => any };
 const eventLabel = (event: EventRow) => {
-  const type = String(event.metadata?.event_type ?? "");
+  const type = String(event.metadata?.['event_type'] ?? "");
   const labels: Record<string,string> = {
     enquiry_received:"Enquiry received", quote_sent:"Quote sent", payment_paid:"Payment confirmed",
     proof_sent:"Proof submitted", approved:"Proof approved", changes_requested:"Changes requested",
@@ -14,7 +14,7 @@ const eventLabel = (event: EventRow) => {
   return labels[type] ?? "Project update";
 };
 const eventIcon = (event: EventRow) => {
-  const type = String(event.metadata?.event_type ?? "");
+  const type = String(event.metadata?.['event_type'] ?? "");
   if (type.includes("payment")) return Wallet;
   if (type.includes("proof") || type === "approved" || type === "changes_requested") return FileText;
   if (type === "completed" || type === "review_submitted") return CheckCircle2;
