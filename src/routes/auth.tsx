@@ -83,7 +83,7 @@ function AuthPage() {
         if (!data.user) return;
         qc.clear();
         const role = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
-        if (role.data === true) navigate({ to: "/admin" });
+        if (role.data === true) navigate({ to: "/admin", search: { tab: "overview" } });
         else if (startProject) navigate({ to: "/projects", search: { tab: "new" } });
         else navigate({ to: "/projects" });
       })();
@@ -155,7 +155,7 @@ function AuthPage() {
         ? await supabase.rpc("has_role", { _user_id: user.user.id, _role: "admin" })
         : null;
       const startProject = new URLSearchParams(window.location.search).get("next") === "project";
-      if (role?.data === true) navigate({ to: "/admin" });
+      if (role?.data === true) navigate({ to: "/admin", search: { tab: "overview" } });
       else if (startProject) navigate({ to: "/projects", search: { tab: "new" } });
       else navigate({ to: "/projects" });
     } else {
