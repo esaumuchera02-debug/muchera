@@ -598,21 +598,18 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         if (cleanup.error) console.warn("[Muchera Connect] Failed to roll back an unreferenced upload.", cleanup.error);
         throw new Error("The file record could not be saved. The upload was rolled back.");
       }
-      const fileMessage = await (supabase as any).from("project_messages").insert({
-        project_id: projectId,
-        sender_id: userId,
-        body: `Shared a file: ${file.name.slice(0, 180)}`,
-        kind: "file",
-        metadata: { file_id: record.data.id, file_name: file.name.slice(0, 180), mime_type: file.type, size_bytes: file.size },
-      }).select("id").single();
-      if (fileMessage.error || !fileMessage.data) {
+      let fileMessage: Message;
+      try {
+        fileMessage = await sendMessageAction({ data: { projectId, body: `Shared a file: ${file.name.slice(0, 180)}`, fileId: record.data.id } }) as Message;
+      } catch (messageError) {
         const fileRecordCleanup = await (supabase as any).from("project_files").delete().eq("id", record.data.id).eq("project_id", projectId);
         const storageCleanup = await supabase.storage.from("project-workroom-files").remove([path]);
         if (fileRecordCleanup.error || storageCleanup.error) console.warn("[Muchera Connect] File message rollback was incomplete.", fileRecordCleanup.error, storageCleanup.error);
-        throw new Error("The file uploaded, but its conversation message could not be saved. Please try again.");
+        throw new Error(messageError instanceof Error ? messageError.message : "The file uploaded, but its conversation message could not be saved. Please try again.");
       }
+      setMessages(previous => [...previous.filter(message => message.id !== fileMessage.id), { ...fileMessage, deliveryStatus: "sent" }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
       setNotice(file.type.startsWith("audio/") ? "Voice note sent." : "File shared in the conversation.");
-      void notifyMessageAction({ data: { messageId: fileMessage.data.id } }).catch(() => undefined);
+      void notifyMessageAction({ data: { messageId: fileMessage.id } }).catch(() => undefined);
       await refresh().catch(() => undefined);
       return true;
     } catch (reason) {
