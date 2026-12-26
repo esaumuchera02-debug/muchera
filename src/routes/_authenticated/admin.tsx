@@ -142,7 +142,8 @@ function AdminPage() {
     if (!access.data?.isAdmin) return;
     const channel = supabase.channel("studio-admin-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "service_enquiries" }, () => { void qc.invalidateQueries({ queryKey: ["enquiries"] }); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "client_projects" }, () => { void qc.invalidateQueries({ queryKey: ["projects", "studio-dashboard"] }); })\n      .on("postgres_changes", { event: "*", schema: "public", table: "project_quotes" }, () => { void qc.invalidateQueries({ queryKey: ["studio-quote-queue"] }); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "client_projects" }, () => { void qc.invalidateQueries({ queryKey: ["projects", "studio-dashboard"] }); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_quotes" }, () => { void qc.invalidateQueries({ queryKey: ["studio-quote-queue"] }); })
       .subscribe(status => setLiveConnected(status === "SUBSCRIBED"));
     return () => { void supabase.removeChannel(channel); };
   }, [qc, access.data?.isAdmin]);
@@ -234,7 +235,9 @@ function AdminPage() {
   const firstPaymentProject = projectSummary.data?.find(item => item.payment_stage === "not_agreed");
   const waitingProjectCount = projectSummary.data?.filter(item => ["submitted", "reviewing"].includes(item.status) && !item.progress_note?.trim()).length ?? 0;
   const paymentAttentionCount = projectSummary.data?.filter(item => item.payment_stage === "not_agreed").length ?? 0;
-  const firstAwaitingQuote = quoteQueue.data?.[0];\n  const quoteAttentionCount = quoteQueue.data?.length ?? 0;\n  const attentionCount = newCount + waitingProjectCount + paymentAttentionCount + quoteAttentionCount;
+  const firstAwaitingQuote = quoteQueue.data?.[0];
+  const quoteAttentionCount = quoteQueue.data?.length ?? 0;
+  const attentionCount = newCount + waitingProjectCount + paymentAttentionCount + quoteAttentionCount;
   const recentActivity = [
     ...enquiries.map(item => ({ key: `enquiry-${item.id}`, kind: "New enquiry", title: item.service_name, detail: item.customer_name, date: item.created_at })),
     ...enquiryStatusEvents.map(item => ({ key: `status-${item.id}-${item.date}`, kind: "Enquiry status changed", title: item.title, detail: `${item.customer} · ${item.status}`, date: item.date })),
@@ -297,7 +300,8 @@ function AdminPage() {
               {(list.isError || projectSummary.isError || quoteQueue.isError) && <p role="alert" className="text-sm text-destructive">Some studio data could not be loaded. Refresh to retry.</p>}
               {newCount > 0 && <button type="button" onClick={() => { if (changeTab("enquiries")) { setFilter("new"); if (firstNewEnquiry) setFocusedEnquiryId(firstNewEnquiry.id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{newCount} new {newCount === 1 ? "enquiry" : "enquiries"} waiting for your reply</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
               {(projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length ?? 0) > 0 && <button type="button" onClick={() => { if (changeTab("projects")) { setProjectFilter("submitted"); if (firstReplyProject) setFocusedProjectId(firstReplyProject.id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length} projects need their first reply</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
-              {(projectSummary.data?.filter(p => p.payment_stage === "not_agreed").length ?? 0) > 0 && <button type="button" onClick={() => { if (changeTab("projects")) { setProjectFilter("all"); if (firstPaymentProject) setFocusedProjectId(firstPaymentProject.id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{paymentAttentionCount} projects have payment terms to agree</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}\n              {quoteAttentionCount > 0 && <button type="button" onClick={() => { if (changeTab("projects") && firstAwaitingQuote) { setProjectFilter("all"); setFocusedProjectId(firstAwaitingQuote.project_id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{quoteAttentionCount} sent {quoteAttentionCount === 1 ? "quote is" : "quotes are"} waiting for a client response</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
+              {(projectSummary.data?.filter(p => p.payment_stage === "not_agreed").length ?? 0) > 0 && <button type="button" onClick={() => { if (changeTab("projects")) { setProjectFilter("all"); if (firstPaymentProject) setFocusedProjectId(firstPaymentProject.id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{paymentAttentionCount} projects have payment terms to agree</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
+              {quoteAttentionCount > 0 && <button type="button" onClick={() => { if (changeTab("projects") && firstAwaitingQuote) { setProjectFilter("all"); setFocusedProjectId(firstAwaitingQuote.project_id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{quoteAttentionCount} sent {quoteAttentionCount === 1 ? "quote is" : "quotes are"} waiting for a client response</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
               {!list.isLoading && !projectSummary.isLoading && !quoteQueue.isLoading && !list.isError && !projectSummary.isError && !quoteQueue.isError && newCount === 0 && waitingProjectCount === 0 && paymentAttentionCount === 0 && quoteAttentionCount === 0 && <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">All caught up. Nothing needs your attention right now.</p>}
             </div></section>
             {(() => {
