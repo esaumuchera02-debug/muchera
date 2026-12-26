@@ -89,8 +89,10 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
         const affectedProject = receipt?.message_id ? messageProjectMapRef.current[receipt.message_id] : undefined;
         if (affectedProject && activeProjectIds.includes(affectedProject)) void loadLatest();
       }).subscribe();
+    const retry = () => { void loadLatest(); };
+    window.addEventListener("muchera-connect-retry-inbox", retry);
     const timer = window.setInterval(() => { void loadLatest(); }, 30000);
-    return () => { active = false; window.clearInterval(timer); void supabase.removeChannel(channel); };
+    return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.clearInterval(timer); void supabase.removeChannel(channel); };
   }, [projectIdsKey, studio, currentUserId]);
   const selected = rows.find(project => project.id === selectedId) ?? null;
   const studioOnline = selectedId ? presenceByProject[selectedId] === true : false;
