@@ -12,7 +12,7 @@ export const Route = createFileRoute("/contact")({
   staticData: { sitemap: true },
   loader: ({ context }) => context.queryClient.ensureQueryData(studioProfileQuery),
   head: () => ({
-    ...pageHead("/contact", "Contact MUCHERA ORIGIN | Nairobi Studio Quotes", "Request a quote from MUCHERA ORIGIN in Nairobi for graphic design, printing or video editing. Contact the studio on WhatsApp, by phone or by email."),
+    ...pageHead("/contact", "Contact MUCHERA ORIGIN | Nairobi Studio", "Find MUCHERA ORIGIN in Ngara, Nairobi. Check studio hours and contact the team by phone, email or WhatsApp."),
     scripts: schemaScript(breadcrumbs({ name: "Contact", path: "/contact" })),
   }),
   component: ContactPage,
@@ -29,7 +29,14 @@ function ContactPage() {
       </div>
       </Reveal>
     </section>
-
+    <section className="container-x pb-20">
+      <Reveal className="mx-auto max-w-3xl rounded-3xl border border-line bg-paper p-6 sm:p-9">
+        <div className="flex items-center gap-2 text-sm font-semibold"><MapPin className="h-4 w-4" />Visit or contact the studio</div>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Our studio is in Ngara, Nairobi. Delivery can be arranged for other areas after your quote is confirmed.</p>
+        <div className="contact-details-wrap mt-5"><StudioContactDetails /></div>
+        <WhatsAppContact />
+      </Reveal>
+    </section>
   </>;
 }
 
