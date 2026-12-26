@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { clearAccountPresence, setAccountPresence, type AccountPresence } from "@/lib/account-presence";
 import {
   Outlet,
   Link,
@@ -177,24 +178,38 @@ function RootComponent() {
     let active = true;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let trackedUserId = "";
+    let removal: Promise<unknown> = Promise.resolve();
     const clearPresence = () => {
       const previous = channel;
       channel = null;
       trackedUserId = "";
-      if (previous) void supabase.removeChannel(previous);
+      clearAccountPresence();
+      if (previous) removal = supabase.removeChannel(previous);
     };
     const connectPresence = async (user: { id: string } | null) => {
       if (!active) return;
       if (!user) { clearPresence(); return; }
-      if (trackedUserId === user.id && channel) return;
+      if (trackedUserId === user.id) return;
       clearPresence();
+      // Claim the user before awaiting, so a second auth callback cannot set up
+      // the same channel twice.
+      trackedUserId = user.id;
+      await removal;
       const { data: roleData } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
-      if (!active) return;
+      if (!active || trackedUserId !== user.id || channel) return;
       const next = supabase.channel("muchera-account-presence", {
         config: { presence: { key: user.id } },
       });
       channel = next;
-      trackedUserId = user.id;
+      next.on("presence", { event: "sync" }, () => {
+        if (channel !== next) return;
+        const state = next.presenceState() as Record<string, Array<{ user_id?: string; studio?: boolean }>>;
+        const members: AccountPresence = {};
+        for (const member of Object.values(state).flat()) {
+          if (member.user_id) members[member.user_id] = { user_id: member.user_id, studio: member.studio === true };
+        }
+        setAccountPresence(members);
+      });
       next.subscribe(status => {
         if (status === "SUBSCRIBED" && active && channel === next) {
           void next.track({ user_id: user.id, studio: roleData === true, online_at: new Date().toISOString() });
