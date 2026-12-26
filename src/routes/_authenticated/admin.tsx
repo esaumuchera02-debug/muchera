@@ -127,7 +127,7 @@ function AdminPage() {
     return data;
   }, refetchInterval: 30000 });
 
-  const enquiries = list.data ?? [];
+  const quoteQueue = useQuery({ queryKey: ["studio-quote-queue"], enabled: !!access.data?.isAdmin, queryFn: async () => { const { data, error } = await supabase.from("project_quotes").select("id,project_id,status,sent_at").eq("status", "sent").order("sent_at", { ascending: true }).limit(200); if (error) throw error; return data ?? []; }, refetchInterval: 30000 });\n\n  const enquiries = list.data ?? [];
   const lastSyncedAt = Math.max(list.dataUpdatedAt, projectSummary.dataUpdatedAt);
   const syncAge = lastSyncedAt ? `${Math.max(0, Math.floor((Date.now() - lastSyncedAt) / 1000))}s ago` : "syncing…";
   const newCount = enquiries.filter(r => r.status === "new").length;
@@ -140,7 +140,7 @@ function AdminPage() {
     if (!access.data?.isAdmin) return;
     const channel = supabase.channel("studio-admin-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "service_enquiries" }, () => { void qc.invalidateQueries({ queryKey: ["enquiries"] }); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "client_projects" }, () => { void qc.invalidateQueries({ queryKey: ["projects", "studio-dashboard"] }); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "client_projects" }, () => { void qc.invalidateQueries({ queryKey: ["projects", "studio-dashboard"] }); })\n      .on("postgres_changes", { event: "*", schema: "public", table: "project_quotes" }, () => { void qc.invalidateQueries({ queryKey: ["studio-quote-queue"] }); })
       .subscribe(status => setLiveConnected(status === "SUBSCRIBED"));
     return () => { void supabase.removeChannel(channel); };
   }, [qc, access.data?.isAdmin]);
@@ -232,7 +232,7 @@ function AdminPage() {
   const firstPaymentProject = projectSummary.data?.find(item => item.payment_stage === "not_agreed");
   const waitingProjectCount = projectSummary.data?.filter(item => ["submitted", "reviewing"].includes(item.status) && !item.progress_note?.trim()).length ?? 0;
   const paymentAttentionCount = projectSummary.data?.filter(item => item.payment_stage === "not_agreed").length ?? 0;
-  const attentionCount = newCount + waitingProjectCount + paymentAttentionCount;
+  const firstAwaitingQuote = quoteQueue.data?.[0];\n  const quoteAttentionCount = quoteQueue.data?.length ?? 0;\n  const attentionCount = newCount + waitingProjectCount + paymentAttentionCount + quoteAttentionCount;
   const recentActivity = [
     ...enquiries.map(item => ({ key: `enquiry-${item.id}`, kind: "New enquiry", title: item.service_name, detail: item.customer_name, date: item.created_at })),
     ...enquiryStatusEvents.map(item => ({ key: `status-${item.id}-${item.date}`, kind: "Enquiry status changed", title: item.title, detail: `${item.customer} · ${item.status}`, date: item.date })),
@@ -291,12 +291,12 @@ function AdminPage() {
           {tab === "overview" && <section>
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">OVERVIEW</p><h2 className="mt-1 font-display text-2xl">Your studio pulse</h2><p className="mt-1 text-sm text-muted-foreground">{attentionCount} items may need your attention today.</p></div><span className="admin-live inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs"><span className="admin-live-dot" />Live overview</span></div>
             <section className="admin-attention mt-6 rounded-2xl border p-5 sm:p-6"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[var(--admin-accent)]" /><h3 className="font-semibold">Needs your attention</h3></div><div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {(list.isLoading || projectSummary.isLoading) && <p className="text-sm text-muted-foreground">Checking for items that need you…</p>}
-              {(list.isError || projectSummary.isError) && <p role="alert" className="text-sm text-destructive">Some studio data could not be loaded. Refresh to retry.</p>}
+              {(list.isLoading || projectSummary.isLoading || quoteQueue.isLoading) && <p className="text-sm text-muted-foreground">Checking for items that need you…</p>}
+              {(list.isError || projectSummary.isError || quoteQueue.isError) && <p role="alert" className="text-sm text-destructive">Some studio data could not be loaded. Refresh to retry.</p>}
               {newCount > 0 && <button type="button" onClick={() => { if (changeTab("enquiries")) { setFilter("new"); if (firstNewEnquiry) setFocusedEnquiryId(firstNewEnquiry.id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{newCount} new {newCount === 1 ? "enquiry" : "enquiries"} waiting for your reply</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
               {(projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length ?? 0) > 0 && <button type="button" onClick={() => { if (changeTab("projects")) { setProjectFilter("submitted"); if (firstReplyProject) setFocusedProjectId(firstReplyProject.id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{projectSummary.data?.filter(p => ["submitted", "reviewing"].includes(p.status) && !p.progress_note?.trim()).length} projects need their first reply</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
-              {(projectSummary.data?.filter(p => p.payment_stage === "not_agreed").length ?? 0) > 0 && <button type="button" onClick={() => { if (changeTab("projects")) { setProjectFilter("all"); if (firstPaymentProject) setFocusedProjectId(firstPaymentProject.id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{projectSummary.data?.filter(p => p.payment_stage === "not_agreed").length} projects have payment terms to agree</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
-              {!list.isLoading && !projectSummary.isLoading && !list.isError && !projectSummary.isError && newCount === 0 && waitingProjectCount === 0 && paymentAttentionCount === 0 && <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">All caught up. Nothing needs your attention right now.</p>}
+              {(projectSummary.data?.filter(p => p.payment_stage === "not_agreed").length ?? 0) > 0 && <button type="button" onClick={() => { if (changeTab("projects")) { setProjectFilter("all"); if (firstPaymentProject) setFocusedProjectId(firstPaymentProject.id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{paymentAttentionCount} projects have payment terms to agree</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}\n              {quoteAttentionCount > 0 && <button type="button" onClick={() => { if (changeTab("projects") && firstAwaitingQuote) { setProjectFilter("all"); setFocusedProjectId(firstAwaitingQuote.project_id); } }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-left text-sm"><span>{quoteAttentionCount} sent {quoteAttentionCount === 1 ? "quote is" : "quotes are"} waiting for a client response</span><ArrowUpRight className="h-4 w-4 shrink-0" /></button>}
+              {!list.isLoading && !projectSummary.isLoading && !quoteQueue.isLoading && !list.isError && !projectSummary.isError && !quoteQueue.isError && newCount === 0 && waitingProjectCount === 0 && paymentAttentionCount === 0 && quoteAttentionCount === 0 && <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">All caught up. Nothing needs your attention right now.</p>}
             </div></section>
             {(() => {
               const enquirySpark = lastSevenCounts(enquiries, item => item.created_at);
