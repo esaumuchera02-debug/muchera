@@ -414,9 +414,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_messages", filter: `project_id=eq.${projectId}` }, ({ new: row }: { new: Message }) => {
         if (!row?.id) return;
-        const isNewMessage = !messageIdsRef.current.has(row.id);
         messageIdsRef.current.add(row.id);
-        if (isNewMessage && row.sender_id !== userIdRef.current) playChatSound("received");
         setMessages(previous => {
           const existing = previous.find(message => message.id === row.id);
           const next = existing ? previous.map(message => message.id === row.id ? { ...row, deliveryStatus: "sent" as const } : message) : [...previous, { ...row, deliveryStatus: "sent" as const }];
@@ -515,6 +513,21 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       window.clearInterval(timer);
     };
   }, [chatConnection, loading, projectId]);
+
+  // Play the incoming chime however a message arrived: realtime or the 10-second refresh.
+  // The first load is silent, and so are older pages of history.
+  const heardMessagesRef = useRef<{ projectId: string; ids: Set<string>; latest: number } | null>(null);
+  useEffect(() => {
+    if (loading || !userId) return;
+    const heard = heardMessagesRef.current?.projectId === projectId ? heardMessagesRef.current : null;
+    const hasNewIncoming = !!heard && messages.some(message => message.sender_id !== userId && !heard.ids.has(message.id) && Date.parse(message.created_at) >= heard.latest);
+    heardMessagesRef.current = {
+      projectId,
+      ids: new Set([...(heard?.ids ?? []), ...messages.map(message => message.id)]),
+      latest: messages.reduce((latest, message) => message.deliveryStatus === "sending" || message.deliveryStatus === "failed" ? latest : Math.max(latest, Date.parse(message.created_at)), heard?.latest ?? 0),
+    };
+    if (hasNewIncoming) playChatSound("received");
+  }, [messages, loading, userId, projectId]);
 
   useEffect(() => {
     const list = messageListRef.current;
