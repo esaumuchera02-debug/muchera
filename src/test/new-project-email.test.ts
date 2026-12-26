@@ -48,7 +48,7 @@ describe("Studio email for new project submissions", () => {
   });
   it("never notifies the studio for a failed submission", async () => {
     single.mockResolvedValue({ data: null, error: new Error("save failed") });
-    await expect(run()).rejects.toThrow("could not be submitted");
+    await expect(run()).rejects.toThrow("We couldn't save your brief.");
     expect(sendTemplateEmail).not.toHaveBeenCalled();
   });
   it("preserves the submitted project when email fails", async () => {
