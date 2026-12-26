@@ -759,7 +759,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     for (const message of messages) {
       const mimeType = String(message.metadata?.["mime_type"] ?? "").toLowerCase();
       const fileName = String(message.metadata?.["file_name"] ?? message.body.replace("Shared a file: ", ""));
-      const isAudioFile = mimeType.startsWith("audio/") || /\\.(webm|ogg|oga|mp3|m4a|mp4|wav|aac)$/i.test(fileName);
+      const isAudioFile = mimeType.startsWith("audio/") || /\.(webm|ogg|oga|mp3|m4a|mp4|wav|aac)$/i.test(fileName);
       if (message.kind !== "file" || (!mimeType.startsWith("image/") && !isAudioFile) || voiceUrls[message.id] || loadingPreviewIdsRef.current.has(message.id)) continue;
       loadingPreviewIdsRef.current.add(message.id);
       void loadVoiceNote(message).finally(() => loadingPreviewIdsRef.current.delete(message.id));
@@ -803,7 +803,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
             const isOwnFileMessage = message.sender_id === userId;
             const fileMimeType = String(message.metadata?.["mime_type"] ?? "").toLowerCase();
             const fileName = String(message.metadata?.["file_name"] ?? message.body.replace("Shared a file: ", ""));
-            const isAudioMessage = fileMimeType.startsWith("audio/") || /\\.(webm|ogg|oga|mp3|m4a|mp4|wav|aac)$/i.test(fileName);
+            const isAudioMessage = fileMimeType.startsWith("audio/") || /\.(webm|ogg|oga|mp3|m4a|mp4|wav|aac)$/i.test(fileName);
             const fileSize = typeof message.metadata?.["size_bytes"] === "number" ? (Number(message.metadata?.["size_bytes"]) / 1024 / 1024).toFixed(1) + " MB" : "Project attachment";
             return <div key={message.id} className={`flex w-full min-w-0 ${isOwnFileMessage ? "justify-end" : "justify-start"}`}>
               <article className={`w-fit min-w-0 max-w-[min(88%,26rem)] rounded-2xl border px-3 py-2 shadow-sm ${isOwnFileMessage ? "rounded-br-md border-foreground/10 bg-foreground text-background" : "rounded-bl-md border-line bg-card text-foreground"}`}>
