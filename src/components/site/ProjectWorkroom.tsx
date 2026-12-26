@@ -477,7 +477,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       void refresh()
         .catch(() => undefined)
         .finally(() => { refreshing = false; });
-    }, 30000);
+    }, 10000);
     return () => {
       active = false;
       window.clearInterval(timer);
