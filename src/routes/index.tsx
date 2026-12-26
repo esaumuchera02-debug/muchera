@@ -1,7 +1,7 @@
 import { WrappedPromoBanner } from "@/components/site/WrappedPromoBanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Clapperboard, Eye, MessageCircle, Palette, Printer, Sparkles, Video } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Clapperboard, MessageCircle, Palette, Printer, Sparkles, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
@@ -194,19 +194,19 @@ function Home() {
         <div className="origin-product-marquee">
           <div className="origin-product-track">
             {[...featuredProducts, ...featuredProducts].map((product, i) => (
-              <article className="origin-product-card" key={`${product.slug}-${i}`}>
-                <div className="origin-product-image">
+              <article className="origin-product-card shared-service-card" key={`${product.slug}-${i}`}>
+                <ServiceLink service={product} className="origin-product-image shared-service-card__media">
                   <img src={product.image} alt={product.name} loading="lazy" />
-                  <span className="origin-product-tag">{product.department === "printing" ? "Print service" : "Creative service"}</span>
-                  <div className="origin-product-actions">
-                    <ServiceLink service={product} className="origin-product-action"><Eye aria-label={`View ${product.name}`} /></ServiceLink>
-                    <a className="origin-product-action" href={`${contact.whatsapp}?text=${encodeURIComponent(`Hello Muchera, I'd like a quote for ${product.name}.`)}`} target="_blank" rel="noopener noreferrer" aria-label={`Request a quote for ${product.name}`}><MessageCircle /></a>
-                  </div>
-                </div>
-                <div className="origin-product-info">
-                  <small>{product.department === "printing" ? "PRINT & PRODUCTION" : "DESIGN & CREATIVE"}</small>
+                  <span className="shared-service-card__photo-chip">{product.department === "printing" ? "Print" : product.department === "motion" ? "Motion" : "Design"}</span>
+                </ServiceLink>
+                <div className="origin-product-info shared-service-card__body">
+                  <small className="shared-service-card__meta">{product.department === "printing" ? "PRINT" : product.department === "motion" ? "MOTION" : "DESIGN"} <span aria-hidden="true">·</span> {product.department === "printing" ? "Same-day / next-day" : "Timeline agreed"}</small>
                   <h3>{product.name}</h3>
-                  <ServiceLink service={product} className="origin-product-quote">Explore service <ArrowRight /></ServiceLink>
+                  <p className="shared-service-card__summary">{product.description}</p>
+                  <div className="shared-service-card__footer">
+                    <p className="shared-service-card__price">{(() => { const price = priceFor(product.department, product.slug)?.options[0]; return price ? `From KSh ${price.amount.toLocaleString("en-KE")}` : "Request a quote"; })()}</p>
+                    <ServiceLink service={product} className="origin-product-quote shared-service-card__button">Explore options <ArrowRight /></ServiceLink>
+                  </div>
                 </div>
               </article>
             ))}
