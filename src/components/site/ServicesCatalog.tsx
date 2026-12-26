@@ -88,30 +88,25 @@ export function CatalogCard({ service }: { service: typeof serviceCatalog[number
   const media = referenceImages[service.slug];
   const amount = price?.amount.toLocaleString("en-KE");
   const displayName = service.department === "printing" ? referenceNames[service.slug] ?? service.name : service.name;
-  const quickMessage = `Hello Muchera, I'd like to order ${displayName}. Please guide me through the available options, quantity and final price.`;
-  const departmentLabel = service.department === "motion" ? "Motion" : service.department === "design" ? "Design" : "Printing";
+  const departmentLabel = service.department === "motion" ? "Motion" : service.department === "design" ? "Design" : "Print";
+  const turnaroundLabel = service.department === "printing" ? "Same-day / next-day" : "Timeline agreed";
+  const priceLabel = price
+    ? `From KSh ${service.slug === "bulk-printing" || service.slug === "bulk-photocopying" ? "2 / side" : amount}`
+    : "Request a quote";
   return (
-    <article className="catalog-card group flex min-w-0 flex-col overflow-hidden text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]">
-      <ServiceLink service={service} className="relative block aspect-[4/3] overflow-hidden">
+    <article className="catalog-card shared-service-card group flex min-w-0 flex-col overflow-hidden text-left">
+      <ServiceLink service={service} className="shared-service-card__media relative block aspect-[4/3] overflow-hidden">
         <img src={media?.image ?? service.image} {...responsiveServiceImage(media?.image ?? service.image)} alt={media?.alt ?? service.name} width={1024} height={768} loading="lazy" decoding="async" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-        <span className="absolute left-3 top-3 flex max-w-[calc(100%-1.5rem)] flex-col gap-1 rounded-lg border border-white/20 bg-ink/90 px-3 py-2 text-[10px] font-semibold leading-tight text-white shadow-sm backdrop-blur">
-          {service.department === "printing" ? <>
-            <span>Standard · same-day or next-day</span>
-            <span className="font-medium text-white/75">Rush · within 4 hours (+KES 300, Nairobi only)</span>
-          </> : "Turnaround · agreed in quote"}
-        </span>
+        <span className="shared-service-card__photo-chip">{departmentLabel}</span>
       </ServiceLink>
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
-        {price && <p className="mb-3 text-2xl font-black leading-none tracking-tight text-foreground sm:text-3xl lg:text-4xl">From <span className="whitespace-nowrap">KSh {service.slug === "bulk-printing" || service.slug === "bulk-photocopying" ? "2" : amount}</span>{(service.slug === "bulk-printing" || service.slug === "bulk-photocopying") && <span className="ml-1 text-sm font-semibold">/ side</span>}</p>}
-        <div className="mb-2"><span className="rounded-full border border-line px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{departmentLabel}</span></div>
-        <h3 className="text-lg font-bold">{displayName}</h3>
-        <p className="mt-2 line-clamp-2 min-h-10 flex-1 text-sm leading-relaxed text-muted-foreground">{service.description}</p>
-        <div className="mt-5 flex items-center gap-2">
-          <Button asChild variant="brand" className="h-11 min-w-0 flex-1">
+      <div className="shared-service-card__body flex flex-1 flex-col p-5 sm:p-6">
+        <p className="shared-service-card__meta">{departmentLabel.toUpperCase()} <span aria-hidden="true">·</span> {turnaroundLabel}</p>
+        <h3 className="shared-service-card__title">{displayName}</h3>
+        <p className="shared-service-card__summary">{service.description}</p>
+        <div className="shared-service-card__footer mt-auto">
+          <p className="shared-service-card__price">{priceLabel}</p>
+          <Button asChild variant="brand" className="shared-service-card__button h-11 w-full">
             <ServiceLink service={service}>Explore options <ArrowRight className="h-4 w-4" /></ServiceLink>
-          </Button>
-          <Button asChild variant="outline" size="icon" className="h-11 w-11 shrink-0" aria-label={`Ask about ${displayName} on WhatsApp`} title="Ask on WhatsApp">
-            <a href={wa(quickMessage)} target="_blank" rel="noopener noreferrer"><MessageCircle className="h-4 w-4" /></a>
           </Button>
         </div>
       </div>
