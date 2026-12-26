@@ -7,8 +7,10 @@ async function hashToken(token: string) {
 }
 
 const tokenSchema = z.string().regex(/^[a-f0-9]{64}$/);
-const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-const db = supabaseAdmin as any;
+async function getDb() {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin as any;
+}
 
 /** Creates a locked KES/USD PayPal session for a public custom-offer link. */
 export const createPayPalCustomOfferCheckout = createServerFn({ method: "POST" })
@@ -17,6 +19,7 @@ export const createPayPalCustomOfferCheckout = createServerFn({ method: "POST" }
     amountKes: z.number().int().positive().max(100000000),
   }).parse(input))
   .handler(async ({ data }) => {
+    const db = await getDb();
     const hash = await hashToken(data.token);
     const { data: offer, error } = await db.from("custom_offers")
       .select("id,offer_number,client_name,client_email,total_amount,status,expires_at")
