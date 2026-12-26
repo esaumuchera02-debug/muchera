@@ -338,7 +338,20 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         await refreshMessages();
         if (active) void refreshAuxiliary();
       } catch (e) {
-        if (active) setError(e instanceof Error ? e.message : "The workroom could not be loaded.");
+        const failure = e as { code?: unknown; message?: unknown; details?: unknown; hint?: unknown };
+        const code = typeof failure?.code === "string" ? failure.code : "";
+        const message = typeof failure?.message === "string" ? failure.message : "";
+        console.error("[Muchera Connect] Initial workroom load failed", {
+          code,
+          message,
+          details: typeof failure?.details === "string" ? failure.details : undefined,
+          hint: typeof failure?.hint === "string" ? failure.hint : undefined,
+        });
+        if (active) {
+          setError(message
+            ? `The workroom could not be loaded: ${message.slice(0, 220)}${code ? ` (${code})` : ""}`
+            : "The workroom could not be loaded. Check your connection and try again.");
+        }
       } finally {
         if (active) setLoading(false);
       }
