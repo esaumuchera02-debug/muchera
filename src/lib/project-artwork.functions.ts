@@ -6,7 +6,6 @@ const createInput = z.object({
   projectId: z.string().uuid(),
   filePath: z.string().min(1).max(300),
   fileName: z.string().trim().min(1).max(180),
-  version: z.number().int().positive().max(1000),
 }).superRefine((value, ctx) => {
   if (!value.filePath.startsWith(`${value.projectId}/`) || !/^[a-f0-9-]+\/[a-f0-9-]+\.(pdf|jpg|png|webp)$/i.test(value.filePath)) {
     ctx.addIssue({ code: "custom", path: ["filePath"], message: "Invalid project artwork file path." });
@@ -26,11 +25,10 @@ export const createArtworkReview = createServerFn({ method: "POST" })
     const project = await context.supabase.from("client_projects").select("id,title,contact_name,contact_email,status").eq("id", data.projectId).maybeSingle();
     if (project.error || !project.data) throw new Error("Project not found.");
     if (project.data.status !== "in_progress") throw new Error("Confirm the agreed payment and move this project to In progress before sharing a proof.");
-    const result = await (context.supabase as any).from("project_artwork_reviews").insert({
-      project_id: data.projectId, version: data.version, file_path: data.filePath,
-      file_name: data.fileName, created_by: context.userId,
-    }).select("id,version,status").single();
-    if (result.error || !result.data) throw new Error("Artwork could not be added. Refresh and try again.");
+    const result = await (context.supabase as any).rpc("create_project_artwork_review", {
+      p_project_id: data.projectId, p_file_path: data.filePath, p_file_name: data.fileName,
+    });
+    if (result.error || !result.data?.id) throw new Error("Artwork could not be added. Refresh and try again.");
     try {
       const { sendTemplateEmail } = await import("./email-templates/send-email");
       await sendTemplateEmail("project-update", project.data.contact_email, {
