@@ -3957,3 +3957,43 @@ html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#07
   .connect-chat-open .connect-message-list { flex: 1 1 0% !important; min-height: 0 !important; }
   .connect-chat-open [aria-live="polite"]:not(.connect-message-list) { flex: 0 0 auto !important; min-height: auto !important; }
 }
+
+/* Muchera Connect: calm motion, tactile feedback and loading states. */
+.connect-message-enter { animation: connect-message-rise 190ms cubic-bezier(.2,.75,.25,1) both; }
+.connect-message-own { transform-origin: bottom right; }
+.connect-message-incoming { transform-origin: bottom left; }
+@keyframes connect-message-rise { from { opacity: 0; transform: translateY(7px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.connect-typing-dots { display:inline-flex; align-items:center; gap:4px; height:12px; }
+.connect-typing-dots i { display:block; width:5px; height:5px; border-radius:999px; background:currentColor; opacity:.45; animation:connect-dot-bounce 850ms ease-in-out infinite; }
+.connect-typing-dots i:nth-child(2) { animation-delay:120ms; }
+.connect-typing-dots i:nth-child(3) { animation-delay:240ms; }
+@keyframes connect-dot-bounce { 0%,60%,100% { transform:translateY(0); opacity:.4; } 30% { transform:translateY(-4px); opacity:1; } }
+.connect-composer-action { transition:transform 150ms ease, opacity 150ms ease, background-color 150ms ease; }
+.connect-composer-action:active { transform:scale(.92); }
+.connect-icon-in { display:inline-flex; animation:connect-icon-in 150ms ease both; }
+.connect-icon-out { display:inline-flex; animation:connect-icon-out 150ms ease both; }
+@keyframes connect-icon-in { from { opacity:0; transform:scale(.72) rotate(-12deg); } to { opacity:1; transform:scale(1) rotate(0); } }
+@keyframes connect-icon-out { from { opacity:0; transform:scale(.72) rotate(12deg); } to { opacity:1; transform:scale(1) rotate(0); } }
+.connect-chat-screen-enter { animation:connect-chat-slide-in 210ms cubic-bezier(.2,.75,.25,1) both; }
+@keyframes connect-chat-slide-in { from { opacity:.7; transform:translateX(18px); } to { opacity:1; transform:translateX(0); } }
+.connect-details-enter { animation:connect-details-slide-in 190ms cubic-bezier(.2,.75,.25,1) both; }
+@keyframes connect-details-slide-in { from { opacity:.5; transform:translateX(18px); } to { opacity:1; transform:translateX(0); } }
+.connect-jump-pill { animation:connect-jump-in 160ms ease-out both; }
+@keyframes connect-jump-in { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+.connect-skeleton { position:relative; overflow:hidden; background:color-mix(in srgb, currentColor 8%, transparent); }
+.connect-skeleton::after { position:absolute; inset:0; content:""; transform:translateX(-100%); background:linear-gradient(90deg,transparent,color-mix(in srgb, white 48%, transparent),transparent); animation:connect-skeleton-shimmer 1.35s ease-in-out infinite; }
+@keyframes connect-skeleton-shimmer { to { transform:translateX(100%); } }
+.connect-chat-open button:not(:disabled):active { transform:scale(.975); }
+@media (prefers-reduced-motion:reduce) {
+  .connect-message-enter,.connect-typing-dots i,.connect-icon-in,.connect-icon-out,.connect-chat-screen-enter,.connect-details-enter,.connect-jump-pill,.connect-skeleton::after { animation:none!important; }
+  .connect-composer-action,.connect-chat-open button { transition:none!important; }
+  .connect-chat-open button:not(:disabled):active { transform:none; }
+}
+
+.connect-quick-replies-enter { transform-origin:top; animation:connect-quick-replies-in 180ms ease-out both; }
+@keyframes connect-quick-replies-in { from { opacity:0; transform:translateY(-5px) scaleY(.94); } to { opacity:1; transform:translateY(0) scaleY(1); } }
+@media (prefers-reduced-motion:reduce) { .connect-quick-replies-enter { animation:none!important; } }
+
+.connect-chat-screen-exit { animation:connect-chat-slide-out 180ms cubic-bezier(.4,0,.7,.2) both; pointer-events:none; }
+@keyframes connect-chat-slide-out { to { opacity:0; transform:translateX(18px); } }
+@media (prefers-reduced-motion:reduce) { .connect-chat-screen-exit { animation:none!important; } }
