@@ -46,6 +46,25 @@ export const sendProjectMessage = createServerFn({ method: "POST" })
       messageKind = "file";
       metadata = { file_id: file.id, file_name: file.file_name, mime_type: file.mime_type, size_bytes: file.size_bytes };
     }
+    if (data.fileId) {
+      // File messages must use the narrowly-scoped SECURITY DEFINER RPC:
+      // the direct client INSERT policy intentionally permits text messages only.
+      const { data: rpcResult, error: rpcError } = await context.supabase.rpc("send_project_file_message", {
+        p_project_id: data.projectId,
+        p_file_id: data.fileId,
+        p_body: data.body,
+      });
+      const message = Array.isArray(rpcResult) ? rpcResult[0] : rpcResult;
+      if (rpcError || !message) {
+        console.error("[Muchera Connect] Secure file message creation failed:", {
+          code: rpcError?.code ?? "NO_ROW",
+          message: rpcError?.message ?? "No message returned",
+        });
+        throw new Error("The voice note uploaded, but its chat message could not be saved. Please try again.");
+      }
+      return message;
+    }
+
     const { data: message, error } = await (context.supabase as any)
       .from("project_messages")
       .insert({ project_id: data.projectId, sender_id: context.userId, body: data.body, kind: messageKind, ...(Object.keys(metadata).length ? { metadata } : {}) })
