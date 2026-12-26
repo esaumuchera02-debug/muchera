@@ -7,39 +7,56 @@ import { projectsQuery } from "@/lib/projects";
 export function useUnreadProjectMessageCount() {
   const projects = useQuery(projectsQuery());
   const projectIds = useMemo(() => (projects.data ?? []).map(project => project.id), [projects.data]);
+  // Depend on the stable IDs, not the array identity returned by React Query.
+  const projectIdsKey = projectIds.join("|");
   const [count, setCount] = useState(0);
 
   useEffect(() => {
     let active = true;
-    if (!projectIds.length) {
+    const ids = projectIdsKey ? projectIdsKey.split("|") : [];
+    if (!ids.length) {
       setCount(0);
       return;
     }
 
     const load = async () => {
-      const [{ data: authData }, { data: messages, error }] = await Promise.all([
-        supabase.auth.getUser(),
-        (supabase as any)
-          .from("project_messages")
-          .select("id,sender_id")
-          .in("project_id", projectIds)
-          .order("created_at", { ascending: false })
-          .limit(500),
-      ]);
-      if (!active || error || !authData.user) return;
-      const incoming = (messages ?? []).filter((message: { id: string; sender_id: string }) => message.sender_id !== authData.user!.id);
-      if (!incoming.length) {
-        setCount(0);
-        return;
+      const { data: authData } = await supabase.auth.getUser();
+      if (!active || !authData.user) return;
+      const userId = authData.user.id;
+      let unreadTotal = 0;
+
+      // Page each project independently so no busy project or global 500-row
+      // limit can hide unread messages in quieter projects.
+      for (const projectId of ids) {
+        const incomingIds: string[] = [];
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await (supabase as any)
+            .from("project_messages")
+            .select("id,sender_id")
+            .eq("project_id", projectId)
+            .neq("sender_id", userId)
+            .order("created_at", { ascending: true })
+            .range(offset, offset + 999);
+          if (!active || error) return;
+          const page = (data ?? []) as Array<{ id: string; sender_id: string }>;
+          incomingIds.push(...page.map(message => message.id));
+          if (page.length < 1000) break;
+        }
+
+        for (let offset = 0; offset < incomingIds.length; offset += 500) {
+          const batch = incomingIds.slice(offset, offset + 500);
+          if (!batch.length) continue;
+          const { data: receipts, error } = await (supabase as any)
+            .from("project_message_reads")
+            .select("message_id")
+            .eq("reader_id", userId)
+            .in("message_id", batch);
+          if (!active || error) return;
+          const readIds = new Set((receipts ?? []).map((receipt: { message_id: string }) => receipt.message_id));
+          unreadTotal += batch.reduce((total, id) => total + (readIds.has(id) ? 0 : 1), 0);
+        }
       }
-      const { data: receipts, error: receiptError } = await (supabase as any)
-        .from("project_message_reads")
-        .select("message_id")
-        .eq("reader_id", authData.user.id)
-        .in("message_id", incoming.map((message: { id: string }) => message.id));
-      if (!active || receiptError) return;
-      const readIds = new Set((receipts ?? []).map((receipt: { message_id: string }) => receipt.message_id));
-      setCount(incoming.reduce((total: number, message: { id: string }) => total + (readIds.has(message.id) ? 0 : 1), 0));
+      if (active) setCount(unreadTotal);
     };
 
     void load();
@@ -54,7 +71,7 @@ export function useUnreadProjectMessageCount() {
       window.clearInterval(refresh);
       void supabase.removeChannel(channel);
     };
-  }, [projectIds]);
+  }, [projectIdsKey]);
 
   return count;
 }
