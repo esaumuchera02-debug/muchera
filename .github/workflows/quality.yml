@@ -28,11 +28,13 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
+      # TanStack Router generates src/routeTree.gen.ts during the Vite build.
+      # Generate the route tree before TypeScript checks typed file routes.
+      - name: Generate routes and build production app
+        run: bun run build
+
       - name: Type-check
         run: bunx tsc --noEmit
 
       - name: Run unit tests
         run: bun run test
-
-      - name: Build production app
-        run: bun run build

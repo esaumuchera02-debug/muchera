@@ -66,6 +66,7 @@ export function ProjectSubmission() {
       setUserNameKnown(knownName.length > 1);
       setEmailLocked(!!user?.email);
       setDraft(prev => ({ ...prev, ...cached, contact_name: prev.contact_name || knownName, contact_email: user?.email ?? "" }));
+      if (cached.title && cached.description && cached.service_slug) setStep(2);
       setHydrated(true);
     });
   }, []);

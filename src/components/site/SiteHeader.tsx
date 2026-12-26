@@ -112,7 +112,7 @@ export function SiteHeader() {
           <HeaderCart />
           <HeaderAccount compact className="hidden xl:inline-flex" />
           <Button asChild variant="brand" size="pill" className="header-start-project hidden sm:inline-flex">
-            <Link to="/contact">Start a Project</Link>
+            <Link to="/start-project">Start a Project</Link>
           </Button>
           <Button variant="outline" size="icon" type="button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="muchera-mobile-navigation" onClick={() => { if (!open) setMenuTop(measureMenuTop()); setOpen((o) => !o); }} className="grid h-10 w-10 place-items-center rounded-full border border-line xl:hidden">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -147,7 +147,7 @@ export function SiteHeader() {
               ))}
               <HeaderAccount onNavigate={() => setOpen(false)} className="mt-8 self-start border-line-dark text-paper" />
               <Button asChild variant="brand-light" size="xl" className="mt-6">
-                <Link to="/contact" onClick={() => setOpen(false)}>Start a Project <ArrowUpRight /></Link>
+                <Link to="/start-project" onClick={() => setOpen(false)}>Start a Project <ArrowUpRight /></Link>
               </Button>
             </nav>
           </motion.div>
