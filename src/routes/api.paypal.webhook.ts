@@ -34,12 +34,12 @@ async function readBody(request: Request) {
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
-export const Route = createFileRoute("/api/paypal/webhook")({
+export const Route = createFileRoute("/api/paypal/webhook" as any)({
   staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {
-        let event: Record<string, any>;
+        let event: any;
         try {
           event = JSON.parse(await readBody(request));
         } catch {
@@ -59,7 +59,7 @@ export const Route = createFileRoute("/api/paypal/webhook")({
           return Response.json({ error: "Webhook verification unavailable." }, { status: 503 });
         }
 
-        const resource = event.resource as Record<string, any>;
+        const resource: any = event["resource"];
         const related = resource.supplementary_data?.related_ids as Record<string, unknown> | undefined;
         const orderId = typeof related?.order_id === "string" ? related.order_id : null;
         const { error: eventInsertError } = await db.from("paypal_webhook_events").insert({
