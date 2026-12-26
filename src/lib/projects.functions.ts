@@ -91,7 +91,29 @@ export const notifyProjectMessage = createServerFn({ method: "POST" })
 
 export const submitProject = createServerFn({ method: "POST" }).middleware([requireRegisteredSupabaseAuth]).inputValidator((input: unknown) => projectInput.parse(input)).handler(async ({ data, context }) => {
   const result = await context.supabase.from("client_projects").insert({ ...data, user_id: context.userId }).select("id").single();
-  if (result.error || !result.data) throw new Error("Your project could not be submitted. Please try again.");
+  if (result.error || !result.data) {
+    const databaseMessage = result.error?.message ?? "";
+    console.error("[Project submission] Database rejected the brief:", {
+      code: result.error?.code ?? "unknown",
+      reason: /Unknown studio service/i.test(databaseMessage)
+        ? "unknown_service"
+        : /Creative payment preferences apply/i.test(databaseMessage)
+          ? "invalid_payment_preference"
+          : /payment_preference_check/i.test(databaseMessage)
+            ? "unsupported_payment_preference"
+            : "other",
+    });
+    if (/Unknown studio service/i.test(databaseMessage)) {
+      throw new Error("This service is not yet enabled for project submissions. Please refresh the page and try again. If it continues, contact the studio.");
+    }
+    if (/Creative payment preferences apply/i.test(databaseMessage)) {
+      throw new Error("That payment preference is not available for this service. Choose another option or leave it on “Discuss with the studio”.");
+    }
+    if (/payment_preference_check/i.test(databaseMessage)) {
+      throw new Error("That payment option is not supported yet. Please choose another payment preference or leave it on “Discuss with the studio”.");
+    }
+    throw new Error("We couldn't save your brief. Your details are still here — please try again. If the problem continues, contact the studio.");
+  }
   let notificationEmail: "sent" | "suppressed" | "failed" = "failed";
   try {
     const studioEmail = getStudioNotificationEmail();
