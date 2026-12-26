@@ -91,12 +91,12 @@ export const createZoomProjectMeeting = createServerFn({ method: "POST" })
     }
 
     const { data: updatedMeeting, error: updateError } = await (context.supabase as any)
-      .from("project_meetings")
-      .update({ status: "confirmed", meeting_url: zoomMeeting.join_url, meeting_provider: "zoom" })
-      .eq("id", meeting.id)
-      .eq("status", "requested")
-      .select("id")
-      .maybeSingle();
+      .rpc("studio_update_project_meeting", {
+        p_meeting_id: meeting.id,
+        p_status: "confirmed",
+        p_meeting_url: zoomMeeting.join_url,
+        p_meeting_provider: "zoom",
+      });
 
     if (updateError || !updatedMeeting) {
       // Avoid leaving an unlinked Zoom meeting behind if the project record could not be confirmed.

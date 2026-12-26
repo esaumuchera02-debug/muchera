@@ -438,7 +438,16 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
 
   async function updateMeetingStatus(meetingId: string, status: "confirmed" | "cancelled" | "completed", meetingUrl?: string, provider?: MeetingProvider) {
     setError(""); setNotice("");
-    const result = await (supabase as any).from("project_meetings").update({ status, ...(meetingUrl ? { meeting_url: meetingUrl } : {}), ...(provider ? { meeting_provider: provider } : {}) }).eq("id", meetingId);
+    const result = studio
+      ? await (supabase as any).rpc("studio_update_project_meeting", {
+          p_meeting_id: meetingId,
+          p_status: status,
+          p_meeting_url: meetingUrl ?? null,
+          p_meeting_provider: provider ?? null,
+        })
+      : status === "cancelled"
+        ? await (supabase as any).rpc("client_cancel_project_meeting", { p_meeting_id: meetingId })
+        : { error: new Error("Clients may only cancel their own meetings.") };
     if (result.error) setError("Meeting status could not be updated.");
     else await refresh().catch(() => undefined);
   }
