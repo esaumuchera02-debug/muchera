@@ -76,7 +76,7 @@ export async function sendCustomOfferReceiptEmail(sale: any, paymentReceipt?: st
     return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Receipt email could not be sent.";
-    console.error("[CUSTOM OFFER RECEIPT EMAIL] Sending failed:", message);
+    console.error("[CUSTOM OFFER RECEIPT EMAIL] Sending failed.", { errorType: error instanceof Error ? error.name : "unknown" });
     await db.from("custom_offer_sales").update({ receipt_email_status: "failed", receipt_email_error: message.slice(0, 500) }).eq("id", sale.id);
     return { sent: false as const, reason: "failed" as const };
   }
