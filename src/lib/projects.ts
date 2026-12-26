@@ -14,10 +14,20 @@ export function statusLabel(value: string) {
 export const projectsQuery = (studio = false) => queryOptions({
   queryKey: ["projects", studio ? "studio" : "client"],
   queryFn: async () => {
-    const { data: auth, error: authError } = await supabase.auth.getUser();
-    if (authError || !auth.user) throw new Error("Please sign in again.");
+    // The authenticated route has already verified the user with getUser().
+    // Read the persisted session here instead of making a second Auth network
+    // request before the projects query; transient Auth API failures should not
+    // turn an otherwise valid client workspace into the generic error page.
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const user = sessionData.session?.user;
+    if (sessionError || !user) {
+      console.error("[Projects] Could not read the active client session.", {
+        code: sessionError?.name ?? "NO_SESSION",
+      });
+      throw new Error("Your sign-in session could not be verified. Please sign in again.");
+    }
     let query = supabase.from("client_projects").select("id,user_id,title,service_slug,status,created_at,updated_at,contact_name,contact_email,payment_preference,progress_note,payment_stage,delivery_files").order("updated_at", { ascending: false }).limit(100);
-    if (!studio) query = query.eq("user_id", auth.user.id);
+    if (!studio) query = query.eq("user_id", user.id);
     const { data, error } = await query;
     if (error) throw error;
     return data;
