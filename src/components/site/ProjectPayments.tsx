@@ -24,6 +24,10 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
   const [paypalCheckout, setPaypalCheckout] = useState<{ approvalUrl: string; amountKes: number; amountUsd: string; exchangeRate: number; expiresAt: string } | null>(null);
   const [paypalSecondsLeft, setPaypalSecondsLeft] = useState(0);
   const [paypalExpired, setPaypalExpired] = useState(false);
+  const [paypalReturnSessionId, setPaypalReturnSessionId] = useState<string | null>(null);
+  const [paypalReturnMessage, setPaypalReturnMessage] = useState<string | null>(null);
+  const [paypalReturnError, setPaypalReturnError] = useState<string | null>(null);
+  const [paypalReturnBusy, setPaypalReturnBusy] = useState(false);
   const quotes = useQuery({
     queryKey: ["project-payment-quotes", projectId],
     queryFn: async () => {
@@ -44,24 +48,65 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
     },
     refetchInterval: 10000,
   });
-  useEffect(() => {
-    if (returnHandled.current || typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    const sessionId = params.get("session");
-    if (params.get("paypal") !== "return" || !sessionId) return;
-    returnHandled.current = true;
-    void capturePayPal({ data: { sessionId } }).then(async () => {
+  const recoverPayPalReturn = async (sessionId: string) => {
+    setPaypalReturnBusy(true);
+    setPaypalReturnError(null);
+    setPaypalReturnMessage("Checking PayPal and confirming your invoice payment…");
+    try {
+      const result = await capturePayPal({ data: { sessionId } });
       await Promise.all([
         client.invalidateQueries({ queryKey: ["project-payments", projectId] }),
         client.invalidateQueries({ queryKey: ["projects"] }),
         client.invalidateQueries({ queryKey: ["project", projectId] }),
         client.invalidateQueries({ queryKey: ["client-invoices"] }),
       ]);
-    }).catch(() => undefined).finally(() => {
+      if (result.completed) {
+        setPaypalReturnMessage("Payment confirmed. Your invoice has been updated.");
+        setPaypalReturnSessionId(null);
+        if (typeof window !== "undefined") {
+          const params = new URLSearchParams(window.location.search);
+          if (params.get("session") === sessionId) {
+            params.delete("paypal"); params.delete("session");
+            const query = params.toString();
+            window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+          }
+        }
+        return;
+      }
+      setPaypalReturnMessage("This PayPal checkout expired without a completed payment. You can safely try again.");
+      setPaypalReturnSessionId(null);
+      if (typeof window !== "undefined") {
+        const params = new URLSearchParams(window.location.search);
+        params.delete("paypal"); params.delete("session");
+        const query = params.toString();
+        window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+      }
+    } catch (error) {
+      setPaypalReturnError(error instanceof Error ? error.message : "We could not confirm the PayPal payment yet.");
+      setPaypalReturnMessage("Payment status is being protected while we verify PayPal. Do not start another payment.");
+      setPaypalReturnSessionId(sessionId);
+    } finally {
+      setPaypalReturnBusy(false);
+      await client.invalidateQueries({ queryKey: ["project-payments", projectId] });
+    }
+  };
+  useEffect(() => {
+    if (returnHandled.current || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session");
+    const paypalState = params.get("paypal");
+    if (paypalState === "cancel") {
       params.delete("paypal"); params.delete("session");
       const query = params.toString();
       window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
-    });
+      setPaypalReturnMessage("PayPal checkout was cancelled. No payment has been confirmed.");
+      returnHandled.current = true;
+      return;
+    }
+    if (paypalState !== "return" || !sessionId) return;
+    returnHandled.current = true;
+    setPaypalReturnSessionId(sessionId);
+    void recoverPayPalReturn(sessionId);
   }, [capturePayPal, client, projectId]);
   useEffect(() => {
     if (!paypalCheckout) return;
@@ -113,7 +158,12 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
     <p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">INVOICE PAYMENT</p>
     <h2 className="mt-1 font-display text-xl">Choose how to pay</h2>
     <p className="mt-1 text-sm text-muted-foreground">Invoice total: {money(Number(accepted.total_amount))}. Choose M-PESA or PayPal. Payments are confirmed only after the provider verifies the transaction.</p>
-    {quotePayments.length > 0 && <div className="mt-4 space-y-2">{quotePayments.map(item => <article key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{label(item.payment_type)} · {money(Number(item.amount))}</p><p className="text-xs text-muted-foreground">{item.payment_method === "paypal" ? "PayPal" : "M-PESA"}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{item.status === "paid" ? "Paid" : isPayPalTimedOut(item) ? "PayPal checkout timed out" : item.status === "pending" ? `Awaiting ${item.payment_method === "paypal" ? "PayPal" : "M-PESA"}` : "Failed"}</span></div>{item.mpesa_receipt && <p className="mt-2 text-xs">Safaricom receipt: <strong>{item.mpesa_receipt}</strong></p>}{(item.status === "failed" || isPayPalTimedOut(item)) && (item.result_description || isPayPalTimedOut(item)) && <p className="mt-2 text-xs text-muted-foreground">{isPayPalTimedOut(item) ? "This checkout is no longer active. You can safely start a new one." : item.result_description}</p>}{item.status === "paid" && item.receipt_email_status && <p className="mt-2 text-xs text-muted-foreground">{item.receipt_email_status === "sent" ? "Email receipt sent." : item.receipt_email_status === "pending" || item.receipt_email_status === "not_sent" ? "Preparing your email receipt…" : item.receipt_email_status === "failed" ? "Payment confirmed. The email receipt could not be sent; please contact the studio." : "Payment confirmed. Email receipt is unavailable for this address."}</p>}</article>)}</div>}
+    {paypalReturnMessage && <div role="status" className="mt-4 rounded-xl border border-line bg-muted/40 p-3 text-sm">
+      <p>{paypalReturnMessage}</p>
+      {paypalReturnError && <p className="mt-2 text-xs text-destructive">{paypalReturnError}</p>}
+      {paypalReturnSessionId && <Button type="button" variant="outline" size="pill" className="mt-3" disabled={paypalReturnBusy} onClick={() => void recoverPayPalReturn(paypalReturnSessionId)}>{paypalReturnBusy ? "Checking PayPal…" : "Check payment status again"}</Button>}
+    </div>}
+        {quotePayments.length > 0 && <div className="mt-4 space-y-2">{quotePayments.map(item => <article key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{label(item.payment_type)} · {money(Number(item.amount))}</p><p className="text-xs text-muted-foreground">{item.payment_method === "paypal" ? "PayPal" : "M-PESA"}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{item.status === "paid" ? "Paid" : isPayPalTimedOut(item) ? "PayPal checkout timed out" : item.status === "pending" ? `Awaiting ${item.payment_method === "paypal" ? "PayPal" : "M-PESA"}` : "Failed"}</span></div>{item.mpesa_receipt && <p className="mt-2 text-xs">Safaricom receipt: <strong>{item.mpesa_receipt}</strong></p>}{(item.status === "failed" || isPayPalTimedOut(item)) && (item.result_description || isPayPalTimedOut(item)) && <p className="mt-2 text-xs text-muted-foreground">{isPayPalTimedOut(item) ? "This checkout is no longer active. You can safely start a new one." : item.result_description}</p>}{item.status === "paid" && item.receipt_email_status && <p className="mt-2 text-xs text-muted-foreground">{item.receipt_email_status === "sent" ? "Email receipt sent." : item.receipt_email_status === "pending" || item.receipt_email_status === "not_sent" ? "Preparing your email receipt…" : item.receipt_email_status === "failed" ? "Payment confirmed. The email receipt could not be sent; please contact the studio." : "Payment confirmed. Email receipt is unavailable for this address."}</p>}</article>)}</div>}
     {settled ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm font-medium">This invoice is fully paid. Your payment history is shown above.</p> : <div className="mt-4">
       <p className="text-sm">{pending ? "A payment is already pending for this invoice. Complete it or wait for the checkout to expire before trying again." : nextType === "balance" ? "Your deposit is confirmed. Pay the remaining balance before final delivery." : nextType === "full" ? "The full invoice amount is due under the accepted payment terms." : "Your 50% commencement deposit is due under the accepted payment terms."}</p>
       <div className="mt-3 flex flex-wrap gap-2">
