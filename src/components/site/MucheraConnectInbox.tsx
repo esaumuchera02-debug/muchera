@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useAccountPresence } from "@/lib/account-presence";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -28,7 +29,7 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
   const [filter, setFilter] = useState<"all" | "unread" | "active" | "completed" | "starred" | "archived">("all");
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [messageSearchOpen, setMessageSearchOpen] = useState(false);
-  const [accountPresence, setAccountPresence] = useState<Record<string, { user_id: string; studio: boolean }>>({});
+  const accountPresence = useAccountPresence();
   const [chatSoundsEnabled, setChatSoundsEnabled] = useState(true);
   const [inboxError, setInboxError] = useState("");
   const [inboxRefreshing, setInboxRefreshing] = useState(false);
@@ -67,19 +68,6 @@ export function MucheraConnectInbox({ studio = false }: { studio?: boolean }) {
     setPreferenceBusy(current => { const updated = new Set(current); updated.delete(key); return updated; });
   }
   useEffect(() => { const receive = (event: Event) => setChatSoundsEnabled((event as CustomEvent<{ enabled?: boolean }>).detail?.enabled !== false); window.addEventListener("muchera-connect-sounds-state", receive); return () => window.removeEventListener("muchera-connect-sounds-state", receive); }, []);
-  useEffect(() => {
-    const channel = supabase.channel("muchera-account-presence")
-      .on("presence", { event: "sync" }, () => {
-        const state = channel.presenceState() as Record<string, Array<{ user_id?: string; studio?: boolean }>>;
-        const next: Record<string, { user_id: string; studio: boolean }> = {};
-        for (const member of Object.values(state).flat()) {
-          if (member.user_id) next[member.user_id] = { user_id: member.user_id, studio: member.studio === true };
-        }
-        setAccountPresence(next);
-      })
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, []);
   useEffect(() => {
     const activeProjectIds = projectIdsKey ? projectIdsKey.split("|") : [];
     if (!activeProjectIds.length) {
