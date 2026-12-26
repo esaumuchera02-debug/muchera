@@ -214,6 +214,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     const previousHeight = list?.scrollHeight ?? 0;
     try {
       const oldest = messages[0];
+      if (!oldest) return;
       const { data, error } = await (supabase as any).from("project_messages")
         .select("id,project_id,sender_id,body,created_at,kind,metadata")
         .eq("project_id", projectId).lt("created_at", oldest.created_at)
