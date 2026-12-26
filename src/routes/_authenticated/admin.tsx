@@ -142,7 +142,8 @@ function AdminPage() {
     if (!access.data?.isAdmin) return;
     const channel = supabase.channel("studio-admin-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "service_enquiries" }, () => { void qc.invalidateQueries({ queryKey: ["enquiries"] }); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "client_projects" }, () => { void qc.invalidateQueries({ queryKey: ["projects", "studio-dashboard"] }); })\n      .on("postgres_changes", { event: "*", schema: "public", table: "project_quotes" }, () => { void qc.invalidateQueries({ queryKey: ["studio-quote-queue"] }); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "client_projects" }, () => { void qc.invalidateQueries({ queryKey: ["projects", "studio-dashboard"] }); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_quotes" }, () => { void qc.invalidateQueries({ queryKey: ["studio-quote-queue"] }); })
       .subscribe(status => setLiveConnected(status === "SUBSCRIBED"));
     return () => { void supabase.removeChannel(channel); };
   }, [qc, access.data?.isAdmin]);
