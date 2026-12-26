@@ -324,7 +324,9 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
           });
         }
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "project_message_reactions", filter: `project_id=eq.${projectId}` }, () => { void refreshMessageReactions(); })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reactions", filter: `project_id=eq.${projectId}` }, () => { void refreshMessageReactions(); })
+      // Postgres Changes does not support DELETE filters; FULL replica identity lets us scope it safely.
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "project_message_reactions" }, ({ old: row }: { old: MessageReaction }) => { if (row?.project_id === projectId) void refreshMessageReactions(); })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reads" }, ({ new: row }: { new: MessageRead }) => {
         if (!row?.message_id || row.reader_id === userIdRef.current || !messageIdsRef.current.has(row.message_id)) return;
         setReadMessageIds(previous => new Set([...previous, row.message_id]));

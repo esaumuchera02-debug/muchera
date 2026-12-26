@@ -15,6 +15,7 @@ create index if not exists project_message_reactions_project_message_idx
   on public.project_message_reactions(project_id, message_id, created_at);
 
 alter table public.project_message_reactions enable row level security;
+alter table public.project_message_reactions replica identity full;
 revoke all on public.project_message_reactions from anon, authenticated;
 grant select, insert, delete on public.project_message_reactions to authenticated;
 
