@@ -74,7 +74,7 @@ export const createPayPalCustomOfferCheckout = createServerFn({ method: "POST" }
         returnUrl: origin + "/offer/" + data.token + "?paypal=return&session=" + sessionId,
         cancelUrl: origin + "/offer/" + data.token + "?paypal=cancel&session=" + sessionId,
       });
-      const approvalUrl = order.links?.find(link => link.rel === "approve")?.href;
+      const approvalUrl = order.links?.find(link => link.rel === "approve" || link.rel === "payer-action")?.href;
       if (!order.id || !approvalUrl) throw new Error("PayPal did not return a buyer approval link.");
       const { error: updateError } = await db.from("paypal_payment_sessions")
         .update({ paypal_order_id: order.id, updated_at: new Date().toISOString() })
