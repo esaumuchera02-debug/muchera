@@ -148,7 +148,7 @@ export const createPayPalProjectInvoiceCheckout = createServerFn({ method: "POST
         paypal_order_id: order.id, updated_at: new Date().toISOString(),
       }).eq("id", sessionId).eq("status", "created");
       if (orderUpdateError) throw new Error("Could not save the PayPal order reference.");
-      return { sessionId, approvalUrl, amountKes, amountUsd, exchangeRate: rate.usdPerKes };
+      return { sessionId, approvalUrl, amountKes, amountUsd, exchangeRate: rate.usdPerKes, expiresAt };
     } catch (error) {
       await db.from("paypal_payment_sessions").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", sessionId);
       await db.from("project_payments").update({ status: "failed", result_description: "PayPal checkout could not be started." }).eq("id", paymentId).eq("status", "pending");
