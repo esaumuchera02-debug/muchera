@@ -303,10 +303,24 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     } finally { setBusy(false); }
   }
 
+  // Realtime is the primary delivery path. Keep a low-frequency reconciliation
+  // running even while subscribed so transient missed events never leave an open
+  // workroom stale. The in-flight guard prevents overlapping refreshes.
   useEffect(() => {
-    if (chatConnection === "connected" || loading) return;
-    const timer = window.setInterval(() => { void refresh().catch(() => undefined); }, 15000);
-    return () => window.clearInterval(timer);
+    if (loading) return;
+    let active = true;
+    let refreshing = false;
+    const timer = window.setInterval(() => {
+      if (!active || refreshing) return;
+      refreshing = true;
+      void refresh()
+        .catch(() => undefined)
+        .finally(() => { refreshing = false; });
+    }, 30000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
   }, [chatConnection, loading, projectId]);
 
   useEffect(() => {
