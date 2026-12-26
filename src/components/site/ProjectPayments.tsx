@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { PaymentProviderMark } from "@/components/site/PaymentProviderMark";
 import { reconcileProjectPayments, requestProjectPayment } from "@/lib/project-payments.functions";
 import { capturePayPalProjectInvoiceCheckout, createPayPalProjectInvoiceCheckout } from "@/lib/paypal-project-invoice.functions";
 
@@ -98,10 +99,10 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
       <p className="text-sm">{pending ? "A payment is already pending for this invoice. Complete it or wait for the checkout to expire before trying again." : nextType === "balance" ? "Your deposit is confirmed. Pay the remaining balance before final delivery." : nextType === "full" ? "The full invoice amount is due under the accepted payment terms." : "Your 50% commencement deposit is due under the accepted payment terms."}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="outline" size="pill" disabled={pending || mutation.isPending || paypalMutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => mutation.mutate(nextType)}>
-          {mutation.isPending ? "Sending prompt…" : studio ? `Send M-PESA · ${money(nextAmount)}` : `Pay with M-PESA · ${money(nextAmount)}`}
+          <><PaymentProviderMark provider="mpesa" />{mutation.isPending ? "Sending prompt…" : studio ? `Send M-PESA · ${money(nextAmount)}` : `Pay with M-PESA · ${money(nextAmount)}`}</>
         </Button>
         <Button variant="brand" size="pill" disabled={pending || mutation.isPending || paypalMutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => paypalMutation.mutate(nextType)}>
-          {paypalMutation.isPending ? "Opening PayPal…" : `Pay with PayPal · ${money(nextAmount)}`}
+          <><PaymentProviderMark provider="paypal" />{paypalMutation.isPending ? "Opening PayPal…" : `Pay with PayPal · ${money(nextAmount)}`}</>
         </Button>
       </div>
       {paypalCheckout && <div className="mt-4 rounded-xl border border-line bg-muted/30 p-4">
