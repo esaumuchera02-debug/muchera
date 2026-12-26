@@ -3975,7 +3975,9 @@ html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#07
 @keyframes connect-icon-in { from { opacity:0; transform:scale(.72) rotate(-12deg); } to { opacity:1; transform:scale(1) rotate(0); } }
 @keyframes connect-icon-out { from { opacity:0; transform:scale(.72) rotate(12deg); } to { opacity:1; transform:scale(1) rotate(0); } }
 .connect-chat-screen-enter { animation:connect-chat-slide-in 210ms cubic-bezier(.2,.75,.25,1) both; }
-@keyframes connect-chat-slide-in { from { opacity:.7; transform:translateX(18px); } to { opacity:1; transform:translateX(0); } }
+/* Keep this entrance effect opacity-only: a transformed ancestor changes the containing block
+   for the fixed mobile project-details drawer, making it appear clipped on the left. */
+@keyframes connect-chat-slide-in { from { opacity:.7; } to { opacity:1; } }
 .connect-details-enter { animation:connect-details-slide-in 190ms cubic-bezier(.2,.75,.25,1) both; }
 @keyframes connect-details-slide-in { from { opacity:.5; transform:translateX(18px); } to { opacity:1; transform:translateX(0); } }
 .connect-jump-pill { animation:connect-jump-in 160ms ease-out both; }
