@@ -21,7 +21,9 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
   const createPayPal = useServerFn(createPayPalProjectInvoiceCheckout);
   const capturePayPal = useServerFn(capturePayPalProjectInvoiceCheckout);
   const returnHandled = useRef(false);
-  const [paypalCheckout, setPaypalCheckout] = useState<{ approvalUrl: string; amountKes: number; amountUsd: string; exchangeRate: number } | null>(null);
+  const [paypalCheckout, setPaypalCheckout] = useState<{ approvalUrl: string; amountKes: number; amountUsd: string; exchangeRate: number; expiresAt: string } | null>(null);
+  const [paypalSecondsLeft, setPaypalSecondsLeft] = useState(0);
+  const [paypalExpired, setPaypalExpired] = useState(false);
   const quotes = useQuery({
     queryKey: ["project-payment-quotes", projectId],
     queryFn: async () => {
@@ -61,6 +63,22 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
       window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
     });
   }, [capturePayPal, client, projectId]);
+  useEffect(() => {
+    if (!paypalCheckout) return;
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((new Date(paypalCheckout.expiresAt).getTime() - Date.now()) / 1000));
+      setPaypalSecondsLeft(remaining);
+      if (remaining === 0) {
+        setPaypalExpired(true);
+        setPaypalCheckout(null);
+        void client.invalidateQueries({ queryKey: ["project-payments", projectId] });
+        void client.invalidateQueries({ queryKey: ["project-payment-quotes", projectId] });
+      }
+    };
+    update();
+    const timer = window.setInterval(update, 1000);
+    return () => window.clearInterval(timer);
+  }, [paypalCheckout, client, projectId]);
   const accepted = quotes.data?.[0];
   const quotePayments = useMemo(() => payments.data?.filter(item => item.quote_id === accepted?.id) ?? [], [payments.data, accepted?.id]);
   const depositPaid = quotePayments.some(item => item.payment_type === "deposit" && item.status === "paid");
@@ -105,11 +123,14 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
           <><PaymentProviderMark provider="paypal" />{paypalMutation.isPending ? "Opening PayPal…" : `Pay with PayPal · ${money(nextAmount)}`}</>
         </Button>
       </div>
+      {paypalExpired && <p role="status" className="mt-4 rounded-xl border border-line bg-muted/30 p-3 text-sm">This PayPal checkout timed out after 30 minutes. No new payment was taken. You can start a fresh checkout below.</p>}
       {paypalCheckout && <div className="mt-4 rounded-xl border border-line bg-muted/30 p-4">
         <p className="text-sm font-semibold">PayPal checkout amount</p>
         <p className="mt-1 text-lg font-semibold">{money(paypalCheckout.amountKes)} · USD {Number(paypalCheckout.amountUsd).toFixed(2)}</p>
         <p className="mt-1 text-xs text-muted-foreground">Locked exchange rate: 1 KES = {paypalCheckout.exchangeRate.toFixed(8)} USD. The amount will not change during this checkout.</p>
-        <Button className="mt-3" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>
+        <p className="mt-3 flex items-center gap-2 text-sm font-semibold tabular-nums"><span className="inline-block h-2 w-2 rounded-full bg-[var(--admin-accent)]" />Checkout expires in {Math.floor(paypalSecondsLeft / 60).toString().padStart(2, "0")}:{(paypalSecondsLeft % 60).toString().padStart(2, "0")}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Complete payment before the timer reaches zero. If it expires, return here to start again.</p>
+        <Button className="mt-3 w-full sm:w-auto" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>
       </div>}
       {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}{paypalMutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{paypalMutation.error instanceof Error ? paypalMutation.error.message : "PayPal checkout could not be started."}</p>}
       <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number saved with this project. PayPal opens a secure PayPal-hosted checkout. Do not start another payment while one is pending.</p>
