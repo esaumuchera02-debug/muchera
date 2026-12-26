@@ -218,8 +218,18 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         : await (supabase as any).from("project_message_reactions").insert({ project_id: projectId, message_id: messageId, user_id: userId, reaction });
       if (result.error) throw result.error;
       await refreshMessageReactions();
-    } catch {
-      setError("That reaction could not be saved. Please try again.");
+    } catch (cause) {
+      const failure = cause as { code?: string; message?: string };
+      const code = failure?.code;
+      const detail = failure?.message ?? "";
+      if (code === "23505") {
+        // Another tab/device may already have created this reaction; refresh to reconcile.
+        await refreshMessageReactions();
+      } else if (code === "42501" || /row-level security|permission denied/i.test(detail)) {
+        setError("Reactions are currently blocked by the project access rules. Please refresh and try again.");
+      } else {
+        setError("Couldn't save that reaction. " + (detail ? detail.slice(0, 180) : "Check your connection and try again."));
+      }
     } finally {
       setReactionBusyKeys(previous => { const next = new Set(previous); next.delete(key); return next; });
     }
