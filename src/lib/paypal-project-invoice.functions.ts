@@ -85,10 +85,32 @@ export const createPayPalProjectInvoiceCheckout = createServerFn({ method: "POST
       const { data: deposit, error } = await db.from("project_payments").select("id").eq("quote_id", quote.id).eq("payment_type", "deposit").eq("status", "paid").maybeSingle();
       if (error || !deposit) throw new Error("The 50% deposit must be confirmed before paying the balance.");
     }
-    const { data: existing, error: existingError } = await db.from("project_payments").select("id,status").eq("quote_id", quote.id).eq("payment_type", data.paymentType).in("status", ["pending", "paid"]).maybeSingle();
+    const { data: existing, error: existingError } = await db.from("project_payments")
+      .select("id,status,payment_method,paypal_session_id").eq("quote_id", quote.id)
+      .eq("payment_type", data.paymentType).in("status", ["pending", "paid"]).maybeSingle();
     if (existingError) throw new Error("We could not verify the invoice payment stage.");
     if (existing?.status === "paid") throw new Error("This invoice payment stage has already been paid.");
-    if (existing?.status === "pending") throw new Error("A payment is already pending for this invoice stage. Complete it or wait for it to expire.");
+    if (existing?.status === "pending" && existing.payment_method === "paypal" && existing.paypal_session_id) {
+      const { data: priorSession, error: priorSessionError } = await db.from("paypal_payment_sessions")
+        .select("status,expires_at").eq("id", existing.paypal_session_id).maybeSingle();
+      if (priorSessionError) throw new Error("We could not verify the previous PayPal checkout.");
+      const expired = !priorSession || ["failed", "cancelled", "expired"].includes(priorSession.status) ||
+        new Date(priorSession.expires_at).getTime() <= Date.now();
+      if (expired) {
+        if (priorSession && ["created", "approved"].includes(priorSession.status)) {
+          await db.from("paypal_payment_sessions").update({ status: "expired", updated_at: new Date().toISOString() })
+            .eq("id", existing.paypal_session_id).in("status", ["created", "approved"]);
+        }
+        await db.from("project_payments").update({
+          status: "failed", result_description: "PayPal checkout expired before confirmation.",
+          updated_at: new Date().toISOString(),
+        }).eq("id", existing.id).eq("status", "pending");
+      } else {
+        throw new Error("A PayPal checkout is already open for this invoice stage. Complete it or wait for it to expire.");
+      }
+    } else if (existing?.status === "pending") {
+      throw new Error("An M-PESA prompt is already pending for this invoice stage. Complete it or wait for it to be reconciled."); 
+    }
     const amountKes = amountFor(total, data.paymentType);
     const { getKesUsdRate, convertKesToUsd, createPayPalOrder } = await import("@/lib/paypal.server");
     const rate = await getKesUsdRate();
