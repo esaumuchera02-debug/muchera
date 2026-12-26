@@ -508,7 +508,7 @@ function CheckoutPage() {
       setPaymentMessage(`M-Pesa prompt sent to ${phone}. Check your phone and enter your M-Pesa PIN. We are waiting for Safaricom to confirm payment.`);
     } catch(error) {
       const rawMessage = error instanceof Error ? error.message : "";
-      const artworkValidationFailed = /reservationToken|artworkFiles|items\\[\\d+\\]|validation error|invalid input/i.test(rawMessage);
+      const artworkValidationFailed = rawMessage.includes("reservationToken") || rawMessage.includes("artworkFiles") || rawMessage.includes("items[") || /validation error|invalid input/i.test(rawMessage);
       setPaymentMessage(artworkValidationFailed ? "Your artwork needs to be re-uploaded before payment. Return to the relevant service page, upload each print-ready file again, then add the job to your cart." : rawMessage || "We could not start your payment. Please check your details and try again.");
       if (orderId) {
         try {
