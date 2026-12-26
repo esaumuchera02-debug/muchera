@@ -14,20 +14,16 @@ export function statusLabel(value: string) {
 export const projectsQuery = (studio = false) => queryOptions({
   queryKey: ["projects", studio ? "studio" : "client"],
   queryFn: async () => {
-    // The authenticated route has already verified the user with getUser().
-    // Read the persisted session here instead of making a second Auth network
-    // request before the projects query; transient Auth API failures should not
-    // turn an otherwise valid client workspace into the generic error page.
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    const user = sessionData.session?.user;
-    if (sessionError || !user) {
-      console.error("[Projects] Could not read the active client session.", {
-        code: sessionError?.name ?? "NO_SESSION",
-      });
-      throw new Error("Your sign-in session could not be verified. Please sign in again.");
-    }
-    let query = supabase.from("client_projects").select("id,user_id,title,service_slug,status,created_at,updated_at,contact_name,contact_email,payment_preference,progress_note,payment_stage,delivery_files").order("updated_at", { ascending: false }).limit(100);
-    if (!studio) query = query.eq("user_id", user.id);
+    // The authenticated route verifies the account before this query.
+    // Let Supabase RLS scope client rows to auth.uid() rather than reading the
+    // browser session a second time. This avoids false "no session" failures
+    // caused by auth-storage refresh/race conditions, without broadening access:
+    // the database policy remains the security boundary.
+    const query = supabase
+      .from("client_projects")
+      .select("id,user_id,title,service_slug,status,created_at,updated_at,contact_name,contact_email,payment_preference,progress_note,payment_stage,delivery_files")
+      .order("updated_at", { ascending: false })
+      .limit(100);
     const { data, error } = await query;
     if (error) {
       // Keep the failure visible in browser diagnostics without logging any
