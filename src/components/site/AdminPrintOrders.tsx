@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { AlertCircle, CheckCircle2, FileText, RefreshCw, Search, Truck, Store, PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,7 +52,6 @@ export function AdminPrintOrders(){
     const matchesFilter=filter==="all"||(filter==="action"?["awaiting_payment","payment_pending","paid","payment_failed"].includes(order.status)||order.status_email_status==="failed":filter==="production"?["processing","ready"].includes(order.status):order.status===filter);
     return matchesSearch&&matchesFilter;
   });
-  const paidTotal=allOrders.filter(order=>["paid","processing","ready","completed"].includes(order.status)).reduce((sum,order)=>sum+Number(order.total_amount||0),0);
   return <section className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">ORDER OPERATIONS</p><h2 className="mt-1 font-display text-2xl">Print orders</h2><p className="mt-1 text-sm text-muted-foreground">One queue for review, payment checks, production and handover.</p></div><Button variant="outline" size="pill" onClick={()=>void orders.refetch()} disabled={orders.isFetching}><RefreshCw className={`mr-2 h-4 w-4 ${orders.isFetching?"animate-spin":""}`}/>Refresh</Button></div>
     <div className="grid grid-cols-2 gap-2 xl:grid-cols-4"><div className="rounded-2xl border bg-card p-3 sm:p-4"><p className="text-xs text-muted-foreground">All orders</p><p className="mt-1 text-2xl font-semibold tabular-nums">{counts.all}</p></div><div className="rounded-2xl border bg-card p-3 sm:p-4"><p className="flex items-center gap-1 text-xs text-muted-foreground"><AlertCircle className="h-3.5 w-3.5"/>Needs attention</p><p className="mt-1 text-2xl font-semibold tabular-nums">{counts.action}</p></div><div className="rounded-2xl border bg-card p-3 sm:p-4"><p className="text-xs text-muted-foreground">In production</p><p className="mt-1 text-2xl font-semibold tabular-nums">{counts.production}</p></div><div className="rounded-2xl border bg-card p-3 sm:p-4"><p className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="h-3.5 w-3.5"/>Completed</p><p className="mt-1 text-2xl font-semibold tabular-nums">{counts.completed}</p></div></div>
