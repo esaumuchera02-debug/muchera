@@ -11,6 +11,7 @@ import { AdminPrintOrders } from "@/components/site/AdminPrintOrders";
 import { AdminCustomOffers } from "@/components/site/AdminCustomOffers";
 import { AdminTasks } from "@/components/site/AdminTasks";
 import { AdminFinance } from "@/components/site/AdminFinance";
+import { AdminProjectAnalytics } from "@/components/site/AdminProjectAnalytics";
 import { AdminUnifiedInbox } from "@/components/site/AdminUnifiedInbox";
 import { Logo } from "@/components/site/Logo";
 import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
@@ -18,7 +19,7 @@ import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, C
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
-    tab: ["overview", "projects", "enquiries", "print-orders", "custom-offers", "tasks", "finance", "messages", "support", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
+    tab: ["overview", "projects", "enquiries", "print-orders", "custom-offers", "tasks", "finance", "analytics", "messages", "support", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
   }),
   head: () => ({ meta: [
     { title: "Studio workspace — MUCHERA ORIGIN" },
@@ -32,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "messages" | "support" | "settings";
+type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "analytics" | "messages" | "support" | "settings";
 const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "projects", label: "Projects", icon: BriefcaseBusiness },
@@ -41,6 +42,7 @@ const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "custom-offers", label: "Custom Offers", icon: FileText },
   { id: "tasks", label: "Tasks", icon: ListTodo },
   { id: "finance", label: "Finance", icon: Banknote },
+  { id: "analytics", label: "Analytics", icon: Activity },
   { id: "messages", label: "Muchera Connect", icon: MessageSquareText },
   { id: "support", label: "Support inbox", icon: MessageSquareText },
   { id: "settings", label: "Settings", icon: Settings2 },
@@ -273,6 +275,7 @@ function AdminPage() {
                 { heading: "INBOX", items: [{ id: "messages" as AdminTab, label: "Muchera Connect", icon: MessageSquareText }] },
                 { heading: "WORK", items: [{ id: "projects" as AdminTab, label: "Projects", icon: BriefcaseBusiness }, { id: "print-orders" as AdminTab, label: "Print orders", icon: Printer }, { id: "custom-offers" as AdminTab, label: "Custom offers", icon: FileText }] },
                 { heading: "MONEY", items: [{ id: "finance" as AdminTab, label: "Finance", icon: Banknote }] },
+                { heading: "INSIGHTS", items: [{ id: "analytics" as AdminTab, label: "Analytics", icon: Activity }] },
                 { heading: "PREFERENCES", items: [{ id: "settings" as AdminTab, label: "Settings", icon: Settings2 }] },
               ].map(group => <section key={group.heading} className="mb-3 last:mb-0">
                 {!sidebarCollapsed && <p className="px-3 pb-1 pt-3 text-[10px] font-semibold tracking-[.16em] text-muted-foreground">{group.heading}</p>}
@@ -320,6 +323,7 @@ function AdminPage() {
           {tab === "custom-offers" && <AdminCustomOffers />}
           {tab === "tasks" && <AdminTasks />}
           {tab === "finance" && <AdminFinance />}
+          {tab === "analytics" && <AdminProjectAnalytics />}
           
           
           {tab === "settings" && <StudioProfileForm onDirtyChange={setHasUnsavedChanges} />}
