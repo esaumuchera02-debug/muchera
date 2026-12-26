@@ -81,9 +81,17 @@ export const getPublicCustomOffer = createServerFn({ method: "GET" })
     if (offer.status === "expired" || (offer.expires_at && new Date(offer.expires_at).getTime() <= Date.now())) {
       throw new Error("This offer link is invalid or no longer available.");
     }
-    const { data: payments } = await db.from("custom_offer_payments").select("amount,status,mpesa_receipt,paid_at").eq("offer_id", offer.id).eq("status", "paid").order("paid_at", { ascending: true });
-    const paid = (payments ?? []).reduce((sum: number, row: any) => sum + Number(row.amount), 0);
-    return { ...offer, payments: payments ?? [], paidAmount: paid, balance: Math.max(0, Number(offer.total_amount) - paid) };
+    const [{ data: mpesaPayments, error: mpesaError }, { data: paypalPayments, error: paypalError }] = await Promise.all([
+      db.from("custom_offer_payments").select("amount,status,mpesa_receipt,paid_at").eq("offer_id", offer.id).eq("status", "paid"),
+      db.from("paypal_payment_sessions").select("amount_kes,paid_at").eq("custom_offer_id", offer.id).eq("status", "completed"),
+    ]);
+    if (mpesaError || paypalError) throw new Error("Could not load the confirmed payment history.");
+    const payments = [
+      ...(mpesaPayments ?? []).map((row: any) => ({ amount: Number(row.amount), mpesa_receipt: row.mpesa_receipt, paid_at: row.paid_at, method: "M-PESA" })),
+      ...(paypalPayments ?? []).map((row: any) => ({ amount: Number(row.amount_kes), mpesa_receipt: null, paid_at: row.paid_at, method: "PayPal" })),
+    ].sort((a, b) => new Date(a.paid_at || 0).getTime() - new Date(b.paid_at || 0).getTime());
+    const paid = payments.reduce((sum: number, row: any) => sum + Number(row.amount), 0);
+    return { ...offer, payments, paidAmount: paid, balance: Math.max(0, Number(offer.total_amount) - paid) };
   });
 
 export const respondToCustomOffer = createServerFn({ method: "POST" })

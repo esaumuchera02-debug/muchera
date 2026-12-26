@@ -39,6 +39,7 @@ import { Route as WorkProjectRouteImport } from './routes/work.$project'
 import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated/projects.index'
 import { Route as AuthenticatedProjectsProjectRouteImport } from './routes/_authenticated/projects.$project'
 import { Route as ApiMpesaCallbackRouteImport } from './routes/api.mpesa.callback'
+import { Route as ApiPaypalWebhookRouteImport } from './routes/api.paypal.webhook'
 import { Route as ServicesDesignIndexRouteImport } from './routes/services.design.index'
 import { Route as ServicesDesignServiceRouteImport } from './routes/services.design.$service'
 import { Route as ServicesMotionIndexRouteImport } from './routes/services.motion.index'
@@ -196,6 +197,11 @@ const AuthenticatedProjectsProjectRoute =
 const ApiMpesaCallbackRoute = ApiMpesaCallbackRouteImport.update({
   id: '/api/mpesa/callback',
   path: '/api/mpesa/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaypalWebhookRoute = ApiPaypalWebhookRouteImport.update({
+  id: '/api/paypal/webhook',
+  path: '/api/paypal/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesDesignIndexRoute = ServicesDesignIndexRouteImport.update({
