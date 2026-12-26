@@ -127,7 +127,9 @@ function AdminPage() {
     return data;
   }, refetchInterval: 30000 });
 
-  const quoteQueue = useQuery({ queryKey: ["studio-quote-queue"], enabled: !!access.data?.isAdmin, queryFn: async () => { const { data, error } = await supabase.from("project_quotes").select("id,project_id,status,sent_at").eq("status", "sent").order("sent_at", { ascending: true }).limit(200); if (error) throw error; return data ?? []; }, refetchInterval: 30000 });\n\n  const enquiries = list.data ?? [];
+  const quoteQueue = useQuery({ queryKey: ["studio-quote-queue"], enabled: !!access.data?.isAdmin, queryFn: async () => { const { data, error } = await supabase.from("project_quotes").select("id,project_id,status,sent_at").eq("status", "sent").order("sent_at", { ascending: true }).limit(200); if (error) throw error; return data ?? []; }, refetchInterval: 30000 });
+
+  const enquiries = list.data ?? [];
   const lastSyncedAt = Math.max(list.dataUpdatedAt, projectSummary.dataUpdatedAt);
   const syncAge = lastSyncedAt ? `${Math.max(0, Math.floor((Date.now() - lastSyncedAt) / 1000))}s ago` : "syncing…";
   const newCount = enquiries.filter(r => r.status === "new").length;
