@@ -39,7 +39,7 @@ begin
     'roll-up-banner-printing', 'bulk-photocopy-and-printing', 'business-card-printing',
     'flyer-printing', 'poster-printing', 'colour-printing', 'document-printing',
     'wedding-card-printing', 'lamination', 'custom-printing', 'reels-editing',
-    'tiktok-video-editing', 'youtube-video-editing', 'promotional-videos',
+    'tiktok-video-editing', 'youtube-video-editing', 'youtube-editing', 'promotional-videos',
     'b-roll-editing', 'video-advertisements', 'short-form-content-editing',
     'bulk-printing', 'bulk-photocopying', 'photocopying', 'a3-printing',
     'photo-printing', 'envelopes', 'certificates', 'letterheads', 'brochures',
