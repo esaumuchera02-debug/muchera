@@ -77,6 +77,7 @@ export const notifyProjectMessage = createServerFn({ method: "POST" })
       const sent = await sendTemplateEmail("project-message", recipient, {
         idempotencyKey: "project-message:" + message.id,
         replyTo: isStudioSender ? undefined : project.contact_email,
+        ...(isStudioSender ? { unsubscribeUserId: project.user_id } : {}),
         templateData: {
           name: isStudioSender ? project.contact_name : "Muchera studio",
           title: project.title,
