@@ -223,7 +223,7 @@ function Home() {
             <h2>Have an idea? <span>Let's bring it to life.</span></h2>
             <p>Tell us what you are working on. We'll help you choose the right creative direction and next steps.</p>
             <div className="origin-cta-actions">
-              <Button asChild size="xl" className="origin-cta-button"><Link to="/projects" search={{ tab: "new" }}>Start a project <ArrowUpRight /></Link></Button>
+              <Button asChild size="xl" className="origin-cta-button"><Link to="/start-project">Start a project <ArrowUpRight /></Link></Button>
               <Button asChild size="xl" variant="outline" className="origin-cta-outline"><a href={contact.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp Muchera <MessageCircle /></a></Button>
             </div>
           </Reveal>
