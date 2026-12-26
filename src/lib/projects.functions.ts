@@ -12,11 +12,13 @@ function getStudioNotificationEmail() {
 export const sendProjectMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => {
-    const value = input as { projectId?: unknown; body?: unknown; replyToMessageId?: unknown };
+    const value = input as { projectId?: unknown; body?: unknown; replyToMessageId?: unknown; fileId?: unknown };
     if (typeof value?.projectId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.projectId)) throw new Error("Invalid project.");
     if (typeof value?.body !== "string" || value.body.trim().length < 1 || value.body.trim().length > 5000) throw new Error("Write a message of up to 5,000 characters.");
     if (value.replyToMessageId !== undefined && (typeof value.replyToMessageId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.replyToMessageId))) throw new Error("Invalid message reply.");
-    return { projectId: value.projectId, body: value.body.trim(), replyToMessageId: value.replyToMessageId as string | undefined };
+    if (value.fileId !== undefined && (typeof value.fileId !== "string" || !/^[0-9a-f-]{36}$/i.test(value.fileId))) throw new Error("Invalid attachment.");
+    if (value.fileId && value.replyToMessageId) throw new Error("An attachment message cannot also be a reply.");
+    return { projectId: value.projectId, body: value.body.trim(), replyToMessageId: value.replyToMessageId as string | undefined, fileId: value.fileId as string | undefined };
   })
   .handler(async ({ data, context }) => {
     let metadata: Record<string, unknown> = {};
@@ -30,9 +32,23 @@ export const sendProjectMessage = createServerFn({ method: "POST" })
       if (originalError || !original) throw new Error("The message you are replying to is no longer available in this project.");
       metadata = { reply_to: { message_id: original.id, sender_id: original.sender_id, body: original.body, created_at: original.created_at } };
     }
+    let messageKind: "text" | "file" = "text";
+    if (data.fileId) {
+      const { data: file, error: fileError } = await (context.supabase as any)
+        .from("project_files")
+        .select("id,file_name,mime_type,size_bytes,storage_path,uploaded_by")
+        .eq("id", data.fileId)
+        .eq("project_id", data.projectId)
+        .maybeSingle();
+      if (fileError || !file || file.uploaded_by !== context.userId || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${data.projectId}/`)) {
+        throw new Error("The uploaded attachment could not be verified for this project.");
+      }
+      messageKind = "file";
+      metadata = { file_id: file.id, file_name: file.file_name, mime_type: file.mime_type, size_bytes: file.size_bytes };
+    }
     const { data: message, error } = await (context.supabase as any)
       .from("project_messages")
-      .insert({ project_id: data.projectId, sender_id: context.userId, body: data.body, ...(Object.keys(metadata).length ? { metadata } : {}) })
+      .insert({ project_id: data.projectId, sender_id: context.userId, body: data.body, kind: messageKind, ...(Object.keys(metadata).length ? { metadata } : {}) })
       .select("id,project_id,sender_id,body,created_at,kind,metadata")
       .single();
     if (error || !message) throw new Error("Message not sent. Check your connection and try again.");
