@@ -100,6 +100,8 @@ export function ProjectSubmission() {
     if (step === 2) {
       if (draft.title.trim().length < 3) { setError("Add a short title for your project."); return false; }
       if (draft.description.trim().length < 15) { setError("Tell us a little more about what you need (at least 15 characters)."); return false; }
+    }
+    if (step === 3) {
       if (draft.contact_name.trim().length < 2) { setError("Add the name we should use to contact you."); return false; }
       if (!draft.contact_email.trim()) { setError("We need an email address to reply to you."); return false; }
       if (!kenyanPhoneSchema.safeParse(draft.contact_phone).success) { setError("Enter a valid Kenyan M-PESA number, e.g. 0712345678."); return false; }
@@ -108,9 +110,12 @@ export function ProjectSubmission() {
   }
   function send() {
     setError("");
-    const description = deadline ? `${draft.description.trim()}
-
-Preferred deadline: ${deadline}` : draft.description.trim();
+    const serviceDetailLines = serviceQuestions.filter(question => serviceAnswers[question.key]?.trim()).map(question => `${question.label}: ${serviceAnswers[question.key].trim()}`);
+    const description = [
+      draft.description.trim(),
+      serviceDetailLines.length ? `SERVICE-SPECIFIC DETAILS\n${serviceDetailLines.join("\n")}` : "",
+      deadline ? `Preferred deadline: ${deadline}` : "",
+    ].filter(Boolean).join("\n\n");
     const parsed = projectInput.safeParse({ ...draft, description });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Please check your project details."); setStep(2); return; }
     mutation.mutate({ data: parsed.data });
