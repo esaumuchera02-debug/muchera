@@ -28,17 +28,18 @@ export const createArtworkReview = createServerFn({ method: "POST" })
     const result = await (context.supabase as any).rpc("create_project_artwork_review", {
       p_project_id: data.projectId, p_file_path: data.filePath, p_file_name: data.fileName,
     });
-    if (result.error || !result.data?.id) throw new Error("Artwork could not be added. Refresh and try again.");
+    const created = Array.isArray(result.data) ? result.data[0] : result.data;
+    if (result.error || !created?.id) throw new Error("Artwork could not be added. Refresh and try again.");
     try {
       const { sendTemplateEmail } = await import("./email-templates/send-email");
       await sendTemplateEmail("project-update", project.data.contact_email, {
-        idempotencyKey: "artwork-review:" + result.data.id,
+        idempotencyKey: "artwork-review:" + created.id,
         templateData: {
           name: project.data.contact_name || "there",
           title: project.data.title,
           reference: project.data.id.slice(0, 8),
           status: "Artwork proof ready for review",
-          note: "Proof version " + result.data.version + " (" + data.fileName + ") is ready. Sign in to your Muchera Client Portal to preview it, approve it or request changes.",
+          note: "Proof version " + created.version + " (" + data.fileName + ") is ready. Sign in to your Muchera Client Portal to preview it, approve it or request changes.",
           updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
           projectUrl: "https://muchera.co.ke/projects/" + project.data.id,
         },
@@ -46,7 +47,7 @@ export const createArtworkReview = createServerFn({ method: "POST" })
     } catch (emailError) {
       console.error("[Artwork review email] Proof was saved but email notification failed:", { errorType: emailError instanceof Error ? emailError.name : "unknown" });
     }
-    return result.data;
+    return created;
   });
 export const respondToArtworkReview = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
