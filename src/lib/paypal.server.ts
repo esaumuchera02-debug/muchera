@@ -96,7 +96,7 @@ export async function getKesUsdRate(): Promise<KesUsdRate> {
     cache: "no-store",
   });
   const data = await readJson<{ result?: string; time_last_update_utc?: string; rates?: Record<string, number> }>(response);
-  const usdPerKes = Number(data.rates?.USD);
+  const usdPerKes = Number(data.rates?.["USD"]);
   if (data.result !== "success" || !Number.isFinite(usdPerKes) || usdPerKes <= 0) {
     throw new Error("The KES/USD exchange-rate service did not return a valid rate.");
   }
