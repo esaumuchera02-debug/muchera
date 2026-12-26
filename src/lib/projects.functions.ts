@@ -9,6 +9,34 @@ function getStudioNotificationEmail() {
   return process.env["ADMIN_NOTIFICATION_EMAIL"]?.trim() || "mucheramodani@outlook.com";
 }
 
+
+export const getProjectFileSignedUrl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => {
+    const value = input as { projectId?: unknown; fileId?: unknown; download?: unknown };
+    const uuid = /^[0-9a-f-]{36}$/i;
+    if (typeof value?.projectId !== "string" || !uuid.test(value.projectId)) throw new Error("Invalid project.");
+    if (typeof value?.fileId !== "string" || !uuid.test(value.fileId)) throw new Error("Invalid file.");
+    if (value.download !== undefined && typeof value.download !== "boolean") throw new Error("Invalid download request.");
+    return { projectId: value.projectId, fileId: value.fileId, download: value.download === true };
+  })
+  .handler(async ({ data, context }) => {
+    const { data: file, error } = await (context.supabase as any)
+      .from("project_files")
+      .select("storage_path,file_name")
+      .eq("id", data.fileId)
+      .eq("project_id", data.projectId)
+      .maybeSingle();
+    if (error || !file || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${data.projectId}/`)) {
+      throw new Error("The project file is unavailable.");
+    }
+    const { data: signed, error: signingError } = await context.supabase.storage
+      .from("project-workroom-files")
+      .createSignedUrl(file.storage_path, 300, data.download ? { download: file.file_name } : undefined);
+    if (signingError || !signed?.signedUrl) throw new Error("A secure file link could not be created.");
+    return { signedUrl: signed.signedUrl, fileName: file.file_name, expiresInSeconds: 300 };
+  });
+
 export const sendProjectMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => {
