@@ -375,8 +375,9 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         if (!active) return;
         userIdRef.current = data.user.id;
         setUserId(data.user.id);
-        // Presence is useful, but it must not delay the private message transcript.
-        void chatChannelRef.current?.track({ user_id: data.user.id, studio, online_at: new Date().toISOString() });
+        // Presence is private to Muchera Connect. Standalone project pages must
+        // never make a participant appear online in the Connect chat header.
+        if (inbox) void chatChannelRef.current?.track({ user_id: data.user.id, studio, online_at: new Date().toISOString() });
         await refreshMessages();
         if (active) void refreshAuxiliary();
       } catch (e) {
@@ -400,6 +401,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     })();
     const channel = supabase.channel(`workroom-${projectId}`, { config: { presence: { key: crypto.randomUUID() }, broadcast: { self: false } } })
       .on("presence", { event: "sync" }, () => {
+        if (!inbox) { setOtherOnline(false); return; }
         const presence = channel.presenceState() as Record<string, Array<{ user_id?: string }>>;
         setOtherOnline(Object.values(presence).flat().some(member => member.user_id && member.user_id !== userIdRef.current));
       })
@@ -440,13 +442,13 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       .subscribe(async (status: string) => {
         if (status === "SUBSCRIBED") {
           setChatConnection("connected");
-          if (userIdRef.current) await channel.track({ user_id: userIdRef.current, studio, online_at: new Date().toISOString() });
+          if (inbox && userIdRef.current) await channel.track({ user_id: userIdRef.current, studio, online_at: new Date().toISOString() });
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setChatConnection("reconnecting");
         else if (status === "CLOSED") setChatConnection("disconnected");
       });
     chatChannelRef.current = channel;
     return () => { active = false; if (typingTimerRef.current) clearTimeout(typingTimerRef.current); if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current); chatChannelRef.current = null; void supabase.removeChannel(channel); };
-  }, [projectId]);
+  }, [projectId, inbox]);
 
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
