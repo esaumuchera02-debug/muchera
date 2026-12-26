@@ -271,6 +271,9 @@ export interface FileRoutesByFullPath {
   '/work/': typeof WorkIndexRoute
   '/projects/$project': typeof AuthenticatedProjectsProjectRoute
   '/api/mpesa/callback': typeof ApiMpesaCallbackRoute
+  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
+  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
+  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -382,6 +385,9 @@ export interface FileRouteTypes {
     | '/work/'
     | '/projects/$project'
     | '/api/mpesa/callback'
+    | '/api/paypal/webhook'
+    | '/api/paypal/webhook'
+    | '/api/paypal/webhook'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -482,6 +488,7 @@ export interface RootRouteChildren {
   WrappedRoute: typeof WrappedRoute
   OfferTokenRoute: typeof OfferTokenRoute
   ApiMpesaCallbackRoute: typeof ApiMpesaCallbackRoute
+  ApiPaypalWebhookRoute: typeof ApiPaypalWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -690,6 +697,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMpesaCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/paypal/webhook': {
+      id: '/api/paypal/webhook'
+      path: '/api/paypal/webhook'
+      fullPath: '/api/paypal/webhook'
+      preLoaderRoute: typeof ApiPaypalWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/services/design/': {
       id: '/services/design/'
       path: '/'
@@ -863,6 +877,7 @@ const rootRouteChildren: RootRouteChildren = {
   WrappedRoute: WrappedRoute,
   OfferTokenRoute: OfferTokenRoute,
   ApiMpesaCallbackRoute: ApiMpesaCallbackRoute,
+  ApiPaypalWebhookRoute: ApiPaypalWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
