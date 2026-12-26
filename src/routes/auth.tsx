@@ -105,7 +105,7 @@ function AuthPage() {
     setMsg(null);
     try {
       const { error } = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: `${window.location.origin}/auth?oauth=1`,
+        redirect_uri: `${window.location.origin}/auth?oauth=1${new URLSearchParams(window.location.search).get("next") === "project" ? "&next=project" : ""}`,
         extraParams: { prompt: "select_account" },
       });
       if (error) {
