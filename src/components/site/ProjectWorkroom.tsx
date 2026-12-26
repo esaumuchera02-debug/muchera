@@ -85,22 +85,52 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   useEffect(() => { const toggle = () => setChatSoundsEnabled(value => !value); window.addEventListener("muchera-connect-toggle-sounds", toggle); return () => window.removeEventListener("muchera-connect-toggle-sounds", toggle); }, []);
   useEffect(() => { window.dispatchEvent(new CustomEvent("muchera-connect-sounds-state", { detail: { enabled: chatSoundsEnabled } })); }, [chatSoundsEnabled]);
   useEffect(() => () => { const context = chatAudioContextRef.current; if (context && context.state !== "closed") void context.close(); }, []);
+  function getChatAudioContext() {
+    if (typeof window === "undefined") return null;
+    try {
+      const browserWindow = window as Window & { webkitAudioContext?: typeof AudioContext };
+      const AudioContextClass = window.AudioContext || browserWindow.webkitAudioContext;
+      if (!AudioContextClass) return null;
+      if (!chatAudioContextRef.current || chatAudioContextRef.current.state === "closed") chatAudioContextRef.current = new AudioContextClass();
+      return chatAudioContextRef.current;
+    } catch { return null; }
+  }
   function unlockChatAudio() {
-    if (!chatSoundsEnabledRef.current || typeof window === "undefined" || !("AudioContext" in window)) return;
-    try { const context = chatAudioContextRef.current ?? new AudioContext(); chatAudioContextRef.current = context; if (context.state === "suspended") void context.resume().catch(() => undefined); } catch { /* Audio must never block chat. */ }
+    if (!chatSoundsEnabledRef.current) return;
+    const context = getChatAudioContext();
+    if (context?.state === "suspended") void context.resume().catch(() => undefined);
   }
   function playChatSound(kind: "sent" | "received") {
     if (!chatSoundsEnabledRef.current) return;
-    try {
-      const context = chatAudioContextRef.current; if (!context || context.state !== "running") return;
-      const now = context.currentTime;
-      const notes = kind === "sent" ? [{ frequency: 660, start: 0, duration: 0.075 }, { frequency: 880, start: 0.065, duration: 0.09 }] : [{ frequency: 740, start: 0, duration: 0.11 }];
-      for (const note of notes) {
-        const oscillator = context.createOscillator(); const gain = context.createGain(); oscillator.type = "sine"; oscillator.frequency.setValueAtTime(note.frequency, now + note.start);
-        gain.gain.setValueAtTime(0.0001, now + note.start); gain.gain.exponentialRampToValueAtTime(kind === "sent" ? 0.055 : 0.045, now + note.start + 0.012); gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
-        oscillator.connect(gain); gain.connect(context.destination); oscillator.start(now + note.start); oscillator.stop(now + note.start + note.duration + 0.01);
-      }
-    } catch { /* Sound is a non-blocking enhancement. */ }
+    const context = getChatAudioContext();
+    if (!context) return;
+    const play = () => {
+      if (!chatSoundsEnabledRef.current || context.state !== "running") return;
+      try {
+        const now = context.currentTime;
+        // A short, distinct two-note incoming chime, similar in feel to a chat notification.
+        const notes = kind === "sent"
+          ? [{ frequency: 660, start: 0, duration: 0.075 }, { frequency: 880, start: 0.065, duration: 0.09 }]
+          : [{ frequency: 880, start: 0, duration: 0.075 }, { frequency: 660, start: 0.085, duration: 0.11 }];
+        for (const note of notes) {
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(note.frequency, now + note.start);
+          gain.gain.setValueAtTime(0.0001, now + note.start);
+          gain.gain.exponentialRampToValueAtTime(kind === "sent" ? 0.065 : 0.075, now + note.start + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
+          oscillator.connect(gain);
+          gain.connect(context.destination);
+          oscillator.start(now + note.start);
+          oscillator.stop(now + note.start + note.duration + 0.01);
+        }
+      } catch { /* Sound is a non-blocking enhancement. */ }
+    };
+    // Browsers can finish resuming audio after the realtime event arrives. Queue the chime
+    // instead of silently dropping it while the context is still suspended.
+    if (context.state === "running") play();
+    else if (context.state === "suspended") void context.resume().then(play).catch(() => undefined);
   }
   const messageIdsRef = useRef<Set<string>>(new Set());
   useEffect(() => { messageIdsRef.current = new Set(messages.map(message => message.id)); }, [messages]);
