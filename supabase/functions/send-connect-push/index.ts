@@ -2,6 +2,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
 const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-push-dispatch-secret" };
+const MAX_ATTEMPTS = 3;
+const transientStatus = (status: number) => status === 408 || status === 425 || status === 429 || status >= 500;
 
 Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -14,28 +16,87 @@ Deno.serve(async request => {
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   const subject = Deno.env.get("VAPID_SUBJECT") || "mailto:hello@muchera.co.ke";
   if (!supabaseUrl || !serviceRoleKey || !publicKey || !privateKey) return new Response("Push service is not configured", { status: 503, headers: corsHeaders });
+
   let input: { recipient_user_id?: string; href?: string; notification_id?: string };
   try { input = await request.json(); } catch { return new Response("Invalid JSON", { status: 400, headers: corsHeaders }); }
-  if (!input.recipient_user_id || !/^[0-9a-f-]{36}$/i.test(input.recipient_user_id)) return new Response("Invalid recipient", { status: 400, headers: corsHeaders });
+  if (!input.recipient_user_id || !/^[0-9a-f-]{36}$/i.test(input.recipient_user_id) || !input.notification_id || !/^[0-9a-f-]{36}$/i.test(input.notification_id)) {
+    return new Response("Invalid notification recipient or ID", { status: 400, headers: corsHeaders });
+  }
+
   const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: subscriptions, error } = await admin.from("project_push_subscriptions").select("id,endpoint,p256dh,auth").eq("user_id", input.recipient_user_id);
   if (error) return new Response("Subscription lookup failed", { status: 500, headers: corsHeaders });
   webpush.setVapidDetails(subject, publicKey, privateKey);
+
   const payload = JSON.stringify({
     title: "Muchera Connect",
     body: "You have a new project update.",
     url: typeof input.href === "string" && input.href.startsWith("/") ? input.href : "/projects",
-    tag: input.notification_id || "muchera-connect-update",
+    tag: input.notification_id,
   });
-  const results = await Promise.all((subscriptions ?? []).map(async subscription => {
-    try {
-      await webpush.sendNotification({ endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } }, payload);
-      return { id: subscription.id, sent: true };
-    } catch (cause) {
-      const statusCode = (cause as { statusCode?: number })?.statusCode;
-      if (statusCode === 404 || statusCode === 410) await admin.from("project_push_subscriptions").delete().eq("id", subscription.id);
-      return { id: subscription.id, sent: false, statusCode: statusCode ?? 0 };
+
+  let attempted = 0;
+  let sent = 0;
+  let skipped = 0;
+  let failed = 0;
+  let expired = 0;
+
+  for (const subscription of subscriptions ?? []) {
+    const { data: attemptNumber, error: claimError } = await admin.rpc("claim_project_push_delivery", {
+      p_notification_id: input.notification_id,
+      p_subscription_id: subscription.id,
+    });
+    if (claimError) return new Response("Could not claim push delivery", { status: 500, headers: corsHeaders });
+    if (typeof attemptNumber !== "number") { skipped++; continue; }
+
+    let delivered = false;
+    let expiredEndpoint = false;
+    let finalStatus = 0;
+    let finalErrorCode = "";
+    let currentAttempt = attemptNumber;
+
+    while (currentAttempt <= MAX_ATTEMPTS && !delivered && !expiredEndpoint) {
+      attempted++;
+      try {
+        await webpush.sendNotification(
+          { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
+          payload
+        );
+        delivered = true;
+      } catch (cause) {
+        finalStatus = (cause as { statusCode?: number })?.statusCode ?? 0;
+        finalErrorCode = "webpush_" + (finalStatus || "unknown");
+        if (finalStatus === 404 || finalStatus === 410) {
+          expiredEndpoint = true;
+          await admin.from("project_push_subscriptions").delete().eq("id", subscription.id);
+        } else if (!transientStatus(finalStatus) || currentAttempt >= MAX_ATTEMPTS) {
+          break;
+        } else {
+          await new Promise(resolve => setTimeout(resolve, 350 * (2 ** (currentAttempt - 1))));
+          currentAttempt++;
+          await admin.from("project_push_delivery_attempts")
+            .update({ attempt_count: currentAttempt, updated_at: new Date().toISOString(), last_status_code: finalStatus, last_error_code: finalErrorCode })
+            .eq("notification_id", input.notification_id)
+            .eq("subscription_id", subscription.id);
+        }
+      }
     }
-  }));
-  return new Response(JSON.stringify({ attempted: results.length, sent: results.filter(result => result.sent).length }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+    const status = delivered ? "sent" : expiredEndpoint ? "expired" : "failed";
+    const { error: auditError } = await admin.from("project_push_delivery_attempts").update({
+      status,
+      attempt_count: Math.min(currentAttempt, MAX_ATTEMPTS),
+      last_status_code: finalStatus || null,
+      last_error_code: finalErrorCode || null,
+      sent_at: delivered ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    }).eq("notification_id", input.notification_id).eq("subscription_id", subscription.id);
+    if (auditError) return new Response("Push delivery audit could not be saved", { status: 500, headers: corsHeaders });
+
+    if (delivered) sent++;
+    else if (expiredEndpoint) expired++;
+    else failed++;
+  }
+
+  return new Response(JSON.stringify({ attempted, sent, skipped, failed, expired }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 });
