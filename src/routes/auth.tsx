@@ -76,13 +76,16 @@ function AuthPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get("mode") === "up") setMode("up");
+    const startProject = params.get("next") === "project";
     if (params.get("oauth") === "1") {
       void (async () => {
         const { data } = await supabase.auth.getUser();
         if (!data.user) return;
         qc.clear();
         const role = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
-        navigate({ to: role.data === true ? "/admin" : "/projects" });
+        if (role.data === true) navigate({ to: "/admin" });
+        else if (startProject) navigate({ to: "/projects", search: { tab: "new" } });
+        else navigate({ to: "/projects" });
       })();
     }
     const { data } = supabase.auth.onAuthStateChange(event => {
@@ -151,12 +154,15 @@ function AuthPage() {
       const role = user.user
         ? await supabase.rpc("has_role", { _user_id: user.user.id, _role: "admin" })
         : null;
-      navigate({ to: role?.data === true ? "/admin" : "/projects" });
+      const startProject = new URLSearchParams(window.location.search).get("next") === "project";
+      if (role?.data === true) navigate({ to: "/admin" });
+      else if (startProject) navigate({ to: "/projects", search: { tab: "new" } });
+      else navigate({ to: "/projects" });
     } else {
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${window.location.origin}/auth` },
+        options: { emailRedirectTo: `${window.location.origin}/auth?next=project` },
       });
       setBusy(false);
       if (error) return setMsg(error.message);
