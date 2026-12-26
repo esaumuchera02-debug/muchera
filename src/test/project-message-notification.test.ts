@@ -33,8 +33,12 @@ describe("Muchera Connect email notification recipient", () => {
     vi.clearAllMocks();
     vi.stubEnv("ADMIN_NOTIFICATION_EMAIL", "");
     messageSingle.mockResolvedValue({ data: { id: messageId, project_id: projectId, sender_id: "client-user", body: "Please review the draft.", created_at: "2026-12-25T17:00:00.000Z" }, error: null });
-    projectSingle.mockResolvedValue({ data: { id: projectId, title: "Brand identity", contact_name: "Alex", contact_email: "alex@example.com" }, error: null });
-    rpc.mockImplementation(async (_fn: string, args: { _user_id: string }) => ({ data: args._user_id === "studio-user", error: null }));
+    projectSingle.mockResolvedValue({ data: { id: projectId, title: "Brand identity", contact_name: "Alex", contact_email: "alex@example.com", user_id: "client-user" }, error: null });
+    rpc.mockImplementation(async (fn: string, args: { _user_id?: string; p_user_id?: string }) => {
+      if (fn === "has_role") return { data: args._user_id === "studio-user", error: null };
+      if (fn === "project_message_email_enabled") return { data: true, error: null };
+      return { data: null, error: null };
+    });
     vi.mocked(sendTemplateEmail).mockResolvedValue({ sent: true });
   });
 
@@ -52,6 +56,7 @@ describe("Muchera Connect email notification recipient", () => {
   it("notifies the client at their own address when the studio sends a message", async () => {
     messageSingle.mockResolvedValue({ data: { id: messageId, project_id: projectId, sender_id: "studio-user", body: "The draft is ready.", created_at: "2026-12-25T17:00:00.000Z" }, error: null });
     expect(await run(true)).toEqual({ notificationEmail: "sent" });
+    expect(rpc).toHaveBeenCalledWith("project_message_email_enabled", { p_user_id: "client-user" });
     expect(sendTemplateEmail).toHaveBeenCalledWith("project-message", "alex@example.com", expect.objectContaining({
       templateData: expect.objectContaining({
         senderName: "Muchera studio",
