@@ -69,9 +69,21 @@ export const Route = createFileRoute("/api/paypal/webhook")({
           processing_status: "received",
         });
         if (eventInsertError) {
-          if (eventInsertError.code === "23505") return Response.json({ received: true, duplicate: true });
-          console.error("[PayPal webhook] Could not persist verified event.", { code: eventInsertError.code ?? "unknown" });
-          return Response.json({ error: "Webhook event could not be recorded." }, { status: 500 });
+          if (eventInsertError.code === "23505") {
+            const { data: priorEvent, error: priorError } = await db.from("paypal_webhook_events")
+              .select("processing_status").eq("paypal_event_id", event.id).maybeSingle();
+            if (priorError) return Response.json({ error: "Could not inspect the prior webhook attempt." }, { status: 500 });
+            if (priorEvent?.processing_status === "processed" || priorEvent?.processing_status === "ignored") {
+              return Response.json({ received: true, duplicate: true });
+            }
+            await db.from("paypal_webhook_events").update({
+              processing_status: "received",
+              processing_error: null,
+            }).eq("paypal_event_id", event.id);
+          } else {
+            console.error("[PayPal webhook] Could not persist verified event.", { code: eventInsertError.code ?? "unknown" });
+            return Response.json({ error: "Webhook event could not be recorded." }, { status: 500 });
+          }
         }
 
         try {
