@@ -9,7 +9,6 @@ import { ProjectQuotes } from "@/components/site/ProjectQuotes";
 import { ProjectPayments } from "@/components/site/ProjectPayments";
 import { ProjectArtworkReview } from "@/components/site/ProjectArtworkReview";
 import { ProjectReview } from "@/components/site/ProjectReview";
-import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
 import { ProjectMilestones } from "@/components/site/ProjectMilestones";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { contact } from "@/lib/site";
@@ -21,7 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Check, Download, MessageCircle, RefreshCw, Save, Upload, FileText, Clock3 } from "lucide-react";
 
-export function ClientProjectDetail({ id, hideWorkroomFromConnect = false }: { id: string; hideWorkroomFromConnect?: boolean }) {
+export function ClientProjectDetail({ id }: { id: string }) {
   const { data: project, isFetching } = useSuspenseQuery(projectQuery(id));
   const navigate = useNavigate();
   const { data: studio } = useSuspenseQuery(studioAccessQuery);
@@ -100,7 +99,6 @@ export function ClientProjectDetail({ id, hideWorkroomFromConnect = false }: { i
   const currentStep = projectStatuses.findIndex(s => s === project.status);
   const relativeTime = (value: string) => { const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000)); if (minutes < 1) return "Just now"; if (minutes < 60) return `${minutes} min ago`; const hours = Math.floor(minutes / 60); if (hours < 24) return `${hours} hr ago`; const days = Math.floor(hours / 24); return days < 7 ? `${days} days ago` : new Date(value).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Africa/Nairobi" }); };
   const fullDate = (value: string) => new Date(value).toLocaleString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" });
-  useEffect(() => { if (!hideWorkroomFromConnect || typeof window === "undefined" || !window.location.hash) return; const targetId = decodeURIComponent(window.location.hash.slice(1)); const frame = window.requestAnimationFrame(() => document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "start" })); return () => window.cancelAnimationFrame(frame); }, [hideWorkroomFromConnect, id]);
   useEffect(() => { if (!preview) return; const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setPreview(null); }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, [preview]);
   async function upload(file: File) {
     setError("");
@@ -126,7 +124,6 @@ export function ClientProjectDetail({ id, hideWorkroomFromConnect = false }: { i
       <div><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground">Target delivery</p><p className="mt-1 text-sm font-semibold">{quoteSummary.data.delivery_date ? new Date(quoteSummary.data.delivery_date + "T12:00:00").toLocaleDateString("en-KE", { day: "2-digit", month: "short", year: "numeric" }) : "To be agreed"}</p></div>
       <div className="col-span-2 sm:col-span-1"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground">Payment plan</p><p className="mt-1 text-sm font-semibold">{quoteSummary.data.payment_plan === "50_50" ? "50% deposit · 50% balance" : "100% upfront"}</p></div>
     </section>}
-    {!hideWorkroomFromConnect && <ProjectWorkroom projectId={id} studio={studio} />}
     <ProjectMilestones projectId={id} studio={studio} />
 
     {project.status === "client_review" && <section className="client-review-banner mt-4 rounded-2xl border border-line bg-card p-5" aria-label="Your turn to review"><p className="text-xs font-semibold uppercase tracking-[.14em] text-muted-foreground">CLIENT REVIEW</p><h2 className="mt-1 font-display text-xl">Your feedback belongs here</h2><p className="mt-2 text-sm text-muted-foreground">Open the review below to preview the latest version, approve it or request specific changes. Your decision and comments are saved in this project.</p><Button type="button" variant="brand" size="pill" className="mt-4" onClick={() => document.getElementById("project-artwork-approvals")?.scrollIntoView({ behavior: "smooth", block: "start" })}>{reviewType === "motion" ? "Review latest edit" : "Review submitted work"} <Check className="h-4 w-4" /></Button></section>}
