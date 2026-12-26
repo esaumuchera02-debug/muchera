@@ -61,7 +61,7 @@ export const Route = createFileRoute("/api/paypal/webhook")({
 
         const resource: any = event["resource"];
         const related = resource.supplementary_data?.related_ids as Record<string, unknown> | undefined;
-        const orderId = typeof related?.["order_id"] === "string" ? related.order_id : null;
+        const orderId = typeof related?.["order_id"] === "string" ? related["order_id"] : null;
         const { error: eventInsertError } = await db.from("paypal_webhook_events").insert({
           paypal_event_id: event.id,
           event_type: event.event_type,
