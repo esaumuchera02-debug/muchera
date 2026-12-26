@@ -142,6 +142,8 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   const [voiceNote, setVoiceNote] = useState<File | null>(null);
   const [voicePreviewUrl, setVoicePreviewUrl] = useState("");
   const [voiceUrls, setVoiceUrls] = useState<Record<string, string>>({});
+  const [failedAttachmentIds, setFailedAttachmentIds] = useState<Set<string>>(() => new Set());
+  const uploadInFlightRef = useRef(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordingChunksRef = useRef<BlobPart[]>([]);
@@ -612,8 +614,10 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   }
 
   async function uploadFile(file?: File): Promise<boolean> {
-    if (!file || !userId || busy) return false;
+    // State updates are not immediate, so a ref is what stops a double tap.
+    if (!file || !userId || busy || uploadInFlightRef.current) return false;
     if (!allowedTypes.has(file.type) || file.size < 1 || file.size > 20 * 1024 * 1024) { setError("Use a supported project file or voice note up to 20 MB."); return false; }
+    uploadInFlightRef.current = true;
     setBusy(true); setError(""); setNotice(""); setUploadingFileName(file.name);
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 150) || "shared-file";
     const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
@@ -651,6 +655,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       setError(reason instanceof Error ? reason.message : "File upload failed. Check your connection and try again.");
       return false;
     } finally {
+      uploadInFlightRef.current = false;
       setBusy(false);
       setUploadingFileName("");
     }
@@ -746,12 +751,21 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   }
 
   const loadVoiceNote = useCallback(async (message: Message) => {
+    // A broken attachment is reported on its own bubble, not across the whole chat.
+    const fail = (step: string, reason?: string) => {
+      console.warn("[Muchera Connect] Attachment could not be loaded.", { messageId: message.id, step, reason });
+      setFailedAttachmentIds(current => new Set(current).add(message.id));
+    };
+    setFailedAttachmentIds(current => {
+      if (!current.has(message.id)) return current;
+      const next = new Set(current); next.delete(message.id); return next;
+    });
     const fileId = message.metadata?.["file_id"];
-    if (typeof fileId !== "string") { setError("This attachment is no longer available in the project file vault."); return; }
+    if (typeof fileId !== "string") { fail("message has no file id"); return; }
     const { data: file, error: fileError } = await (supabase as any).from("project_files").select("storage_path").eq("id", fileId).eq("project_id", projectId).maybeSingle();
-    if (fileError || !file || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${projectId}/`)) { setError("The attachment could not be loaded. Check your project access and try again."); return; }
+    if (fileError || !file || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${projectId}/`)) { fail("file record", fileError?.message ?? "record not found"); return; }
     const { data, error } = await supabase.storage.from("project-workroom-files").createSignedUrl(file.storage_path, 3600);
-    if (error || !data?.signedUrl) { setError("The attachment could not be loaded. Check your project access and try again."); return; }
+    if (error || !data?.signedUrl) { fail("signed URL", error?.message); return; }
     setVoiceUrls(current => ({ ...current, [message.id]: data.signedUrl }));
   }, [projectId]);
 
@@ -760,11 +774,11 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       const mimeType = String(message.metadata?.["mime_type"] ?? "").toLowerCase();
       const fileName = String(message.metadata?.["file_name"] ?? message.body.replace("Shared a file: ", ""));
       const isAudioFile = mimeType.startsWith("audio/") || /\.(webm|ogg|oga|mp3|m4a|mp4|wav|aac)$/i.test(fileName);
-      if (message.kind !== "file" || (!mimeType.startsWith("image/") && !isAudioFile) || voiceUrls[message.id] || loadingPreviewIdsRef.current.has(message.id)) continue;
+      if (message.kind !== "file" || (!mimeType.startsWith("image/") && !isAudioFile) || voiceUrls[message.id] || failedAttachmentIds.has(message.id) || loadingPreviewIdsRef.current.has(message.id)) continue;
       loadingPreviewIdsRef.current.add(message.id);
       void loadVoiceNote(message).finally(() => loadingPreviewIdsRef.current.delete(message.id));
     }
-  }, [loadVoiceNote, messages, voiceUrls]);
+  }, [failedAttachmentIds, loadVoiceNote, messages, voiceUrls]);
 
   // Storage preview URLs expire after an hour. Refresh already-open previews
   // before expiry so long-running conversations do not show broken media.
@@ -811,7 +825,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
                   <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${isOwnFileMessage ? "bg-background/15" : "bg-muted"}`}><Mic className="h-4 w-4"/></span>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs font-semibold">Voice message</p>
-                    {voiceUrls[message.id] ? <audio controls preload="metadata" className="mt-1.5 block h-9 w-[min(15rem,55vw)] max-w-full" src={voiceUrls[message.id]} /> : <Button type="button" size="sm" variant="ghost" className={`mt-1 h-7 px-2 text-xs ${isOwnFileMessage ? "text-background hover:bg-background/15 hover:text-background" : ""}`} onClick={() => void loadVoiceNote(message)}><Mic className="mr-1.5 h-3.5 w-3.5"/>Load audio</Button>}
+                    {failedAttachmentIds.has(message.id) ? <div className="mt-1 flex flex-wrap items-center gap-2 text-xs"><span>Voice note unavailable</span><button type="button" className="underline underline-offset-2" onClick={() => void loadVoiceNote(message)}>Try again</button></div> : voiceUrls[message.id] ? <audio controls preload="metadata" className="mt-1.5 block h-9 w-[min(15rem,55vw)] max-w-full" src={voiceUrls[message.id]} /> : <Button type="button" size="sm" variant="ghost" className={`mt-1 h-7 px-2 text-xs ${isOwnFileMessage ? "text-background hover:bg-background/15 hover:text-background" : ""}`} onClick={() => void loadVoiceNote(message)}><Mic className="mr-1.5 h-3.5 w-3.5"/>Load audio</Button>}
                     <p className={`mt-1 text-[10px] ${isOwnFileMessage ? "text-background/65" : "text-muted-foreground"}`}>{fileSize} · {formatMessageTime(message.created_at)}</p>
                   </div>
                   <Button type="button" size="icon" variant="ghost" aria-label="Download voice note" title="Download voice note" className={`h-8 w-8 shrink-0 ${isOwnFileMessage ? "text-background hover:bg-background/15 hover:text-background" : "text-muted-foreground"}`} onClick={() => { const fileId = message.metadata?.["file_id"]; if (typeof fileId !== "string") { setError("This attachment is no longer available in the project file vault."); return; } void downloadFileById(fileId); }}><Paperclip className="h-3.5 w-3.5"/></Button>
@@ -819,6 +833,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
                   <p className="text-[10px] font-semibold uppercase tracking-[.14em] opacity-70">File shared</p>
                   <p className="mt-1 break-all text-sm font-medium">{fileName}</p>
                   <p className="mt-1 text-xs opacity-65">{fileSize}</p>
+                  {failedAttachmentIds.has(message.id) && <p className="mt-2 text-xs">Preview unavailable</p>}
                   {fileMimeType.startsWith("image/") && (voiceUrls[message.id] ? <img src={voiceUrls[message.id]} alt={fileName || "Shared image"} className="mt-3 max-h-64 w-full rounded-lg border border-line object-contain" /> : <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => void loadVoiceNote(message)}>Preview image</Button>)}
                   {fileMimeType === "application/pdf" && (voiceUrls[message.id] ? <a href={voiceUrls[message.id]} target="_blank" rel="noopener noreferrer" className="mt-3 block rounded-lg border border-line bg-muted/30 p-3 text-sm underline">Open PDF preview</a> : <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => void loadVoiceNote(message)}>Preview PDF</Button>)}
                   <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => { const fileId = message.metadata?.["file_id"]; if (typeof fileId !== "string") { setError("This attachment is no longer available in the project file vault."); return; } void downloadFileById(fileId); }}><Paperclip className="mr-2 h-4 w-4"/>Download file</Button>
