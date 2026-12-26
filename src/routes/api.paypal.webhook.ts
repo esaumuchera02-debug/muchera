@@ -122,6 +122,15 @@ export const Route = createFileRoute("/api/paypal/webhook")({
                   .update({ status: nextStatus, updated_at: now }).eq("id", offer.id).in("status", ["accepted", "partially_paid", "paid"]);
                 if (offerUpdateError) throw new Error("Could not update the custom offer balance.");
               }
+              if (session.flow_type === "project_invoice") {
+                const paymentId = session.metadata?.project_payment_id;
+                if (typeof paymentId !== "string") throw new Error("Project invoice payment ledger reference is missing.");
+                const { error: paymentError } = await db.from("project_payments").update({
+                  status: "paid", paid_at: now, updated_at: now,
+                  result_description: "PayPal capture verified server-side.",
+                }).eq("id", paymentId).eq("paypal_session_id", session.id).in("status", ["pending", "paid"]);
+                if (paymentError) throw new Error("Could not settle the project invoice payment ledger.");
+              }
             }
           } else if (event.event_type === "CHECKOUT.ORDER.APPROVED" && typeof resource.id === "string") {
             await db.from("paypal_payment_sessions").update({ status: "approved", updated_at: new Date().toISOString() })

@@ -1,14 +1,15 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { reconcileProjectPayments, requestProjectPayment } from "@/lib/project-payments.functions";
+import { capturePayPalProjectInvoiceCheckout, createPayPalProjectInvoiceCheckout } from "@/lib/paypal-project-invoice.functions";
 
 const quoteDb = supabase as any;
 
 type Quote = { id: string; total_amount: number; payment_plan: "50_50" | "full_upfront"; status: string };
-type Payment = { id: string; quote_id: string; payment_type: "deposit" | "full" | "balance"; amount: number; status: "pending" | "paid" | "failed"; mpesa_receipt: string | null; receipt_email_status: "not_sent" | "pending" | "sent" | "failed" | "suppressed" | null; result_description: string | null; created_at: string; paid_at: string | null };
+type Payment = { id: string; quote_id: string; payment_type: "deposit" | "full" | "balance"; amount: number; status: "pending" | "paid" | "failed"; payment_method?: "mpesa" | "paypal"; paypal_session_id?: string | null; mpesa_receipt: string | null; receipt_email_status: "not_sent" | "pending" | "sent" | "failed" | "suppressed" | null; result_description: string | null; created_at: string; paid_at: string | null };
 
 const money = (value: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value);
 
@@ -16,6 +17,10 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
   const client = useQueryClient();
   const request = useServerFn(requestProjectPayment);
   const reconcile = useServerFn(reconcileProjectPayments);
+  const createPayPal = useServerFn(createPayPalProjectInvoiceCheckout);
+  const capturePayPal = useServerFn(capturePayPalProjectInvoiceCheckout);
+  const returnHandled = useRef(false);
+  const [paypalCheckout, setPaypalCheckout] = useState<{ approvalUrl: string; amountKes: number; amountUsd: string; exchangeRate: number } | null>(null);
   const quotes = useQuery({
     queryKey: ["project-payment-quotes", projectId],
     queryFn: async () => {
@@ -30,12 +35,31 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
     queryFn: async () => {
       // Recover from a lost Safaricom callback; the list still loads if this check fails.
       await reconcile({ data: { projectId } }).catch(() => undefined);
-      const { data, error } = await (supabase as any).from("project_payments").select("id,quote_id,payment_type,amount,status,mpesa_receipt,receipt_email_status,result_description,created_at,paid_at").eq("project_id", projectId).order("created_at", { ascending: false });
+      const { data, error } = await (supabase as any).from("project_payments").select("id,quote_id,payment_type,amount,status,payment_method,paypal_session_id,mpesa_receipt,receipt_email_status,result_description,created_at,paid_at").eq("project_id", projectId).order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Payment[];
     },
     refetchInterval: 10000,
   });
+  useEffect(() => {
+    if (returnHandled.current || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get("session");
+    if (params.get("paypal") !== "return" || !sessionId) return;
+    returnHandled.current = true;
+    void capturePayPal({ data: { sessionId } }).then(async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["project-payments", projectId] }),
+        client.invalidateQueries({ queryKey: ["projects"] }),
+        client.invalidateQueries({ queryKey: ["project", projectId] }),
+        client.invalidateQueries({ queryKey: ["client-invoices"] }),
+      ]);
+    }).catch(() => undefined).finally(() => {
+      params.delete("paypal"); params.delete("session");
+      const query = params.toString();
+      window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+    });
+  }, [capturePayPal, client, projectId]);
   const accepted = quotes.data?.[0];
   const quotePayments = useMemo(() => payments.data?.filter(item => item.quote_id === accepted?.id) ?? [], [payments.data, accepted?.id]);
   const depositPaid = quotePayments.some(item => item.payment_type === "deposit" && item.status === "paid");
@@ -56,23 +80,38 @@ export function ProjectPayments({ projectId, studio }: { projectId: string; stud
       ]);
     },
   });
+  const paypalMutation = useMutation({
+    mutationFn: (paymentType: "deposit" | "full" | "balance") => createPayPal({ data: { quoteId: accepted!.id, paymentType } }),
+    onSuccess: (result) => { setPaypalCheckout(result); },
+  });
   if (quotes.isLoading || payments.isLoading) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><p className="text-sm text-muted-foreground">Loading payment status…</p></section>;
-  if (quotes.isError || payments.isError) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><h2 className="font-display text-xl">M-PESA payments</h2><p role="alert" className="mt-2 text-sm text-destructive">We couldn’t load your payment details right now. Your payment history has not been changed. Please try again or contact the studio if the problem continues.</p><Button type="button" variant="outline" className="mt-4" disabled={quotes.isFetching || payments.isFetching} onClick={() => { void quotes.refetch(); void payments.refetch(); }}>{quotes.isFetching || payments.isFetching ? "Checking…" : "Try again"}</Button></section>;
+  if (quotes.isError || payments.isError) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><h2 className="font-display text-xl">Invoice payments</h2><p role="alert" className="mt-2 text-sm text-destructive">We couldn’t load your payment details right now. Your payment history has not been changed. Please try again or contact the studio if the problem continues.</p><Button type="button" variant="outline" className="mt-4" disabled={quotes.isFetching || payments.isFetching} onClick={() => { void quotes.refetch(); void payments.refetch(); }}>{quotes.isFetching || payments.isFetching ? "Checking…" : "Try again"}</Button></section>;
   if (!accepted) return null;
   const settled = accepted.payment_plan === "full_upfront" ? fullPaid : depositPaid && balancePaid;
   const label = (type: Payment["payment_type"]) => type === "full" ? "Full payment" : type === "deposit" ? "50% deposit" : "50% balance";
   return <section className="mt-5 rounded-2xl border border-line bg-card p-5 sm:p-6" aria-label="Project invoice payments">
     <p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">INVOICE PAYMENT</p>
-    <h2 className="mt-1 font-display text-xl">Pay with M-PESA</h2>
-    <p className="mt-1 text-sm text-muted-foreground">Invoice total: {money(Number(accepted.total_amount))}. Your payment is confirmed only after Safaricom verifies the transaction.</p>
-    {quotePayments.length > 0 && <div className="mt-4 space-y-2">{quotePayments.map(item => <article key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{label(item.payment_type)} · {money(Number(item.amount))}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{item.status === "paid" ? "Paid" : item.status === "pending" ? "Awaiting M-PESA" : "Failed"}</span></div>{item.mpesa_receipt && <p className="mt-2 text-xs">Safaricom receipt: <strong>{item.mpesa_receipt}</strong></p>}{item.status === "failed" && item.result_description && <p className="mt-2 text-xs text-muted-foreground">{item.result_description}</p>}{item.status === "paid" && item.receipt_email_status && <p className="mt-2 text-xs text-muted-foreground">{item.receipt_email_status === "sent" ? "Email receipt sent." : item.receipt_email_status === "pending" || item.receipt_email_status === "not_sent" ? "Preparing your email receipt…" : item.receipt_email_status === "failed" ? "Payment confirmed. The email receipt could not be sent; please contact the studio." : "Payment confirmed. Email receipt is unavailable for this address."}</p>}</article>)}</div>}
-    {settled ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm font-medium">This invoice is fully paid. Your payment history and Safaricom receipts are shown above.</p> : <div className="mt-4">
-      <p className="text-sm">{pending ? "An M-PESA prompt is already pending for this invoice. Check your phone and complete or cancel that prompt before trying again." : nextType === "balance" ? "Your deposit is confirmed. Pay the remaining balance before final delivery." : nextType === "full" ? "The full invoice amount is due under the accepted payment terms." : "Your 50% commencement deposit is due under the accepted payment terms."}</p>
-      <Button className="mt-3" variant="brand" size="pill" disabled={pending || mutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => mutation.mutate(nextType)}>
-        {mutation.isPending ? "Sending M-PESA prompt…" : studio ? `Send ${label(nextType)} prompt · ${money(nextAmount)}` : `Pay ${label(nextType)} · ${money(nextAmount)}`}
-      </Button>
-      {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}
-      <p className="mt-3 text-xs text-muted-foreground">The STK prompt will be sent to the M-PESA number saved with this project. Do not retry while a prompt is pending.</p>
+    <h2 className="mt-1 font-display text-xl">Choose how to pay</h2>
+    <p className="mt-1 text-sm text-muted-foreground">Invoice total: {money(Number(accepted.total_amount))}. Choose M-PESA or PayPal. Payments are confirmed only after the provider verifies the transaction.</p>
+    {quotePayments.length > 0 && <div className="mt-4 space-y-2">{quotePayments.map(item => <article key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{label(item.payment_type)} · {money(Number(item.amount))}</p><p className="text-xs text-muted-foreground">{item.payment_method === "paypal" ? "PayPal" : "M-PESA"}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{item.status === "paid" ? "Paid" : item.status === "pending" ? `Awaiting ${item.payment_method === "paypal" ? "PayPal" : "M-PESA"}` : "Failed"}</span></div>{item.mpesa_receipt && <p className="mt-2 text-xs">Safaricom receipt: <strong>{item.mpesa_receipt}</strong></p>}{item.status === "failed" && item.result_description && <p className="mt-2 text-xs text-muted-foreground">{item.result_description}</p>}{item.status === "paid" && item.receipt_email_status && <p className="mt-2 text-xs text-muted-foreground">{item.receipt_email_status === "sent" ? "Email receipt sent." : item.receipt_email_status === "pending" || item.receipt_email_status === "not_sent" ? "Preparing your email receipt…" : item.receipt_email_status === "failed" ? "Payment confirmed. The email receipt could not be sent; please contact the studio." : "Payment confirmed. Email receipt is unavailable for this address."}</p>}</article>)}</div>}
+    {settled ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm font-medium">This invoice is fully paid. Your payment history is shown above.</p> : <div className="mt-4">
+      <p className="text-sm">{pending ? "A payment is already pending for this invoice. Complete it or wait for the checkout to expire before trying again." : nextType === "balance" ? "Your deposit is confirmed. Pay the remaining balance before final delivery." : nextType === "full" ? "The full invoice amount is due under the accepted payment terms." : "Your 50% commencement deposit is due under the accepted payment terms."}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="outline" size="pill" disabled={pending || mutation.isPending || paypalMutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => mutation.mutate(nextType)}>
+          {mutation.isPending ? "Sending prompt…" : studio ? `Send M-PESA · ${money(nextAmount)}` : `Pay with M-PESA · ${money(nextAmount)}`}
+        </Button>
+        <Button variant="brand" size="pill" disabled={pending || mutation.isPending || paypalMutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => paypalMutation.mutate(nextType)}>
+          {paypalMutation.isPending ? "Opening PayPal…" : `Pay with PayPal · ${money(nextAmount)}`}
+        </Button>
+      </div>
+      {paypalCheckout && <div className="mt-4 rounded-xl border border-line bg-muted/30 p-4">
+        <p className="text-sm font-semibold">PayPal checkout amount</p>
+        <p className="mt-1 text-lg font-semibold">{money(paypalCheckout.amountKes)} · USD {Number(paypalCheckout.amountUsd).toFixed(2)}</p>
+        <p className="mt-1 text-xs text-muted-foreground">Locked exchange rate: 1 KES = {paypalCheckout.exchangeRate.toFixed(8)} USD. The amount will not change during this checkout.</p>
+        <Button className="mt-3" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>
+      </div>}
+      {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}{paypalMutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{paypalMutation.error instanceof Error ? paypalMutation.error.message : "PayPal checkout could not be started."}</p>}
+      <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number saved with this project. PayPal opens a secure PayPal-hosted checkout. Do not start another payment while one is pending.</p>
     </div>}
     {studio && <p className="mt-3 text-xs text-muted-foreground">Studio view: the same verified payment status is visible here and in the client portal.</p>}
   </section>;
