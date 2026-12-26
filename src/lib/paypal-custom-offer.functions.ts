@@ -91,6 +91,7 @@ export const createPayPalCustomOfferCheckout = createServerFn({ method: "POST" }
 export const capturePayPalCustomOfferCheckout = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ token: tokenSchema, sessionId: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
+    const db = await getDb();
     const hash = await hashToken(data.token);
     const { data: offer, error: offerError } = await db.from("custom_offers")
       .select("id,total_amount,status,expires_at,client_name,client_email,offer_number")
