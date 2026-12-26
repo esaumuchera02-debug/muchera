@@ -29,7 +29,17 @@ export const projectsQuery = (studio = false) => queryOptions({
     let query = supabase.from("client_projects").select("id,user_id,title,service_slug,status,created_at,updated_at,contact_name,contact_email,payment_preference,progress_note,payment_stage,delivery_files").order("updated_at", { ascending: false }).limit(100);
     if (!studio) query = query.eq("user_id", user.id);
     const { data, error } = await query;
-    if (error) throw error;
+    if (error) {
+      // Keep the failure visible in browser diagnostics without logging any
+      // project content or personal data. The route boundary can otherwise
+      // hide the actual Supabase/PostgREST cause behind a generic message.
+      console.error("[Projects] Supabase query failed.", {
+        code: error.code,
+        message: error.message,
+        hint: error.hint,
+      });
+      throw error;
+    }
     return data;
   },
   refetchInterval: 45000,
