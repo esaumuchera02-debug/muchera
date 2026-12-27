@@ -527,6 +527,52 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
     const phone=kenyanPhoneSchema.parse(order.payment_phone || order.customer_phone);
     if(order.status==="paid" || order.status==="processing" || order.status==="completed") throw new Error("This order has already been paid.");
     if(!["awaiting_payment","payment_pending","payment_failed"].includes(String(order.status))) throw new Error("This order is not eligible for another M-Pesa payment attempt. Contact Muchera if you need help.");
+
+    // Before falling back to M-Pesa, reconcile any PayPal order that may still
+    // be payable even if Muchera's local checkout timer has elapsed.
+    const {data:paypalSession,error:paypalLookupError}=await db.from("paypal_payment_sessions")
+      .select("*").eq("print_order_id",order.id).eq("flow_type","print_order")
+      .in("status",["created","approved"]).order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(paypalLookupError) throw new Error("Could not verify the earlier PayPal checkout. Do not start another payment yet.");
+    if(paypalSession){
+      if(!paypalSession.paypal_order_id) throw new Error("The earlier PayPal checkout is still being prepared. Retry PayPal or contact Muchera; do not switch payment methods yet.");
+      const {getPayPalOrder,capturePayPalOrder}=await import("@/lib/paypal.server");
+      let providerOrder;
+      try{providerOrder=await getPayPalOrder(paypalSession.paypal_order_id);}
+      catch{throw new Error("Could not verify the earlier PayPal checkout with PayPal. Do not start another payment yet.");}
+      const settleVerifiedCapture=async(providerResult:any)=>{
+        const purchase=providerResult.purchase_units?.find((unit:any)=>unit.reference_id===paypalSession.id);
+        const capture=purchase?.payments?.captures?.find((item:any)=>item.status==="COMPLETED");
+        if(providerResult.status!=="COMPLETED" || !capture || capture.amount?.currency_code!=="USD" ||
+          capture.amount.value!==Number(paypalSession.amount_usd).toFixed(2)){
+          throw new Error("PayPal payment needs manual verification. Do not pay again or switch methods.");
+        }
+        const {error:settleError}=await db.rpc("settle_paypal_print_order",{
+          p_session_id:paypalSession.id,
+          p_capture_id:capture.id,
+          p_amount_usd:Number(capture.amount.value),
+        });
+        if(settleError) throw new Error("PayPal confirmed payment, but order settlement needs reconciliation. Do not pay again.");
+      };
+      if(providerOrder.status==="COMPLETED"){
+        await settleVerifiedCapture(providerOrder);
+        throw new Error("Your PayPal payment is confirmed. Refresh the order status.");
+      }
+      if(providerOrder.status==="APPROVED"){
+        const captured=await capturePayPalOrder(paypalSession.paypal_order_id);
+        await settleVerifiedCapture(captured);
+        throw new Error("Your PayPal payment is confirmed. Refresh the order status.");
+      }
+      if(providerOrder.status==="VOIDED"){
+        const {error:voidError}=await db.from("paypal_payment_sessions")
+          .update({status:"expired",updated_at:new Date().toISOString()})
+          .eq("id",paypalSession.id).in("status",["created","approved"]);
+        if(voidError) throw new Error("PayPal confirmed the earlier checkout was voided, but Muchera could not release its reservation. Contact the studio.");
+      }else{
+        throw new Error("A PayPal checkout is still active for this order. Resume it or contact Muchera to verify cancellation before switching to M-Pesa.");
+      }
+    }
+
     const amount=Number(order.total_amount);
     const {data:paymentId,error:reservationError}=await db.rpc("reserve_print_order_mpesa_payment",{
       p_order_id:order.id,
