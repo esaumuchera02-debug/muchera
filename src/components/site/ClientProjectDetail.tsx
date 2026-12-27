@@ -153,7 +153,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
 
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-5">
-            <section id="project-plan" className="scroll-mt-24"><ProjectMilestones projectId={id} studio={studio} /></section>
+            <section id="project-plan" className="scroll-mt-24"><ProjectMilestones projectId={id} studio={studio} department={serviceCatalog.find(item => item.slug === project.service_slug)?.department === "motion" ? "motion" : serviceCatalog.find(item => item.slug === project.service_slug)?.department === "printing" ? "printing" : serviceCatalog.find(item => item.slug === project.service_slug)?.department === "design" ? "design" : "other"} /></section>
 
             <section id="project-invoice" className="scroll-mt-24 rounded-2xl border border-line bg-card p-4 sm:p-5">
               <div className="mb-4 flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-muted-foreground">PAYMENTS</p><h2 className="mt-1 font-display text-xl font-semibold">Invoice & payment</h2><p className="mt-1 text-sm text-muted-foreground">Review your quote and pay securely when an invoice is ready.</p></div><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted"><FileText className="h-5 w-5" /></span></div>
