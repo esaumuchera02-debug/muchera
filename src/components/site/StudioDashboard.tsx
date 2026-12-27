@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Mail, Send, FolderKanban, Clock3, CheckCircle2, CircleDashed, LayoutGrid, List, MessageCircle, ChevronRight, ExternalLink } from "lucide-react";
+import { ArrowUpRight, Mail, Send, FolderKanban, Clock3, CheckCircle2, CircleDashed, LayoutGrid, List, MessageCircle, ChevronRight, ExternalLink, FileText, Download, MessageSquareText, Wallet, ClipboardList } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -16,6 +16,10 @@ import { updateProject } from "@/lib/projects.functions";
 import { ProjectQuotes } from "@/components/site/ProjectQuotes";
 import { ProjectPayments } from "@/components/site/ProjectPayments";
 import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
+import { ProjectArtworkReview } from "@/components/site/ProjectArtworkReview";
+import { ProjectMilestones } from "@/components/site/ProjectMilestones";
+import { ProjectActivityTimeline } from "@/components/site/ProjectActivityTimeline";
+import { deliveryFiles } from "@/lib/projects";
 import { paymentPreferenceLabel, paymentStageLabel, paymentStageLabels, paymentStages, paymentStageSchema, type PaymentStage } from "@/lib/creative-payments";
 
 type Status = typeof projectStatuses[number];
@@ -100,12 +104,24 @@ function ReplyForm({ project, onDone }: { project: Project; onDone: () => void }
   </form>;
 }
 
+function AdminDeliveryFiles({ project }: { project: Project }) {
+  const files = deliveryFiles(project.delivery_files);
+  const [busyPath, setBusyPath] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  return <section className="rounded-2xl border border-line bg-card p-4 sm:p-5">
+    <div className="flex items-center justify-between gap-3"><div><h3 className="font-display text-lg font-semibold">Final delivery files</h3><p className="mt-1 text-xs text-muted-foreground">Released project files stored against this project.</p></div><span className="rounded-full bg-muted px-2.5 py-1 text-xs tabular-nums">{files.length}</span></div>
+    {files.length ? <div className="mt-4 space-y-2">{files.map(file=><div key={file.path} className="flex min-w-0 items-center gap-3 rounded-xl border border-line p-3"><span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-muted"><FileText className="h-4 w-4"/></span><span className="min-w-0 flex-1 truncate text-sm font-medium">{file.name}</span><Button type="button" size="sm" variant="outline" disabled={busyPath===file.path} onClick={async()=>{setBusyPath(file.path);setError("");try{const {data,error}=await supabase.storage.from("project-deliveries").createSignedUrl(file.path,900);if(error||!data?.signedUrl)throw error??new Error("Secure download link unavailable");window.open(data.signedUrl,"_blank","noopener,noreferrer");}catch{setError("A secure download link could not be created. Try again.");}finally{setBusyPath(null);}}}><Download className="mr-2 h-4 w-4"/>{busyPath===file.path?"Preparing…":"Download"}</Button></div>)}</div> : <div className="mt-4 rounded-xl border border-dashed p-6 text-center"><FileText className="mx-auto h-5 w-5 text-muted-foreground"/><p className="mt-2 text-sm font-medium">No final files yet</p><p className="mt-1 text-xs text-muted-foreground">Final deliverables will appear here after the studio releases them.</p></div>}
+    {error && <p role="alert" className="mt-3 text-xs text-destructive">{error}</p>}
+  </section>;
+}
+
 export function StudioDashboard({ initialFilter = "all", focusedProjectId, onProjectFocusHandled, highlightedProjectIds = [] }: { initialFilter?: "all" | "active" | Status; focusedProjectId?: string | null; onProjectFocusHandled?: () => void; highlightedProjectIds?: string[] }) {
   const query = useQuery(studioProjectsQuery);
   const [filter, setFilter] = useState<"all" | "active" | Status>(initialFilter);
   const [replying, setReplying] = useState(false);
   const [selected, setSelected] = useState<Project | null>(null);
   const [view, setView] = useState<"cards" | "list">("cards");
+  const [detailTab, setDetailTab] = useState<"overview" | "workroom" | "payment" | "review" | "files" | "brief">("overview");
   const [search, setSearch] = useState("");
   const projects = query.data ?? [];
   const rows = projects.filter((p) => (filter === "all" || (filter === "active" ? p.status !== "delivered" : p.status === filter)) && (!search.trim() || (p.title + " " + p.contact_name + " " + p.contact_email + " " + p.service_slug).toLowerCase().includes(search.trim().toLowerCase())));
@@ -117,7 +133,7 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
     { label: "Delivered", value: count("delivered"), icon: CheckCircle2 },
   ];
   const serviceName = (slug: string) => serviceCatalog.find((s) => s.slug === slug)?.name ?? "Studio project";
-  const openProject = (project: Project, reply = false) => { setSelected(project); setReplying(reply); };
+  const openProject = (project: Project, reply = false) => { setSelected(project); setReplying(reply); setDetailTab("overview"); };
   useEffect(() => {
     if (!focusedProjectId || !query.data) return;
     const project = query.data.find(item => item.id === focusedProjectId);
@@ -201,13 +217,26 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
     <Dialog open={!!selected} onOpenChange={open => { if (!open) { setSelected(null); setReplying(false); } }}>
       <DialogContent className="admin-project-drawer max-h-[92vh] max-w-5xl overflow-y-auto rounded-2xl p-4 sm:p-6 lg:p-8">
         {selected && <>
-          <div className="pr-8"><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PROJECT DETAILS</p><DialogTitle className="mt-2 font-display text-2xl">{selected.title}</DialogTitle><DialogDescription className="mt-1">{selected.contact_name} · {serviceName(selected.service_slug)}</DialogDescription></div>
-          <details className="mt-4 rounded-xl border border-line p-4"><summary className="cursor-pointer text-sm font-semibold">Project brief</summary><p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{selected.description}</p></details>
-          <ProjectWorkroom projectId={selected.id} studio />
-          <div className="mt-4 grid gap-3 rounded-xl bg-muted/50 p-4 text-sm sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Client email</p><a className="mt-1 inline-flex items-center gap-1 underline" href={`mailto:${selected.contact_email}`}>{selected.contact_email} <ExternalLink className="h-3 w-3" /></a></div><div><p className="text-xs text-muted-foreground">M-PESA phone</p><a className="mt-1 inline-flex items-center gap-1 underline" href={`tel:${selected.contact_phone || ""}`}>{selected.contact_phone || "Not provided"}</a></div><div><p className="text-xs text-muted-foreground">Payment preference</p><p className="mt-1 font-medium">{paymentPreferenceLabel(selected.payment_preference)}</p></div><div><p className="text-xs text-muted-foreground">Created</p><p className="mt-1 font-medium">{new Date(selected.created_at).toLocaleDateString("en-KE", { day: "2-digit", month: "2-digit", year: "numeric" })}</p></div><div><p className="text-xs text-muted-foreground">Last updated</p><p className="mt-1 font-medium">{relativeTime(selected.updated_at)}</p></div></div>
-          <ProjectQuotes projectId={selected.id} studio />
-          <ProjectPayments projectId={selected.id} studio />
-          {replying ? <ReplyForm project={selected} onDone={() => { setReplying(false); setSelected(null); }} /> : <div className="mt-5 flex flex-wrap gap-2"><Button variant="brand" size="pill" onClick={() => setReplying(true)}><Send className="h-4 w-4" />Reply &amp; update</Button><Button asChild variant="outline" size="pill"><a href={`mailto:${selected.contact_email}?subject=${encodeURIComponent(`Your project: ${selected.title}`)}`}><Mail className="h-4 w-4" />Email client</a></Button><Button asChild variant="outline" size="pill"><a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${selected.contact_name}, I'm following up on your project “${selected.title}”.`)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />WhatsApp</a></Button></div>}
+          <div className="pr-8"><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PROJECT WORKSPACE</p><div className="mt-2 flex flex-wrap items-center gap-2"><DialogTitle className="min-w-0 flex-1 font-display text-2xl">{selected.title}</DialogTitle><span className={`admin-status-pill status-${selected.status}`}><i aria-hidden="true"/>{label(selected.status)}</span></div><DialogDescription className="mt-1">{selected.contact_name} · {serviceName(selected.service_slug)} · Ref. {selected.id.slice(0,8)}</DialogDescription></div>
+          <nav aria-label="Admin project sections" className="mt-4 flex gap-1 overflow-x-auto border-y border-line py-2">
+            {([{id:"overview",label:"Overview",icon:FolderKanban},{id:"workroom",label:"Workroom",icon:MessageSquareText},{id:"payment",label:"Payment",icon:Wallet},{id:"review",label:"Review",icon:CheckCircle2},{id:"files",label:"Files",icon:FileText},{id:"brief",label:"Brief",icon:ClipboardList}] as const).map(item=><button key={item.id} type="button" aria-pressed={detailTab===item.id} onClick={()=>setDetailTab(item.id)} className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-xs font-semibold transition-colors ${detailTab===item.id?"bg-foreground text-background":"text-muted-foreground hover:bg-muted hover:text-foreground"}`}><item.icon className="h-3.5 w-3.5"/>{item.label}{item.id==="files" && <span className="rounded-full bg-muted/70 px-1.5 py-0.5 text-[10px] tabular-nums">{deliveryFiles(selected.delivery_files).length}</span>}</button>)}
+          </nav>
+          <div className="min-w-0">
+            {detailTab==="overview" && <div className="space-y-4">
+              <section className="rounded-2xl border border-line bg-card p-4 sm:p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-semibold text-muted-foreground">NEXT STUDIO ACTION</p><h3 className="mt-1 font-display text-xl font-semibold">{selected.status==="submitted"?"Review the new brief":selected.status==="reviewing"?"Send the client an update":selected.status==="quoted"?"Follow up on the quote":selected.status==="in_progress"?"Move the work forward":selected.status==="client_review"?"Check client feedback":selected.status==="approved"?"Prepare final delivery":"Project completed"}</h3><p className="mt-1 text-sm text-muted-foreground">{selected.progress_note || "No client-visible progress update has been sent yet."}</p></div><Button type="button" variant="brand" size="pill" onClick={()=>setReplying(value=>!value)}><Send className="h-4 w-4"/>{replying?"Close update":"Reply & update"}</Button></div>
+                {replying && <ReplyForm project={selected} onDone={()=>{setReplying(false);setSelected(null);}}/>}
+              </section>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3"><div className="rounded-xl border border-line bg-card p-4"><p className="text-xs text-muted-foreground">Payment preference</p><p className="mt-1 text-sm font-semibold">{paymentPreferenceLabel(selected.payment_preference)}</p></div><div className="rounded-xl border border-line bg-card p-4"><p className="text-xs text-muted-foreground">Payment stage</p><p className="mt-1 text-sm font-semibold">{paymentStageLabel(selected.payment_stage)}</p></div><div className="col-span-2 rounded-xl border border-line bg-card p-4 sm:col-span-1"><p className="text-xs text-muted-foreground">Final files</p><p className="mt-1 text-sm font-semibold">{deliveryFiles(selected.delivery_files).length} available</p></div></div>
+              <div className="grid gap-3 rounded-xl bg-muted/50 p-4 text-sm sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Client email</p><a className="mt-1 inline-flex items-center gap-1 break-all underline" href={`mailto:${selected.contact_email}`}>{selected.contact_email} <ExternalLink className="h-3 w-3" /></a></div><div><p className="text-xs text-muted-foreground">M-PESA phone</p><a className="mt-1 inline-flex items-center gap-1 underline" href={`tel:${selected.contact_phone || ""}`}>{selected.contact_phone || "Not provided"}</a></div><div><p className="text-xs text-muted-foreground">Created</p><p className="mt-1 font-medium">{new Date(selected.created_at).toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Nairobi"})}</p></div><div><p className="text-xs text-muted-foreground">Last updated</p><p className="mt-1 font-medium">{relativeTime(selected.updated_at)}</p></div></div>
+              <ProjectActivityTimeline projectId={selected.id}/>
+              <div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="pill"><a href={`mailto:${selected.contact_email}?subject=${encodeURIComponent(`Your project: ${selected.title}`)}`}><Mail className="h-4 w-4"/>Email client</a></Button><Button asChild variant="outline" size="pill"><a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${selected.contact_name}, I'm following up on your project “${selected.title}”.`)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4"/>WhatsApp</a></Button></div>
+            </div>}
+            {detailTab==="workroom" && <ProjectWorkroom projectId={selected.id} studio/>}
+            {detailTab==="payment" && <div className="space-y-4"><ProjectQuotes projectId={selected.id} studio/><ProjectPayments projectId={selected.id} studio/></div>}
+            {detailTab==="review" && <ProjectArtworkReview projectId={selected.id} studio reviewType={serviceCatalog.find(item=>item.slug===selected.service_slug)?.department==="motion"?"motion":serviceCatalog.find(item=>item.slug===selected.service_slug)?.department==="printing"?"print":"design"}/>}
+            {detailTab==="files" && <div className="space-y-4"><AdminDeliveryFiles project={selected}/><p className="text-xs text-muted-foreground">Shared workroom attachments and meeting files are available in the Workroom tab.</p></div>}
+            {detailTab==="brief" && <div className="space-y-4"><section className="rounded-2xl border border-line bg-card p-4 sm:p-5"><h3 className="font-display text-lg font-semibold">Original project brief</h3><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">{selected.description}</p></section><ProjectMilestones projectId={selected.id} studio department={serviceCatalog.find(item=>item.slug===selected.service_slug)?.department==="motion"?"motion":serviceCatalog.find(item=>item.slug===selected.service_slug)?.department==="design"?"design":serviceCatalog.find(item=>item.slug===selected.service_slug)?.department==="printing"?"printing":"other"}/></div>}
+          </div>
         </>}
       </DialogContent>
     </Dialog>
