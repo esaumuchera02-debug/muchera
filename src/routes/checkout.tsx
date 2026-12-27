@@ -515,7 +515,7 @@ function CheckoutPage() {
           { label: "Print subtotal", value: money(displayEstimate.knownTotal) },
           { label: fulfilment === "delivery" ? "Delivery" : "Fulfilment", value: fulfilment === "delivery" ? money(deliveryFee) : fulfilment === "matatu" ? money(MATATU_DELIVERY_FEE_KES) + " · Matatu delivery" : "Free Ngara studio pickup" },
           { label: speed + " turnaround", value: speedFee ? money(speedFee) : "No extra charge" },
-          { label: "Recommended payment method", value: "Online checkout · M-Pesa STK Push" },
+          { label: "Recommended payment method", value: paymentMethod === "paypal" ? "Online checkout · PayPal" : "Online checkout · M-Pesa STK Push" },
           { label: "Alternative manual payment", value: "M-Pesa Buy Goods · Till 4713044" },
           { label: "Manual payment reference", value: documentNumber },
           { label: "Validity", value: "Until " + validUntilLabel },
@@ -523,7 +523,7 @@ function CheckoutPage() {
         ],
         totalLabel: "ESTIMATED TOTAL",
         total: money(displayTotal),
-        note: "RECOMMENDED: Return to your Muchera Origin online checkout and choose Pay with M-Pesa. We will send a secure STK Push and match Safaricom's confirmation to your order automatically. ALTERNATIVE MANUAL PAYMENT (if your procurement process requires it): open M-Pesa → Lipa na M-Pesa → Buy Goods, enter Till 4713044, and use " + documentNumber + " as the reference if prompted. Enter the exact estimated total above and keep your M-Pesa confirmation. Manual Till payments may require additional verification and are not automatically confirmed by this proforma. Do not pay twice. This is not an eTIMS tax invoice or confirmation that production has started; final pricing, delivery and production availability remain subject to written confirmation.",
+        note: "RECOMMENDED: Return to your Muchera Origin online checkout and choose your preferred online payment method (M-Pesa or PayPal). Your order is marked paid only after the selected provider confirms it. ALTERNATIVE MANUAL PAYMENT (if your procurement process requires it): open M-Pesa → Lipa na M-Pesa → Buy Goods, enter Till 4713044, and use " + documentNumber + " as the reference if prompted. Enter the exact estimated total above and keep your M-Pesa confirmation. Manual Till payments may require additional verification and are not automatically confirmed by this proforma. Do not pay twice. This is not an eTIMS tax invoice or confirmation that production has started; final pricing, delivery and production availability remain subject to written confirmation.",
       });
       setPaymentMessage("Your proforma invoice has opened in a new tab. Use the browser print dialog to save it as a PDF. It is valid for 7 days and is not a tax invoice.");
     } catch (error) {
@@ -618,7 +618,7 @@ function CheckoutPage() {
         <PackageCheck className="mx-auto h-12 w-12 text-emerald-600" />
         <p className="mt-5 text-xs font-bold uppercase tracking-[.18em] text-muted-foreground">Payment confirmed</p>
         <h1 className="mt-2 font-display text-3xl tracking-tight">Thank you for your order</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Order {createdOrderNumber} has been confirmed by Safaricom.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Order {createdOrderNumber} has been paid successfully using {paymentMethod === "paypal" ? "PayPal" : "M-Pesa"}.</p>
         <Button type="button" variant="brand" className="mt-6 w-full rounded-full" onClick={() => {
           try { downloadBrandedDocument({ kind: "RECEIPT", number: createdOrderNumber, date: new Date().toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }), recipient: name, email, title: "Online printing order", description: "Payment for your Muchera Origin online print order has been verified by the payment provider.", lines: completedItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })), totalLabel: "AMOUNT PAID", total: money(completedAmount), note: "This receipt confirms payment status recorded by Muchera Origin." }); } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }
         }}>Download payment receipt PDF</Button>
@@ -827,7 +827,7 @@ function CheckoutPage() {
                   <Button type="button" variant="outline" className="mt-4 h-11 w-full rounded-full" disabled={itemsMissingArtwork || displayEstimate.needsQuote || (fulfilment === "delivery" && !deliveryQuote)} onClick={downloadProformaInvoice}>Need procurement approval? Download proforma (PDF)</Button>
                   <p className="mt-2 text-[11px] leading-5 text-muted-foreground">The proforma includes an alternative M-Pesa Till instruction. Manual Till payments may need additional verification before your order can proceed. Valid for 7 days; not a tax invoice.</p>
                 </section>
-                <div className="hidden gap-3 sm:flex"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={goBack}>Back</Button><Button type="submit" variant="brand" disabled={!canPay} className="h-12 flex-1 rounded-full">{submitting?"Preparing payment…":paymentStatus==="payment_pending"?"Safaricom processing…":createdOrderId?"Retry M-Pesa":"Pay with M-Pesa"} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+                <div className="hidden gap-3 sm:flex"><Button type="button" variant="outline" className="h-12 flex-1 rounded-full" onClick={goBack}>Back</Button><Button type="submit" variant="brand" disabled={!canPay} className="h-12 flex-1 rounded-full">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Payment processing…" : createdOrderId ? (paymentMethod === "paypal" ? "Retry PayPal" : "Retry M-Pesa") : (paymentMethod === "paypal" ? "Continue to PayPal" : "Pay with M-Pesa")} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
               </>}
             </form>
           </div>
@@ -857,7 +857,7 @@ function CheckoutPage() {
                     recipient: name,
                     email,
                     title: "Online printing order",
-                    description: "Payment for your Muchera Origin online print order has been verified by Safaricom.",
+                    description: "Payment for your Muchera Origin online print order has been verified by the payment provider.",
                     lines: [
                       ...displayItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })),
                       { label: "Fulfilment", value: fulfilment === "delivery" ? "Delivery" : fulfilment === "matatu" ? "Matatu delivery" : "Free studio pickup" },
