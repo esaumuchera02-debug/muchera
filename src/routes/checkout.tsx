@@ -245,7 +245,7 @@ function CheckoutPage() {
         setPaymentMethod("paypal");
         setActiveStep(2);
         if (paypalState === "cancel") {
-          setPaymentMessage("PayPal checkout was cancelled. No payment was confirmed. You can retry PayPal or choose M-Pesa.");
+          setPaymentMessage("PayPal checkout was cancelled, but its payment session may remain active for up to 30 minutes. No payment is confirmed. You can retry PayPal, or switch to M-Pesa after the PayPal session expires.");
           return;
         }
         setSubmitting(true);
