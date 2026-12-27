@@ -49,7 +49,7 @@ create policy "Studio admins read offline payment audit"
   on public.offline_payment_audit for select to authenticated
   using (public.has_role(auth.uid(),'admin'));
 
-do $
+do $$
 declare c record;
 begin
   for c in
