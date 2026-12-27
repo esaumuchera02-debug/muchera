@@ -8,7 +8,6 @@ import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES, isNairobiDeli
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
-import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
 import { shouldReconcilePendingPayment, isOverdue, OVERDUE_PAYMENT_MESSAGE } from "./print-payment-status";
 
 const artworkFileSchema = z.object({ path:z.string().regex(/^customer-artwork\/[a-f0-9-]{36}\//), reservationToken:z.string().uuid(), name:z.string().max(255), size:z.number().int().positive().max(52428800), type:z.string().max(120) });
@@ -535,7 +534,7 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
     });
     if(reservationError || !paymentId) {
       const message=reservationError?.message || "Could not reserve this payment attempt.";
-      throw new Error(message.includes("M-PESA") || message.includes("PayPal") || message.includes("wait one minute")
+      throw new Error(["m-pesa","paypal","wait one minute"].some((part)=>message.toLowerCase().includes(part))
         ? message
         : "Could not reserve a payment attempt. Please contact the studio.");
     }
