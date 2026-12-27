@@ -25,7 +25,8 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
   const [mpesaPhone, setMpesaPhone] = useState("");
   const [paypalCheckout, setPaypalCheckout] = useState<{ approvalUrl: string; amountKes: number; amountUsd: string; exchangeRate: number; expiresAt: string } | null>(null);
   const [paypalSecondsLeft, setPaypalSecondsLeft] = useState(0);
-  const [paypalExpired, setPaypalExpired] = useState(false);\n  const [paypalLinkCopied, setPaypalLinkCopied] = useState(false);
+  const [paypalExpired, setPaypalExpired] = useState(false);
+  const [paypalLinkCopied, setPaypalLinkCopied] = useState(false);
   const [paypalReturnSessionId, setPaypalReturnSessionId] = useState<string | null>(null);
   const [paypalReturnMessage, setPaypalReturnMessage] = useState<string | null>(null);
   const [paypalReturnError, setPaypalReturnError] = useState<string | null>(null);
@@ -202,7 +203,15 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
         <p className="mt-1 text-xs text-muted-foreground">Locked exchange rate: 1 KES = {paypalCheckout.exchangeRate.toFixed(8)} USD. The amount will not change during this checkout.</p>
         <p className="mt-3 flex items-center gap-2 text-sm font-semibold tabular-nums"><span className="inline-block h-2 w-2 rounded-full bg-[var(--admin-accent)]" />Checkout expires in {Math.floor(paypalSecondsLeft / 60).toString().padStart(2, "0")}:{(paypalSecondsLeft % 60).toString().padStart(2, "0")}</p>
         <p className="mt-1 text-xs text-muted-foreground">Complete payment before the timer reaches zero. If it expires, return here to start again.</p>
-        {studio ? <div className="mt-3 space-y-2">\n          <p className="text-sm font-medium">Share this secure PayPal link with the client.</p>\n          <div className="flex flex-wrap gap-2">\n            <Button type="button" variant="brand" size="pill" onClick={() => { void navigator.clipboard.writeText(paypalCheckout.approvalUrl).then(() => setPaypalLinkCopied(true)).catch(() => setPaypalLinkCopied(false)); }}> {paypalLinkCopied ? "Link copied" : "Copy PayPal link"}</Button>\n            <Button type="button" variant="outline" size="pill" onClick={() => window.open(paypalCheckout.approvalUrl, "_blank", "noopener,noreferrer")}>Preview checkout</Button>\n          </div>\n          <input aria-label="PayPal payment link" readOnly value={paypalCheckout.approvalUrl} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs text-muted-foreground" onFocus={event => event.currentTarget.select()} />\n          <p className="text-xs text-muted-foreground">The client completes payment in their own PayPal session. This link expires with the checkout timer above.</p>\n        </div> : <Button className="mt-3 w-full sm:w-auto" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>}
+        {studio ? <div className="mt-3 space-y-2">
+          <p className="text-sm font-medium">Share this secure PayPal link with the client.</p>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="brand" size="pill" onClick={() => { void navigator.clipboard.writeText(paypalCheckout.approvalUrl).then(() => setPaypalLinkCopied(true)).catch(() => setPaypalLinkCopied(false)); }}> {paypalLinkCopied ? "Link copied" : "Copy PayPal link"}</Button>
+            <Button type="button" variant="outline" size="pill" onClick={() => window.open(paypalCheckout.approvalUrl, "_blank", "noopener,noreferrer")}>Preview checkout</Button>
+          </div>
+          <input aria-label="PayPal payment link" readOnly value={paypalCheckout.approvalUrl} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs text-muted-foreground" onFocus={event => event.currentTarget.select()} />
+          <p className="text-xs text-muted-foreground">The client completes payment in their own PayPal session. This link expires with the checkout timer above.</p>
+        </div> : <Button className="mt-3 w-full sm:w-auto" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>}
       </div>}
       {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}{paypalMutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{paypalMutation.error instanceof Error ? paypalMutation.error.message : "PayPal checkout could not be started."}</p>}
       <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number entered above. {studio ? "Create a PayPal link to share with the client; they complete payment themselves." : "PayPal opens a secure PayPal-hosted checkout and does not require a phone number."} Do not start another payment while one is pending.</p>
