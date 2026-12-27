@@ -13,6 +13,7 @@ import { enquirySchema, validateFiles, whatsappEnquiry, type Enquiry } from "@/l
 import type { StudioService } from "@/lib/service-catalog";
 import { paymentPreferenceLabels, paymentPreferences } from "@/lib/creative-payments";
 import { supabase } from "@/integrations/supabase/client";
+import { CreativeServiceBuilder } from "@/components/site/CreativeServiceBuilder";
 
 function EnquiryField({ id, label, children, errors }: { id: string; label: string; children: ReactNode; errors: Record<string, string> }) {
     return <div className="space-y-2"><Label htmlFor={id}>{label}</Label>{children}{errors[id] && <p id={`${id}-error`} className="text-sm text-foreground" role="alert">{errors[id]}</p>}</div>;
@@ -94,6 +95,7 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
     <Button variant="link" className="mt-4 block px-0" onClick={() => { setResult(null); setFiles([]); }}>Make another enquiry</Button>
   </div>;
   return <form id={formId} onSubmit={send} noValidate aria-label={`${service.name} enquiry`} className={compact ? "creative-enquiry space-y-7" : "space-y-8"}>
+    {(d === "design" || d === "motion") && !isWebDevelopment && <CreativeServiceBuilder service={service} packageType={packageType} setPackageType={setPackageType} duration={duration} setDuration={setDuration} format={format} setFormat={setFormat} designStyle={designStyle} setDesignStyle={setDesignStyle} turnaround={turnaround} setTurnaround={setTurnaround} paymentPreference={paymentPreference} setPaymentPreference={setPaymentPreference} />}
     <div className="rounded-2xl border border-line bg-paper p-5 shadow-sm sm:p-7"><div className="mb-7 flex items-center justify-between gap-3 border-b border-line pb-5"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-service-accent">01 / Brief, files & payment</p><h2 className="mt-1 font-display text-xl sm:text-2xl">Tell us what you have in mind</h2></div><span className="rounded-full bg-paper-2 px-3 py-1.5 text-[10px] font-semibold text-muted-foreground">Step 1 of 2</span></div><fieldset disabled={busy} className="space-y-8"><legend className="sr-only">Enquiry details</legend>
       <div className="grid gap-6 sm:grid-cols-2">{input("name", "Your name *", { maxLength: 100, placeholder: "Full name", defaultValue: prefill.name })}{input("email", "Email address *", { type: "email", maxLength: 255, placeholder: "you@example.com", defaultValue: prefill.email })}{input("phone", "Phone / WhatsApp *", { type: "tel", maxLength: 30, placeholder: "+254…" })}</div>
       <div className="border-t border-line pt-8"><h3 className="mb-6 font-display text-xl">Your {accessory ? "accessory enquiry" : d === "printing" ? "print order" : "project brief"}</h3><div className="space-y-6">
