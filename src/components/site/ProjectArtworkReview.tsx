@@ -98,7 +98,8 @@ export function ProjectArtworkReview({ projectId, studio, reviewType = "design" 
   return <section className="mt-4 rounded-2xl border border-line bg-card p-5 sm:p-6">
     <div className="flex items-start justify-between gap-3"><div><h2 className="font-display text-xl">{reviewTitle}</h2><p className="mt-1 text-xs text-muted-foreground">{reviewHint} {studio ? "Share numbered versions and collect a recorded client decision." : "Your feedback is saved against the exact version you review."}</p></div><FileImage className="h-5 w-5 text-muted-foreground" /></div>
     {query.isLoading ? <p className="mt-4 text-sm text-muted-foreground">Loading artwork…</p> : query.isError ? <p role="alert" className="mt-4 text-sm text-destructive">Artwork reviews could not be loaded.</p> : rows.length === 0 ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">{studio ? "No artwork versions shared yet." : "The studio has not shared artwork for approval yet."}</p> : <div className="mt-4 space-y-3">{rows.map(row => {
-      const isVideo = /\.(mp4|webm)$/i.test(row.file_name);\n      const isImage = /\.(jpg|jpeg|png|webp)$/i.test(row.file_name);
+      const isVideo = /\.(mp4|webm)$/i.test(row.file_name);
+      const isImage = /\.(jpg|jpeg|png|webp)$/i.test(row.file_name);
       const points = (feedbackQuery.data ?? []).filter(item => item.review_id === row.id);
       const annotation = annotations[row.id];
       return <article key={row.id} className="rounded-xl border border-line bg-background p-4">
