@@ -528,6 +528,9 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
     const phone=kenyanPhoneSchema.parse(order.payment_phone || order.customer_phone);
     if(order.status==="paid" || order.status==="processing" || order.status==="completed") throw new Error("This order has already been paid.");
     if(!["awaiting_payment","payment_pending","payment_failed"].includes(String(order.status))) throw new Error("This order is not eligible for another M-Pesa payment attempt. Contact Muchera if you need help.");
+    const {data:activePayPal,error:paypalSessionError}=await db.from("paypal_payment_sessions").select("id,expires_at").eq("print_order_id",order.id).eq("flow_type","print_order").in("status",["created","approved"]).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(paypalSessionError) throw new Error("Could not verify an earlier PayPal checkout. Do not start another payment yet.");
+    if(activePayPal) throw new Error("A PayPal checkout is still active for this order. Finish that checkout or wait up to 30 minutes for it to expire before switching to M-Pesa. This prevents duplicate payment.");
     const {data:pending,error:pendingError}=await db.from("print_order_payments").select("id").eq("order_id",order.id).eq("status","pending").maybeSingle();
     if(pendingError) throw new Error("Could not verify an existing M-PESA prompt. Please try again.");
     if(pending) throw new Error("An M-PESA prompt is already pending. Check your phone before requesting another.");
