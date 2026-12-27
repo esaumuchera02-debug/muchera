@@ -104,8 +104,8 @@ function ClientWorkspace() {
       </nav>
       <div className="hidden rounded-2xl bg-muted/60 p-4 lg:block"><p className="text-sm font-semibold">Need help with a project?</p><p className="mt-1 text-xs text-muted-foreground">WhatsApp {profile.data?.whatsapp_number || profile.data?.phone || "the studio"}</p></div>
     </aside>
-    <div className="min-w-0">
-    <div className="client-tab-panel" key={panel} role="tabpanel" id={`client-panel-${activeTab}`} aria-live="polite">
+    <div className={activeTab === "connect" ? "min-w-0 h-full min-h-0 flex flex-col overflow-hidden" : "min-w-0"}>
+    <div className={`client-tab-panel ${activeTab === "connect" ? "flex h-full min-h-0 flex-1 flex-col overflow-hidden" : ""}`} key={panel} role="tabpanel" id={`client-panel-${activeTab}`} aria-live="polite">
       {(activeTab === "projects" || activeTab === "home") && <section><h1 className="font-display text-3xl sm:text-4xl">{title}</h1><p className="mt-2 text-sm text-muted-foreground">Track your projects, see studio updates and download finished files. {summary}</p><p className="mt-3 inline-flex rounded-lg border border-line bg-muted/35 px-3 py-2 text-xs text-muted-foreground">This month: <span className="ml-1 font-semibold text-foreground">{monthProjects} studio projects.</span> <span className="ml-1">Building your {nextYear} story.</span></p><div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">{[{ l: "Total projects", v: projectRows.length, i: FolderOpen }, { l: "In progress", v: activeProjects.length, i: Clock3 }, { l: "Ready for review", v: needsReview.length, i: Sparkles }, { l: "Completed", v: completedProjects.length, i: CheckCircle2 }].map(c => <div key={c.l} className="rounded-2xl border border-line bg-card p-4"><p className="flex items-center gap-2 font-display text-2xl"><c.i className="h-4 w-4 text-muted-foreground" />{c.v}</p><p className="mt-1 text-xs text-muted-foreground">{c.l}</p></div>)}</div>
         <div className="mt-7">
           <div className="mb-3"><h2 className="text-sm font-semibold">Quick access</h2><p className="mt-1 text-xs text-muted-foreground">Jump straight to what you need.</p></div>
