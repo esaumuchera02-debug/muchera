@@ -13,7 +13,7 @@ import { AdminOfflinePaymentDialog } from "@/components/site/AdminOfflinePayment
 const quoteDb = supabase as any;
 
 type Quote = { id: string; total_amount: number; payment_plan: "50_50" | "full_upfront"; status: string };
-type Payment = { id: string; quote_id: string; payment_type: "deposit" | "full" | "balance"; amount: number; status: "pending" | "paid" | "failed"; payment_method?: "mpesa" | "paypal" | "cash" | "bank_transfer" | "direct_till"; paypal_session_id?: string | null; mpesa_receipt: string | null; receipt_email_status: "not_sent" | "pending" | "sent" | "failed" | "suppressed" | null; result_description: string | null; created_at: string; paid_at: string | null };
+type Payment = { id: string; quote_id: string; payment_type: "deposit" | "full" | "balance"; amount: number; status: "pending" | "paid" | "failed"; payment_method?: "mpesa" | "paypal" | "cash" | "bank_transfer" | "direct_till"; payment_reference?: string | null; payment_notes?: string | null; paypal_session_id?: string | null; mpesa_receipt: string | null; receipt_email_status: "not_sent" | "pending" | "sent" | "failed" | "suppressed" | null; result_description: string | null; created_at: string; paid_at: string | null };
 
 const money = (value: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(value);
 
@@ -60,7 +60,7 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
     queryFn: async () => {
       // Recover from a lost Safaricom callback; the list still loads if this check fails.
       await reconcile({ data: { projectId } }).catch(() => undefined);
-      const { data, error } = await (supabase as any).from("project_payments").select("id,quote_id,payment_type,amount,status,payment_method,paypal_session_id,mpesa_receipt,receipt_email_status,result_description,created_at,paid_at").eq("project_id", projectId).order("created_at", { ascending: false });
+      const { data, error } = await (supabase as any).from("project_payments").select("id,quote_id,payment_type,amount,status,payment_method,paypal_session_id,payment_reference,payment_notes,mpesa_receipt,receipt_email_status,result_description,created_at,paid_at").eq("project_id", projectId).order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as Payment[];
     },
@@ -228,7 +228,7 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
         <Button variant="brand" size="pill" disabled={pending || mutation.isPending || paypalMutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => paypalMutation.mutate(nextType)}>
           <><PaymentProviderMark provider="paypal" />{paypalMutation.isPending ? (studio ? "Creating PayPal link…" : "Opening PayPal…") : studio ? `Create PayPal link · ${money(nextAmount)}` : `Pay with PayPal · ${money(nextAmount)}`}</>
         </Button>
-        {studio && !pending && <AdminOfflinePaymentDialog ledger="project" quoteId={accepted.id} paymentType={nextType} amount={nextAmount} label={label(nextType) + " · project invoice"}/ >}
+        {studio && !pending && <AdminOfflinePaymentDialog ledger="project" quoteId={accepted.id} paymentType={nextType} amount={nextAmount} label={label(nextType) + " · project invoice"}/>}
       </div>
       {paypalExpired && <p role="status" className="mt-3 text-xs text-muted-foreground">The Muchera timer has elapsed. It cannot cancel a PayPal order; check PayPal status before choosing another method.</p>}
       {paypalCheckout && <div className="mt-4 rounded-xl border border-line bg-muted/30 p-4">
