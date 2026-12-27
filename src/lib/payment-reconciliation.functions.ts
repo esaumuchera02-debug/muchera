@@ -20,7 +20,9 @@ export const reconcilePaymentAsAdmin = createServerFn({ method: "POST" })
       ? "print_order_payments"
       : data.ledger === "project"
         ? "project_payments"
-        : data.ledger === "sale"\n          ? "custom_offer_sale_payments"\n          : "custom_offer_payments";
+        : data.ledger === "sale"
+          ? "custom_offer_sale_payments"
+          : "custom_offer_payments";
     const { data: payment, error } = await db.from(table)
       .select("id,status,checkout_request_id,created_at")
       .eq("id", data.paymentId)
