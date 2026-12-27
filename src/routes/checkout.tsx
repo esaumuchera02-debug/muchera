@@ -172,6 +172,7 @@ function CheckoutPage() {
       if (typeof saved["name"] === "string") setName(saved["name"]);
       if (typeof saved["email"] === "string") setEmail(saved["email"]);
       if (saved["claimDiscount"] === true) { setClaimDiscount(true); setDiscountVerified(true); }
+      if (saved["paymentMethod"] === "paypal" || saved["paymentMethod"] === "mpesa") setPaymentMethod(saved["paymentMethod"]);
       if (typeof saved["phone"] === "string") setPhone(saved["phone"]);
       if (typeof saved["fulfilment"] === "string" && ["pickup", "delivery", "matatu"].includes(saved["fulfilment"])) setFulfilment(saved["fulfilment"] as Fulfilment);
       if (typeof saved["address"] === "string") setAddress(saved["address"]);
@@ -204,6 +205,66 @@ function CheckoutPage() {
       sessionStorage.removeItem(checkoutAttemptKey);
       setPaymentMessage("The saved checkout could not be read and has been cleared. Review your current cart before paying.");
     }
+    return () => { active = false; };
+  }, [ready, clear]);
+
+
+  useEffect(() => {
+    if (!ready) return;
+    const params = new URLSearchParams(window.location.search);
+    const paypalState = params.get("paypal");
+    if (paypalState !== "return" && paypalState !== "cancel") return;
+    const orderId = params.get("order");
+    const sessionId = params.get("session");
+    const cleanUrl = () => {
+      params.delete("paypal"); params.delete("order"); params.delete("session");
+      const query = params.toString();
+      window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : "") + window.location.hash);
+    };
+    let active = true;
+    const restore = async () => {
+      try {
+        const raw = sessionStorage.getItem(checkoutAttemptKey);
+        if (!raw) throw new Error("Your saved checkout could not be found. Contact Muchera before making another payment.");
+        const saved = JSON.parse(raw) as Record<string, unknown>;
+        if (!orderId || saved["orderId"] !== orderId || typeof saved["statusToken"] !== "string" || !sessionId) {
+          throw new Error("This PayPal return does not match the saved order. Contact Muchera before retrying.");
+        }
+        const statusToken = saved["statusToken"];
+        setCreatedOrderId(orderId);
+        setCreatedOrderToken(statusToken);
+        setCreatedOrderNumber(String(saved["orderNumber"] ?? ""));
+        setCompletedItems(Array.isArray(saved["completedItems"]) ? saved["completedItems"] as typeof items : []);
+        setCompletedAmount(Number(saved["amount"] ?? 0));
+        setName(String(saved["name"] ?? ""));
+        setEmail(String(saved["email"] ?? ""));
+        setPhone(String(saved["phone"] ?? ""));
+        setPaymentMethod("paypal");
+        setActiveStep(2);
+        if (paypalState === "cancel") {
+          setPaymentMessage("PayPal checkout was cancelled. No payment was confirmed. You can retry PayPal or choose M-Pesa.");
+          return;
+        }
+        setSubmitting(true);
+        setPaymentMessage("Confirming your PayPal payment securely…");
+        await capturePayPalPrintOrderCheckout({ data: { orderId, statusToken, sessionId } });
+        const status = await getPrintOrderPaymentStatus({ data: { orderId, statusToken } });
+        if (!active) return;
+        setPaymentStatus(status.status);
+        if (status.status === "paid") {
+          setPaymentMessage("PayPal payment confirmed. Your order is now confirmed.");
+          clear();
+        } else {
+          setPaymentMessage("PayPal has returned you to Muchera. We are checking the payment confirmation; do not pay again.");
+        }
+      } catch (error) {
+        if (active) setPaymentMessage(error instanceof Error ? error.message : "We could not verify the PayPal return. Do not pay again until the order status is checked.");
+      } finally {
+        if (active) setSubmitting(false);
+        cleanUrl();
+      }
+    };
+    void restore();
     return () => { active = false; };
   }, [ready, clear]);
 
