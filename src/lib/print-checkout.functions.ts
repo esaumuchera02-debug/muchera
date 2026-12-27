@@ -997,3 +997,56 @@ export const capturePayPalPrintOrderCheckout = createServerFn({ method: "POST" }
     if (settleError) throw new Error("PayPal confirmed payment, but order settlement needs reconciliation. Do not pay again.");
     return { completed: true, amountKes: Number(session.amount_kes), amountUsd: session.amount_usd };
   });
+
+
+const cancelMyPrintOrderSchema = z.object({ orderId: z.string().uuid() });
+
+/**
+ * Customers may cancel only their own unpaid orders, and only when no provider
+ * checkout can still complete. Paid or production-stage orders require staff.
+ */
+export const cancelMyUnpaidPrintOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => cancelMyPrintOrderSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: order, error } = await db.from("print_orders")
+      .select("id,status,user_id,customer_user_id,order_number")
+      .eq("id", data.orderId)
+      .maybeSingle();
+    if (error || !order || (order.user_id !== context.userId && order.customer_user_id !== context.userId)) {
+      throw new Error("We couldn't find an order belonging to your signed-in account.");
+    }
+    const cancellable = ["awaiting_payment", "payment_failed", "payment_cancelled", "payment_timeout"];
+    if (!cancellable.includes(order.status)) {
+      throw new Error(order.status === "payment_pending"
+        ? "A payment request is still being resolved. Refresh the payment status before cancelling."
+        : "This order can no longer be cancelled online. Please contact Muchera for assistance.");
+    }
+
+    const { data: pendingMpesa, error: mpesaError } = await db.from("print_order_payments")
+      .select("id").eq("order_id", order.id).eq("status", "pending").limit(1);
+    if (mpesaError) throw new Error("We couldn't verify the payment status. Please try again.");
+    if (pendingMpesa?.length) throw new Error("A payment is still pending with M-PESA. Please wait for confirmation before cancelling.");
+
+    const { data: activePaypal, error: paypalError } = await db.from("paypal_payment_sessions")
+      .select("id,status").eq("flow_type", "print_order").eq("print_order_id", order.id)
+      .in("status", ["created", "approved"]).limit(1);
+    if (paypalError) throw new Error("We couldn't verify the PayPal checkout status. Please try again.");
+    if (activePaypal?.length) throw new Error("A PayPal checkout may still complete. Resume it or contact Muchera to verify cancellation before cancelling this order.");
+
+    const { data: updated, error: updateError } = await db.from("print_orders")
+      .update({
+        status: "cancelled",
+        updated_at: new Date().toISOString(),
+        status_email_status: "pending",
+        status_email_error: null,
+      })
+      .eq("id", order.id)
+      .eq("status", order.status)
+      .select("id")
+      .maybeSingle();
+    if (updateError || !updated) throw new Error("The order changed while you were cancelling it. Refresh your order history and try again.");
+    return { orderNumber: order.order_number, status: "cancelled" as const };
+  });
