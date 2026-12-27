@@ -1,7 +1,54 @@
--- Route project notifications to the exact action area in the client portal.
+-- Deep-link the existing project notification triggers to the action area.
+-- Replace their functions in place; do not add duplicate quote/payment/delivery triggers.
 begin;
 
-create or replace function public.notify_artwork_review_changes()
+create or replace function public.notify_project_changes()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public
+as $function$
+declare
+  v_changed text := '';
+  v_href text := '/projects/' || new.id::text || '#project-plan';
+begin
+  if new.status is distinct from old.status then
+    v_changed := v_changed || 'status';
+    if new.status = 'delivered' then
+      v_href := '/projects/' || new.id::text || '#project-delivery-files';
+    elsif new.status = 'client_review' then
+      v_href := '/projects/' || new.id::text || '#project-artwork-approvals';
+    end if;
+  end if;
+  if new.progress_note is distinct from old.progress_note then
+    if v_changed <> '' then v_changed := v_changed || ', '; end if;
+    v_changed := v_changed || 'update';
+    v_href := '/projects/' || new.id::text || '#project-plan';
+  end if;
+  if new.payment_stage is distinct from old.payment_stage then
+    if v_changed <> '' then v_changed := v_changed || ', '; end if;
+    v_changed := v_changed || 'payment stage';
+    v_href := '/projects/' || new.id::text || '#project-invoice';
+  end if;
+  if new.delivery_files is distinct from old.delivery_files then
+    if v_changed <> '' then v_changed := v_changed || ', '; end if;
+    v_changed := v_changed || 'delivery files';
+    v_href := '/projects/' || new.id::text || '#project-delivery-files';
+  end if;
+  if v_changed = '' then return new; end if;
+
+  if exists (select 1 from public.user_roles where user_id = auth.uid() and role = 'admin') then
+    perform public.create_user_notification(new.user_id,'Your project has been updated',
+      new.title || ': ' || v_changed || ' changed. Open your project to see the details.',
+      v_href,'project',new.id);
+  else
+    perform public.create_user_notification(admin.user_id,'Client project activity',
+      new.title || ': project details were updated by the client.',
+      '/admin','project',new.id)
+    from public.user_roles admin where admin.role = 'admin';
+  end if;
+  return new;
+end;
+$function$;
+
+create or replace function public.notify_quote_changes()
 returns trigger language plpgsql security definer set search_path = pg_catalog, public
 as $function$
 declare
@@ -9,19 +56,68 @@ declare
 begin
   select * into v_project from public.client_projects where id = new.project_id;
   if not found then return new; end if;
+
+  if tg_op = 'INSERT' and new.status = 'sent' then
+    perform public.create_user_notification(v_project.user_id,'A new quote is ready',
+      'Muchera has sent a formal quote for ' || v_project.title || '. Review it in your project portal.',
+      '/projects/' || v_project.id::text || '#project-invoice','quote',new.id);
+  elsif tg_op = 'UPDATE' and new.status is distinct from old.status and new.status in ('accepted','declined') then
+    perform public.create_user_notification(admin.user_id,
+      case when new.status = 'accepted' then 'Quote accepted' else 'Quote declined' end,
+      v_project.contact_name || ' has ' || new.status || ' the quote for ' || v_project.title || '.',
+      '/admin','quote',new.id)
+    from public.user_roles admin where admin.role = 'admin';
+  end if;
+  return new;
+end;
+$function$;
+
+create or replace function public.notify_payment_changes()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public
+as $function$
+declare
+  v_project public.client_projects%rowtype;
+begin
+  select * into v_project from public.client_projects where id = new.project_id;
+  if not found then return new; end if;
+
+  if tg_op = 'INSERT' and new.status = 'pending' then
+    perform public.create_user_notification(v_project.user_id,'M-PESA payment requested',
+      'A payment request is ready for ' || v_project.title || '. Check your project portal and phone.',
+      '/projects/' || v_project.id::text || '#project-invoice','payment',new.id);
+  elsif tg_op = 'UPDATE' and new.status is distinct from old.status and new.status in ('paid','failed') then
+    perform public.create_user_notification(v_project.user_id,
+      case when new.status = 'paid' then 'Payment confirmed' else 'Payment not completed' end,
+      case when new.status = 'paid' then 'Your payment for ' || v_project.title || ' has been verified by Safaricom.' else 'The payment attempt for ' || v_project.title || ' was not completed.' end,
+      '/projects/' || v_project.id::text || '#project-invoice','payment',new.id);
+    perform public.create_user_notification(admin.user_id,
+      case when new.status = 'paid' then 'Client payment confirmed' else 'Client payment failed' end,
+      v_project.contact_name || ': payment for ' || v_project.title || ' is ' || new.status || '.',
+      '/admin','payment',new.id)
+    from public.user_roles admin where admin.role = 'admin';
+  end if;
+  return new;
+end;
+$function$;
+
+create or replace function public.notify_artwork_review_changes()
+returns trigger language plpgsql security definer set search_path = pg_catalog, public
+as $function$
+declare v_project public.client_projects%rowtype;
+begin
+  select * into v_project from public.client_projects where id = new.project_id;
+  if not found then return new; end if;
   if tg_op = 'INSERT' then
-    perform public.create_user_notification(
-      v_project.user_id, 'Artwork ready for your review',
-      'A new proof version is ready. Open the feedback section to review it, add pinned notes or approve it.',
-      '/projects/' || v_project.id::text || '#project-artwork-approvals', 'artwork', new.id
-    );
+    perform public.create_user_notification(v_project.user_id,
+      'Artwork ready for your review',
+      'Version ' || new.version || ' of ' || v_project.title || ' is ready. Review it, add pinned notes or approve it.',
+      '/projects/' || v_project.id::text || '#project-artwork-approvals','artwork',new.id);
   elsif tg_op = 'UPDATE' and new.status is distinct from old.status then
-    perform public.create_user_notification(
-      admin.user_id,
+    perform public.create_user_notification(admin.user_id,
       case when new.status = 'approved' then 'Artwork approved' else 'Artwork changes requested' end,
       v_project.contact_name || ' has ' || replace(new.status,'_',' ') || ' version ' || new.version || ' of ' || v_project.title || '.',
-      '/admin', 'artwork', new.id
-    ) from public.user_roles admin where admin.role = 'admin';
+      '/admin','artwork',new.id)
+    from public.user_roles admin where admin.role = 'admin';
   end if;
   return new;
 end;
@@ -77,73 +173,6 @@ begin
   return new;
 end;
 $function$;
-
-create or replace function public.notify_project_quote_action()
-returns trigger language plpgsql security definer set search_path = pg_catalog, public
-as $function$
-declare
-  v_project public.client_projects%rowtype;
-begin
-  if new.status <> 'sent' then return new; end if;
-  if tg_op = 'UPDATE' and new.status is not distinct from old.status then return new; end if;
-  select * into v_project from public.client_projects where id = new.project_id;
-  if not found or v_project.user_id is null then return new; end if;
-  perform public.create_user_notification(
-    v_project.user_id, 'Your quote is ready',
-    'Review the scope, agreed price and payment terms in your project invoice section.',
-    '/projects/' || v_project.id::text || '#project-invoice', 'quote', new.id
-  );
-  return new;
-end;
-$function$;
-revoke all on function public.notify_project_quote_action() from public, anon, authenticated;
-drop trigger if exists notify_project_quote_action on public.project_quotes;
-create trigger notify_project_quote_action
-after insert or update of status on public.project_quotes
-for each row execute function public.notify_project_quote_action();
-
-create or replace function public.notify_project_payment_action()
-returns trigger language plpgsql security definer set search_path = pg_catalog, public
-as $function$
-declare
-  v_project public.client_projects%rowtype;
-begin
-  if tg_op <> 'UPDATE' or new.status <> 'paid' or old.status = 'paid' then return new; end if;
-  select * into v_project from public.client_projects where id = new.project_id;
-  if not found or v_project.user_id is null then return new; end if;
-  perform public.create_user_notification(
-    v_project.user_id, 'Payment confirmed',
-    'Your project payment has been verified. Open your invoice to see the updated balance.',
-    '/projects/' || v_project.id::text || '#project-invoice', 'payment', new.id
-  );
-  return new;
-end;
-$function$;
-revoke all on function public.notify_project_payment_action() from public, anon, authenticated;
-drop trigger if exists notify_project_payment_action on public.project_payments;
-create trigger notify_project_payment_action
-after update of status on public.project_payments
-for each row execute function public.notify_project_payment_action();
-
-create or replace function public.notify_project_final_delivery()
-returns trigger language plpgsql security definer set search_path = pg_catalog, public
-as $function$
-begin
-  if new.status = 'delivered' and old.status is distinct from 'delivered' then
-    perform public.create_user_notification(
-      new.user_id, 'Your final files are ready',
-      'Your project is complete. Open the delivery section to access the released files.',
-      '/projects/' || new.id::text || '#project-delivery-files', 'delivery', new.id
-    );
-  end if;
-  return new;
-end;
-$function$;
-revoke all on function public.notify_project_final_delivery() from public, anon, authenticated;
-drop trigger if exists notify_project_final_delivery on public.client_projects;
-create trigger notify_project_final_delivery
-after update of status on public.client_projects
-for each row execute function public.notify_project_final_delivery();
 
 create or replace function public.add_project_artwork_feedback(
   p_review_id uuid,
