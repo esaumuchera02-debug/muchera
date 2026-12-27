@@ -127,6 +127,7 @@ export function ProjectMilestones({ projectId, studio, department = "other" }: {
 
   const rows = milestones.data ?? [];
   const completed = rows.filter(item => item.status === "completed").length;
+  if (!studio && !milestones.isLoading && !milestones.isError && rows.length === 0) return null;
   return <section id="project-milestones" className="mt-5 scroll-mt-24 rounded-2xl border border-line bg-card p-5 sm:p-6" aria-label="Project milestones">
     <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.14em] text-muted-foreground">PROJECT PLAN</p><h2 className="mt-1 font-display text-xl">Milestones</h2><p className="mt-1 text-sm text-muted-foreground">{rows.length ? `${completed} of ${rows.length} milestones completed` : "Key stages and agreed delivery checkpoints."}</p></div><Flag className="mt-1 h-5 w-5 text-muted-foreground" /></div>
     {rows.length > 0 && <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-foreground transition-[width]" style={{ width: `${(completed / rows.length) * 100}%` }} /></div>}
