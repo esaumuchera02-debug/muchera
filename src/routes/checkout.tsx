@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment, requestPrintDiscountCode, verifyPrintDiscountCode } from "@/lib/print-checkout.functions";
+import { capturePayPalPrintOrderCheckout, createPayPalPrintOrderCheckout, createPrintOrder, getPrintDeliveryQuote, getPrintOrderPaymentStatus, requestPrintOrderPayment, requestPrintDiscountCode, verifyPrintDiscountCode } from "@/lib/print-checkout.functions";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { cartEstimate, hasValidArtworkReservations } from "@/lib/print-cart";
 import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES } from "@/lib/print-delivery";
@@ -87,6 +87,7 @@ function CheckoutPage() {
   const [completedAmount, setCompletedAmount] = useState(0);
   const [savedAttemptMismatch, setSavedAttemptMismatch] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"mpesa" | "paypal">("mpesa");
   const [company, setCompany] = useState("");
   const [kraPin, setKraPin] = useState("");
   const [needEtims, setNeedEtims] = useState(false);
@@ -497,11 +498,16 @@ function CheckoutPage() {
         setCompletedAmount(created.amount);
         const orderSnapshot = {
           orderId: created.orderId, statusToken: created.statusToken, orderNumber: created.orderNumber, amount: created.amount,
-          completedItems: items, name, email, phone, claimDiscount:claimDiscount && discountVerified, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
+          completedItems: items, name, email, phone, paymentMethod, claimDiscount:claimDiscount && discountVerified, fulfilment, address, zone, matatuDestination, matatuRoute, matatuRecipient, matatuRecipientPhone, speed, preferredDate,
           deliveryQuote: fulfilment === "delivery" ? {distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee,isNairobiCounty:created.isNairobiCounty} : null,
         };
         try { sessionStorage.setItem(checkoutAttemptKey, JSON.stringify(orderSnapshot)); } catch { /* Payment can proceed if session storage is unavailable. */ }
         if (fulfilment === "delivery") setDeliveryQuote({distanceKm:created.distanceKm,deliveryFee:created.originalDeliveryFee ?? created.deliveryFee,isNairobiCounty:created.isNairobiCounty});
+      }
+      if (paymentMethod === "paypal") {
+        const checkout = await createPayPalPrintOrderCheckout({ data: { orderId, statusToken: orderStatusToken } });
+        window.location.assign(checkout.approvalUrl);
+        return;
       }
       await requestPrintOrderPayment({data:{orderId,statusToken:orderStatusToken}});
       setPaymentStatus("payment_pending");
