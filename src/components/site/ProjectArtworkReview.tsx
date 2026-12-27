@@ -97,7 +97,7 @@ export function ProjectArtworkReview({ projectId, studio, reviewType = "design" 
     setUrls(current => ({ ...current, [path]: data.signedUrl }));
   }
   const rows = query.data ?? [];
-  const imageVersions = rows.filter(row => /\\.(jpg|jpeg|png|webp)$/i.test(row.file_name));
+  const imageVersions = rows.filter(row => /\.(jpg|jpeg|png|webp)$/i.test(row.file_name));
   const latestImage = imageVersions[0];
   const previousImage = imageVersions[1];
   return <section className="mt-4 rounded-2xl border border-line bg-card p-5 sm:p-6">
