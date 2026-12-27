@@ -769,3 +769,140 @@ export const updatePrintOrderStatus = createServerFn({ method: "POST" })
     }
     return { status: data.status, emailStatus };
   });
+
+
+const paypalPrintOrderInput = z.object({ orderId: z.string().uuid(), statusToken: z.string().uuid() });
+
+/** Creates or safely resumes a PayPal session for an existing saved print order. */
+export const createPayPalPrintOrderCheckout = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => paypalPrintOrderInput.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: order, error } = await db.from("print_orders")
+      .select("id,order_number,total_amount,status,customer_email,status_token_hash")
+      .eq("id", data.orderId).maybeSingle();
+    if (error || !order || !order.status_token_hash ||
+        !(await verifyOrderAccessToken(data.statusToken, order.status_token_hash))) {
+      throw new Error("Print order not found.");
+    }
+    if (!["awaiting_payment", "payment_failed"].includes(String(order.status))) {
+      throw new Error("This print order is not eligible for a new PayPal checkout.");
+    }
+    const amountKes = Number(order.total_amount);
+    if (!Number.isSafeInteger(amountKes) || amountKes < 1 || amountKes > 250000) {
+      throw new Error("The saved print order has an invalid online payment amount.");
+    }
+
+    const { data: existing, error: existingError } = await db.from("paypal_payment_sessions")
+      .select("*").eq("print_order_id", order.id).in("status", ["created", "approved"]).gt("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (existingError) throw new Error("Could not verify an earlier PayPal checkout.");
+    const { getPayPalOrder, createPayPalOrder, getKesUsdRate, convertKesToUsd } = await import("@/lib/paypal.server");
+    if (existing) {
+      if (!existing.paypal_order_id) throw new Error("The previous PayPal checkout is still being prepared. Try again shortly.");
+      let prior;
+      try { prior = await getPayPalOrder(existing.paypal_order_id); }
+      catch { throw new Error("Could not verify the previous PayPal checkout. Do not start another payment yet."); }
+      if (prior.status === "COMPLETED") {
+        const purchase = prior.purchase_units?.find(unit => unit.reference_id === existing.id);
+        const capture = purchase?.payments?.captures?.find(item => item.status === "COMPLETED");
+        if (!capture || capture.amount?.currency_code !== "USD" || capture.amount.value !== Number(existing.amount_usd).toFixed(2)) {
+          throw new Error("PayPal returned a completed payment that needs manual reconciliation. Do not pay again.");
+        }
+        const { error: settleError } = await db.rpc("settle_paypal_print_order", {
+          p_session_id: existing.id, p_capture_id: capture.id, p_amount_usd: Number(capture.amount.value),
+        });
+        if (settleError) throw new Error("Payment confirmation is awaiting reconciliation. Do not pay again.");
+        throw new Error("Your PayPal payment is confirmed. Refresh the order status.");
+      }
+      if (prior.status === "APPROVED") {
+        const { capturePayPalOrder } = await import("@/lib/paypal.server");
+        const captured = await capturePayPalOrder(existing.paypal_order_id);
+        const purchase = captured.purchase_units?.find(unit => unit.reference_id === existing.id);
+        const capture = purchase?.payments?.captures?.find(item => item.status === "COMPLETED");
+        if (!capture || captured.status !== "COMPLETED" || capture.amount?.currency_code !== "USD" || capture.amount.value !== Number(existing.amount_usd).toFixed(2)) {
+          throw new Error("PayPal approval is awaiting capture verification. Do not pay again.");
+        }
+        const { error: settleError } = await db.rpc("settle_paypal_print_order", {
+          p_session_id: existing.id, p_capture_id: capture.id, p_amount_usd: Number(capture.amount.value),
+        });
+        if (settleError) throw new Error("Payment confirmation is awaiting reconciliation. Do not pay again.");
+        throw new Error("Your PayPal payment is confirmed. Refresh the order status.");
+      }
+      if (prior.status === "CREATED") {
+        const approvalUrl = prior.links?.find(link => link.rel === "approve" || link.rel === "payer-action")?.href;
+        if (approvalUrl) return { sessionId: existing.id, approvalUrl, amountKes, amountUsd: existing.amount_usd };
+      }
+      throw new Error("The previous PayPal checkout is not reusable yet. Wait for its status to resolve before retrying.");
+    }
+
+    const rate = await getKesUsdRate();
+    const amountUsd = convertKesToUsd(amountKes, rate.usdPerKes);
+    const sessionId = crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 30 * 60_000).toISOString();
+    const { error: insertError } = await db.from("paypal_payment_sessions").insert({
+      id: sessionId, flow_type: "print_order", print_order_id: order.id,
+      customer_email: order.customer_email, amount_kes: amountKes,
+      exchange_rate: rate.usdPerKes, amount_usd: amountUsd,
+      idempotency_key: crypto.randomUUID(), expires_at: expiresAt,
+      metadata: { order_number: order.order_number, rate_source: rate.source, rate_observed_at: rate.observedAt },
+    });
+    if (insertError) throw new Error("Could not create a secure PayPal checkout session.");
+    try {
+      const origin = "https://muchera.co.ke";
+      const paypalOrder = await createPayPalOrder({
+        sessionId, amountUsd, description: "Muchera print order " + order.order_number,
+        returnUrl: origin + "/checkout?paypal=return&order=" + order.id + "&session=" + sessionId,
+        cancelUrl: origin + "/checkout?paypal=cancel&order=" + order.id + "&session=" + sessionId,
+      });
+      const approvalUrl = paypalOrder.links?.find(link => link.rel === "approve" || link.rel === "payer-action")?.href;
+      if (!paypalOrder.id || !approvalUrl) throw new Error("PayPal did not return a buyer approval link.");
+      const { error: updateError } = await db.from("paypal_payment_sessions").update({
+        paypal_order_id: paypalOrder.id, updated_at: new Date().toISOString(),
+      }).eq("id", sessionId).eq("status", "created");
+      if (updateError) throw new Error("Could not save the PayPal order reference.");
+      return { sessionId, approvalUrl, amountKes, amountUsd };
+    } catch (error) {
+      await db.from("paypal_payment_sessions").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", sessionId).eq("status", "created");
+      throw error instanceof Error ? error : new Error("Could not start PayPal checkout.");
+    }
+  });
+
+/** Captures only the PayPal order attached to the authorized print-order session. */
+export const capturePayPalPrintOrderCheckout = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => paypalPrintOrderInput.extend({ sessionId: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: order, error: orderError } = await db.from("print_orders")
+      .select("id,status,status_token_hash").eq("id", data.orderId).maybeSingle();
+    if (orderError || !order || !order.status_token_hash ||
+        !(await verifyOrderAccessToken(data.statusToken, order.status_token_hash))) {
+      throw new Error("Print order not found.");
+    }
+    const { data: session, error: sessionError } = await db.from("paypal_payment_sessions")
+      .select("*").eq("id", data.sessionId).eq("flow_type", "print_order").eq("print_order_id", order.id).maybeSingle();
+    if (sessionError || !session) throw new Error("PayPal checkout session not found.");
+    if (session.status === "completed") return { completed: true, amountKes: Number(session.amount_kes) };
+    if (!["created", "approved"].includes(String(session.status))) throw new Error("This PayPal checkout is no longer active.");
+    if (new Date(session.expires_at).getTime() <= Date.now()) throw new Error("This PayPal checkout has expired. Start a new payment.");
+    if (!session.paypal_order_id) throw new Error("PayPal order reference is missing.");
+
+    const { capturePayPalOrder } = await import("@/lib/paypal.server");
+    const capture = await capturePayPalOrder(session.paypal_order_id);
+    const purchase = capture.purchase_units?.find(unit => unit.reference_id === session.id);
+    const captureInfo = purchase?.payments?.captures?.find(item => item.status === "COMPLETED");
+    if (capture.status !== "COMPLETED" || !captureInfo ||
+        captureInfo.amount?.currency_code !== "USD" ||
+        captureInfo.amount.value !== Number(session.amount_usd).toFixed(2)) {
+      throw new Error("PayPal has not confirmed the exact amount for this print order.");
+    }
+    const { error: settleError } = await db.rpc("settle_paypal_print_order", {
+      p_session_id: session.id,
+      p_capture_id: captureInfo.id,
+      p_amount_usd: Number(captureInfo.amount.value),
+    });
+    if (settleError) throw new Error("PayPal confirmed payment, but order settlement needs reconciliation. Do not pay again.");
+    return { completed: true, amountKes: Number(session.amount_kes), amountUsd: session.amount_usd };
+  });
