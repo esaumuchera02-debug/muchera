@@ -188,14 +188,14 @@ function CheckoutPage() {
         if (!active) return;
         setPaymentStatus(result.status);
         if (result.status === "paid") {
-          setPaymentMessage("Payment confirmed by Safaricom. Your order is now confirmed.");
+          setPaymentMessage("Payment confirmed. Your order is now confirmed.");
           clear();
         } else if (result.status === "payment_pending") {
-          setPaymentMessage("Your existing M-Pesa request is still being processed. Check your phone before retrying.");
+          setPaymentMessage("Your existing payment request is still being processed. Check the payment provider before retrying.");
         } else if (result.status === "payment_failed") {
-          setPaymentMessage("Your previous M-Pesa request failed. You can retry payment on this same order.");
+          setPaymentMessage("Your previous payment attempt failed. You can retry payment on this same order.");
         } else {
-          setPaymentMessage("Your order was saved. Continue to send or retry the M-Pesa payment.");
+          setPaymentMessage("Your order was saved. Continue to send or retry your selected payment method.");
         }
         if (!cartMatchesSavedOrder) setPaymentMessage(current => "Your current cart differs from this saved order. The items and amount shown below are the earlier order. " + current);
       }).catch(() => {
@@ -349,6 +349,18 @@ function CheckoutPage() {
   useEffect(() => {
     if (paymentMessage) window.scrollTo({ top: 0, behavior: "smooth" });
   }, [paymentMessage]);
+
+  function choosePaymentMethod(method: "mpesa" | "paypal") {
+    setPaymentMethod(method);
+    if (!createdOrderId) return;
+    try {
+      const raw = sessionStorage.getItem(checkoutAttemptKey);
+      if (raw) {
+        const saved = JSON.parse(raw) as Record<string, unknown>;
+        sessionStorage.setItem(checkoutAttemptKey, JSON.stringify({ ...saved, paymentMethod: method }));
+      }
+    } catch { /* The selected method still applies for this page session. */ }
+  }
 
   function goToStep(step: number) {
     setActiveStep(step);
@@ -608,7 +620,7 @@ function CheckoutPage() {
         <h1 className="mt-2 font-display text-3xl tracking-tight">Thank you for your order</h1>
         <p className="mt-2 text-sm text-muted-foreground">Order {createdOrderNumber} has been confirmed by Safaricom.</p>
         <Button type="button" variant="brand" className="mt-6 w-full rounded-full" onClick={() => {
-          try { downloadBrandedDocument({ kind: "RECEIPT", number: createdOrderNumber, date: new Date().toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }), recipient: name, email, title: "Online printing order", description: "Payment for your Muchera Origin online print order has been verified by Safaricom.", lines: completedItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })), totalLabel: "AMOUNT PAID", total: money(completedAmount), note: "This receipt confirms payment status recorded by Muchera Origin." }); } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }
+          try { downloadBrandedDocument({ kind: "RECEIPT", number: createdOrderNumber, date: new Date().toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", day: "2-digit", month: "long", year: "numeric" }), recipient: name, email, title: "Online printing order", description: "Payment for your Muchera Origin online print order has been verified by the payment provider.", lines: completedItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })), totalLabel: "AMOUNT PAID", total: money(completedAmount), note: "This receipt confirms payment status recorded by Muchera Origin." }); } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }
         }}>Download payment receipt PDF</Button>
         {paymentMessage && <p role="status" className="mt-4 text-xs text-muted-foreground">{paymentMessage}</p>}
         <a href={"/track?order="+encodeURIComponent(createdOrderId)+"&token="+encodeURIComponent(createdOrderToken)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-full bg-foreground px-5 text-sm font-semibold text-background">Track your order</a>
@@ -800,12 +812,12 @@ function CheckoutPage() {
                   <section className="mt-5 space-y-3" aria-labelledby="checkout-payment-method">
                     <div><h3 id="checkout-payment-method" className="text-sm font-bold text-ink">Choose how to pay</h3><p className="mt-1 text-xs text-muted-foreground">Your order is saved before payment. Choose one provider for this attempt.</p></div>
                     <div className="grid gap-3 sm:grid-cols-2">
-                      <button type="button" role="radio" aria-checked={paymentMethod === "mpesa"} onClick={() => setPaymentMethod("mpesa")} disabled={!!createdOrderId && paymentStatus === "payment_pending"} className={"rounded-2xl border p-4 text-left transition " + (paymentMethod === "mpesa" ? "border-service-accent bg-service-tint/40 ring-1 ring-service-accent" : "border-line hover:border-ink/40")}>
+                      <button type="button" role="radio" aria-checked={paymentMethod === "mpesa"} onClick={() => choosePaymentMethod("mpesa")} disabled={!!createdOrderId && paymentStatus === "payment_pending"} className={"rounded-2xl border p-4 text-left transition " + (paymentMethod === "mpesa" ? "border-service-accent bg-service-tint/40 ring-1 ring-service-accent" : "border-line hover:border-ink/40")}>
                         <span className="flex items-center justify-between gap-2"><strong className="text-sm">M-Pesa STK Push</strong>{paymentMethod === "mpesa" && <Check className="h-4 w-4 text-service-accent" />}</span>
                         <span className="mt-1 block text-xs leading-5 text-muted-foreground">Pay from your Kenyan mobile number. Confirmation is matched automatically.</span>
                         <span className="mt-2 inline-block rounded-full bg-service-accent px-2 py-0.5 text-[10px] font-bold text-white">RECOMMENDED</span>
                       </button>
-                      <button type="button" role="radio" aria-checked={paymentMethod === "paypal"} onClick={() => setPaymentMethod("paypal")} disabled={!!createdOrderId && paymentStatus === "payment_pending"} className={"rounded-2xl border p-4 text-left transition " + (paymentMethod === "paypal" ? "border-service-accent bg-service-tint/40 ring-1 ring-service-accent" : "border-line hover:border-ink/40")}>
+                      <button type="button" role="radio" aria-checked={paymentMethod === "paypal"} onClick={() => choosePaymentMethod("paypal")} disabled={!!createdOrderId && paymentStatus === "payment_pending"} className={"rounded-2xl border p-4 text-left transition " + (paymentMethod === "paypal" ? "border-service-accent bg-service-tint/40 ring-1 ring-service-accent" : "border-line hover:border-ink/40")}>
                         <span className="flex items-center justify-between gap-2"><strong className="text-sm">PayPal</strong>{paymentMethod === "paypal" && <Check className="h-4 w-4 text-service-accent" />}</span>
                         <span className="mt-1 block text-xs leading-5 text-muted-foreground">Continue to PayPal to approve payment securely. The final charge is shown in USD.</span>
                       </button>
@@ -834,7 +846,7 @@ function CheckoutPage() {
               <div className="mt-4 flex items-end justify-between border-t border-line pt-4"><span className="font-semibold">Estimated total</span><span className="text-2xl font-bold tracking-tight">{money(displayTotal)}</span></div>
               {displayEstimate.needsQuote && <p className="mt-2 text-[11px] leading-5 text-muted-foreground">Some items need a custom quote and cannot be paid online yet. Please remove those items and request a quote from the studio.</p>}
               {itemsMissingArtwork && <p role="alert" className="mt-2 text-[11px] leading-5 text-destructive">Your artwork needs to be re-uploaded before payment. Return to the relevant service page, upload each print-ready file again, then add the job to your cart.</p>}
-              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || !canPay} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Safaricom is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? "Retry payment on this order" : <>Pay with M-Pesa <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>{activeStep === 2 && <p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Pickup is free; matatu delivery is KES 200; rider delivery is calculated at checkout.</p>}
+              <Button type="submit" form="checkout-form" variant="brand" disabled={activeStep !== 2 || !canPay} className="mt-5 hidden h-12 w-full rounded-full text-sm font-semibold sm:flex">{submitting ? "Preparing payment…" : paymentStatus === "payment_pending" ? "Payment is processing…" : paymentStatus === "paid" ? "Payment confirmed" : createdOrderId ? (paymentMethod === "paypal" ? "Retry PayPal on this order" : "Retry M-Pesa on this order") : <>{paymentMethod === "paypal" ? "Continue to PayPal" : "Pay with M-Pesa"} <ArrowRight className="ml-2 h-4 w-4" /></>}</Button>{activeStep === 2 && <p className="mt-2 text-center text-[11px] leading-4 text-muted-foreground">{paymentMethod === "paypal" ? "PayPal secure checkout" : "Safaricom M-Pesa STK Push"} · Pickup is free; matatu delivery is KES 200; rider delivery is calculated at checkout.</p>}
               {displayEstimate.needsQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">This cart includes an item that needs a custom quote. Please request pricing from the studio before paying online.</p> : fulfilment === "delivery" && !deliveryQuote ? <p className="mt-2 text-center text-[11px] leading-5 text-muted-foreground">Calculate your delivery fee to enable M-Pesa checkout, or select free studio pickup.</p> : null}
               {paymentStatus === "paid" && <Button type="button" variant="outline" className="mt-3 w-full rounded-full" onClick={() => {
                 try {
@@ -850,15 +862,15 @@ function CheckoutPage() {
                       ...displayItems.map(item => ({ label: item.name, value: item.quantity + " " + item.unit })),
                       { label: "Fulfilment", value: fulfilment === "delivery" ? "Delivery" : fulfilment === "matatu" ? "Matatu delivery" : "Free studio pickup" },
                       { label: "Turnaround", value: speed },
-                      { label: "Payment method", value: "M-Pesa STK Push · Verified" },
+                      { label: "Payment method", value: paymentMethod === "paypal" ? "PayPal · Verified" : "M-Pesa STK Push · Verified" },
                     ],
                     totalLabel: "AMOUNT PAID",
                     total: money(displayTotal),
                     note: "This receipt confirms payment status recorded by Muchera Origin. Keep it for your records.",
                   });
                 } catch (error) { setPaymentMessage(error instanceof Error ? error.message : "The receipt could not be opened."); }
-              }}><ArrowRight className="mr-2 h-4 w-4" />Download payment receipt PDF</Button>}<p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Your order is marked paid only after Safaricom confirms the transaction.</p>
-              <div className="mt-5 border-t border-line pt-5"><p className="text-xs font-semibold">Payment method</p><div className="mt-3 flex items-center gap-3 rounded-xl border border-line p-3"><span className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-xs font-black text-emerald-700">M</span><span><strong className="block text-sm">M-Pesa STK Push</strong><span className="text-xs text-muted-foreground">Pay securely from your phone.</span></span></div></div>
+              }}><ArrowRight className="mr-2 h-4 w-4" />Download payment receipt PDF</Button>}<p className="mt-3 text-center text-[11px] leading-5 text-muted-foreground">Your order is marked paid only after the selected payment provider confirms the transaction.</p>
+              <div className="mt-5 border-t border-line pt-5"><p className="text-xs font-semibold">Payment method</p><div className="mt-3 flex items-center gap-3 rounded-xl border border-line p-3"><span className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-50 text-xs font-black text-emerald-700">{paymentMethod === "paypal" ? "P" : "M"}</span><span><strong className="block text-sm">{paymentMethod === "paypal" ? "PayPal" : "M-Pesa STK Push"}</strong><span className="text-xs text-muted-foreground">{paymentMethod === "paypal" ? "Secure PayPal checkout." : "Pay securely from your phone."}</span></span></div></div>
             </div>
             <p className="mt-4 text-center text-[11px] text-muted-foreground">Need help? <a className="font-semibold text-ink underline underline-offset-4" href={contact.whatsapp} target="_blank" rel="noreferrer">Chat with Muchera</a></p>
           </aside>
@@ -869,9 +881,9 @@ function CheckoutPage() {
           {activeStep > 0 && <Button type="button" variant="outline" size="icon" aria-label="Back" onClick={goBack} className="h-12 w-12 shrink-0 rounded-full"><ArrowLeft className="h-4 w-4" /></Button>}
           <div className="min-w-0 shrink-0"><strong className="block text-sm font-bold tabular-nums">{money(displayTotal)}</strong><span className="text-[10px] text-muted-foreground">{itemCountLabel}</span></div>
           <Button type="button" variant="brand" className="h-12 min-w-0 flex-1 rounded-full px-4 text-sm font-semibold" disabled={activeStep === 2 && !canPay} onClick={handleContinue}>
-            {activeStep === 2 ? (submitting ? "Preparing…" : paymentStatus === "payment_pending" ? "Waiting for M-Pesa…" : createdOrderId ? "Retry payment" : "Pay with M-Pesa") : "Continue"} <ArrowRight className="ml-1 h-4 w-4" />
+            {activeStep === 2 ? (submitting ? "Preparing…" : paymentStatus === "payment_pending" ? "Payment processing…" : createdOrderId ? (paymentMethod === "paypal" ? "Retry PayPal" : "Retry M-Pesa") : (paymentMethod === "paypal" ? "Continue to PayPal" : "Pay with M-Pesa")) : "Continue"} <ArrowRight className="ml-1 h-4 w-4" />
           </Button>
-          {activeStep === 2 && <p className="mt-1 w-full text-center text-[10px] leading-4 text-muted-foreground">Safaricom M-Pesa STK Push · Free studio pickup or delivery fee confirmed before payment.</p>}
+          {activeStep === 2 && <p className="mt-1 w-full text-center text-[10px] leading-4 text-muted-foreground">{paymentMethod === "paypal" ? "PayPal secure checkout" : "Safaricom M-Pesa STK Push"} · Free studio pickup or delivery fee confirmed before payment.</p>}
         </div>
       </div>
     </section>
