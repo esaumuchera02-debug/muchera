@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { kenyanPhoneSchema } from "@/lib/project-schemas";
 import { PaymentProviderMark } from "@/components/site/PaymentProviderMark";
 import { reconcileProjectPayments, requestProjectPayment } from "@/lib/project-payments.functions";
 import { capturePayPalProjectInvoiceCheckout, createPayPalProjectInvoiceCheckout } from "@/lib/paypal-project-invoice.functions";
@@ -21,6 +22,7 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
   const createPayPal = useServerFn(createPayPalProjectInvoiceCheckout);
   const capturePayPal = useServerFn(capturePayPalProjectInvoiceCheckout);
   const returnHandled = useRef(false);
+  const [mpesaPhone, setMpesaPhone] = useState("");
   const [paypalCheckout, setPaypalCheckout] = useState<{ approvalUrl: string; amountKes: number; amountUsd: string; exchangeRate: number; expiresAt: string } | null>(null);
   const [paypalSecondsLeft, setPaypalSecondsLeft] = useState(0);
   const [paypalExpired, setPaypalExpired] = useState(false);
@@ -28,6 +30,18 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
   const [paypalReturnMessage, setPaypalReturnMessage] = useState<string | null>(null);
   const [paypalReturnError, setPaypalReturnError] = useState<string | null>(null);
   const [paypalReturnBusy, setPaypalReturnBusy] = useState(false);
+  const projectContact = useQuery({
+    queryKey: ["project-payment-contact", projectId],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("client_projects").select("contact_phone").eq("id", projectId).maybeSingle();
+      if (error) throw error;
+      return (data?.contact_phone as string | null) ?? "";
+    },
+    staleTime: 60_000,
+  });
+  useEffect(() => {
+    if (projectContact.data) setMpesaPhone(current => current || projectContact.data || "");
+  }, [projectContact.data]);
   const quotes = useQuery({
     queryKey: ["project-payment-quotes", projectId],
     queryFn: async () => {
@@ -134,7 +148,7 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
   const nextType = accepted?.payment_plan === "full_upfront" ? "full" : depositPaid ? "balance" : "deposit";
   const nextAmount = accepted ? nextType === "full" ? Number(accepted.total_amount) : nextType === "deposit" ? Math.ceil(Number(accepted.total_amount) / 2) : Number(accepted.total_amount) - Math.ceil(Number(accepted.total_amount) / 2) : 0;
   const mutation = useMutation({
-    mutationFn: (paymentType: "deposit" | "full" | "balance") => request({ data: { quoteId: accepted!.id, paymentType } }),
+    mutationFn: (paymentType: "deposit" | "full" | "balance") => request({ data: { quoteId: accepted!.id, paymentType, phone: mpesaPhone.trim() || undefined } }),
     onSuccess: async () => {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["project-payments", projectId] }),
@@ -166,8 +180,8 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
         {!compact && quotePayments.length > 0 && <div className="mt-4 space-y-2">{quotePayments.map(item => <article key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{label(item.payment_type)} · {money(Number(item.amount))}</p><p className="text-xs text-muted-foreground">{item.payment_method === "paypal" ? "PayPal" : "M-PESA"}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{item.status === "paid" ? "Paid" : isPayPalTimedOut(item) ? "PayPal checkout timed out" : item.status === "pending" ? `Awaiting ${item.payment_method === "paypal" ? "PayPal" : "M-PESA"}` : "Failed"}</span></div>{item.mpesa_receipt && <p className="mt-2 text-xs">Safaricom receipt: <strong>{item.mpesa_receipt}</strong></p>}{(item.status === "failed" || isPayPalTimedOut(item)) && (item.result_description || isPayPalTimedOut(item)) && <p className="mt-2 text-xs text-muted-foreground">{isPayPalTimedOut(item) ? "This checkout is no longer active. You can safely start a new one." : item.result_description}</p>}{item.status === "paid" && item.receipt_email_status && <p className="mt-2 text-xs text-muted-foreground">{item.receipt_email_status === "sent" ? "Email receipt sent." : item.receipt_email_status === "pending" || item.receipt_email_status === "not_sent" ? "Preparing your email receipt…" : item.receipt_email_status === "failed" ? "Payment confirmed. The email receipt could not be sent; please contact the studio." : "Payment confirmed. Email receipt is unavailable for this address."}</p>}</article>)}</div>}
     {settled ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm font-medium">This invoice is fully paid. {compact ? "No further payment is due." : "Your payment history is shown above."}</p> : <div className="mt-4">
       <p className="text-sm">{pending ? "A payment is already pending for this invoice. Complete it or wait for the checkout to expire before trying again." : nextType === "balance" ? "Your deposit is confirmed. Pay the remaining balance before final delivery." : nextType === "full" ? "The full invoice amount is due under the accepted payment terms." : "Your 50% commencement deposit is due under the accepted payment terms."}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="outline" size="pill" disabled={pending || mutation.isPending || paypalMutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => mutation.mutate(nextType)}>
+      <div className="mt-3 max-w-sm space-y-2">\n        <label htmlFor={`project-mpesa-phone-${projectId}`} className="text-sm font-medium">M-PESA phone number</label>\n        <input id={`project-mpesa-phone-${projectId}`} type="tel" inputMode="tel" autoComplete="tel" value={mpesaPhone} onChange={event => setMpesaPhone(event.target.value)} placeholder="07XX XXX XXX" className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring" aria-describedby={`project-mpesa-help-${projectId}`} />\n        <p id={`project-mpesa-help-${projectId}`} className="text-xs text-muted-foreground">Enter a Kenyan number (07…, 01… or 254…). This number receives the STK prompt. You can use a different number for this payment.</p>\n      </div>\n      <div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="outline" size="pill" disabled={pending || mutation.isPending || paypalMutation.isPending || (nextType === "balance" && !depositPaid) || !kenyanPhoneSchema.safeParse(mpesaPhone).success}>
           <><PaymentProviderMark provider="mpesa" />{mutation.isPending ? "Sending prompt…" : studio ? `Send M-PESA · ${money(nextAmount)}` : `Pay with M-PESA · ${money(nextAmount)}`}</>
         </Button>
         <Button variant="brand" size="pill" disabled={pending || mutation.isPending || paypalMutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => paypalMutation.mutate(nextType)}>
@@ -184,7 +198,7 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
         <Button className="mt-3 w-full sm:w-auto" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>
       </div>}
       {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}{paypalMutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{paypalMutation.error instanceof Error ? paypalMutation.error.message : "PayPal checkout could not be started."}</p>}
-      <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number saved with this project. PayPal opens a secure PayPal-hosted checkout. Do not start another payment while one is pending.</p>
+      <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number entered above. PayPal opens a secure PayPal-hosted checkout and does not require a phone number. Do not start another payment while one is pending.</p>
     </div>}
     {studio && <p className="mt-3 text-xs text-muted-foreground">Studio view: the same verified payment status is visible here and in the client portal.</p>}
   </section>;
