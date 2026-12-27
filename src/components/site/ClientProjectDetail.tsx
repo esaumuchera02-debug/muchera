@@ -36,6 +36,17 @@ export function ClientProjectDetail({ id }: { id: string }) {
     },
     refetchInterval: 15000,
   });
+  const paymentHistory = useQuery({
+    queryKey: ["project-payments", id],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("project_payments")
+        .select("id,payment_type,amount,status,payment_method,mpesa_receipt,created_at,paid_at")
+        .eq("project_id", id).order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Array<{id:string;payment_type:"deposit"|"full"|"balance";amount:number;status:"pending"|"paid"|"failed";payment_method:"mpesa"|"paypal"|null;mpesa_receipt:string|null;created_at:string;paid_at:string|null}>;
+    },
+    refetchInterval: 10000,
+  });
   const profile = useQuery(studioProfileQuery);
   const studioWhatsApp = profile.data?.whatsapp_number ? `https://wa.me/${profile.data.whatsapp_number.replace(/\D/g, "")}` : contact.whatsapp;
   const studioEmail = profile.data?.email ?? contact.email;
@@ -159,7 +170,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
               </> : quoteSummary.data?.status === "accepted" ? <>
                 <h2 className="mt-2 font-display text-xl font-semibold">{project.status==="client_review" ? "Review the latest work" : "Your project agreement is active"}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">{project.status==="client_review" ? "The studio has shared work for your approval." : "Your accepted quote is locked. Continue to payment to settle the next amount due."}</p>
-                <Button type="button" variant="brand" size="pill" className="mt-4" onClick={()=>setActiveTab(project.status==="client_review" ? "review" : "payment")}>{project.status==="client_review" ? "Review work" : "Continue to payment"} <Check className="h-4 w-4"/></Button>
+                {project.status!=="client_review" && ["discuss","direct","upfront"].includes(project.payment_preference) ? <div className="mt-4"><ProjectPayments projectId={id} studio={studio} compact/></div> : <Button type="button" variant="brand" size="pill" className="mt-4" onClick={()=>setActiveTab(project.status==="client_review" ? "review" : "payment")}>{project.status==="client_review" ? "Review work" : "Continue to payment"} <Check className="h-4 w-4"/></Button>}
               </> : <>
                 <h2 className="mt-2 font-display text-xl font-semibold">{statusLabel(project.status)}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">The studio will update this space when your next action is ready.</p>
@@ -177,7 +188,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
           </div>}
           {activeTab === "payment" && <section className="space-y-4">
             <div className="rounded-2xl border border-line bg-card p-4 sm:p-5"><h2 className="font-display text-xl font-semibold">Payment & agreement</h2><p className="mt-1 text-sm text-muted-foreground">Your accepted quote, contract, invoice and verified payment history.</p><ProjectQuotes projectId={id} studio={studio} project={{title:project.title,contact_name:project.contact_name,contact_email:project.contact_email,payment_preference:project.payment_preference}} /></div>
-            {["discuss","direct","upfront"].includes(project.payment_preference) && <ProjectPayments projectId={id} studio={studio}/>}
+                        {paymentHistory.isLoading ? <p className="text-sm text-muted-foreground">Loading payment history…</p> : paymentHistory.isError ? <p role="alert" className="text-sm text-destructive">Payment history could not be loaded. Refresh and try again.</p> : <section className="rounded-2xl border border-line bg-card p-4 sm:p-5"><h3 className="font-semibold">Payment history</h3>{paymentHistory.data?.length ? <div className="mt-3 space-y-2">{paymentHistory.data.map(item=><article key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-3"><div><p className="text-sm font-semibold">{item.payment_type==="deposit" ? "50% deposit" : item.payment_type==="balance" ? "50% balance" : "Full payment"} · KES {Number(item.amount).toLocaleString("en-KE")}</p><p className="mt-1 text-xs text-muted-foreground">{item.payment_method==="paypal" ? "PayPal" : item.payment_method==="mpesa" ? "M-PESA" : "Payment"} · {new Date(item.created_at).toLocaleString("en-KE",{timeZone:"Africa/Nairobi",dateStyle:"medium",timeStyle:"short"})}</p>{item.mpesa_receipt && <p className="mt-1 text-xs text-muted-foreground">Receipt: {item.mpesa_receipt}</p>}</div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium capitalize">{item.status}</span></article>)}</div> : <p className="mt-3 text-sm text-muted-foreground">No payments recorded yet.</p>}</section>}
           </section>}
           {activeTab === "review" && (project.status==="client_review" || project.status==="delivered") && <section className="space-y-4">
             <div className="rounded-2xl border border-line bg-card p-4 sm:p-5"><h2 className="font-display text-xl font-semibold">{reviewTitle}</h2><p className="mt-1 text-sm text-muted-foreground">Review versions, leave precise feedback and record your decision.</p><ProjectArtworkReview projectId={id} studio={studio} reviewType={reviewType}/></div>
