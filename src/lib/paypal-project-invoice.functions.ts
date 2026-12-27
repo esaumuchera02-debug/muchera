@@ -133,18 +133,17 @@ export const createPayPalProjectInvoiceCheckout = createServerFn({ method: "POST
         await settleProjectPayPalSession(db, priorSession, recovered);
         throw new Error("Your previous PayPal payment has been confirmed. Refresh the invoice.");
       }
-      if (priorOrder.status === "CREATED" && new Date(priorSession.expires_at).getTime() > Date.now()) {
+      if (priorOrder.status === "CREATED") {
         const approvalUrl = priorOrder.links?.find((link: any) => link.rel === "approve" || link.rel === "payer-action")?.href;
         if (approvalUrl) return { sessionId: priorSession.id, approvalUrl, amountKes: Number(priorSession.amount_kes), amountUsd: priorSession.amount_usd, exchangeRate: Number(priorSession.exchange_rate), expiresAt: priorSession.expires_at };
         throw new Error("The existing PayPal checkout is still active. Reopen the invoice and check its status; do not create another payment.");
       }
-      if (priorOrder.status === "CREATED" && new Date(priorSession.expires_at).getTime() <= Date.now()) {
-        const { error: expireError } = await db.from("paypal_payment_sessions").update({ status: "expired", updated_at: new Date().toISOString() })
-          .eq("id", priorSession.id).eq("status", "created");
-        if (expireError) throw new Error("The expired checkout could not be safely closed. Do not start another payment yet.");
-        const { error: ledgerError } = await db.from("project_payments").update({ status: "failed", result_description: "PayPal confirmed the order was not approved before expiry.", updated_at: new Date().toISOString() })
-          .eq("id", existing.id).eq("status", "pending");
-        if (ledgerError) throw new Error("The previous checkout was closed, but its ledger needs reconciliation before retrying.");
+      if (priorOrder.status === "VOIDED") {
+        const now = new Date().toISOString();
+        const { error: expireError } = await db.from("paypal_payment_sessions").update({ status: "expired", updated_at: now }).eq("id", priorSession.id).in("status", ["created", "approved"]);
+        if (expireError) throw new Error("PayPal voided the order, but Muchera could not close its session. Do not start another payment yet.");
+        const { error: ledgerError } = await db.from("project_payments").update({ status: "failed", result_description: "PayPal confirmed this checkout was voided.", updated_at: now }).eq("id", existing.id).eq("status", "pending");
+        if (ledgerError) throw new Error("PayPal voided the checkout, but its invoice ledger needs reconciliation.");
       } else {
         throw new Error("The previous PayPal payment is still being reconciled. Do not start another checkout.");
       }
@@ -220,21 +219,17 @@ export const capturePayPalProjectInvoiceCheckout = createServerFn({ method: "POS
       const captured = await capturePayPalOrder(session.paypal_order_id);
       return settleProjectPayPalSession(db, session, captured);
     }
-    if (new Date(session.expires_at).getTime() <= Date.now() && order.status === "CREATED") {
+    if (order.status === "VOIDED") {
       const now = new Date().toISOString();
-      const { error: expireError } = await db.from("paypal_payment_sessions").update({ status: "expired", updated_at: now })
-        .eq("id", session.id).eq("status", "created");
-      if (expireError) throw new Error("The expired PayPal checkout could not be closed. Please retry the status check.");
+      const { error: expireError } = await db.from("paypal_payment_sessions").update({ status: "expired", updated_at: now }).eq("id", session.id).in("status", ["created", "approved"]);
+      if (expireError) throw new Error("PayPal voided the order, but Muchera could not close its session. Please retry the status check.");
       const paymentId = session.metadata?.project_payment_id;
       if (typeof paymentId === "string") {
-        const { error: ledgerError } = await db.from("project_payments").update({
-          status: "failed", result_description: "PayPal confirmed the order was not approved before expiry.", updated_at: now,
-        }).eq("id", paymentId).eq("paypal_session_id", session.id).eq("status", "pending");
-        if (ledgerError) throw new Error("The checkout expired, but its invoice ledger needs reconciliation.");
+        const { error: ledgerError } = await db.from("project_payments").update({ status: "failed", result_description: "PayPal confirmed this checkout was voided.", updated_at: now }).eq("id", paymentId).eq("paypal_session_id", session.id).eq("status", "pending");
+        if (ledgerError) throw new Error("PayPal voided the checkout, but its invoice ledger needs reconciliation.");
       }
       return { completed: false, expired: true, amountKes: Number(session.amount_kes) };
     }
-    if (order.status === "VOIDED") throw new Error("PayPal confirms this checkout was voided. You may safely start a new payment.");
-    throw new Error("PayPal has not completed this payment yet. Return to PayPal or check again shortly.");
+    throw new Error("PayPal still shows this checkout as active. Complete it or check again later; do not start another payment.");
 
   });
