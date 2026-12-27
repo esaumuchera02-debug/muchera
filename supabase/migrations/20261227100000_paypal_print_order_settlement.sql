@@ -36,6 +36,7 @@ declare
   v_order public.print_orders%rowtype;
   v_payment public.print_order_payments%rowtype;
   v_now timestamptz := now();
+  v_already_settled boolean := false;
 begin
   if auth.role() is distinct from 'service_role' then
     raise exception 'Not authorized to settle PayPal print payments';
@@ -50,6 +51,9 @@ begin
   where id = p_session_id and flow_type = 'print_order'
   for update;
   if not found then raise exception 'PayPal print checkout session not found'; end if;
+  if v_session.status not in ('created','approved','completed') then
+    raise exception 'PayPal checkout session is not eligible for settlement';
+  end if;
 
   if v_session.amount_usd <> p_amount_usd then
     raise exception 'PayPal capture amount does not match the saved session';
@@ -79,6 +83,7 @@ begin
   for update;
 
   if found then
+    v_already_settled := true;
     if v_payment.status <> 'paid' or v_payment.amount <> v_session.amount_kes then
       raise exception 'Existing PayPal print ledger row needs administrator reconciliation';
     end if;
@@ -107,7 +112,7 @@ begin
 
   return jsonb_build_object(
     'success', true,
-    'already_settled', v_payment.created_at < v_now,
+    'already_settled', v_already_settled,
     'payment_id', v_payment.id,
     'order_id', v_order.id
   );
