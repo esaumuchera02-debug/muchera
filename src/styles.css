@@ -3789,27 +3789,30 @@ body { min-width: 320px; }
     overflow: hidden !important;
     padding-bottom: 0;
   }
+  /* Keep the composer as the final flex row, never as a viewport overlay.
+     The message list above it owns all remaining height and scrolls independently. */
   .connect-chat-open .connect-message-composer {
-    position: fixed !important;
-    inset: auto .5rem max(.5rem, env(safe-area-inset-bottom)) !important;
-    z-index: 100 !important;
+    position: relative !important;
+    inset: auto !important;
+    z-index: 20 !important;
     display: block !important;
-    flex: none !important;
-    width: auto !important;
+    flex: 0 0 auto !important;
+    align-self: center;
+    width: calc(100% - 1rem) !important;
     max-width: 48rem !important;
-    margin: 0 auto !important;
+    margin: .5rem auto max(.5rem, env(safe-area-inset-bottom)) !important;
     border: 1px solid var(--line);
     border-radius: 1.25rem;
     padding: .65rem .75rem;
     background: var(--card);
-    box-shadow: 0 12px 36px rgb(0 0 0 / 28%);
+    box-shadow: 0 12px 36px rgb(0 0 0 / 18%);
     transform: none !important;
   }
   .connect-chat-open .connect-message-list {
     flex: 1 1 0% !important;
     min-height: 0 !important;
-    padding-bottom: 7rem !important;
-    scroll-padding-bottom: 7rem;
+    padding-bottom: .75rem !important;
+    scroll-padding-bottom: .75rem;
   }
 }
 
