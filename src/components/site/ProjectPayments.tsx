@@ -130,7 +130,6 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
       setPaypalSecondsLeft(remaining);
       if (remaining === 0) {
         setPaypalExpired(true);
-        setPaypalCheckout(null);
         void client.invalidateQueries({ queryKey: ["project-payments", projectId] });
         void client.invalidateQueries({ queryKey: ["project-payment-quotes", projectId] });
       }
@@ -145,7 +144,8 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
   const fullPaid = quotePayments.some(item => item.payment_type === "full" && item.status === "paid");
   const balancePaid = quotePayments.some(item => item.payment_type === "balance" && item.status === "paid");
   const isPayPalTimedOut = (item: Payment) => item.status === "pending" && item.payment_method === "paypal" && Date.now() - new Date(item.created_at).getTime() >= 30 * 60 * 1000;
-  const pending = quotePayments.some(item => item.status === "pending" && !isPayPalTimedOut(item));
+  const pending = quotePayments.some(item => item.status === "pending");
+  const pendingPayPalPayment = quotePayments.find(item => item.status === "pending" && item.payment_method === "paypal" && item.paypal_session_id);
   const nextType = accepted?.payment_plan === "full_upfront" ? "full" : depositPaid ? "balance" : "deposit";
   const nextAmount = accepted ? nextType === "full" ? Number(accepted.total_amount) : nextType === "deposit" ? Math.ceil(Number(accepted.total_amount) / 2) : Number(accepted.total_amount) - Math.ceil(Number(accepted.total_amount) / 2) : 0;
   const mpesaPhoneValidation = kenyanPhoneSchema.safeParse(mpesaPhone);
@@ -165,6 +165,21 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
     mutationFn: (paymentType: "deposit" | "full" | "balance") => createPayPal({ data: { quoteId: accepted!.id, paymentType } }),
     onSuccess: (result) => { setPaypalCheckout(result); setPaypalLinkCopied(false); },
   });
+  const paypalStatusMutation = useMutation({
+    mutationFn: (sessionId: string) => capturePayPal({ data: { sessionId } }),
+    onSuccess: async (result) => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["project-payments", projectId] }),
+        client.invalidateQueries({ queryKey: ["project-payment-quotes", projectId] }),
+        client.invalidateQueries({ queryKey: ["projects"] }),
+        client.invalidateQueries({ queryKey: ["project", projectId] }),
+        client.invalidateQueries({ queryKey: ["client-invoices"] }),
+      ]);
+      if (result.completed) setPaypalReturnMessage("PayPal payment confirmed. Your invoice has been updated.");
+      else if (result.expired) setPaypalReturnMessage("PayPal confirms this checkout is no longer active. You can now choose M-PESA or start a new PayPal checkout.");
+      else setPaypalReturnMessage("PayPal still shows this checkout as pending. Your other payment options remain locked to prevent a duplicate payment.");
+    },
+  });
   if (quotes.isLoading || payments.isLoading) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><p className="text-sm text-muted-foreground">Loading payment status…</p></section>;
   if (quotes.isError || payments.isError) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><h2 className="font-display text-xl">Invoice payments</h2><p role="alert" className="mt-2 text-sm text-destructive">We couldn’t load your payment details right now. Your payment history has not been changed. Please try again or contact the studio if the problem continues.</p><Button type="button" variant="outline" className="mt-4" disabled={quotes.isFetching || payments.isFetching} onClick={() => { void quotes.refetch(); void payments.refetch(); }}>{quotes.isFetching || payments.isFetching ? "Checking…" : "Try again"}</Button></section>;
   if (!accepted) return null;
@@ -179,9 +194,10 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
       {paypalReturnError && <p className="mt-2 text-xs text-destructive">{paypalReturnError}</p>}
       {paypalReturnSessionId && <Button type="button" variant="outline" size="pill" className="mt-3" disabled={paypalReturnBusy} onClick={() => void recoverPayPalReturn(paypalReturnSessionId)}>{paypalReturnBusy ? "Checking PayPal…" : "Check payment status again"}</Button>}
     </div>}
-        {!compact && quotePayments.length > 0 && <div className="mt-4 space-y-2">{quotePayments.map(item => <article key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{label(item.payment_type)} · {money(Number(item.amount))}</p><p className="text-xs text-muted-foreground">{item.payment_method === "paypal" ? "PayPal" : "M-PESA"}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{item.status === "paid" ? "Paid" : isPayPalTimedOut(item) ? "PayPal checkout timed out" : item.status === "pending" ? `Awaiting ${item.payment_method === "paypal" ? "PayPal" : "M-PESA"}` : "Failed"}</span></div>{item.mpesa_receipt && <p className="mt-2 text-xs">Safaricom receipt: <strong>{item.mpesa_receipt}</strong></p>}{(item.status === "failed" || isPayPalTimedOut(item)) && (item.result_description || isPayPalTimedOut(item)) && <p className="mt-2 text-xs text-muted-foreground">{isPayPalTimedOut(item) ? "This checkout is no longer active. You can safely start a new one." : item.result_description}</p>}{item.status === "paid" && item.receipt_email_status && <p className="mt-2 text-xs text-muted-foreground">{item.receipt_email_status === "sent" ? "Email receipt sent." : item.receipt_email_status === "pending" || item.receipt_email_status === "not_sent" ? "Preparing your email receipt…" : item.receipt_email_status === "failed" ? "Payment confirmed. The email receipt could not be sent; please contact the studio." : "Payment confirmed. Email receipt is unavailable for this address."}</p>}</article>)}</div>}
+        {!compact && quotePayments.length > 0 && <div className="mt-4 space-y-2">{quotePayments.map(item => <article key={item.id} className="rounded-xl border border-line p-3"><div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-medium">{label(item.payment_type)} · {money(Number(item.amount))}</p><p className="text-xs text-muted-foreground">{item.payment_method === "paypal" ? "PayPal" : "M-PESA"}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(item.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{item.status === "paid" ? "Paid" : item.status === "pending" ? `Awaiting ${item.payment_method === "paypal" ? "PayPal" : "M-PESA"}` : "Failed"}</span></div>{item.mpesa_receipt && <p className="mt-2 text-xs">Safaricom receipt: <strong>{item.mpesa_receipt}</strong></p>}{item.status === "failed" && item.result_description && <p className="mt-2 text-xs text-muted-foreground">{item.result_description}</p>}{item.status === "paid" && item.receipt_email_status && <p className="mt-2 text-xs text-muted-foreground">{item.receipt_email_status === "sent" ? "Email receipt sent." : item.receipt_email_status === "pending" || item.receipt_email_status === "not_sent" ? "Preparing your email receipt…" : item.receipt_email_status === "failed" ? "Payment confirmed. The email receipt could not be sent; please contact the studio." : "Payment confirmed. Email receipt is unavailable for this address."}</p>}</article>)}</div>}
+    {pendingPayPalPayment && <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4" role="status"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm font-semibold">PayPal payment pending</p><p className="mt-1 text-sm text-muted-foreground">{label(pendingPayPalPayment.payment_type)} · {money(Number(pendingPayPalPayment.amount))}</p><p className="mt-1 text-xs text-muted-foreground">Started {new Date(pendingPayPalPayment.created_at).toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" })} EAT. M-PESA stays locked until PayPal confirms this checkout cannot complete or the payment is verified.</p></div><Button type="button" variant="outline" size="pill" disabled={paypalStatusMutation.isPending} onClick={() => void paypalStatusMutation.mutateAsync(pendingPayPalPayment.paypal_session_id!)}>{paypalStatusMutation.isPending ? "Checking PayPal…" : "Check PayPal status"}</Button></div>{paypalStatusMutation.isError && <p role="alert" className="mt-2 text-xs text-destructive">{paypalStatusMutation.error instanceof Error ? paypalStatusMutation.error.message : "Could not verify PayPal status. The payment remains locked for safety."}</p>}</div>}
     {settled ? <p className="mt-4 rounded-xl bg-muted/50 p-4 text-sm font-medium">This invoice is fully paid. {compact ? "No further payment is due." : "Your payment history is shown above."}</p> : <div className="mt-4">
-      <p className="text-sm">{pending ? "A payment is already pending for this invoice. Complete it or wait for the checkout to expire before trying again." : nextType === "balance" ? "Your deposit is confirmed. Pay the remaining balance before final delivery." : nextType === "full" ? "The full invoice amount is due under the accepted payment terms." : "Your 50% commencement deposit is due under the accepted payment terms."}</p>
+      <p className="text-sm">{pending ? "A payment is already pending for this invoice. Check its status or complete the existing checkout before trying another method." : nextType === "balance" ? "Your deposit is confirmed. Pay the remaining balance before final delivery." : nextType === "full" ? "The full invoice amount is due under the accepted payment terms." : "Your 50% commencement deposit is due under the accepted payment terms."}</p>
       <div className="mt-3 max-w-sm space-y-2">
         <label htmlFor={`project-mpesa-phone-${projectId}`} className="text-sm font-medium">M-PESA phone number</label>
         <input id={`project-mpesa-phone-${projectId}`} type="tel" inputMode="tel" autoComplete="tel" value={mpesaPhone} onChange={event => setMpesaPhone(event.target.value)} placeholder="07XX XXX XXX" className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring" aria-describedby={`project-mpesa-help-${projectId}`} aria-invalid={!mpesaPhoneValidation.success} />
@@ -196,24 +212,24 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
           <><PaymentProviderMark provider="paypal" />{paypalMutation.isPending ? (studio ? "Creating PayPal link…" : "Opening PayPal…") : studio ? `Create PayPal link · ${money(nextAmount)}` : `Pay with PayPal · ${money(nextAmount)}`}</>
         </Button>
       </div>
-      {paypalExpired && <p role="status" className="mt-4 rounded-xl border border-line bg-muted/30 p-3 text-sm">This PayPal checkout timed out after 30 minutes. No new payment was taken. You can start a fresh checkout below.</p>}
+      {paypalExpired && <p role="status" className="mt-4 rounded-xl border border-line bg-muted/30 p-3 text-sm">The 30-minute Muchera checkout window has elapsed. This does not cancel the PayPal order itself, so payment methods remain locked until PayPal confirms its final status. Use “Check PayPal status” above.</p>}
       {paypalCheckout && <div className="mt-4 rounded-xl border border-line bg-muted/30 p-4">
         <p className="text-sm font-semibold">PayPal checkout amount</p>
         <p className="mt-1 text-lg font-semibold">{money(paypalCheckout.amountKes)} · USD {Number(paypalCheckout.amountUsd).toFixed(2)}</p>
         <p className="mt-1 text-xs text-muted-foreground">Locked exchange rate: 1 KES = {paypalCheckout.exchangeRate.toFixed(8)} USD. The amount will not change during this checkout.</p>
-        <p className="mt-3 flex items-center gap-2 text-sm font-semibold tabular-nums"><span className="inline-block h-2 w-2 rounded-full bg-[var(--admin-accent)]" />Checkout expires in {Math.floor(paypalSecondsLeft / 60).toString().padStart(2, "0")}:{(paypalSecondsLeft % 60).toString().padStart(2, "0")}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Complete payment before the timer reaches zero. If it expires, return here to start again.</p>
+        <p className="mt-3 flex items-center gap-2 text-sm font-semibold tabular-nums"><span className="inline-block h-2 w-2 rounded-full bg-[var(--admin-accent)]" />{paypalSecondsLeft > 0 ? `Muchera checkout window · ${Math.floor(paypalSecondsLeft / 60).toString().padStart(2, "0")}:${(paypalSecondsLeft % 60).toString().padStart(2, "0")}` : "Muchera checkout window elapsed · verifying PayPal status"}</p>
+        <p className="mt-1 text-xs text-muted-foreground">The timer is a Muchera status-check reminder, not a cancellation of the PayPal order. Payment options stay locked until PayPal confirms the final status.</p>
         {studio ? <div className="mt-3 space-y-2">
           <p className="text-sm font-medium">Share this secure PayPal link with the client.</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="brand" size="pill" onClick={() => { void navigator.clipboard.writeText(paypalCheckout.approvalUrl).then(() => setPaypalLinkCopied(true)).catch(() => setPaypalLinkCopied(false)); }}> {paypalLinkCopied ? "Link copied" : "Copy PayPal link"}</Button>
           </div>
           <input aria-label="PayPal payment link" readOnly value={paypalCheckout.approvalUrl} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs text-muted-foreground" onFocus={event => event.currentTarget.select()} />
-          <p className="text-xs text-muted-foreground">The client completes payment in their own PayPal session. This link expires with the checkout timer above.</p>
+          <p className="text-xs text-muted-foreground">The client completes payment in their own PayPal session. The Muchera timer is not a PayPal cancellation. The client completes payment in their own PayPal session.</p>
         </div> : <Button className="mt-3 w-full sm:w-auto" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>}
       </div>}
       {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}{paypalMutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{paypalMutation.error instanceof Error ? paypalMutation.error.message : "PayPal checkout could not be started."}</p>}
-      <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number entered above. {studio ? "Create a PayPal link to share with the client; they complete payment themselves." : "PayPal opens a secure PayPal-hosted checkout and does not require a phone number."} Do not start another payment while one is pending.</p>
+      <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number entered above. {studio ? "Create a PayPal link to share with the client; they complete payment themselves." : "PayPal opens a secure PayPal-hosted checkout and does not require a phone number."} Do not start another payment while one is pending. A local timer cannot cancel a PayPal-hosted order.</p>
     </div>}
     {studio && <p className="mt-3 text-xs text-muted-foreground">Studio view: the same verified payment status is visible here and in the client portal.</p>}
   </section>;
