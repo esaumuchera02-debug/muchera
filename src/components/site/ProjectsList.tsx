@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, Check, Clock3, Download, FolderOpen, RefreshCw, Sparkles } from "lucide-react";
+import { ArrowUpRight, Check, Clock3, Download, FolderOpen, RefreshCw, Search, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { projectsQuery, statusLabel, deliveryFiles } from "@/lib/projects";
 import { projectStatuses, projectStatusLabels } from "@/lib/project-schemas";
@@ -36,6 +36,7 @@ export function ProjectsList({ studio = false }: { studio?: boolean }) {
   const query = useSuspenseQuery(projectsQuery(studio));
   const qc = useQueryClient();
   const [filter, setFilter] = useState<Filter>("all");
+  const [search,setSearch] = useState("");
   const [highlightId, setHighlightId] = useState("");
   useEffect(() => { const id = sessionStorage.getItem("client-new-project-highlight"); if (!id) return; setHighlightId(id); sessionStorage.removeItem("client-new-project-highlight"); const timer = window.setTimeout(() => setHighlightId(""), 3200); return () => window.clearTimeout(timer); }, []);
   const projects = query.data;
@@ -46,15 +47,21 @@ export function ProjectsList({ studio = false }: { studio?: boolean }) {
     needs: needsYou.length,
     delivered: projects.filter(project => project.status === "delivered").length,
   };
-  const rows = projects.filter(project => filter === "all" || (filter === "active" ? project.status !== "delivered" : filter === "delivered" ? project.status === "delivered" : needsYou.some(item => item.id === project.id)));
+  const rows = projects.filter(project => {
+    const matchesFilter=filter === "all" || (filter === "active" ? project.status !== "delivered" : filter === "delivered" ? project.status === "delivered" : needsYou.some(item => item.id === project.id));
+    const term=search.trim().toLowerCase();
+    const matchesSearch=!term || [project.title,project.description,project.service_slug,project.contact_name,project.contact_email].some(value=>String(value??"").toLowerCase().includes(term));
+    return matchesFilter&&matchesSearch;
+  });
   const syncAge = Math.max(0, Math.floor((Date.now() - query.dataUpdatedAt) / 60000));
   const syncLabel = query.isFetching ? "Syncing…" : syncAge < 1 ? "Synced just now" : `Synced ${syncAge} min ago`;
   return <section className="client-project-list" aria-label={studio ? "Studio projects" : "My submitted projects"}>
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{projects.length} {projects.length === 1 ? "project" : "projects"} in your workspace</p><button type="button" onClick={() => void qc.invalidateQueries({ queryKey: ["projects"] })} className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" aria-label="Sync projects"><span className={`h-2 w-2 rounded-full bg-[var(--admin-accent)] ${query.isFetching ? "animate-pulse" : ""}`} />{syncLabel}<RefreshCw className={`h-3.5 w-3.5 ${query.isFetching ? "animate-spin" : ""}`} /></button></div>
     {needsYou.length > 0 && <aside className="client-needs-you mb-5 rounded-2xl border p-4 sm:p-5"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[var(--admin-accent)]" /><h3 className="text-sm font-semibold">A few things need your attention</h3></div><div className="mt-3 grid gap-2 sm:grid-cols-2">{needsYou.slice(0, 4).map(project => <Link key={project.id} to="/projects/$project" params={{ project: project.id }} className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-background/70 px-3 py-2 text-sm transition-colors hover:bg-background"><span className="min-w-0"><span className="block truncate font-medium">{project.title}</span><span className="block text-xs text-muted-foreground">{project.status === "client_review" ? "Your feedback is needed" : project.status === "delivered" ? "Files are ready" : "Payment details to confirm"}</span></span><ArrowUpRight className="h-4 w-4 shrink-0" /></Link>)}</div></aside>}
+    <label className="relative mb-3 block"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder={studio?"Find a project or client…":"Search your projects…"} aria-label="Search projects" className="h-11 w-full rounded-xl border border-line bg-card pl-10 pr-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring"/></label>
     <div className="client-filter-row mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Filter projects">{(["all", "active", "needs", "delivered"] as const).map(key => <button key={key} type="button" aria-pressed={filter === key} onClick={() => setFilter(key)} className={`client-filter-chip ${filter === key ? "is-active" : ""}`}>{({all:"All",active:"In progress",needs:"Needs you",delivered:"Delivered"})[key]} <span>{counts[key]}</span></button>)}</div>
     {!projects.length && <div className="client-empty-state rounded-3xl border border-dashed px-5 py-12 text-center sm:p-12"><span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"><FolderOpen className="h-7 w-7" /></span><h3 className="mt-5 font-display text-2xl">Your projects will live here</h3><p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">Send us a brief and we’ll keep your updates, messages and finished files together in one place.</p><div className="mx-auto mt-7 grid max-w-2xl gap-4 text-left sm:grid-cols-3">{[["01","Send your brief"],["02","We confirm scope and pricing"],["03","Review and download"]].map(([n,label]) => <div key={n} className="rounded-2xl bg-muted/50 p-4"><span className="text-xs font-semibold text-[var(--admin-accent)]">{n}</span><p className="mt-2 text-sm font-medium">{label}</p></div>)}</div><Link to="/projects" search={{tab:"new"}} className="mt-7 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground transition-transform hover:-translate-y-0.5 active:scale-[.98]">Start your first project <ArrowUpRight className="h-4 w-4" /></Link></div>}
-    {projects.length > 0 && rows.length === 0 && <div className="rounded-2xl border border-dashed p-8 text-center"><p className="font-medium">Nothing in this filter yet</p><p className="mt-1 text-sm text-muted-foreground">Try another view to see your projects.</p></div>}
+    {projects.length > 0 && rows.length === 0 && <div className="rounded-2xl border border-dashed p-8 text-center"><p className="font-medium">{search.trim()?"No matching projects":"Nothing in this filter yet"}</p><p className="mt-1 text-sm text-muted-foreground">{search.trim()?"Try a different project name, service or client detail.":"Try another view to see your projects."}</p></div>}
     <div className="grid gap-3">{rows.map((project, index) => {
       const service = serviceCatalog.find(item => item.slug === project.service_slug)?.name ?? "Studio project";
       const step = stageOrder.indexOf(project.status as typeof stageOrder[number]);
