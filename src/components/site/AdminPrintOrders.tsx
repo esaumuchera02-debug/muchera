@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, RefreshCw, Truck, Store, PackageCheck } from "lucide-react";
+import { useState } from "react";
+import { AlertCircle, CheckCircle2, FileText, RefreshCw, Search, Truck, Store, PackageCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { createPrintArtworkDownload, updatePrintOrderStatus } from "@/lib/print-checkout.functions";
@@ -17,6 +18,8 @@ function nextStatuses(status:string):WorkflowStatus[]{
 }
 export function AdminPrintOrders(){
   const qc=useQueryClient();
+  const [search,setSearch]=useState("");
+  const [filter,setFilter]=useState<"all"|"action"|"production"|"completed"|"cancelled">("all");
   async function changeStatus(orderId:string,status:WorkflowStatus){
     if(status==="cancelled"&&!window.confirm("Cancel this print order? A status email will be sent to the customer."))return;
     try{
@@ -41,9 +44,19 @@ export function AdminPrintOrders(){
     if(error)throw error;
     return data as any[];
   },refetchInterval:20000});
-  return <section>
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">PRINT STUDIO / ONLINE</p><h2 className="mt-1 font-display text-2xl">Online print orders</h2><p className="mt-1 text-sm text-muted-foreground">Orders placed on the website, verified M-Pesa payment and production progress.</p></div><Button variant="outline" size="pill" onClick={()=>void orders.refetch()}><RefreshCw className="mr-2 h-4 w-4"/>Refresh</Button></div>
-    {orders.isLoading?<div className="rounded-2xl border p-8 text-sm text-muted-foreground">Loading online orders…</div>:orders.isError?<div role="alert" className="rounded-2xl border border-destructive/30 p-6 text-sm text-destructive">Online orders could not be loaded. Confirm that the online print orders database migration has been applied.</div>:!orders.data?.length?<div className="rounded-2xl border border-dashed p-10 text-center"><FileText className="mx-auto h-8 w-8 text-muted-foreground"/><h3 className="mt-3 font-semibold">No online orders yet</h3><p className="mt-1 text-sm text-muted-foreground">New website orders will appear here.</p></div>:<div className="grid gap-3">{orders.data.map(order=>{
+  const allOrders=orders.data??[];
+  const counts={all:allOrders.length,action:allOrders.filter(order=>["awaiting_payment","payment_pending","paid","payment_failed"].includes(order.status)||order.status_email_status==="failed").length,production:allOrders.filter(order=>["processing","ready"].includes(order.status)).length,completed:allOrders.filter(order=>order.status==="completed").length,cancelled:allOrders.filter(order=>order.status==="cancelled").length};
+  const visibleOrders=allOrders.filter(order=>{
+    const term=search.trim().toLowerCase();
+    const matchesSearch=!term||[order.order_number,order.customer_name,order.customer_email,order.customer_phone,...(order.items??[]).map((item:any)=>item.name)].some(value=>String(value??"").toLowerCase().includes(term));
+    const matchesFilter=filter==="all"||(filter==="action"?["awaiting_payment","payment_pending","paid","payment_failed"].includes(order.status)||order.status_email_status==="failed":filter==="production"?["processing","ready"].includes(order.status):order.status===filter);
+    return matchesSearch&&matchesFilter;
+  });
+  return <section className="space-y-5">
+    <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">ORDER OPERATIONS</p><h2 className="mt-1 font-display text-2xl">Print orders</h2><p className="mt-1 text-sm text-muted-foreground">One queue for review, payment checks, production and handover.</p></div><Button variant="outline" size="pill" onClick={()=>void orders.refetch()} disabled={orders.isFetching}><RefreshCw className={`mr-2 h-4 w-4 ${orders.isFetching?"animate-spin":""}`}/>Refresh</Button></div>
+    <div className="grid grid-cols-2 gap-2 xl:grid-cols-4"><div className="rounded-2xl border bg-card p-3 sm:p-4"><p className="text-xs text-muted-foreground">All orders</p><p className="mt-1 text-2xl font-semibold tabular-nums">{counts.all}</p></div><div className="rounded-2xl border bg-card p-3 sm:p-4"><p className="flex items-center gap-1 text-xs text-muted-foreground"><AlertCircle className="h-3.5 w-3.5"/>Needs attention</p><p className="mt-1 text-2xl font-semibold tabular-nums">{counts.action}</p></div><div className="rounded-2xl border bg-card p-3 sm:p-4"><p className="text-xs text-muted-foreground">In production</p><p className="mt-1 text-2xl font-semibold tabular-nums">{counts.production}</p></div><div className="rounded-2xl border bg-card p-3 sm:p-4"><p className="flex items-center gap-1 text-xs text-muted-foreground"><CheckCircle2 className="h-3.5 w-3.5"/>Completed</p><p className="mt-1 text-2xl font-semibold tabular-nums">{counts.completed}</p></div></div>
+    <div className="rounded-2xl border bg-card p-3 sm:p-4"><label className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"/><input value={search} onChange={event=>setSearch(event.target.value)} placeholder="Search order number, customer or item…" className="h-11 w-full rounded-xl border border-input bg-background pl-10 pr-3 text-sm outline-none transition focus-visible:ring-2 focus-visible:ring-ring" aria-label="Search print orders"/></label><div className="mt-3 flex gap-2 overflow-x-auto pb-1">{(["all","action","production","completed","cancelled"] as const).map(value=><button key={value} type="button" aria-pressed={filter===value} onClick={()=>setFilter(value)} className={`shrink-0 rounded-full border px-3 py-2 text-xs font-semibold transition ${filter===value?"border-foreground bg-foreground text-background":"border-line bg-background text-muted-foreground hover:text-foreground"}`}>{({all:"All",action:"Needs attention",production:"In production",completed:"Completed",cancelled:"Cancelled"})[value]} <span className="ml-1 tabular-nums opacity-70">{counts[value]}</span></button>)}</div></div>
+    {orders.isLoading?<div className="rounded-2xl border p-8 text-sm text-muted-foreground">Loading online orders…</div>:orders.isError?<div role="alert" className="rounded-2xl border border-destructive/30 p-6 text-sm text-destructive">Online orders could not be loaded. Confirm that the online print orders database migration has been applied.</div>:!orders.data?.length?<div className="rounded-2xl border border-dashed p-10 text-center"><FileText className="mx-auto h-8 w-8 text-muted-foreground"/><h3 className="mt-3 font-semibold">No online orders yet</h3><p className="mt-1 text-sm text-muted-foreground">New website orders will appear here.</p></div>:<div className="grid gap-3">{visibleOrders.map(order=>{
       const next=nextStatuses(order.status) as WorkflowStatus[];
       const payment=paymentRows.data?.find(row=>row.order_id===order.id);
       const pendingAge=payment?.status==="pending"?Date.now()-new Date(payment.created_at).getTime():0;
@@ -65,6 +78,6 @@ export function AdminPrintOrders(){
         {order.status_email_status==="failed"&&<p className="mt-2 text-xs text-destructive">Customer status email failed. You can retry it above.</p>}
         {order.status_email_status==="sent"&&<p className="mt-2 text-xs text-muted-foreground">Customer notified by email.</p>}
       </article>;
-    })}</div>}
+    })}{visibleOrders.length===0&&<div className="rounded-2xl border border-dashed p-8 text-center"><FileText className="mx-auto h-7 w-7 text-muted-foreground"/><p className="mt-3 font-semibold">{allOrders.length?"No matching orders":"No online orders yet"}</p><p className="mt-1 text-sm text-muted-foreground">{allOrders.length?"Try another filter or search term.":"New website orders will appear here."}</p></div>}</div>}
   </section>;
 }
