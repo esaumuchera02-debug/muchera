@@ -528,6 +528,15 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
     if(order.status==="paid" || order.status==="processing" || order.status==="completed") throw new Error("This order has already been paid.");
     if(!["awaiting_payment","payment_pending","payment_failed"].includes(String(order.status))) throw new Error("This order is not eligible for another M-Pesa payment attempt. Contact Muchera if you need help.");
 
+    // An existing Safaricom prompt must be reconciled before we interact with
+    // a previous PayPal order; otherwise two already-submitted provider requests
+    // could both complete.
+    const {data:pendingMpesa,error:pendingMpesaError}=await db.from("print_order_payments")
+      .select("id").eq("order_id",order.id).eq("payment_method","mpesa").eq("status","pending")
+      .order("created_at",{ascending:false}).limit(1).maybeSingle();
+    if(pendingMpesaError) throw new Error("Could not verify an existing M-Pesa prompt. Check the order status before retrying.");
+    if(pendingMpesa) throw new Error("An M-Pesa prompt is already pending. Check its status before switching payment methods.");
+
     // Before falling back to M-Pesa, reconcile any PayPal order that may still
     // be payable even if Muchera's local checkout timer has elapsed.
     const {data:paypalSession,error:paypalLookupError}=await db.from("paypal_payment_sessions")
