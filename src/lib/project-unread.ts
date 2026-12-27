@@ -4,8 +4,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { projectsQuery } from "@/lib/projects";
 
 /** Live unread-message total for the signed-in client's Muchera Connect inbox. */
-export function useUnreadProjectMessageCount() {
-  const projects = useQuery(projectsQuery());
+export function useUnreadProjectMessageCount(studio = false) {
+  const projects = useQuery(projectsQuery(studio));
   const projectIds = useMemo(() => (projects.data ?? []).map(project => project.id), [projects.data]);
   // Depend on the stable IDs, not the array identity returned by React Query.
   const projectIdsKey = projectIds.join("|");
@@ -61,7 +61,7 @@ export function useUnreadProjectMessageCount() {
 
     void load();
     const channel = supabase
-      .channel("client-unread-message-badge")
+      .channel(`${studio ? "studio" : "client"}-unread-message-badge`)
       .on("postgres_changes", { event: "*", schema: "public", table: "project_messages" }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "project_message_reads" }, () => { void load(); })
       .subscribe();
@@ -71,7 +71,7 @@ export function useUnreadProjectMessageCount() {
       window.clearInterval(refresh);
       void supabase.removeChannel(channel);
     };
-  }, [projectIdsKey]);
+  }, [projectIdsKey, studio]);
 
   return count;
 }
