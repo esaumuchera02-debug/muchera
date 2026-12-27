@@ -113,6 +113,7 @@ function CheckoutPage() {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [attemptedContact, setAttemptedContact] = useState(false);
   const [slowPending, setSlowPending] = useState(false);
+  const paypalReturnHandledRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -214,6 +215,8 @@ function CheckoutPage() {
     const params = new URLSearchParams(window.location.search);
     const paypalState = params.get("paypal");
     if (paypalState !== "return" && paypalState !== "cancel") return;
+    if (paypalReturnHandledRef.current) return;
+    paypalReturnHandledRef.current = true;
     const orderId = params.get("order");
     const sessionId = params.get("session");
     const cleanUrl = () => {
