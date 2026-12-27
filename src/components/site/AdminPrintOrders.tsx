@@ -4,6 +4,7 @@ import { AlertCircle, CheckCircle2, FileText, RefreshCw, Search, Truck, Store, P
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { createPrintArtworkDownload, updatePrintOrderStatus } from "@/lib/print-checkout.functions";
+import { reconcilePaymentAsAdmin } from "@/lib/payment-reconciliation.functions";
 import { toast } from "sonner";
 
 const money=(value:number)=>`KES ${value.toLocaleString("en-KE")}`;
@@ -20,6 +21,15 @@ export function AdminPrintOrders(){
   const qc=useQueryClient();
   const [search,setSearch]=useState("");
   const [filter,setFilter]=useState<"all"|"action"|"production"|"completed"|"cancelled">("all");
+  async function reconcilePrintPayment(paymentId:string){
+    try{
+      const result=await reconcilePaymentAsAdmin({data:{ledger:"print",paymentId}});
+      if(result.status==="paid")toast.success("Safaricom confirmed payment. The order ledger has been settled.");
+      else if(result.status==="failed")toast.warning("Safaricom confirmed this payment attempt failed.");
+      else toast.info("Payment is still pending with Safaricom. Do not ask the customer to pay again.");
+      await Promise.all([qc.invalidateQueries({queryKey:["admin","print-orders"]}),qc.invalidateQueries({queryKey:["admin","print-order-payments"]})]);
+    }catch(error){toast.error(error instanceof Error?error.message:"Payment could not be reconciled.");}
+  }
   async function changeStatus(orderId:string,status:WorkflowStatus){
     if(status==="cancelled"&&!window.confirm("Cancel this print order? A status email will be sent to the customer."))return;
     try{
@@ -66,6 +76,7 @@ export function AdminPrintOrders(){
         <div className="mt-4 grid gap-3 border-t pt-4 text-xs sm:grid-cols-3"><div><span className="text-muted-foreground">Fulfilment</span><p className="mt-1 inline-flex items-center gap-1 font-medium">{order.fulfilment_method==="delivery"?<Truck className="h-3.5 w-3.5"/>:order.fulfilment_method==="matatu"?<PackageCheck className="h-3.5 w-3.5"/>:<Store className="h-3.5 w-3.5"/>}{order.fulfilment_method==="delivery"?"Rider delivery":order.fulfilment_method==="matatu"?"Matatu parcel":"Studio collection"}</p>{order.fulfilment_method==="delivery"&&order.delivery_zone&&<p className="mt-1 text-muted-foreground">{order.delivery_zone} · {order.delivery_address}{order.delivery_distance_km ? ` · ${Number(order.delivery_distance_km).toFixed(1)} km` : ""}</p>}{order.fulfilment_method==="matatu"&&<div className="mt-1 space-y-1 text-muted-foreground"><p>{order.matatu_destination} · {order.matatu_route}</p><p>Recipient: {order.matatu_recipient} · {order.matatu_recipient_phone}</p><p>Parcel fare collected separately by operator.</p></div>}</div><div><span className="text-muted-foreground">Turnaround</span><p className="mt-1 font-medium">{order.turnaround} · {order.preferred_date||"Date flexible"}</p></div><div><span className="text-muted-foreground">Payment</span><p className="mt-1 font-medium">{order.payment_phone||"—"}</p>
           <p className="mt-1 font-medium">{payment?.status==="paid"?"Verified · paid":payment?.status==="pending"?(delayedPayment?"Delayed · still pending":"Pending · reconciling"):payment?.status==="failed"?"Safaricom attempt failed":"No STK attempt recorded"}</p>
           {payment?.status==="pending"&&<p className="mt-1 text-[11px] leading-4 text-amber-700 dark:text-amber-400">Do not ask the customer to pay again while this attempt is unresolved.</p>}
+          {payment?.status==="pending"&&delayedPayment&&<Button type="button" size="sm" variant="outline" className="mt-2" onClick={()=>void reconcilePrintPayment(payment.id)}><RefreshCw className="mr-2 h-3.5 w-3.5"/>Check with Safaricom</Button>}
           {payment?.result_description&&<p className="mt-1 break-words text-[11px] leading-4 text-muted-foreground">Safaricom check: {payment.result_description}</p>}
           {payment?.mpesa_receipt&&<p className="mt-1 text-[11px] text-muted-foreground">Receipt: {payment.mpesa_receipt}</p>}
           {payment?.checkout_request_id&&<p className="mt-1 text-[10px] text-muted-foreground">Checkout ref: …{String(payment.checkout_request_id).slice(-8)}</p>}
