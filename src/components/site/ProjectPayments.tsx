@@ -207,7 +207,6 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
           <p className="text-sm font-medium">Share this secure PayPal link with the client.</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="brand" size="pill" onClick={() => { void navigator.clipboard.writeText(paypalCheckout.approvalUrl).then(() => setPaypalLinkCopied(true)).catch(() => setPaypalLinkCopied(false)); }}> {paypalLinkCopied ? "Link copied" : "Copy PayPal link"}</Button>
-            <Button type="button" variant="outline" size="pill" onClick={() => window.open(paypalCheckout.approvalUrl, "_blank", "noopener,noreferrer")}>Preview checkout</Button>
           </div>
           <input aria-label="PayPal payment link" readOnly value={paypalCheckout.approvalUrl} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs text-muted-foreground" onFocus={event => event.currentTarget.select()} />
           <p className="text-xs text-muted-foreground">The client completes payment in their own PayPal session. This link expires with the checkout timer above.</p>
