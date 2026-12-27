@@ -143,7 +143,6 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
   const depositPaid = quotePayments.some(item => item.payment_type === "deposit" && item.status === "paid");
   const fullPaid = quotePayments.some(item => item.payment_type === "full" && item.status === "paid");
   const balancePaid = quotePayments.some(item => item.payment_type === "balance" && item.status === "paid");
-  const isPayPalTimedOut = (item: Payment) => item.status === "pending" && item.payment_method === "paypal" && Date.now() - new Date(item.created_at).getTime() >= 30 * 60 * 1000;
   const pending = quotePayments.some(item => item.status === "pending");
   const pendingPayPalPayment = quotePayments.find(item => item.status === "pending" && item.payment_method === "paypal" && item.paypal_session_id);
   const nextType = accepted?.payment_plan === "full_upfront" ? "full" : depositPaid ? "balance" : "deposit";
