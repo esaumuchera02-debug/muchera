@@ -21,7 +21,6 @@ const promptText: Record<typeof prompts[number], string> = {
   Goal: "Goal: I want this project to help me…\n",
   Audience: "Audience: This is for…\n",
   Style: "Style: I like a look or feel that is…\n",
-  Deadline: "Deadline: I would ideally need this by…\n",
   References: "References: Examples or files I can share…\n",
 };
 function serviceIcon(department: string) { return department === "printing" ? Printer : department === "motion" ? Clapperboard : Palette; }
