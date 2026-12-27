@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, Clock3, Layers3, Palette, ShieldCheck, Video } from "lucide-react";
 import type { StudioService } from "@/lib/service-catalog";
 
@@ -47,7 +47,7 @@ export function CreativeServiceBuilder(props: Props) {
   const selectedTimeline = props.turnaround === "urgent" ? "Rush requested" : props.turnaround === "flexible" ? "Flexible timing" : "Standard timing";
   const payment = props.paymentPreference === "direct" ? "50/50 direct" : props.paymentPreference === "upfront" ? "100% upfront" : "Discuss after quote";
 
-  function Choice({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+  function Choice({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
     return <button type="button" onClick={onClick} aria-pressed={selected} className={`rounded-xl border p-3 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-service-accent ${selected ? "border-service-accent bg-paper shadow-sm ring-1 ring-service-accent/20" : "border-line bg-paper hover:border-service-accent/50"}`}>{children}</button>;
   }
 
