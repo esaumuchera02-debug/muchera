@@ -4,8 +4,6 @@ begin;
 alter table public.print_order_payments
   alter column phone drop not null,
   add column if not exists payment_method text not null default 'mpesa',
-  add column if not exists payment_reference text,
-  add column if not exists payment_notes text,
   add column if not exists recorded_by uuid references auth.users(id);
 
 -- Replace legacy phone/method checks so offline methods never need a fabricated phone.
@@ -31,11 +29,29 @@ alter table public.print_order_payments
   );
 
 alter table public.project_payments
-  add column if not exists payment_reference text,
-  add column if not exists payment_notes text,
   add column if not exists recorded_by uuid references auth.users(id);
 
-do $$
+-- Internal references and notes live in an admin-only audit table, not client-readable payment rows.
+create table if not exists public.offline_payment_audit (
+  id uuid primary key default gen_random_uuid(),
+  ledger text not null check (ledger in ('print','project')),
+  payment_id uuid not null,
+  payment_method text not null check (payment_method in ('cash','bank_transfer','direct_till')),
+  reference text,
+  notes text,
+  recorded_by uuid not null references auth.users(id),
+  recorded_at timestamptz not null default now(),
+  unique (ledger, payment_id)
+);
+alter table public.offline_payment_audit enable row level security;
+revoke all on public.offline_payment_audit from anon, authenticated;
+grant select on public.offline_payment_audit to authenticated;
+drop policy if exists "Studio admins read offline payment audit" on public.offline_payment_audit;
+create policy "Studio admins read offline payment audit"
+  on public.offline_payment_audit for select to authenticated
+  using (public.has_role(auth.uid(),'admin'));
+
+do $
 declare c record;
 begin
   for c in
@@ -84,12 +100,15 @@ begin
 
   insert into public.print_order_payments(
     order_id, amount, phone, status, result_code, result_description,
-    payment_method, payment_reference, payment_notes, recorded_by, paid_at, created_at, updated_at
+    payment_method, recorded_by, paid_at, created_at, updated_at
   ) values (
     v_order.id, v_order.total_amount, null, 'paid', 'OFFLINE_RECORDED',
     'Offline payment recorded by studio administrator.',
-    p_method, nullif(trim(p_reference),''), nullif(trim(p_notes),''), p_recorded_by, v_now, v_now, v_now
+    p_method, p_recorded_by, v_now, v_now, v_now
   ) returning id into v_payment_id;
+
+  insert into public.offline_payment_audit(ledger,payment_id,payment_method,reference,notes,recorded_by)
+    values ('print',v_payment_id,p_method,nullif(trim(p_reference),''),nullif(trim(p_notes),''),p_recorded_by);
 
   update public.print_orders set status = 'paid', paid_at = v_now, updated_at = v_now where id = v_order.id;
   return jsonb_build_object('success',true,'payment_id',v_payment_id,'order_id',v_order.id,'amount',v_order.total_amount,'paid_at',v_now);
@@ -152,13 +171,16 @@ begin
 
   insert into public.project_payments(
     project_id, quote_id, payment_type, amount, phone, status, payment_method,
-    payment_reference, payment_notes, recorded_by, created_by,
+    recorded_by, created_by,
     result_description, paid_at, created_at, updated_at
   ) values (
     v_project.id, v_quote.id, p_payment_type, v_amount, null, 'paid', p_method,
-    nullif(trim(p_reference),''), nullif(trim(p_notes),''), p_recorded_by, p_recorded_by,
+    p_recorded_by, p_recorded_by,
     'Offline payment recorded by studio administrator.', v_now, v_now, v_now
   ) returning id into v_payment_id;
+
+  insert into public.offline_payment_audit(ledger,payment_id,payment_method,reference,notes,recorded_by)
+    values ('project',v_payment_id,p_method,nullif(trim(p_reference),''),nullif(trim(p_notes),''),p_recorded_by);
 
   update public.client_projects
     set payment_stage = case when p_payment_type = 'deposit' then 'funded' else 'settled' end
