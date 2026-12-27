@@ -115,3 +115,41 @@ export const reconcilePayPalSessionAsAdmin = createServerFn({ method: "POST" })
     if (refreshError || !refreshed) throw new Error("PayPal was checked, but the updated session could not be loaded.");
     return { checked: true, status: refreshed.status, flowType: session.flow_type, amountKes: Number(session.amount_kes), captureId: captureInfo.id };
   });
+
+
+export const getAdminPayPalWebhookEvents = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({}).parse(input))
+  .handler(async ({ context }) => {
+    const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (roleError || !isAdmin) throw new Error("Only Muchera administrators can view PayPal webhook history.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: events, error } = await db.from("paypal_webhook_events")
+      .select("id,paypal_event_id,event_type,resource_id,processing_status,processing_error,received_at,processed_at")
+      .order("received_at", { ascending: false }).limit(30);
+    if (error) throw new Error("PayPal webhook history could not be loaded.");
+    const rows = events ?? [];
+    const resourceIds = [...new Set(rows.map((event: any) => event.resource_id).filter((value: any): value is string => typeof value === "string"))];
+    const [byCapture, byOrder] = resourceIds.length ? await Promise.all([
+      db.from("paypal_payment_sessions").select("id,paypal_capture_id").in("paypal_capture_id", resourceIds),
+      db.from("paypal_payment_sessions").select("id,paypal_order_id").in("paypal_order_id", resourceIds),
+    ]) : [{ data: [] }, { data: [] }];
+    const sessionByResource = new Map<string, string>();
+    for (const session of byCapture.data ?? []) if (session.paypal_capture_id) sessionByResource.set(session.paypal_capture_id, session.id);
+    for (const session of byOrder.data ?? []) if (session.paypal_order_id) sessionByResource.set(session.paypal_order_id, session.id);
+    return rows.map((event: any) => ({
+      id: event.id,
+      eventId: event.paypal_event_id,
+      eventType: event.event_type,
+      resourceId: event.resource_id,
+      status: event.processing_status,
+      error: event.processing_error,
+      receivedAt: event.received_at,
+      processedAt: event.processed_at,
+      sessionId: event.resource_id ? sessionByResource.get(event.resource_id) ?? null : null,
+    }));
+  });
