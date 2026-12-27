@@ -781,13 +781,38 @@ export const createPayPalPrintOrderCheckout = createServerFn({ method: "POST" })
       throw new Error("The saved print order has an invalid online payment amount.");
     }
 
+    // Local expiry alone does not release the provider reservation: a PayPal order
+    // can remain payable after our 30-minute browser session has elapsed.
     const { data: existing, error: existingError } = await db.from("paypal_payment_sessions")
-      .select("*").eq("print_order_id", order.id).in("status", ["created", "approved"]).gt("expires_at", new Date().toISOString())
+      .select("*").eq("print_order_id", order.id).in("status", ["created", "approved"])
       .order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (existingError) throw new Error("Could not verify an earlier PayPal checkout.");
-    const { getPayPalOrder, createPayPalOrder, getKesUsdRate, convertKesToUsd } = await import("@/lib/paypal.server");
+    const { getPayPalOrder, createPayPalOrder, getKesUsdRate, convertKesToUsd, capturePayPalOrder } = await import("@/lib/paypal.server");
+    const origin = "https://muchera.co.ke";
+    const resumePayPalOrder = async (session: any) => {
+      const paypalOrder = await createPayPalOrder({
+        sessionId: session.id,
+        amountUsd: Number(session.amount_usd).toFixed(2),
+        description: "Muchera print order " + order.order_number,
+        returnUrl: origin + "/checkout?paypal=return&order=" + order.id + "&session=" + session.id,
+        cancelUrl: origin + "/checkout?paypal=cancel&order=" + order.id + "&session=" + session.id,
+      });
+      const approvalUrl = paypalOrder.links?.find(link => link.rel === "approve" || link.rel === "payer-action")?.href;
+      if (!paypalOrder.id || !approvalUrl) throw new Error("PayPal checkout is still being prepared. Retry shortly; do not start another payment.");
+      const { error: updateError } = await db.from("paypal_payment_sessions").update({
+        paypal_order_id: paypalOrder.id,
+        expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
+        updated_at: new Date().toISOString(),
+      }).eq("id", session.id).in("status", ["created", "approved"]);
+      if (updateError) throw new Error("The PayPal order was created but could not be linked. Retry this same checkout; do not pay again.");
+      return { sessionId: session.id, approvalUrl, amountKes, amountUsd: session.amount_usd };
+    };
     if (existing) {
-      if (!existing.paypal_order_id) throw new Error("The previous PayPal checkout is still being prepared. Try again shortly.");
+      if (!existing.paypal_order_id) {
+        // PayPal-Request-Id is derived from sessionId in createPayPalOrder, so
+        // repeating this request recovers the same provider order after a timeout.
+        return await resumePayPalOrder(existing);
+      }
       let prior;
       try { prior = await getPayPalOrder(existing.paypal_order_id); }
       catch { throw new Error("Could not verify the previous PayPal checkout. Do not start another payment yet."); }
@@ -804,7 +829,6 @@ export const createPayPalPrintOrderCheckout = createServerFn({ method: "POST" })
         throw new Error("Your PayPal payment is confirmed. Refresh the order status.");
       }
       if (prior.status === "APPROVED") {
-        const { capturePayPalOrder } = await import("@/lib/paypal.server");
         const captured = await capturePayPalOrder(existing.paypal_order_id);
         const purchase = captured.purchase_units?.find(unit => unit.reference_id === existing.id);
         const capture = purchase?.payments?.captures?.find(item => item.status === "COMPLETED");
@@ -818,12 +842,17 @@ export const createPayPalPrintOrderCheckout = createServerFn({ method: "POST" })
         throw new Error("Your PayPal payment is confirmed. Refresh the order status.");
       }
       if (prior.status === "CREATED") {
-        const approvalUrl = prior.links?.find(link => link.rel === "approve" || link.rel === "payer-action")?.href;
-        if (approvalUrl) return { sessionId: existing.id, approvalUrl, amountKes, amountUsd: existing.amount_usd };
+        return await resumePayPalOrder(existing);
       }
-      throw new Error("The previous PayPal checkout is not reusable yet. Wait for its status to resolve before retrying.");
+      if (prior.status === "VOIDED") {
+        const { error: voidError } = await db.from("paypal_payment_sessions")
+          .update({ status: "expired", updated_at: new Date().toISOString() })
+          .eq("id", existing.id).in("status", ["created", "approved"]);
+        if (voidError) throw new Error("PayPal confirmed the old checkout is voided, but Muchera could not release its reservation. Contact the studio.");
+      } else {
+        throw new Error("The previous PayPal checkout is not in a confirmed terminal state. Do not switch payment methods yet.");
+      }
     }
-
     const rate = await getKesUsdRate();
     const amountUsd = convertKesToUsd(amountKes, rate.usdPerKes);
     const sessionId = crypto.randomUUID();
@@ -858,8 +887,9 @@ export const createPayPalPrintOrderCheckout = createServerFn({ method: "POST" })
       if (updateError) throw new Error("Could not save the PayPal order reference.");
       return { sessionId, approvalUrl, amountKes, amountUsd };
     } catch (error) {
-      await db.from("paypal_payment_sessions").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", sessionId).eq("status", "created");
-      throw error instanceof Error ? error : new Error("Could not start PayPal checkout.");
+      // Keep the reservation on ambiguous provider errors. A retry uses the same
+      // PayPal-Request-Id (sessionId) and can recover the original provider order.
+      throw error instanceof Error ? error : new Error("Could not start PayPal checkout. Retry this same checkout; do not switch payment methods yet.");
     }
   });
 
