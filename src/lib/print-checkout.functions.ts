@@ -910,7 +910,7 @@ export const capturePayPalPrintOrderCheckout = createServerFn({ method: "POST" }
     if (sessionError || !session) throw new Error("PayPal checkout session not found.");
     if (session.status === "completed") return { completed: true, amountKes: Number(session.amount_kes) };
     if (!["created", "approved"].includes(String(session.status))) throw new Error("This PayPal checkout is no longer active.");
-    if (new Date(session.expires_at).getTime() <= Date.now()) throw new Error("This PayPal checkout has expired. Start a new payment.");
+    // Local browser expiry does not invalidate a still-live PayPal provider order.
     if (!session.paypal_order_id) throw new Error("PayPal order reference is missing.");
 
     const { capturePayPalOrder } = await import("@/lib/paypal.server");
