@@ -528,36 +528,21 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
     const phone=kenyanPhoneSchema.parse(order.payment_phone || order.customer_phone);
     if(order.status==="paid" || order.status==="processing" || order.status==="completed") throw new Error("This order has already been paid.");
     if(!["awaiting_payment","payment_pending","payment_failed"].includes(String(order.status))) throw new Error("This order is not eligible for another M-Pesa payment attempt. Contact Muchera if you need help.");
-    const {data:activePayPal,error:paypalSessionError}=await db.from("paypal_payment_sessions").select("id,expires_at").eq("print_order_id",order.id).eq("flow_type","print_order").in("status",["created","approved"]).gt("expires_at",new Date().toISOString()).order("created_at",{ascending:false}).limit(1).maybeSingle();
-    if(paypalSessionError) throw new Error("Could not verify an earlier PayPal checkout. Do not start another payment yet.");
-    if(activePayPal) throw new Error("A PayPal checkout is still active for this order. Finish that checkout or wait up to 30 minutes for it to expire before switching to M-Pesa. This prevents duplicate payment.");
-    const {data:pending,error:pendingError}=await db.from("print_order_payments").select("id").eq("order_id",order.id).eq("status","pending").maybeSingle();
-    if(pendingError) throw new Error("Could not verify an existing M-PESA prompt. Please try again.");
-    if(pending) throw new Error("An M-PESA prompt is already pending. Check your phone before requesting another.");
-    const {data:recentAttempt,error:recentAttemptError}=await db.from("print_order_payments").select("created_at").eq("order_id",order.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
-    if(recentAttemptError) throw new Error("Could not verify the last payment attempt. Please try again.");
-    if(recentAttempt?.created_at && Date.now()-new Date(recentAttempt.created_at).getTime()<60_000) throw new Error("Please wait one minute before requesting another M-PESA prompt for this order.");
     const amount=Number(order.total_amount);
-    const {data:payment,error:insertError}=await db.from("print_order_payments").insert({order_id:order.id,amount,phone,status:"pending"}).select("id").single();
-    if(insertError || !payment) {
-      if(isUniqueConstraintViolation(insertError)) throw new Error("An M-PESA prompt is already pending for this order. Check its status before requesting another.");
-      throw new Error("Could not create a payment attempt. Please contact the studio.");
-    }
-    const {error:orderPaymentUpdateError}=await db.from("print_orders")
-      .update({status:"payment_pending",payment_phone:phone,updated_at:new Date().toISOString()})
-      .eq("id",order.id);
-    if(orderPaymentUpdateError){
-      await db.from("print_order_payments").update({
-        status:"failed",
-        result_description:"The print order could not be locked for this payment attempt. No STK request was sent.",
-        updated_at:new Date().toISOString(),
-      }).eq("id",payment.id).eq("status","pending");
-      throw new Error("We couldn't prepare the order for M-Pesa. No payment prompt was sent. Please try again or contact Muchera.");
+    const {data:paymentId,error:reservationError}=await db.rpc("reserve_print_order_mpesa_payment",{
+      p_order_id:order.id,
+      p_phone:phone,
+    });
+    if(reservationError || !paymentId) {
+      const message=reservationError?.message || "Could not reserve this payment attempt.";
+      throw new Error(message.includes("M-PESA") || message.includes("PayPal") || message.includes("wait one minute")
+        ? message
+        : "Could not reserve a payment attempt. Please contact the studio.");
     }
     const {sendStkPush,StkPushRequestError}=await import("./mpesa.server");
     try{
       const result=await sendStkPush({phone,amount,accountReference:order.id.slice(0,8),description:"Muchera print order"});
-      const {error:updateError}=await db.from("print_order_payments").update({merchant_request_id:result.MerchantRequestID,checkout_request_id:result.CheckoutRequestID,updated_at:new Date().toISOString()}).eq("id",payment.id);
+      const {error:updateError}=await db.from("print_order_payments").update({merchant_request_id:result.MerchantRequestID,checkout_request_id:result.CheckoutRequestID,updated_at:new Date().toISOString()}).eq("id",paymentId);
       if(updateError) throw new Error("STK was sent but could not be linked to the order. Do not retry; contact Muchera.");
       return {requested:true,orderNumber:order.order_number,amount};
     }catch(error){
@@ -567,7 +552,7 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
         ...(retrySafe ? {status:"failed"} : {}),
         result_description:message,
         updated_at:new Date().toISOString(),
-      }).eq("id",payment.id).eq("status","pending");
+      }).eq("id",paymentId).eq("status","pending");
       if(retrySafe){
         await db.from("print_orders").update({status:"payment_failed",updated_at:new Date().toISOString()}).eq("id",order.id).eq("status","payment_pending");
       }
@@ -844,14 +829,21 @@ export const createPayPalPrintOrderCheckout = createServerFn({ method: "POST" })
     const amountUsd = convertKesToUsd(amountKes, rate.usdPerKes);
     const sessionId = crypto.randomUUID();
     const expiresAt = new Date(Date.now() + 30 * 60_000).toISOString();
-    const { error: insertError } = await db.from("paypal_payment_sessions").insert({
-      id: sessionId, flow_type: "print_order", print_order_id: order.id,
-      customer_email: order.customer_email, amount_kes: amountKes,
-      exchange_rate: rate.usdPerKes, amount_usd: amountUsd,
-      idempotency_key: crypto.randomUUID(), expires_at: expiresAt,
-      metadata: { order_number: order.order_number, rate_source: rate.source, rate_observed_at: rate.observedAt },
+    const { error: reservationError } = await db.rpc("reserve_paypal_print_order_session", {
+      p_session_id: sessionId,
+      p_order_id: order.id,
+      p_customer_email: order.customer_email,
+      p_amount_kes: amountKes,
+      p_exchange_rate: rate.usdPerKes,
+      p_amount_usd: amountUsd,
+      p_idempotency_key: crypto.randomUUID(),
+      p_expires_at: expiresAt,
+      p_metadata: { order_number: order.order_number, rate_source: rate.source, rate_observed_at: rate.observedAt },
     });
-    if (insertError) throw new Error("Could not create a secure PayPal checkout session.");
+    if (reservationError) {
+      const message = reservationError.message || "Could not reserve a PayPal checkout session.";
+      throw new Error(message.includes("M-PESA") || message.includes("PayPal") ? message : "Could not create a secure PayPal checkout session.");
+    }
     try {
       const origin = "https://muchera.co.ke";
       const paypalOrder = await createPayPalOrder({
