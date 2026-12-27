@@ -149,11 +149,13 @@ export function ClientProjectDetail({ id }: { id: string }) {
           </nav>
         </header>
 
+        {!studio && quoteSummary.data?.status === "sent" && <section className="mt-4 flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="Quote awaiting your decision"><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-muted-foreground">ACTION NEEDED</p><h2 className="mt-1 font-display text-xl font-semibold">Your quote is ready</h2><p className="mt-1 text-sm text-muted-foreground">KES {Number(quoteSummary.data.total_amount).toLocaleString("en-KE")} · {quoteSummary.data.payment_plan === "50_50" ? "50% deposit, 50% before final delivery" : "100% upfront"}{quoteSummary.data.delivery_date ? ` · Target ${new Date(quoteSummary.data.delivery_date + "T12:00:00").toLocaleDateString("en-KE",{day:"2-digit",month:"short"})}` : ""}</p><p className="mt-1 text-xs text-muted-foreground">Review and accept the written terms before any payment is requested.</p></div><Button type="button" variant="brand" size="pill" onClick={() => document.getElementById("project-invoice")?.scrollIntoView({behavior:"smooth",block:"start"})}>Review quote <FileText className="h-4 w-4"/></Button></section>}
+
         {project.status === "client_review" && <section className="mt-4 flex flex-col gap-3 rounded-2xl border border-line bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5" aria-label="Your turn to review"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-muted-foreground">ACTION NEEDED</p><h2 className="mt-1 font-display text-xl font-semibold">Your work is ready for review</h2><p className="mt-1 text-sm text-muted-foreground">Preview the latest version, approve it or request changes.</p></div><Button type="button" variant="brand" size="pill" onClick={() => document.getElementById("project-artwork-approvals")?.scrollIntoView({ behavior: "smooth", block: "start" })}>Review work <Check className="h-4 w-4" /></Button></section>}
 
         <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="min-w-0 space-y-5">
-            <section id="project-plan" className="scroll-mt-24"><ProjectMilestones projectId={id} studio={studio} /></section>
+            <section id="project-plan" className="scroll-mt-24"><ProjectMilestones projectId={id} studio={studio} department={serviceCatalog.find(item => item.slug === project.service_slug)?.department === "motion" ? "motion" : serviceCatalog.find(item => item.slug === project.service_slug)?.department === "printing" ? "printing" : serviceCatalog.find(item => item.slug === project.service_slug)?.department === "design" ? "design" : "other"} /></section>
 
             <section id="project-invoice" className="scroll-mt-24 rounded-2xl border border-line bg-card p-4 sm:p-5">
               <div className="mb-4 flex items-start justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-muted-foreground">PAYMENTS</p><h2 className="mt-1 font-display text-xl font-semibold">Invoice & payment</h2><p className="mt-1 text-sm text-muted-foreground">Review your quote and pay securely when an invoice is ready.</p></div><span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-muted"><FileText className="h-5 w-5" /></span></div>
@@ -171,7 +173,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
               <div className="pt-4"><p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">{project.description}</p><div className="mt-4 border-t border-line pt-3 text-xs text-muted-foreground">Submitted by <strong className="font-medium text-foreground">{project.contact_name}</strong> · {project.contact_email}</div></div>
             </details>
 
-            {project.status === "delivered" && <ProjectReview projectId={id} studio={studio} />}
+            {project.status === "delivered" && <ProjectReview projectId={id} studio={studio} serviceSlug={project.service_slug} projectTitle={project.title} />}
           </div>
 
           <aside className="min-w-0 space-y-4 lg:sticky lg:top-4">
