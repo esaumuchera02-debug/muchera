@@ -237,12 +237,13 @@ async function sendVerifiedPaymentReceipt(payment: any) {
   }
 }
 
-export type PaymentLedger = "print" | "project" | "sale";
+export type PaymentLedger = "print" | "project" | "sale" | "offer";
 
 const LEDGER_TABLES: Record<PaymentLedger, string> = {
   print: "print_order_payments",
   project: "project_payments",
   sale: "custom_offer_sale_payments",
+  offer: "custom_offer_payments",
 };
 
 async function sendPrintReceipt(printPayment: any, receipt: string | null) {
@@ -324,12 +325,34 @@ async function settlePayment(ledger: PaymentLedger, payment: any, receipt: strin
   if (ledger === "project") {
     await db.from("client_projects").update({ payment_stage: payment.payment_type === "deposit" ? "funded" : "settled" }).eq("id", payment.project_id);
     await sendVerifiedPaymentReceipt({ ...payment, status: "paid", mpesa_receipt: receipt, paid_at: now, receipt_email_status: "pending" });
-  } else {
+  } else if (ledger === "sale") {
     const { data: sale, error: saleError } = await db.from("custom_offer_sales").update({ status: "paid", paid_at: now, updated_at: now }).eq("id", payment.sale_id).eq("status", "pending_payment").select("*").maybeSingle();
     if (saleError) throw new Error("M-PESA was confirmed but the custom offer sale could not be marked paid: " + saleError.message);
     if (sale) {
       const { sendCustomOfferReceiptEmail } = await import("./custom-offer-receipt.server");
       await sendCustomOfferReceiptEmail(sale, receipt);
+    }
+  } else if (ledger === "offer") {
+    const { data: offer, error: offerError } = await db.from("custom_offers").select("id,offer_number,client_name,client_email,total_amount").eq("id", payment.offer_id).maybeSingle();
+    if (offerError || !offer) throw new Error("M-PESA was confirmed but the linked custom offer could not be loaded.");
+    const { data: paidRows, error: paidError } = await db.from("custom_offer_payments").select("amount").eq("offer_id", offer.id).eq("status", "paid");
+    if (paidError) throw new Error("M-PESA was confirmed but the custom offer balance could not be calculated.");
+    const paidTotal = (paidRows ?? []).reduce((sum: number, row: any) => sum + Number(row.amount), 0);
+    const { error: offerUpdateError } = await db.from("custom_offers").update({
+      status: paidTotal >= Number(offer.total_amount) ? "paid" : "partially_paid",
+      updated_at: now,
+    }).eq("id", offer.id).in("status", ["accepted", "partially_paid", "paid", "expired"]);
+    if (offerUpdateError) throw new Error("M-PESA was confirmed but the custom offer balance could not be updated.");
+    if (offer.client_email) {
+      try {
+        const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+        await sendTemplateEmail("project-update", offer.client_email, {
+          idempotencyKey: "custom-offer-payment:" + payment.id,
+          templateData: { name: offer.client_name || "there", title: offer.offer_number, reference: offer.offer_number, status: "M-PESA payment confirmed", note: "We have confirmed your payment of KES " + Number(payment.amount).toLocaleString("en-KE") + ". M-PESA receipt: " + (receipt || "Confirmed by Safaricom") + ". Total received: KES " + paidTotal.toLocaleString("en-KE") + " of KES " + Number(offer.total_amount).toLocaleString("en-KE") + ".", updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT" },
+        });
+      } catch (emailError) {
+        console.error("[CUSTOM OFFER EMAIL] Payment receipt failed.", { errorType: emailError instanceof Error ? emailError.name : "unknown" });
+      }
     }
   }
 }
