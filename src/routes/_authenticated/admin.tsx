@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock3, LayoutDashboard, LogOut, Mail, Moon, Search, Settings2, Sparkles, Sun, Printer, FileText, ListTodo, Banknote, MessageSquareText, MoreHorizontal, PanelLeftClose, PanelLeftOpen, ReceiptText } from "lucide-react";
+import { Activity, ArrowUpRight, BriefcaseBusiness, CheckCircle2, Clock3, LayoutDashboard, LogOut, Mail, Moon, Search, Settings2, Sparkles, Sun, Printer, FileText, ListTodo, Banknote, MessageSquareText, MoreHorizontal, RotateCcw, PanelLeftClose, PanelLeftOpen, ReceiptText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { AdminCustomOffers } from "@/components/site/AdminCustomOffers";
 import { AdminTasks } from "@/components/site/AdminTasks";
 import { AdminFinance } from "@/components/site/AdminFinance";
 import { AdminPaymentReconciliation } from "@/components/site/AdminPaymentReconciliation";
+import { AdminRefunds } from "@/components/site/AdminRefunds";
 import { AdminProjectAnalytics } from "@/components/site/AdminProjectAnalytics";
 import { AdminUnifiedInbox } from "@/components/site/AdminUnifiedInbox";
 import { Logo } from "@/components/site/Logo";
@@ -20,7 +21,7 @@ import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, C
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
-    tab: ["overview", "projects", "enquiries", "print-orders", "custom-offers", "tasks", "finance", "payments", "analytics", "messages", "support", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
+    tab: ["overview", "projects", "enquiries", "print-orders", "custom-offers", "tasks", "finance", "payments", "refunds", "analytics", "messages", "support", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
   }),
   head: () => ({ meta: [
     { title: "Studio workspace — MUCHERA ORIGIN" },
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "payments" | "analytics" | "messages" | "support" | "settings";
+type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "payments" | "refunds" | "analytics" | "messages" | "support" | "settings";
 const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "projects", label: "Projects", icon: BriefcaseBusiness },
@@ -44,6 +45,7 @@ const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "tasks", label: "Tasks", icon: ListTodo },
   { id: "finance", label: "Finance", icon: Banknote },
   { id: "payments", label: "Payments", icon: ReceiptText },
+  { id: "refunds", label: "Refunds & credit notes", icon: RotateCcw },
   { id: "analytics", label: "Analytics", icon: Activity },
   { id: "messages", label: "Muchera Connect", icon: MessageSquareText },
   { id: "support", label: "Support inbox", icon: MessageSquareText },
@@ -281,7 +283,7 @@ function AdminPage() {
                 { heading: "TODAY", items: [{ id: "overview" as AdminTab, label: "Today", icon: LayoutDashboard }, { id: "tasks" as AdminTab, label: "Tasks", icon: ListTodo }] },
                 { heading: "INBOX", items: [{ id: "messages" as AdminTab, label: "Muchera Connect", icon: MessageSquareText }] },
                 { heading: "WORK", items: [{ id: "projects" as AdminTab, label: "Projects", icon: BriefcaseBusiness }, { id: "print-orders" as AdminTab, label: "Print orders", icon: Printer }, { id: "custom-offers" as AdminTab, label: "Custom offers", icon: FileText }] },
-                { heading: "MONEY", items: [{ id: "payments" as AdminTab, label: "Payment reconciliation", icon: ReceiptText }, { id: "finance" as AdminTab, label: "Finance", icon: Banknote }] },
+                { heading: "MONEY", items: [{ id: "payments" as AdminTab, label: "Payment reconciliation", icon: ReceiptText }, { id: "refunds" as AdminTab, label: "Refunds & credit notes", icon: RotateCcw }, { id: "finance" as AdminTab, label: "Finance", icon: Banknote }] },
                 { heading: "INSIGHTS", items: [{ id: "analytics" as AdminTab, label: "Analytics", icon: Activity }] },
                 { heading: "PREFERENCES", items: [{ id: "settings" as AdminTab, label: "Settings", icon: Settings2 }] },
               ].map(group => <section key={group.heading} className="mb-3 last:mb-0">
@@ -332,6 +334,7 @@ function AdminPage() {
           {tab === "tasks" && <AdminTasks />}
           {tab === "finance" && <AdminFinance />}
           {tab === "payments" && <AdminPaymentReconciliation />}
+          {tab === "refunds" && <AdminRefunds />}
           {tab === "analytics" && <AdminProjectAnalytics />}
           
           
