@@ -171,7 +171,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
               <div className="pt-4"><p className="whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">{project.description}</p><div className="mt-4 border-t border-line pt-3 text-xs text-muted-foreground">Submitted by <strong className="font-medium text-foreground">{project.contact_name}</strong> · {project.contact_email}</div></div>
             </details>
 
-            {project.status === "delivered" && <ProjectReview projectId={id} studio={studio} />}
+            {project.status === "delivered" && <ProjectReview projectId={id} studio={studio} serviceSlug={project.service_slug} projectTitle={project.title} />}
           </div>
 
           <aside className="min-w-0 space-y-4 lg:sticky lg:top-4">
