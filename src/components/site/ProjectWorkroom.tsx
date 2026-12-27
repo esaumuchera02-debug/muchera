@@ -42,7 +42,7 @@ const formatDayDivider = (value: string) => {
   return new Date(value).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" });
 };
 
-export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen = false, searchOpen = false, openMeetingDialog = false, onMeetingDialogClose, onCloseSearch, projectTitle, projectReference, serviceName, projectStatus, participantName, participantEmail, paymentPreference, serviceSlug }: { projectId: string; studio: boolean; inbox?: boolean; detailsOpen?: boolean; searchOpen?: boolean; openMeetingDialog?: boolean; onMeetingDialogClose?: () => void; onCloseSearch?: () => void; projectTitle?: string; projectReference?: string; serviceName?: string; projectStatus?: string; participantName?: string; participantEmail?: string; paymentPreference?: string; serviceSlug?: string }) {
+export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen = false, searchOpen = false, openMeetingDialog = false, onMeetingDialogClose, onCloseSearch, projectTitle, projectReference, serviceName, projectStatus, participantName, participantEmail, paymentPreference, serviceSlug, initialMessage }: { projectId: string; studio: boolean; inbox?: boolean; detailsOpen?: boolean; searchOpen?: boolean; openMeetingDialog?: boolean; onMeetingDialogClose?: () => void; onCloseSearch?: () => void; projectTitle?: string; projectReference?: string; serviceName?: string; projectStatus?: string; participantName?: string; participantEmail?: string; paymentPreference?: string; serviceSlug?: string; initialMessage?: string }) {
   const navigate = useNavigate();
   const sendMessageAction = useServerFn(sendProjectMessage);
   const notifyMessageAction = useServerFn(notifyProjectMessage);
@@ -196,6 +196,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     }
     setDraftReady(true);
   }, [projectId, userId]);
+  useEffect(() => { if (draftReady && initialMessage) setBody(current => current || initialMessage); }, [draftReady, initialMessage, projectId]);
   useEffect(() => {
     if (!draftReady || !userId) return;
     const key = `muchera-connect-draft:${userId}:${projectId}`;
