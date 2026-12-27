@@ -40,7 +40,7 @@ begin
       and flow_type = 'print_order'
       and status in ('created','approved')
   ) then
-    raise exception 'A PayPal checkout is still active for this order. Finish it or wait for it to expire before switching to M-PESA.';
+    raise exception 'A PayPal checkout is still reserved for this order. Resume it or contact Muchera to verify cancellation before switching payment methods.';
   end if;
 
   if exists (
