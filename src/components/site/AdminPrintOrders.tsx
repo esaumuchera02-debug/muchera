@@ -55,6 +55,13 @@ export function AdminPrintOrders(){
     if(error)throw error;
     return data as any[];
   },refetchInterval:20000});
+  const offlineAudit=useQuery({queryKey:["admin-offline-payment-audit","print",paymentRows.data?.map(row=>row.id).join(",")],enabled:!!paymentRows.data?.length,queryFn:async()=>{
+    const ids=paymentRows.data?.map(row=>row.id)??[];
+    if(!ids.length)return [];
+    const {data,error}=await (supabase as any).from("offline_payment_audit").select("payment_id,reference,notes,recorded_by,recorded_at,payment_method").eq("ledger","print").in("payment_id",ids);
+    if(error)throw error;
+    return data as any[];
+  }});
   const allOrders=orders.data??[];
   const counts={all:allOrders.length,action:allOrders.filter(order=>["awaiting_payment","payment_pending","paid","payment_failed"].includes(order.status)||order.status_email_status==="failed").length,production:allOrders.filter(order=>["processing","ready"].includes(order.status)).length,completed:allOrders.filter(order=>order.status==="completed").length,cancelled:allOrders.filter(order=>order.status==="cancelled").length};
   const visibleOrders=allOrders.filter(order=>{
@@ -85,6 +92,7 @@ export function AdminPrintOrders(){
           {paymentRows.isError&&<p className="mt-1 text-[11px] text-destructive">Payment diagnostics unavailable.</p>}
           {["awaiting_payment","payment_pending","payment_failed"].includes(order.status)&&paymentRows.isSuccess&&!paymentRows.data?.some(row=>row.order_id===order.id&&row.status==="pending")&&payment?.status!=="paid"&&<div className="mt-3"><AdminOfflinePaymentDialog ledger="print" orderId={order.id} amount={Number(order.total_amount)} label={"Print order "+order.order_number}/></div>}
           {payment?.payment_method&&payment.payment_method!=="mpesa"&&<p className="mt-1 text-[11px] text-muted-foreground">Recorded via {payment.payment_method.replaceAll("_"," ")}</p>}
+          {payment?.id&&offlineAudit.data?.find(row=>row.payment_id===payment.id)&&<div className="mt-2 rounded-lg bg-muted/50 p-2 text-[11px] text-muted-foreground"><p>Reference: {offlineAudit.data.find(row=>row.payment_id===payment.id)?.reference||"Not supplied"}</p>{offlineAudit.data.find(row=>row.payment_id===payment.id)?.notes&&<p className="mt-1">Note: {offlineAudit.data.find(row=>row.payment_id===payment.id)?.notes}</p>}<p className="mt-1">Recorded {new Date(offlineAudit.data.find(row=>row.payment_id===payment.id)!.recorded_at).toLocaleString("en-KE")}</p></div>}
         </div></div>
         <div className="mt-4 border-t pt-4"><p className="text-xs font-semibold">Items</p><ul className="mt-2 space-y-1">{(order.items??[]).map((item:any,index:number)=><li key={index} className="text-xs text-muted-foreground">{item.quantity} {item.unit} · {item.name}</li>)}</ul>
         {(order.artwork_files??[]).length>0&&<div className="mt-3 rounded-lg bg-muted/50 p-3"><p className="text-xs font-semibold">Artwork attached</p>{order.artwork_files.map((file:any,index:number)=><button type="button" key={index} onClick={async()=>{try{const result=await createPrintArtworkDownload({data:{orderId:order.id,path:file.path}});window.open(result.url,"_blank","noopener,noreferrer");}catch(error){window.alert(error instanceof Error?error.message:"Could not open this artwork file.");}}} className="mt-1 block max-w-full truncate text-left text-xs font-medium text-primary underline underline-offset-4">{file.name} · Download</button>)}</div>}
