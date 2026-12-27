@@ -39,7 +39,7 @@ Add these to the project's server-side secret manager (never to GitHub, client-s
 
 The PayPal REST app must have checkout/order permissions. Register the webhook endpoint at:
 
-`https://muchera.co.ke/api/paypal/webhook`
+`https://muchera.co.ke/api/public/paypal/webhook`
 
 Subscribe to at least `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED`, and `PAYMENT.CAPTURE.REFUNDED`. The webhook handler must verify each signature with PayPal's verification API before trusting the event. Browser redirects are not proof of payment.
 

@@ -34,7 +34,7 @@ async function readBody(request: Request) {
   return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
-export const Route = createFileRoute("/api/paypal/webhook")({
+export const Route = createFileRoute("/api/public/paypal/webhook")({
   staticData: { sitemap: false },
   server: {
     handlers: {
