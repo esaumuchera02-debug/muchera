@@ -16,6 +16,7 @@ import { studioProfileQuery } from "@/lib/studio-profile";
 import { projectsQuery } from "@/lib/projects";
 import { ArrowRight, CheckCircle2, CircleHelp, Clock3, FileText, FolderOpen, LogOut, Plus, Sparkles, UserRound, ShoppingBag, MessageCircle } from "lucide-react";
 import { InvoicesPanel, ProfilePanel } from "@/components/site/ClientAccountPanels";
+import { useUnreadProjectMessageCount } from "@/lib/project-unread";
 
 const searchSchema = z.object({ tab: z.enum(["home", "orders", "files-invoices", "account", "projects", "invoices", "print-orders", "files", "profile", "new", "help", "connect"]).catch("home"), projectId: z.string().uuid().optional(), quoteId: z.string().uuid().optional() }).catch({ tab: "home" });
 export const Route = createFileRoute("/_authenticated/projects/")({
@@ -57,6 +58,7 @@ function studioIsOpen(hours: string | undefined, timestamp: number): boolean | n
 }
 
 function ClientWorkspace() {
+  const unreadMessages = useUnreadProjectMessageCount();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const profile = useQuery(studioProfileQuery);
@@ -98,7 +100,7 @@ function ClientWorkspace() {
       <nav aria-label="Client space" className="hidden min-w-0 gap-1 overflow-x-auto rounded-2xl border border-line bg-card p-1.5 md:flex md:flex-row md:flex-nowrap lg:flex-col lg:overflow-visible">
         {navigationItems.map(({ id, label, icon: Icon }) => {
           const selected = id === "home" ? ["home", "projects"].includes(activeTab) : id === "connect" ? activeTab === "connect" : id === "orders" ? ["orders", "projects", "print-orders", "new"].includes(activeTab) : id === "files-invoices" ? ["files-invoices", "files", "invoices"].includes(activeTab) : ["account", "profile", "help"].includes(activeTab);
-          return <button key={id} type="button" aria-current={selected ? "page" : undefined} onClick={() => changeTab(id as typeof tabs[number]["id"])} className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm transition-colors ${selected ? "bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent)]" : "text-foreground hover:bg-muted"}`}><Icon className="h-4 w-4" />{label}</button>;
+          return <button key={id} type="button" aria-current={selected ? "page" : undefined} onClick={() => changeTab(id as typeof tabs[number]["id"])} className={`flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm transition-colors ${selected ? "bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent)]" : "text-foreground hover:bg-muted"}`}><span className="relative inline-flex"><Icon className="h-4 w-4" />{id === "connect" && unreadMessages > 0 && <span className="connect-unread-badge absolute -right-2 -top-2">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</span>{label}</button>;
         })}
         <button type="button" onClick={() => void supabase.auth.signOut()} className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl px-3 text-sm text-muted-foreground hover:bg-muted lg:mt-1 lg:border-t lg:border-line"><LogOut className="h-4 w-4" />Sign out</button>
       </nav>
