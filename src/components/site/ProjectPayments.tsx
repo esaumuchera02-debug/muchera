@@ -224,7 +224,6 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
             <Button type="button" variant="brand" size="pill" onClick={() => { void navigator.clipboard.writeText(paypalCheckout.approvalUrl).then(() => setPaypalLinkCopied(true)).catch(() => setPaypalLinkCopied(false)); }}> {paypalLinkCopied ? "Link copied" : "Copy PayPal link"}</Button>
           </div>
           <input aria-label="PayPal payment link" readOnly value={paypalCheckout.approvalUrl} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs text-muted-foreground" onFocus={event => event.currentTarget.select()} />
-          <p className="text-xs text-muted-foreground">The client completes payment in their own PayPal session. The Muchera timer is a status-check reminder, not a PayPal cancellation.</p>
         </div> : <Button className="mt-3 w-full sm:w-auto" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>}
       </div>}
       {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}{paypalMutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{paypalMutation.error instanceof Error ? paypalMutation.error.message : "PayPal checkout could not be started."}</p>}
