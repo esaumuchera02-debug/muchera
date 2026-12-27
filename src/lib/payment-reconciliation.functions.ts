@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-const inputSchema = z.object({ ledger: z.enum(["print", "project", "sale"]), paymentId: z.string().uuid() });
+const inputSchema = z.object({ ledger: z.enum(["print", "project", "sale", "offer"]), paymentId: z.string().uuid() });
 
 export const reconcilePaymentAsAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -20,7 +20,7 @@ export const reconcilePaymentAsAdmin = createServerFn({ method: "POST" })
       ? "print_order_payments"
       : data.ledger === "project"
         ? "project_payments"
-        : "custom_offer_sale_payments";
+        : data.ledger === "sale"\n          ? "custom_offer_sale_payments"\n          : "custom_offer_payments";
     const { data: payment, error } = await db.from(table)
       .select("id,status,checkout_request_id,created_at")
       .eq("id", data.paymentId)
