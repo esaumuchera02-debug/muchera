@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ClipboardList, House, Layers3, MessageCircle, ShoppingCart } from "lucide-react";
 import { useAccess } from "@/components/site/HeaderAccount";
 import { useOptionalPrintCart } from "@/components/site/PrintCart";
+import { useUnreadProjectMessageCount } from "@/lib/project-unread";
 
 /**
  * Persistent, thumb-friendly mobile navigation.
@@ -15,6 +16,7 @@ export function MobileBottomNav() {
   const portalTo = access === "admin" ? "/admin" : "/projects";
   const portalLabel = access === "admin" ? "Studio" : "My orders";
   const quantity = cart?.items.length ?? 0;
+  const unreadMessages = useUnreadProjectMessageCount(access === "admin");
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Quick navigation">
@@ -61,9 +63,9 @@ export function MobileBottomNav() {
           to={portalTo}
           className="mobile-bottom-nav__link"
           activeProps={{ className: "mobile-bottom-nav__link is-active" }}
-          aria-label={portalLabel}
+          aria-label={`${portalLabel}${unreadMessages > 0 ? `, ${unreadMessages} unread messages` : ""}`}
         >
-          <span className="mobile-bottom-nav__icon"><ClipboardList aria-hidden="true" /></span>
+          <span className="mobile-bottom-nav__icon relative"><ClipboardList aria-hidden="true" />{unreadMessages > 0 && <span className="connect-unread-badge" aria-label={`${unreadMessages} unread messages`}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</span>
           <span className="mobile-bottom-nav__label">{portalLabel}</span>
         </Link>
         <Link
