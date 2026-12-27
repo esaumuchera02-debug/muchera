@@ -63,9 +63,9 @@ export function MobileBottomNav() {
           to={portalTo}
           className="mobile-bottom-nav__link"
           activeProps={{ className: "mobile-bottom-nav__link is-active" }}
-          aria-label={`${portalLabel}${unreadMessages > 0 ? `, ${unreadMessages} unread messages` : ""}`}
+          aria-label={`${portalLabel}${access === "admin" && unreadMessages > 0 ? `, ${unreadMessages} unread messages` : ""}`}
         >
-          <span className="mobile-bottom-nav__icon relative"><ClipboardList aria-hidden="true" />{unreadMessages > 0 && <span className="connect-unread-badge" aria-label={`${unreadMessages} unread messages`}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</span>
+          <span className="mobile-bottom-nav__icon relative"><ClipboardList aria-hidden="true" />{access === "admin" && unreadMessages > 0 && <span className="connect-unread-badge" aria-label={`${unreadMessages} unread messages`}>{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</span>
           <span className="mobile-bottom-nav__label">{portalLabel}</span>
         </Link>
         <Link
