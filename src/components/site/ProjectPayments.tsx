@@ -175,7 +175,7 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
         client.invalidateQueries({ queryKey: ["client-invoices"] }),
       ]);
       if (result.completed) setPaypalReturnMessage("PayPal payment confirmed. Your invoice has been updated.");
-      else if (result.expired) setPaypalReturnMessage("PayPal confirms this checkout is no longer active. You can now choose M-PESA or start a new PayPal checkout.");
+      else if ("expired" in result && result.expired) setPaypalReturnMessage("PayPal confirms this checkout is no longer active. You can now choose M-PESA or start a new PayPal checkout.");
       else setPaypalReturnMessage("PayPal still shows this checkout as pending. Your other payment options remain locked to prevent a duplicate payment.");
     },
   });
@@ -211,7 +211,8 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
           <><PaymentProviderMark provider="paypal" />{paypalMutation.isPending ? (studio ? "Creating PayPal link…" : "Opening PayPal…") : studio ? `Create PayPal link · ${money(nextAmount)}` : `Pay with PayPal · ${money(nextAmount)}`}</>
         </Button>
       </div>
-      {paypalExpired && <p role="status" className="mt-4 rounded-xl border border-line bg-muted/30 p-3 text-sm">The 30-minute Muchera checkout window has elapsed. This does not cancel the PayPal order itself, so payment methods remain locked until PayPal confirms its final status. Use “Check PayPal status” above.</p>}
+      {pendingPayPalPayment && <p className="mt-3 rounded-lg bg-amber-500/5 px-3 py-2 text-xs leading-relaxed text-amber-800 dark:text-amber-300">M-PESA is paused because this PayPal checkout is still active. Check PayPal status above; M-PESA unlocks when PayPal confirms the checkout cannot complete.</p>}
+      {paypalExpired && <p role="status" className="mt-3 text-xs text-muted-foreground">The Muchera timer has elapsed. It cannot cancel a PayPal order; check PayPal status before choosing another method.</p>}
       {paypalCheckout && <div className="mt-4 rounded-xl border border-line bg-muted/30 p-4">
         <p className="text-sm font-semibold">PayPal checkout amount</p>
         <p className="mt-1 text-lg font-semibold">{money(paypalCheckout.amountKes)} · USD {Number(paypalCheckout.amountUsd).toFixed(2)}</p>
@@ -227,7 +228,7 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
         </div> : <Button className="mt-3 w-full sm:w-auto" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>}
       </div>}
       {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}{paypalMutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{paypalMutation.error instanceof Error ? paypalMutation.error.message : "PayPal checkout could not be started."}</p>}
-      <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number entered above. {studio ? "Create a PayPal link to share with the client; they complete payment themselves." : "PayPal opens a secure PayPal-hosted checkout and does not require a phone number."} Do not start another payment while one is pending. A local timer cannot cancel a PayPal-hosted order.</p>
+
     </div>}
     {studio && <p className="mt-3 text-xs text-muted-foreground">Studio view: the same verified payment status is visible here and in the client portal.</p>}
   </section>;
