@@ -22,7 +22,9 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
     if (projectError || !project) throw new Error("The project linked to this invoice could not be found.");
     if (!isAdmin && project.user_id !== context.userId) throw new Error("You do not have permission to pay this invoice.");
     if (!["direct", "discuss", "upfront"].includes(project.payment_preference)) throw new Error("This project uses an external payment arrangement. Please follow the agreed payment method in your project chat.");
-    const phoneResult = kenyanPhoneSchema.safeParse(data.phone?.trim() ? data.phone : project.contact_phone);\n    if (!phoneResult.success) throw new Error(phoneResult.error.issues[0]?.message || "Enter a valid Kenyan M-PESA phone number to continue.");\n    const phone = phoneResult.data;
+    const phoneResult = kenyanPhoneSchema.safeParse(data.phone?.trim() ? data.phone : project.contact_phone);
+    if (!phoneResult.success) throw new Error(phoneResult.error.issues[0]?.message || "Enter a valid Kenyan M-PESA phone number to continue.");
+    const phone = phoneResult.data;
     const total = Number(quote.total_amount);
     if (!Number.isSafeInteger(total) || total <= 0 || (quote.payment_plan === "50_50" && total < 2)) throw new Error("The accepted invoice has an invalid total for its payment plan.");
     const expectedType = quote.payment_plan === "full_upfront" ? "full" : "deposit";
