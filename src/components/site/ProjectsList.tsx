@@ -50,7 +50,7 @@ export function ProjectsList({ studio = false }: { studio?: boolean }) {
   const rows = projects.filter(project => {
     const matchesFilter=filter === "all" || (filter === "active" ? project.status !== "delivered" : filter === "delivered" ? project.status === "delivered" : needsYou.some(item => item.id === project.id));
     const term=search.trim().toLowerCase();
-    const matchesSearch=!term || [project.title,project.description,project.service_slug,project.contact_name,project.contact_email].some(value=>String(value??"").toLowerCase().includes(term));
+    const matchesSearch=!term || [project.title,project.service_slug,project.contact_name,project.contact_email].some(value=>String(value??"").toLowerCase().includes(term));
     return matchesFilter&&matchesSearch;
   });
   const syncAge = Math.max(0, Math.floor((Date.now() - query.dataUpdatedAt) / 60000));
