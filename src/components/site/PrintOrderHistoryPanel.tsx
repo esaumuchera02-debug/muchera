@@ -1,10 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Download, PackageCheck, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { usePrintCart } from "@/components/site/PrintCart";
 import { readPrintCart } from "@/lib/print-cart";
+import { cancelMyUnpaidPrintOrder } from "@/lib/print-checkout.functions";
 import type { PrintOrder } from "@/lib/print-order";
 
 type PrintOrderItem = { name?: string; quantity?: number; unit?: string };
@@ -58,6 +61,8 @@ function downloadOrderReceipt(row: PrintOrderRow) {
 export function PrintOrderHistoryPanel() {
   const navigate = useNavigate();
   const cart = usePrintCart();
+  const queryClient = useQueryClient();
+  const cancelOrder = useServerFn(cancelMyUnpaidPrintOrder);
   const orders = useQuery({
     queryKey: ["customer-print-order-history"],
     queryFn: async () => {
@@ -66,6 +71,17 @@ export function PrintOrderHistoryPanel() {
       return (data ?? []) as PrintOrderRow[];
     },
   });
+  async function cancelOrderFromHistory(row: PrintOrderRow) {
+    const confirmed = window.confirm(`Cancel unpaid order ${row.order_number}? This cannot be undone.`);
+    if (!confirmed) return;
+    try {
+      await cancelOrder({ data: { orderId: row.order_id } });
+      toast.success(`Order ${row.order_number} cancelled.`);
+      await queryClient.invalidateQueries({ queryKey: ["customer-print-order-history"] });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "This order could not be cancelled.");
+    }
+  }
   function reorder(row: PrintOrderRow) {
     const restored: PrintOrder[] = readPrintCart(JSON.stringify(row.items));
     if (!restored.length) return;
@@ -86,7 +102,7 @@ export function PrintOrderHistoryPanel() {
           : "Studio collection";
       return <article key={row.order_id} className="rounded-2xl border border-line bg-card p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><p className="font-semibold">{row.order_number}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(row.created_at).toLocaleString("en-KE",{timeZone:"Africa/Nairobi",dateStyle:"medium",timeStyle:"short"})} · {row.fulfilment_method === "delivery" ? "Delivery" : row.fulfilment_method === "matatu" ? "Matatu parcel" : "Collection"}</p></div><span className="rounded-full bg-muted px-3 py-1 text-xs font-medium">{label(row.status)}</span></div>
         <div className="mt-4 rounded-xl bg-muted/40 p-3"><div className="flex items-center justify-between gap-3"><p className="text-xs font-semibold">Order summary</p><span className="text-[11px] text-muted-foreground">{items.length} {items.length === 1 ? "item" : "items"}</span></div><ul className="mt-2 space-y-1.5">{items.slice(0, 4).map((item, index) => <li key={index} className="flex justify-between gap-3 text-xs"><span className="min-w-0 truncate text-muted-foreground">{item.name || "Print item"}</span><span className="shrink-0 font-medium">{item.quantity ?? "—"} {item.unit ?? ""}</span></li>)}</ul>{items.length > 4 && <p className="mt-1 text-[11px] text-muted-foreground">And {items.length - 4} more items</p>}<p className="mt-2 text-[11px] text-muted-foreground">{fulfilment}</p>{row.turnaround && <p className="mt-1 text-[11px] text-muted-foreground">Turnaround: {row.turnaround}</p>}</div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><span className="font-display text-xl">{money(row.total_amount)}</span><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={() => downloadOrderReceipt(row)}><Download className="mr-1.5 h-4 w-4" />Download receipt</Button><Button type="button" variant="outline" size="sm" disabled={!readPrintCart(JSON.stringify(row.items)).length} onClick={() => reorder(row)}>Reorder <ArrowRight className="ml-1 h-4 w-4" /></Button></div></div><p className="mt-2 text-[11px] text-muted-foreground">Reordering restores the specifications only. Attach current artwork and confirm live prices, delivery and turnaround at checkout.</p></article>;
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4"><span className="font-display text-xl">{money(row.total_amount)}</span><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" size="sm" onClick={() => downloadOrderReceipt(row)}><Download className="mr-1.5 h-4 w-4" />Download receipt</Button>{["awaiting_payment", "payment_failed", "payment_cancelled", "payment_timeout"].includes(row.status) && <Button type="button" variant="outline" size="sm" onClick={() => void cancelOrderFromHistory(row)}>Cancel order</Button>}<Button type="button" variant="outline" size="sm" disabled={!readPrintCart(JSON.stringify(row.items)).length} onClick={() => reorder(row)}>Reorder <ArrowRight className="ml-1 h-4 w-4" /></Button></div></div><p className="mt-2 text-[11px] text-muted-foreground">Reordering restores the specifications only. Attach current artwork and confirm live prices, delivery and turnaround at checkout.</p></article>;
     })}</div>
     <p className="mt-5 text-xs text-muted-foreground">Showing up to 50 orders linked to your signed-in account. Guest orders remain available through their secure order access link.</p>
   </section>;
