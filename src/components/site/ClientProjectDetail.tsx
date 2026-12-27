@@ -37,7 +37,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
     refetchInterval: 15000,
   });
   const paymentHistory = useQuery({
-    queryKey: ["project-payments", id],
+    queryKey: ["project-payment-history", id],
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("project_payments")
         .select("id,payment_type,amount,status,payment_method,mpesa_receipt,created_at,paid_at")
