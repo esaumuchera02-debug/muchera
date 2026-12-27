@@ -3,8 +3,7 @@ begin;
 
 alter table public.print_order_payments
   alter column phone drop not null,
-  add column if not exists payment_method text not null default 'mpesa',
-  add column if not exists recorded_by uuid references auth.users(id);
+  add column if not exists payment_method text not null default 'mpesa';
 
 -- Replace legacy phone/method checks so offline methods never need a fabricated phone.
 do $$
@@ -28,8 +27,7 @@ alter table public.print_order_payments
     or (payment_method in ('cash','bank_transfer','direct_till') and phone is null and paypal_session_id is null)
   );
 
-alter table public.project_payments
-  add column if not exists recorded_by uuid references auth.users(id);
+-- The existing created_by field identifies the studio operator on project payment rows.
 
 -- Internal references and notes live in an admin-only audit table, not client-readable payment rows.
 create table if not exists public.offline_payment_audit (
@@ -100,11 +98,11 @@ begin
 
   insert into public.print_order_payments(
     order_id, amount, phone, status, result_code, result_description,
-    payment_method, recorded_by, paid_at, created_at, updated_at
+    payment_method, paid_at, created_at, updated_at
   ) values (
     v_order.id, v_order.total_amount, null, 'paid', 'OFFLINE_RECORDED',
     'Offline payment recorded by studio administrator.',
-    p_method, p_recorded_by, v_now, v_now, v_now
+    p_method, v_now, v_now, v_now
   ) returning id into v_payment_id;
 
   insert into public.offline_payment_audit(ledger,payment_id,payment_method,reference,notes,recorded_by)
@@ -136,6 +134,7 @@ declare
 begin
   if auth.role() is distinct from 'service_role' then raise exception 'Not authorized'; end if;
   if p_method not in ('cash','bank_transfer','direct_till') then raise exception 'Invalid offline payment method'; end if;
+  if p_method in ('bank_transfer','direct_till') and nullif(trim(p_reference),'') is null then raise exception 'A bank or till transaction reference is required'; end if;
   if p_payment_type not in ('deposit','full','balance') then raise exception 'Invalid invoice payment stage'; end if;
   if p_recorded_by is null then raise exception 'Recording administrator is required'; end if;
 
@@ -171,11 +170,11 @@ begin
 
   insert into public.project_payments(
     project_id, quote_id, payment_type, amount, phone, status, payment_method,
-    recorded_by, created_by,
+    created_by,
     result_description, paid_at, created_at, updated_at
   ) values (
     v_project.id, v_quote.id, p_payment_type, v_amount, null, 'paid', p_method,
-    p_recorded_by, p_recorded_by,
+    p_recorded_by,
     'Offline payment recorded by studio administrator.', v_now, v_now, v_now
   ) returning id into v_payment_id;
 
