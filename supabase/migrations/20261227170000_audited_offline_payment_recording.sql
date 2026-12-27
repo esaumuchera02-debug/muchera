@@ -74,6 +74,7 @@ declare
 begin
   if auth.role() is distinct from 'service_role' then raise exception 'Not authorized'; end if;
   if p_method not in ('cash','bank_transfer','direct_till') then raise exception 'Invalid offline payment method'; end if;
+  if p_method in ('bank_transfer','direct_till') and nullif(trim(p_reference),'') is null then raise exception 'A bank or till transaction reference is required'; end if;
   if p_recorded_by is null then raise exception 'Recording administrator is required'; end if;
   select * into v_order from public.print_orders where id = p_order_id for update;
   if not found then raise exception 'Print order not found'; end if;
