@@ -7,7 +7,7 @@ const createInput = z.object({
   filePath: z.string().min(1).max(300),
   fileName: z.string().trim().min(1).max(180),
 }).superRefine((value, ctx) => {
-  if (!value.filePath.startsWith(`${value.projectId}/`) || !/^[a-f0-9-]+\/[a-f0-9-]+\.(pdf|jpg|png|webp)$/i.test(value.filePath)) {
+  if (!value.filePath.startsWith(`${value.projectId}/`) || !/^[a-f0-9-]+\/[a-f0-9-]+\.(pdf|jpg|png|webp|mp4|webm)$/i.test(value.filePath)) {
     ctx.addIssue({ code: "custom", path: ["filePath"], message: "Invalid project artwork file path." });
   }
 });
