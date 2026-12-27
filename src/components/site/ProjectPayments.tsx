@@ -25,7 +25,7 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
   const [mpesaPhone, setMpesaPhone] = useState("");
   const [paypalCheckout, setPaypalCheckout] = useState<{ approvalUrl: string; amountKes: number; amountUsd: string; exchangeRate: number; expiresAt: string } | null>(null);
   const [paypalSecondsLeft, setPaypalSecondsLeft] = useState(0);
-  const [paypalExpired, setPaypalExpired] = useState(false);
+  const [paypalExpired, setPaypalExpired] = useState(false);\n  const [paypalLinkCopied, setPaypalLinkCopied] = useState(false);
   const [paypalReturnSessionId, setPaypalReturnSessionId] = useState<string | null>(null);
   const [paypalReturnMessage, setPaypalReturnMessage] = useState<string | null>(null);
   const [paypalReturnError, setPaypalReturnError] = useState<string | null>(null);
@@ -162,7 +162,7 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
   });
   const paypalMutation = useMutation({
     mutationFn: (paymentType: "deposit" | "full" | "balance") => createPayPal({ data: { quoteId: accepted!.id, paymentType } }),
-    onSuccess: (result) => { setPaypalCheckout(result); },
+    onSuccess: (result) => { setPaypalCheckout(result); setPaypalLinkCopied(false); },
   });
   if (quotes.isLoading || payments.isLoading) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><p className="text-sm text-muted-foreground">Loading payment status…</p></section>;
   if (quotes.isError || payments.isError) return <section className="mt-5 rounded-2xl border border-line bg-card p-5"><h2 className="font-display text-xl">Invoice payments</h2><p role="alert" className="mt-2 text-sm text-destructive">We couldn’t load your payment details right now. Your payment history has not been changed. Please try again or contact the studio if the problem continues.</p><Button type="button" variant="outline" className="mt-4" disabled={quotes.isFetching || payments.isFetching} onClick={() => { void quotes.refetch(); void payments.refetch(); }}>{quotes.isFetching || payments.isFetching ? "Checking…" : "Try again"}</Button></section>;
@@ -192,7 +192,7 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
           <><PaymentProviderMark provider="mpesa" />{mutation.isPending ? "Sending prompt…" : studio ? `Send M-PESA · ${money(nextAmount)}` : `Pay with M-PESA · ${money(nextAmount)}`}</>
         </Button>
         <Button variant="brand" size="pill" disabled={pending || mutation.isPending || paypalMutation.isPending || (nextType === "balance" && !depositPaid)} onClick={() => paypalMutation.mutate(nextType)}>
-          <><PaymentProviderMark provider="paypal" />{paypalMutation.isPending ? "Opening PayPal…" : `Pay with PayPal · ${money(nextAmount)}`}</>
+          <><PaymentProviderMark provider="paypal" />{paypalMutation.isPending ? (studio ? "Creating PayPal link…" : "Opening PayPal…") : studio ? `Create PayPal link · ${money(nextAmount)}` : `Pay with PayPal · ${money(nextAmount)}`}</>
         </Button>
       </div>
       {paypalExpired && <p role="status" className="mt-4 rounded-xl border border-line bg-muted/30 p-3 text-sm">This PayPal checkout timed out after 30 minutes. No new payment was taken. You can start a fresh checkout below.</p>}
@@ -202,10 +202,10 @@ export function ProjectPayments({ projectId, studio, compact = false }: { projec
         <p className="mt-1 text-xs text-muted-foreground">Locked exchange rate: 1 KES = {paypalCheckout.exchangeRate.toFixed(8)} USD. The amount will not change during this checkout.</p>
         <p className="mt-3 flex items-center gap-2 text-sm font-semibold tabular-nums"><span className="inline-block h-2 w-2 rounded-full bg-[var(--admin-accent)]" />Checkout expires in {Math.floor(paypalSecondsLeft / 60).toString().padStart(2, "0")}:{(paypalSecondsLeft % 60).toString().padStart(2, "0")}</p>
         <p className="mt-1 text-xs text-muted-foreground">Complete payment before the timer reaches zero. If it expires, return here to start again.</p>
-        <Button className="mt-3 w-full sm:w-auto" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>
+        {studio ? <div className="mt-3 space-y-2">\n          <p className="text-sm font-medium">Share this secure PayPal link with the client.</p>\n          <div className="flex flex-wrap gap-2">\n            <Button type="button" variant="brand" size="pill" onClick={() => { void navigator.clipboard.writeText(paypalCheckout.approvalUrl).then(() => setPaypalLinkCopied(true)).catch(() => setPaypalLinkCopied(false)); }}> {paypalLinkCopied ? "Link copied" : "Copy PayPal link"}</Button>\n            <Button type="button" variant="outline" size="pill" onClick={() => window.open(paypalCheckout.approvalUrl, "_blank", "noopener,noreferrer")}>Preview checkout</Button>\n          </div>\n          <input aria-label="PayPal payment link" readOnly value={paypalCheckout.approvalUrl} className="h-10 w-full rounded-lg border border-input bg-background px-3 text-xs text-muted-foreground" onFocus={event => event.currentTarget.select()} />\n          <p className="text-xs text-muted-foreground">The client completes payment in their own PayPal session. This link expires with the checkout timer above.</p>\n        </div> : <Button className="mt-3 w-full sm:w-auto" variant="brand" size="pill" onClick={() => window.location.assign(paypalCheckout.approvalUrl)}>Continue to secure PayPal checkout</Button>}
       </div>}
       {mutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{mutation.error instanceof Error ? mutation.error.message : "The payment request failed."}</p>}{paypalMutation.isError && <p role="alert" className="mt-3 text-sm text-destructive">{paypalMutation.error instanceof Error ? paypalMutation.error.message : "PayPal checkout could not be started."}</p>}
-      <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number entered above. PayPal opens a secure PayPal-hosted checkout and does not require a phone number. Do not start another payment while one is pending.</p>
+      <p className="mt-3 text-xs text-muted-foreground">M-PESA uses the number entered above. {studio ? "Create a PayPal link to share with the client; they complete payment themselves." : "PayPal opens a secure PayPal-hosted checkout and does not require a phone number."} Do not start another payment while one is pending.</p>
     </div>}
     {studio && <p className="mt-3 text-xs text-muted-foreground">Studio view: the same verified payment status is visible here and in the client portal.</p>}
   </section>;
