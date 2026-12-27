@@ -10,8 +10,6 @@ import { ProjectQuotes } from "@/components/site/ProjectQuotes";
 import { ProjectPayments } from "@/components/site/ProjectPayments";
 import { ProjectArtworkReview } from "@/components/site/ProjectArtworkReview";
 import { ProjectActivityTimeline } from "@/components/site/ProjectActivityTimeline";
-import { ProjectMilestoneTracker } from "@/components/site/ProjectMilestoneTracker";
-import { ProjectReviewPrompt } from "@/components/site/ProjectReviewPrompt";
 import { useServerFn } from "@tanstack/react-start";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
