@@ -83,7 +83,7 @@ export function AdminPrintOrders(){
           {payment?.mpesa_receipt&&<p className="mt-1 text-[11px] text-muted-foreground">Receipt: {payment.mpesa_receipt}</p>}
           {payment?.checkout_request_id&&<p className="mt-1 text-[10px] text-muted-foreground">Checkout ref: …{String(payment.checkout_request_id).slice(-8)}</p>}
           {paymentRows.isError&&<p className="mt-1 text-[11px] text-destructive">Payment diagnostics unavailable.</p>}
-          {["awaiting_payment","payment_pending","payment_failed"].includes(order.status)&&payment?.status!=="paid"&&<div className="mt-3"><AdminOfflinePaymentDialog ledger="print" orderId={order.id} amount={Number(order.total_amount)} label={"Print order "+order.order_number}/></div>}
+          {["awaiting_payment","payment_pending","payment_failed"].includes(order.status)&&paymentRows.isSuccess&&!paymentRows.data?.some(row=>row.order_id===order.id&&row.status==="pending")&&payment?.status!=="paid"&&<div className="mt-3"><AdminOfflinePaymentDialog ledger="print" orderId={order.id} amount={Number(order.total_amount)} label={"Print order "+order.order_number}/></div>}
           {payment?.payment_method&&payment.payment_method!=="mpesa"&&<p className="mt-1 text-[11px] text-muted-foreground">Recorded via {payment.payment_method.replaceAll("_"," ")}{payment.payment_reference?" · Ref "+payment.payment_reference:""}</p>}
         </div></div>
         <div className="mt-4 border-t pt-4"><p className="text-xs font-semibold">Items</p><ul className="mt-2 space-y-1">{(order.items??[]).map((item:any,index:number)=><li key={index} className="text-xs text-muted-foreground">{item.quantity} {item.unit} · {item.name}</li>)}</ul>
