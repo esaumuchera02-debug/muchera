@@ -14,8 +14,8 @@ export const Route = createFileRoute("/photocopy-prices")({
   staticData: { sitemap: true },
   head: () => pageHead(
     "/photocopy-prices",
-    "Photocopy Prices in Nairobi | B&W, Colour & Bulk Rates",
-    "Check black & white and colour photocopy prices in Ngara, Nairobi. Compare everyday and bulk rates, estimate your printing cost, and request a quick quote from Muchera Origin.",
+    "Photocopy Prices Nairobi | From KSh 5 per Copy",
+    "Need affordable photocopying in Nairobi? Get black & white copies from KSh 5 and colour from KSh 10 in Ngara. Compare bulk rates from KSh 4 per side, calculate your order and request a quote.",
     "article",
   ),
   component: PhotocopyPrices,
