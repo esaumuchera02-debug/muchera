@@ -150,6 +150,11 @@ export const Route = createFileRoute("/api/public/paypal/webhook")({
           } else if (event.event_type === "CHECKOUT.ORDER.APPROVED" && typeof resource.id === "string") {
             await db.from("paypal_payment_sessions").update({ status: "approved", updated_at: new Date().toISOString() })
               .eq("paypal_order_id", resource.id).eq("status", "created");
+          } else if (event.event_type === "CHECKOUT.ORDER.VOIDED" && typeof resource.id === "string") {
+            const { error: voidError } = await db.from("paypal_payment_sessions")
+              .update({ status: "expired", updated_at: new Date().toISOString() })
+              .eq("paypal_order_id", resource.id).in("status", ["created", "approved"]);
+            if (voidError) throw new Error("Could not release the reservation for the verified voided PayPal order.");
           }
 
           await db.from("paypal_webhook_events").update({
