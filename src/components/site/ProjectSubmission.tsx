@@ -43,7 +43,7 @@ export function ProjectSubmission() {
   const [serviceSearch, setServiceSearch] = useState("");
   const qc = useQueryClient();
   const submit = useServerFn(submitProject);
-  const mutation = useMutation({ mutationFn: async ({ data }: { data: Parameters<typeof submit>[0]["data"] }) => {
+  const mutation = useMutation({ mutationFn: async (data: ReturnType<typeof projectInput.parse>) => {
     const result = await submit({ data });
     if (!referenceFile) return { id: result.id, attachmentNotice: "" };
     const { data: auth } = await supabase.auth.getUser();
@@ -128,7 +128,7 @@ export function ProjectSubmission() {
   }
   function send() {
     setError("");
-    const serviceDetailLines = serviceQuestions.filter(question => serviceAnswers[question.key]?.trim()).map(question => `${question.label}: ${serviceAnswers[question.key].trim()}`);
+    const serviceDetailLines = serviceQuestions.flatMap(question => { const answer = serviceAnswers[question.key] ?? ""; return answer.trim() ? [`${question.label}: ${answer.trim()}`] : []; });
     const description = [
       draft.description.trim(),
       serviceDetailLines.length ? `SERVICE-SPECIFIC DETAILS\n${serviceDetailLines.join("\n")}` : "",
@@ -136,7 +136,7 @@ export function ProjectSubmission() {
     ].filter(Boolean).join("\n\n");
     const parsed = projectInput.safeParse({ ...draft, description });
     if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Please check your project details."); setStep(2); return; }
-    mutation.mutate({ data: parsed.data });
+    mutation.mutate(parsed.data);
   }
   if (submittedId) return <section className="client-submit-success rounded-3xl border border-line bg-card p-6 text-center sm:p-10" aria-live="polite"><span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[var(--admin-accent-soft)] text-[var(--admin-accent)]"><Check className="h-8 w-8" /></span><h2 className="mt-5 font-display text-3xl">Brief sent.</h2><p className="mt-2 text-sm text-muted-foreground">We’ll be in touch by email. You can follow your project right here.</p>{attachmentNotice && <p role="status" className="mx-auto mt-3 max-w-lg text-sm text-muted-foreground">{attachmentNotice}</p>}<div className="mt-7 flex flex-wrap justify-center gap-3"><Button asChild variant="brand" size="pill"><Link to="/projects/$project" params={{project:submittedId}}>View my project <ChevronRight className="h-4 w-4"/></Link></Button><Button variant="outline" size="pill" onClick={() => { setDraft(blankDraft); setDeadline(""); setStep(1); setSubmittedId(""); setError(""); mutation.reset(); }}>Start another</Button></div></section>;
   return <section id="submit-brief" aria-labelledby="submit-project-heading">
