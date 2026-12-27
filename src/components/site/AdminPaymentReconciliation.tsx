@@ -33,14 +33,14 @@ export function AdminPaymentReconciliation() {
       const [print, project, sale, paypal] = await Promise.all([
         db.from("print_order_payments").select("id,amount,status,created_at,updated_at,order_id,payment_method").in("status", ["pending"]).order("created_at", { ascending: true }).limit(100),
         db.from("project_payments").select("id,amount,status,created_at,updated_at,project_id,payment_method").in("status", ["pending"]).order("created_at", { ascending: true }).limit(100),
-        db.from("custom_offer_sale_payments").select("id,amount,status,created_at,updated_at,sale_id,payment_method").in("status", ["pending"]).order("created_at", { ascending: true }).limit(100),
+        db.from("custom_offer_sale_payments").select("id,amount,status,created_at,updated_at,sale_id").in("status", ["pending"]).order("created_at", { ascending: true }).limit(100),
         db.from("paypal_payment_sessions").select("id,amount_kes,status,created_at,updated_at,flow_type,print_order_id,custom_offer_id,project_quote_id,paypal_order_id").in("status", ["created", "approved"]).order("created_at", { ascending: true }).limit(100),
       ]);
       for (const result of [print, project, sale, paypal]) if (result.error) throw result.error;
       const rows: ReconciliationRow[] = [
         ...(print.data ?? []).filter((row: any) => row.payment_method === "mpesa").map((row: any) => ({ id: row.id, ledger: "print" as const, provider: "M-PESA" as const, reference: row.order_id, amount: Number(row.amount), status: row.status, created_at: row.created_at, updated_at: row.updated_at })),
         ...(project.data ?? []).filter((row: any) => row.payment_method !== "paypal").map((row: any) => ({ id: row.id, ledger: "project" as const, provider: "M-PESA" as const, reference: row.project_id, amount: Number(row.amount), status: row.status, created_at: row.created_at, updated_at: row.updated_at })),
-        ...(sale.data ?? []).filter((row: any) => row.payment_method === "mpesa").map((row: any) => ({ id: row.id, ledger: "sale" as const, provider: "M-PESA" as const, reference: row.sale_id, amount: Number(row.amount), status: row.status, created_at: row.created_at, updated_at: row.updated_at })),
+        ...(sale.data ?? []) .map((row: any) => ({ id: row.id, ledger: "sale" as const, provider: "M-PESA" as const, reference: row.sale_id, amount: Number(row.amount), status: row.status, created_at: row.created_at, updated_at: row.updated_at })),
         ...(paypal.data ?? []).map((row: any) => ({ id: row.id, ledger: "paypal" as const, provider: "PayPal" as const, reference: row.paypal_order_id || row.id, amount: Number(row.amount_kes), status: row.status, created_at: row.created_at, updated_at: row.updated_at, flow_type: row.flow_type })),
       ];
       return rows.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
