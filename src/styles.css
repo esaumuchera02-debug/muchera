@@ -3758,7 +3758,7 @@ body { min-width: 320px; }
 @media (max-width: 767px) {
   .client-portal:has(.connect-chat-open) .client-portal-content,
   .client-portal:has(.connect-chat-open) .client-workspace,
-  .connect-chat-open {
+  .connect-chat-open:not(.connect-chat-room) {
     height: 100dvh !important;
     min-height: 0 !important;
     max-height: 100dvh !important;
