@@ -102,14 +102,27 @@ export const capturePayPalCustomOfferCheckout = createServerFn({ method: "POST" 
     if (sessionError || !session) throw new Error("PayPal checkout session not found.");
     if (session.status === "completed") return { completed: true, amountKes: Number(session.amount_kes) };
     if (session.status !== "created" && session.status !== "approved") throw new Error("This PayPal checkout is no longer active.");
-    if (new Date(session.expires_at).getTime() <= Date.now()) {
-      await db.from("paypal_payment_sessions").update({ status: "expired", updated_at: new Date().toISOString() }).eq("id", session.id).eq("status", session.status);
-      throw new Error("This PayPal checkout has expired. Start a new payment.");
-    }
     if (!session.paypal_order_id) throw new Error("PayPal order reference is missing.");
 
-    const { capturePayPalOrder } = await import("@/lib/paypal.server");
-    const capture = await capturePayPalOrder(session.paypal_order_id);
+    // Local expiry is only a reminder. Ask PayPal before releasing the reservation.
+    const { getPayPalOrder, capturePayPalOrder } = await import("@/lib/paypal.server");
+    let providerOrder: any;
+    try {
+      providerOrder = await getPayPalOrder(session.paypal_order_id);
+    } catch {
+      throw new Error("PayPal's current status could not be verified. This checkout remains reserved; do not pay again.");
+    }
+    if (providerOrder.status === "VOIDED") {
+      const { error: expireError } = await db.from("paypal_payment_sessions")
+        .update({ status: "expired", updated_at: new Date().toISOString() })
+        .eq("id", session.id).in("status", ["created", "approved"]);
+      if (expireError) throw new Error("PayPal voided the checkout, but Muchera could not release its reservation. Check again.");
+      throw new Error("PayPal confirms this checkout was voided. You can safely start a new payment.");
+    }
+    if (providerOrder.status !== "COMPLETED" && providerOrder.status !== "APPROVED") {
+      throw new Error("PayPal still shows this checkout as active. Complete it or check again later; do not start another payment.");
+    }
+    const capture = providerOrder.status === "COMPLETED" ? providerOrder : await capturePayPalOrder(session.paypal_order_id);
     const purchase = capture.purchase_units?.[0];
     const captureInfo = purchase?.payments?.captures?.[0];
     if (capture.status !== "COMPLETED" || !captureInfo || captureInfo.status !== "COMPLETED" ||
