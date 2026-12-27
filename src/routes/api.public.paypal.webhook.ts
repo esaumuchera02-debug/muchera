@@ -98,15 +98,30 @@ export const Route = createFileRoute("/api/public/paypal/webhook")({
                 throw new Error("PayPal capture amount, currency or status did not match the stored checkout.");
               }
               const now = new Date().toISOString();
-              const { error: updateError } = await db.from("paypal_payment_sessions").update({
-                status: "completed",
-                paypal_capture_id: resource.id,
-                paypal_payer_id: resource.payer?.payer_id ?? null,
-                paypal_payer_email: resource.payer?.email_address ?? null,
-                paid_at: now,
-                updated_at: now,
-              }).eq("id", session.id).in("status", ["created", "approved"]);
-              if (updateError) throw new Error("Could not record the verified PayPal capture.");
+              if (session.flow_type === "print_order") {
+                const { error: settlementError } = await db.rpc("settle_paypal_print_order", {
+                  p_session_id: session.id,
+                  p_capture_id: resource.id,
+                  p_amount_usd: Number(resource.amount.value),
+                });
+                if (settlementError) throw new Error("Could not settle the verified PayPal print order.");
+                const { error: payerUpdateError } = await db.from("paypal_payment_sessions").update({
+                  paypal_payer_id: resource.payer?.payer_id ?? null,
+                  paypal_payer_email: resource.payer?.email_address ?? null,
+                  updated_at: now,
+                }).eq("id", session.id).eq("status", "completed");
+                if (payerUpdateError) throw new Error("Print payment is settled, but PayPal payer details could not be saved.");
+              } else {
+                const { error: updateError } = await db.from("paypal_payment_sessions").update({
+                  status: "completed",
+                  paypal_capture_id: resource.id,
+                  paypal_payer_id: resource.payer?.payer_id ?? null,
+                  paypal_payer_email: resource.payer?.email_address ?? null,
+                  paid_at: now,
+                  updated_at: now,
+                }).eq("id", session.id).in("status", ["created", "approved"]);
+                if (updateError) throw new Error("Could not record the verified PayPal capture.");
+              }
 
               if (session.flow_type === "custom_offer" && session.custom_offer_id) {
                 const [{ data: offer, error: offerError }, { data: mpesaRows }, { data: paypalRows }] = await Promise.all([
