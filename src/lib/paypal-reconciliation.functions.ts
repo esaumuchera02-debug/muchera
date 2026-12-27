@@ -20,7 +20,7 @@ export const reconcilePayPalSessionAsAdmin = createServerFn({ method: "POST" })
     const { data: session, error } = await db.from("paypal_payment_sessions")
       .select("*").eq("id", data.sessionId).maybeSingle();
     if (error || !session) throw new Error("PayPal checkout session could not be found.");
-    if (session.status === "completed" || ["expired", "failed", "cancelled"].includes(session.status)) {
+    if (["expired", "failed", "cancelled"].includes(session.status)) {
       return { checked: false, status: session.status, flowType: session.flow_type };
     }
     if (!session.paypal_order_id) throw new Error("This PayPal session has no provider order reference yet.");
