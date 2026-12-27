@@ -90,7 +90,7 @@ async function settleProjectPayPalSession(db: any, session: any, capture: any) {
       }
     }
   }
-  return { completed: true, amountKes: Number(session.amount_kes), amountUsd: session.amount_usd };
+  return { completed: true, expired: false, amountKes: Number(session.amount_kes), amountUsd: session.amount_usd };
 }
 
 export const createPayPalProjectInvoiceCheckout = createServerFn({ method: "POST" })
