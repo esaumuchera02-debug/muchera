@@ -50,7 +50,7 @@ export function AdminPrintOrders(){
     const ids=orders.data?.map(order=>order.id)??[];
     if(!ids.length)return [];
     const {data,error}=await (supabase as any).from("print_order_payments")
-      .select("id,order_id,status,amount,phone,checkout_request_id,merchant_request_id,mpesa_receipt,result_code,result_description,payment_method,payment_reference,payment_notes,created_at,updated_at")
+      .select("id,order_id,status,amount,phone,checkout_request_id,merchant_request_id,mpesa_receipt,result_code,result_description,payment_method,created_at,updated_at")
       .in("order_id",ids).order("created_at",{ascending:false});
     if(error)throw error;
     return data as any[];
@@ -84,7 +84,7 @@ export function AdminPrintOrders(){
           {payment?.checkout_request_id&&<p className="mt-1 text-[10px] text-muted-foreground">Checkout ref: …{String(payment.checkout_request_id).slice(-8)}</p>}
           {paymentRows.isError&&<p className="mt-1 text-[11px] text-destructive">Payment diagnostics unavailable.</p>}
           {["awaiting_payment","payment_pending","payment_failed"].includes(order.status)&&paymentRows.isSuccess&&!paymentRows.data?.some(row=>row.order_id===order.id&&row.status==="pending")&&payment?.status!=="paid"&&<div className="mt-3"><AdminOfflinePaymentDialog ledger="print" orderId={order.id} amount={Number(order.total_amount)} label={"Print order "+order.order_number}/></div>}
-          {payment?.payment_method&&payment.payment_method!=="mpesa"&&<p className="mt-1 text-[11px] text-muted-foreground">Recorded via {payment.payment_method.replaceAll("_"," ")}{payment.payment_reference?" · Ref "+payment.payment_reference:""}</p>}
+          {payment?.payment_method&&payment.payment_method!=="mpesa"&&<p className="mt-1 text-[11px] text-muted-foreground">Recorded via {payment.payment_method.replaceAll("_"," ")}</p>}
         </div></div>
         <div className="mt-4 border-t pt-4"><p className="text-xs font-semibold">Items</p><ul className="mt-2 space-y-1">{(order.items??[]).map((item:any,index:number)=><li key={index} className="text-xs text-muted-foreground">{item.quantity} {item.unit} · {item.name}</li>)}</ul>
         {(order.artwork_files??[]).length>0&&<div className="mt-3 rounded-lg bg-muted/50 p-3"><p className="text-xs font-semibold">Artwork attached</p>{order.artwork_files.map((file:any,index:number)=><button type="button" key={index} onClick={async()=>{try{const result=await createPrintArtworkDownload({data:{orderId:order.id,path:file.path}});window.open(result.url,"_blank","noopener,noreferrer");}catch(error){window.alert(error instanceof Error?error.message:"Could not open this artwork file.");}}} className="mt-1 block max-w-full truncate text-left text-xs font-medium text-primary underline underline-offset-4">{file.name} · Download</button>)}</div>}
