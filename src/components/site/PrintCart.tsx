@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Minus, Plus, ShoppingCart, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { cartEstimate, cartPrintSubtotal, cartWhatsApp, printCartKey, readPrintCart } from "@/lib/print-cart";
+import { cartEstimate, cartPrintSubtotal, cartWhatsApp, hasValidArtworkReservations, printCartKey, readPrintCart } from "@/lib/print-cart";
 import { FREE_NAIROBI_DELIVERY_THRESHOLD } from "@/lib/print-delivery";
 import { orderEstimate, type PrintOrder } from "@/lib/print-order";
 import { SavedPrintConfigurations } from "@/components/site/SavedPrintConfigurations";
@@ -50,6 +50,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
   }, [items, ready]);
 
   const total = cartEstimate(items);
+  const itemsMissingArtwork = items.filter(item => !hasValidArtworkReservations(item));
   const printSubtotal = cartPrintSubtotal(items);
   const deliveryProgress = Math.min(100, Math.round((printSubtotal.knownTotal / FREE_NAIROBI_DELIVERY_THRESHOLD) * 100));
   const freeDeliveryQualified = printSubtotal.knownTotal >= FREE_NAIROBI_DELIVERY_THRESHOLD;
@@ -165,6 +166,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                 <div className="space-y-0">
                 {items.map((item, index) => {
                   const estimate = orderEstimate(item);
+                  const artworkReady = hasValidArtworkReservations(item);
                   return (
                     <div key={`${item.slug}-${index}`} className="flex gap-3 border-b border-line py-4 last:border-0">
                       <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-paper-2 text-muted-foreground"><ShoppingCart className="h-5 w-5" /></div>
@@ -198,7 +200,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                 <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{total.needsQuote ? "Some items require a custom quote. " : ""}Final pricing and fulfilment fees are confirmed at checkout.</p>
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   <Button variant="outline" asChild className="h-11 rounded-full border-line"><Link to="/services/printing" onClick={() => setOpen(false)}>Continue shopping</Link></Button>
-                  {total.needsQuote ? <Button variant="brand" asChild className="h-11 rounded-full"><a href={cartWhatsApp(items)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>Request quote <ArrowRight className="ml-1 h-4 w-4" /></a></Button> : <Button variant="brand" asChild className="h-11 rounded-full"><Link to="/checkout" onClick={() => setOpen(false)}>Checkout <ArrowRight className="ml-1 h-4 w-4" /></Link></Button>}
+                  {total.needsQuote ? <Button variant="brand" asChild className="h-11 rounded-full"><a href={cartWhatsApp(items)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>Request quote <ArrowRight className="ml-1 h-4 w-4" /></a></Button> : <Button variant="brand" disabled={itemsMissingArtwork.length > 0} title={itemsMissingArtwork.length > 0 ? "Re-upload missing artwork before checkout" : undefined} asChild={itemsMissingArtwork.length === 0} className="h-11 rounded-full">{itemsMissingArtwork.length > 0 ? "Fix artwork first" : <Link to="/checkout" onClick={() => setOpen(false)}>Checkout <ArrowRight className="ml-1 h-4 w-4" /></Link>}</Button>}
                 </div>
                 <p className="mt-3 text-center text-[11px] leading-4 text-muted-foreground">Online checkout is the recommended way to place and pay for priced orders. Eligible online offers are shown at checkout. Use WhatsApp for custom quotations or help before ordering.</p>
               </div>
