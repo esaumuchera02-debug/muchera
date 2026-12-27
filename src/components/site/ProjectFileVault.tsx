@@ -8,6 +8,15 @@ import { deliveryFiles } from "@/lib/projects";
 
 type VaultFile = { key: string; projectId: string; projectTitle: string; path: string; name: string; kind: "delivery" | "artwork"; date: string; status?: string };
 const db = supabase as unknown as { from: (table: string) => any };
+const fileGroup = (name: string) => {
+  const ext = name.split(".").pop()?.toLowerCase() ?? "";
+  if (["ai","fig","psd","svg","eps"].includes(ext)) return "Editable source";
+  if (["pdf","tif","tiff"].includes(ext)) return "Print-ready";
+  if (["mp4","mov","webm","wav","mp3","m4a"].includes(ext)) return "Raw / clean master";
+  return "Social-ready";
+};
+const fileBadge = (name: string) => name.split(".").pop()?.toUpperCase().slice(0,5) || "FILE";
+
 
 export function ProjectFileVault() {
   const [urls, setUrls] = useState<Record<string,string>>({});
@@ -47,7 +56,7 @@ export function ProjectFileVault() {
     });
     return () => { active = false; };
   }, [allFiles, urls]);
-  const shown = allFiles.filter(file => filter === "all" || file.kind === filter);
+  const shown = allFiles.filter(file => filter === "all" || file.kind === filter);\n  const allDownloadsReady = shown.length > 0 && shown.every(file => Boolean(urls[file.key]));
   return <section>
     <div className="flex flex-wrap items-end justify-between gap-3"><div><h1 className="font-display text-3xl sm:text-4xl">My files</h1><p className="mt-2 text-sm text-muted-foreground">Approved artwork history and final files released after proof approval and verified payment, all in one place.</p></div><Button variant="outline" size="sm" onClick={() => { void filesQuery.refetch(); }}><RefreshCw className="mr-2 h-4 w-4" />Refresh</Button></div>
     <div className="mt-5 grid grid-cols-3 gap-3">{[{label:"All files",value:allFiles.length},{label:"Final files",value:allFiles.filter(file => file.kind === "delivery").length},{label:"Artwork versions",value:allFiles.filter(file => file.kind === "artwork").length}].map(item => <div key={item.label} className="rounded-2xl border border-line bg-card p-4"><p className="font-display text-2xl">{item.value}</p><p className="mt-1 text-xs text-muted-foreground">{item.label}</p></div>)}</div>
@@ -56,6 +65,6 @@ export function ProjectFileVault() {
     {filesQuery.isError && <p role="alert" className="mt-6 rounded-xl border border-destructive/30 p-4 text-sm text-destructive">Your files could not be loaded. Please refresh and try again.</p>}
     {filesQuery.data?.artworkUnavailable && <p className="mt-4 rounded-xl bg-muted p-3 text-xs text-muted-foreground">Artwork approval history will appear here once the artwork approvals database update has been applied.</p>}
     {!filesQuery.isLoading && !filesQuery.isError && shown.length === 0 && <div className="mt-6 rounded-2xl border border-dashed p-10 text-center"><FolderOpen className="mx-auto h-8 w-8 text-muted-foreground" /><p className="mt-3 font-semibold">No files in this view yet</p><p className="mt-1 text-sm text-muted-foreground">Artwork proofs appear as they are shared. Final delivery files unlock only after the final proof is approved and all required payments are verified.</p></div>}
-    <div className="mt-4 grid gap-3 sm:grid-cols-2">{shown.map(file => <article key={file.key} className="rounded-2xl border border-line bg-card p-4"><div className="flex items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-muted">{file.kind === "artwork" ? <FileImage className="h-5 w-5" /> : <FileText className="h-5 w-5" />}</span><div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{file.name}</p><p className="mt-1 truncate text-xs text-muted-foreground">{file.projectTitle}</p><p className="mt-1 text-[11px] capitalize text-muted-foreground">{file.kind === "delivery" ? "Completed file" : `Artwork · ${(file.status ?? "pending").replace(/_/g," ")}`} · {new Date(file.date).toLocaleDateString("en-KE",{timeZone:"Africa/Nairobi",dateStyle:"medium"})}</p></div></div><div className="mt-4 flex items-center justify-between gap-2"><Link to="/projects/$project" params={{project:file.projectId}} className="text-xs font-semibold text-primary hover:underline">Open project</Link>{urls[file.key] ? <a href={urls[file.key]} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line px-3 text-xs font-semibold"><Download className="h-3.5 w-3.5" />Open file</a> : <span className="text-xs text-muted-foreground">Preparing secure link…</span>}</div></article>)}</div>
+    <div className="mt-4 grid gap-3 sm:grid-cols-2">{shown.map(file => <article key={file.key} className="rounded-2xl border border-line bg-card p-4"><div className="flex items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-muted">{file.kind === "artwork" ? <FileImage className="h-5 w-5" /> : <FileText className="h-5 w-5" />}</span><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="rounded-md border border-line bg-muted px-2 py-1 text-[10px] font-bold">{fileBadge(file.name)}</span><span className="text-[10px] text-muted-foreground">{fileGroup(file.name)}</span></div><p className="mt-2 break-words text-sm font-semibold">{file.name}</p><p className="mt-1 truncate text-xs text-muted-foreground">{file.projectTitle}</p><p className="mt-1 text-[11px] capitalize text-muted-foreground">{file.kind === "delivery" ? "Final delivery" : `Artwork · ${(file.status ?? "pending").replace(/_/g," ")}`} · {new Date(file.date).toLocaleDateString("en-KE",{timeZone:"Africa/Nairobi",dateStyle:"medium"})}</p></div></div><div className="mt-4 flex items-center justify-between gap-2"><Link to="/projects/$project" params={{project:file.projectId}} className="text-xs font-semibold text-primary hover:underline">Open project</Link>{urls[file.key] ? <a href={urls[file.key]} download={file.name} className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line px-3 text-xs font-semibold"><Download className="h-3.5 w-3.5" />Download</a> : <span className="text-xs text-muted-foreground">Preparing secure link…</span>}</div></article>)}</div>
   </section>;
 }
