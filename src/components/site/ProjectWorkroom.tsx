@@ -196,7 +196,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     }
     setDraftReady(true);
   }, [projectId, userId]);
-  useEffect(() => { if (draftReady && initialMessage) setBody(current => current || initialMessage); }, [draftReady, initialMessage, projectId]);
+  useEffect(() => { if (!draftReady || !initialMessage) return; setBody(current => current.includes(initialMessage) ? current : current ? `${current}\n\n${initialMessage}` : initialMessage); document.getElementById("workroom-message")?.focus(); }, [draftReady, initialMessage, projectId]);
   useEffect(() => {
     if (!draftReady || !userId) return;
     const key = `muchera-connect-draft:${userId}:${projectId}`;
