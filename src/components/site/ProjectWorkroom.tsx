@@ -424,6 +424,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         });
       };
       window.addEventListener("muchera-connect-message-updated", receiveInboxMessage);
+      let hasSubscribedOnce = false;
       const channel = supabase.channel(`workroom-${projectId}`, { config: { presence: { key: crypto.randomUUID() }, broadcast: { self: false } } })
       .on("presence", { event: "sync" }, () => {
         if (!inbox) { setOtherOnline(false); return; }
@@ -483,8 +484,10 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       .subscribe(async (status: string) => {
         if (status === "SUBSCRIBED") {
           setChatConnection("connected");
-          // Reconcile persisted rows once after a successful reconnect.
-          if (active) void refresh().catch(() => undefined);
+          // Reconcile persisted rows only after a reconnect, not on the first
+          // subscription when the initial workroom load is already running.
+          if (hasSubscribedOnce && active) void refresh().catch(() => undefined);
+          hasSubscribedOnce = true;
           if (inbox && userIdRef.current) await channel.track({ user_id: userIdRef.current, studio, online_at: new Date().toISOString() });
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setChatConnection("reconnecting");
         else if (status === "CLOSED") setChatConnection("disconnected");
