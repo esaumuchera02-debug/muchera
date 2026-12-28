@@ -45,6 +45,8 @@
 
 ### 3. Operate the data-subject request workflow
 
+- [ ] Monitor statutory response targets by request type using the ODPC's current guidance: access 7 days; rectification 14 days; erasure 14 days; restriction 14 days; objection generally 14 days (direct-marketing objections require prompt handling and the shorter applicable timeline); portability 30 days. Confirm the applicable trigger, any permitted extension, exceptions and current guidance with counsel. The admin dashboard shows indicative targets only; it is not a legal deadline calculator and does not pause clocks during identity checks unless the law permits it.
+
 - [ ] Check the queue at least each business day and assign an accountable operator.
 - [ ] Verify identity and authority proportionately before disclosure, correction or deletion. Do not request identity documents through the public form or ordinary email unless a secure, necessary process has been selected.
 - [ ] Calculate and track the applicable statutory deadline for each request type; do not assume one deadline applies to all rights.
@@ -89,7 +91,7 @@
 - Kenya Data Protection Act, 2019, including data protection principles, transparency, data subject rights, security, breach notification and cross-border processing.
 - Data Protection (General) Regulations, 2021.
 - Data Protection (Registration of Data Controllers and Data Processors) Regulations, 2021.
-- ODPC 2026 Guidance Notes for Data Protection Policies.
+- ODPC 2026 Guidance Notes for Data Protection Policies, including the data-subject-rights response timeline table.
 - Tax Procedures Act, 2015, for applicable tax record retention.
 
 Official sources:

@@ -12,7 +12,7 @@ function PrivacyPage() {
   return <section className="container-x section-y"><div className="max-w-3xl">
     <p className="text-eyebrow text-muted-foreground">MUCHERA ORIGIN / LEGAL</p>
     <h1 className="mt-6 font-display text-4xl sm:text-5xl">Privacy policy</h1>
-    <p className="mt-5 text-sm text-muted-foreground">Last updated: 14 December 2026</p>
+    <p className="mt-5 text-sm text-muted-foreground">Last updated: 28 December 2026</p>
     <div className="mt-10 space-y-9 text-muted-foreground [&_h2]:font-display [&_h2]:text-xl [&_h2]:text-foreground [&_p]:mt-3 [&_p]:leading-relaxed [&_li]:mt-2">
       <section><h2>1. Who we are</h2><p>This website is operated under the trading name MUCHERA ORIGIN, an independent creative studio in Ngara, Nairobi, Kenya. Contact: {contact.email}, {contact.phone}. This notice does not imply a particular incorporated legal entity or registration number. We act as the controller for personal information collected through this website, subject to the role of service providers processing information on our instructions.</p></section>
       <section><h2>2. Information we collect</h2><p>Depending on what you choose to do, we may collect your name, email address, phone number, order and delivery details, project brief, messages, payment status/reference, files you upload, account/session information and cookie preferences. We do not ask for your M-Pesa PIN, bank password or one-time passcodes. Do not include sensitive personal information in a project brief unless it is strictly necessary and we have explained the reason.</p></section>

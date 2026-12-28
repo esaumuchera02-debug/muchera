@@ -30,6 +30,19 @@ const statusLabels: Record<PrivacyRequest["status"], string> = {
   declined: "Declined",
 };
 
+function responseTarget(row: PrivacyRequest): { label: string; due: Date | null; basis: string } {
+  if (row.status === "completed" || row.status === "declined") return { label: "Closed", due: null, basis: "Request closed" };
+  const type = row.request_type;
+  const days = type === "access" ? 7
+    : type === "correction" || type === "deletion" || type === "restriction" ? 14
+    : type === "objection" ? (/marketing|promotional/i.test(row.request_details) ? 7 : 14)
+    : type === "portability" ? 30 : null;
+  if (days === null) return { label: type === "withdrawal" ? "Action promptly" : "Triage deadline", due: null, basis: "Assess the applicable legal timeline" };
+  const due = new Date(row.created_at);
+  due.setDate(due.getDate() + days);
+  return { label: due.getTime() < Date.now() ? "Potentially overdue" : "Response target", due, basis: `${days}-day ODPC guidance target; confirm applicability and any permitted extension` };
+}
+
 export function AdminPrivacyCentre() {
   const qc = useQueryClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -104,13 +117,13 @@ export function AdminPrivacyCentre() {
       <div className="space-y-2">{requests.data?.map(row => <button key={row.id} type="button" onClick={() => openRequest(row)} className={`w-full rounded-2xl border p-4 text-left transition-colors hover:bg-muted/50 ${selectedId === row.id ? "border-[var(--admin-accent)] bg-muted/40" : "bg-card"}`}>
         <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold">{row.requester_name}</span><span className="rounded-full border px-2.5 py-1 text-xs">{statusLabels[row.status]}</span></div>
         <p className="mt-1 text-sm text-muted-foreground">{row.request_type.replace("_"," ")} · {row.requester_email}</p>
-        <p className="mt-2 text-xs text-muted-foreground">Received {new Date(row.created_at).toLocaleString("en-KE")}</p>
+        <p className="mt-2 text-xs text-muted-foreground">Received {new Date(row.created_at).toLocaleString("en-KE")}</p><p className={`mt-1 text-xs ${responseTarget(row).label === "Potentially overdue" ? "font-semibold text-destructive" : "text-muted-foreground"}`}>{responseTarget(row).label}{responseTarget(row).due ? ` · ${responseTarget(row).due!.toLocaleDateString("en-KE")}` : ""}</p>
       </button>)}</div>
       <div className="min-w-0 rounded-2xl border bg-card p-4 sm:p-5">
         {!selected ? <div className="py-10 text-center text-sm text-muted-foreground"><Eye className="mx-auto mb-3 h-6 w-6"/>Select a request to review it.</div> : <>
           <div className="flex items-center justify-between gap-2"><h3 className="font-display text-xl">Request details</h3><span className="text-xs text-muted-foreground">#{selected.id.slice(0,8)}</span></div>
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2"><div><dt className="text-muted-foreground">Name</dt><dd className="font-medium">{selected.requester_name}</dd></div><div><dt className="text-muted-foreground">Email</dt><dd className="break-all font-medium">{selected.requester_email}</dd></div><div><dt className="text-muted-foreground">Phone</dt><dd>{selected.requester_phone || "Not provided"}</dd></div><div><dt className="text-muted-foreground">Record reference</dt><dd>{selected.record_reference || "Not provided"}</dd></div></dl>
-          <div className="mt-4 rounded-xl bg-muted/50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Client request</p><p className="mt-2 whitespace-pre-wrap text-sm">{selected.request_details}</p></div>
+          <div className="mt-4 rounded-xl bg-muted/50 p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Client request</p><p className="mt-2 whitespace-pre-wrap text-sm">{selected.request_details}</p></div><div className="mt-3 rounded-xl border p-3"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Response timing</p><p className="mt-1 text-sm font-medium">{responseTarget(selected).label}{responseTarget(selected).due ? ` · ${responseTarget(selected).due!.toLocaleDateString("en-KE")}` : ""}</p><p className="mt-1 text-xs text-muted-foreground">{responseTarget(selected).basis}. Track the statutory clock from receipt and obtain legal advice where an extension, refusal or exception may apply.</p></div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <label className="space-y-1.5 text-sm"><span className="font-medium">Request status</span><select className="h-10 w-full rounded-lg border bg-background px-3" value={draft.status} onChange={e => setDraft(v => ({...v,status:e.target.value as PrivacyRequest["status"]}))}>{Object.entries(statusLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label className="space-y-1.5 text-sm"><span className="font-medium">Identity verification</span><select className="h-10 w-full rounded-lg border bg-background px-3" value={draft.identity_status} onChange={e => setDraft(v => ({...v,identity_status:e.target.value as PrivacyRequest["identity_status"]}))}><option value="not_verified">Not verified</option><option value="verification_requested">Verification requested</option><option value="verified">Verified</option></select></label>
