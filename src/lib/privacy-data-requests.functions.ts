@@ -164,6 +164,7 @@ export const confirmMyPrivacyRequestIdentity = createServerFn({ method: "POST" }
       .eq("requester_email", email)
       .eq("identity_status", "verification_requested");
     if (error) throw new Error("We couldn't confirm your identity. Please try again.");
+    await sendPrivacyNotification(privacyAdminEmail(), "identity_verified", { name: request.requester_name, reference: request.id, requestType: privacyRequestLabels[request.request_type] }, `privacy:${request.id}:identity-verified`);
     return { verified: true };
   });
 
