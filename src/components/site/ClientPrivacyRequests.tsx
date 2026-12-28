@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { AlertCircle, ArrowRight, CheckCircle2, Clock3, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getMyPrivacyDataRequests, requestMyPrivacyIdentityOtp, verifyMyPrivacyIdentityOtp } from "@/lib/privacy-data-requests.functions";
+import { getMyPrivacyDataRequests, getMyPrivacyRequestResponseUrl, requestMyPrivacyIdentityOtp, verifyMyPrivacyIdentityOtp } from "@/lib/privacy-data-requests.functions";
 
 const statusLabels: Record<string, string> = {
   received: "Request received",
@@ -24,6 +24,7 @@ const eventLabels: Record<string, string> = {
   status_changed: "Request status updated",
   identity_status_changed: "Identity verification updated",
   decision_note_updated: "Studio review updated",
+  response_document_attached: "Final response document attached",
 };
 
 export function ClientPrivacyRequests() {
@@ -33,6 +34,10 @@ export function ClientPrivacyRequests() {
   const requestOtp = useMutation({
     mutationFn: (requestId: string) => requestMyPrivacyIdentityOtp({ data: { reference: requestId } }),
     onSuccess: (_result, requestId) => { setOtpRequestId(requestId); setOtpCode(""); },
+  });
+  const downloadResponse = useMutation({
+    mutationFn: (reference: string) => getMyPrivacyRequestResponseUrl({ data: { reference } }),
+    onSuccess: result => { window.open(result.url, "_blank", "noopener,noreferrer"); },
   });
   const verifyOtp = useMutation({
     mutationFn: () => {
@@ -69,6 +74,7 @@ export function ClientPrivacyRequests() {
           <div><p className="text-xs text-muted-foreground">Request reference</p><p className="mt-0.5 font-mono text-sm font-semibold">#{request.id.slice(0,8).toUpperCase()}</p><p className="mt-2 text-sm font-medium capitalize">{request.request_type.replaceAll("_"," ")}</p><p className="mt-1 text-xs text-muted-foreground">Submitted {new Date(request.created_at).toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric"})}</p></div>
           <div className="text-right"><span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-muted/40 px-3 py-1.5 text-xs font-semibold"><span className={request.status === "completed" ? "h-1.5 w-1.5 rounded-full bg-emerald-500" : "h-1.5 w-1.5 rounded-full bg-[var(--admin-accent)]"}/>{statusLabels[request.status] ?? request.status.replaceAll("_"," ")}</span><p className="mt-2 text-xs text-muted-foreground">Identity: {identityLabels[request.identity_status] ?? request.identity_status.replaceAll("_"," ")}</p></div>
         </div>
+        {request.responseAvailable && <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-3"><p className="text-sm font-medium">Your personal-data response is ready</p><p className="mt-1 text-xs text-muted-foreground">{request.responseFileName || "Your response PDF"} · Secure, time-limited download</p><Button type="button" size="sm" variant="brand" className="mt-3" disabled={downloadResponse.isPending} onClick={() => downloadResponse.mutate(request.id)}><ArrowRight className="mr-2 h-4 w-4"/>{downloadResponse.isPending ? "Preparing download…" : "Download response PDF"}</Button>{downloadResponse.isError && <p role="alert" className="mt-2 text-xs text-destructive">{downloadResponse.error instanceof Error ? downloadResponse.error.message : "The response could not be downloaded."}</p>}</div>}
         {request.identity_status === "verification_requested" && <div className="mt-4 rounded-xl border border-[var(--admin-accent)]/30 bg-[var(--admin-accent-soft)] p-3"><p className="text-sm font-medium">Verify your identity</p><p className="mt-1 text-xs leading-relaxed text-muted-foreground">We'll email a six-digit one-time code to your verified account email. It expires in 10 minutes and does not approve the underlying data request.</p>{otpRequestId !== request.id ? <Button type="button" className="mt-3" size="sm" variant="brand" disabled={requestOtp.isPending} onClick={() => requestOtp.mutate(request.id)}>{requestOtp.isPending ? "Sending code…" : "Email me a verification code"}</Button> : <div className="mt-3 space-y-2"><label htmlFor={"privacy-otp-" + request.id} className="text-xs font-medium">Six-digit verification code</label><Input id={"privacy-otp-" + request.id} inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpCode} onChange={e => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000"/><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="brand" disabled={verifyOtp.isPending || otpCode.length !== 6} onClick={() => verifyOtp.mutate()}>{verifyOtp.isPending ? "Verifying…" : "Verify code"}</Button><Button type="button" size="sm" variant="outline" disabled={requestOtp.isPending} onClick={() => requestOtp.mutate(request.id)}>Resend code</Button></div></div>}{requestOtp.isError && <p role="alert" className="mt-2 text-xs text-destructive">{requestOtp.error instanceof Error ? requestOtp.error.message : "We couldn't send the code."}</p>}{verifyOtp.isError && <p role="alert" className="mt-2 text-xs text-destructive">{verifyOtp.error instanceof Error ? verifyOtp.error.message : "The code could not be verified."}</p>}</div>}
         <div className="mt-4 border-t border-line pt-3"><p className="flex items-center gap-2 text-xs font-semibold text-muted-foreground"><Clock3 className="h-3.5 w-3.5"/>Request activity</p>
           {request.events.length ? <ol className="mt-3 space-y-3">{request.events.slice().reverse().map((event: { id: string; eventType: string; newStatus: string | null; newIdentityStatus: string | null; createdAt: string }) => <li key={event.id} className="flex gap-2.5 text-xs"><span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-muted"><CheckCircle2 className="h-3 w-3"/></span><div className="min-w-0"><p className="font-medium">{eventLabels[event.eventType] ?? event.eventType.replaceAll("_"," ")}</p><p className="mt-0.5 text-muted-foreground">{event.newStatus ? `${statusLabels[event.newStatus] ?? event.newStatus}` : event.newIdentityStatus ? `Identity: ${identityLabels[event.newIdentityStatus] ?? event.newIdentityStatus}` : "Your request was recorded."} · {new Date(event.createdAt).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"})}</p></div></li>)}</ol> : <p className="mt-2 text-xs text-muted-foreground">Your request has been received. Updates will appear here.</p>}
