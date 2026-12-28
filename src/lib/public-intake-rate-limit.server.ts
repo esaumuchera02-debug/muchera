@@ -4,6 +4,8 @@ export const PUBLIC_INTAKE_RATE_LIMITS = {
   service_enquiry: { maxRequests: 10, windowSeconds: 600 },
   privacy_data_request: { maxRequests: 5, windowSeconds: 86400 },
   privacy_data_request_status: { maxRequests: 10, windowSeconds: 600 },
+  // OTP sends are a separate authenticated action; never charge them to status lookups.
+  privacy_identity_otp: { maxRequests: 20, windowSeconds: 600 },
 } as const;
 
 export type PublicIntakeScope = keyof typeof PUBLIC_INTAKE_RATE_LIMITS;
@@ -43,6 +45,8 @@ export async function reservePublicIntakeRateLimit(scope: PublicIntakeScope): Pr
       ? "Too many enquiries were submitted from this connection. Please wait 10 minutes and try again."
       : scope === "privacy_data_request_status"
         ? "Too many status checks were submitted from this connection. Please wait 10 minutes and try again."
-        : "Too many privacy requests were submitted from this connection. Please wait up to 24 hours or contact the studio.");
+        : scope === "privacy_identity_otp"
+          ? "Too many verification emails were requested from this connection. Please wait 10 minutes and try again."
+          : "Too many privacy requests were submitted from this connection. Please wait up to 24 hours or contact the studio.");
   }
 }

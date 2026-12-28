@@ -148,7 +148,7 @@ export const requestMyPrivacyIdentityOtp = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const email = context.registeredUser.email?.trim().toLowerCase();
     if (!email) throw new Error("A verified email address is required.");
-    await reservePublicIntakeRateLimit("privacy_data_request_status");
+    await reservePublicIntakeRateLimit("privacy_identity_otp");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: request, error } = await db.from("privacy_data_requests").select("id,requester_name,request_type,identity_status").eq("id", data.reference).eq("requester_email", email).maybeSingle();
