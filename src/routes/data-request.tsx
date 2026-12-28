@@ -12,7 +12,7 @@ import { lookupPrivacyDataRequest, submitPrivacyDataRequest } from "@/lib/privac
 
 export const Route = createFileRoute("/data-request")({
   staticData: { sitemap: true },
-  head: () => pageHead("/data-request", "Personal Data Request | MUCHERA ORIGIN", "Submit a request to access, correct, restrict or delete personal information held by Muchera Origin."),
+  head: () => pageHead("/data-request", "Privacy Centre | MUCHERA ORIGIN", "Exercise your data protection rights, submit a privacy request and track its progress."),
   component: DataRequestPage,
 });
 
