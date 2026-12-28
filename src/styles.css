@@ -3608,7 +3608,7 @@ body { min-width: 320px; }
     margin: 0;
     box-shadow: 0 -6px 22px color-mix(in oklab, var(--ink) 9%, transparent);
     z-index: 100;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     background: color-mix(in oklab, var(--background) 96%, transparent);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
@@ -3651,6 +3651,8 @@ body { min-width: 320px; }
     font-weight: 650;
     text-decoration: none;
   }
+  .admin-mobile-tabs > * { position: relative; }
+  .admin-mobile-tabs .admin-tab-count { position: absolute; top: .15rem; right: calc(50% - 1.15rem); }
   .admin-mobile-tabs > *[aria-current="page"] { color: var(--admin-accent); background: var(--admin-accent-soft); }
   .admin-shell > .mx-auto { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
 }
