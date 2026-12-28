@@ -7,6 +7,7 @@ import { template as projectInvoiceTemplate } from './project-invoice'
 import { template as customOfferReceiptTemplate } from './custom-offer-receipt'
 import { confirmationTemplate, adminTemplate, receiptTemplate, statusTemplate } from './print-order'
 import { template as printDiscountVerificationTemplate } from './print-discount-verification'
+import { template as privacyRequestTemplate } from './privacy-request'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -37,4 +38,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'print-order-status': statusTemplate,
   'custom-offer-receipt': customOfferReceiptTemplate,
   'print-discount-verification': printDiscountVerificationTemplate,
+  'privacy-request': privacyRequestTemplate,
 }
