@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { projectsQuery } from "@/lib/projects";
 
 /** Live unread-message total for the signed-in client's Muchera Connect inbox. */
 export function useUnreadProjectMessageCount(studio = false) {
+  const instanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const projects = useQuery(projectsQuery(studio));
   const projectIds = useMemo(() => (projects.data ?? []).map(project => project.id), [projects.data]);
   // Depend on the stable IDs, not the array identity returned by React Query.
@@ -61,7 +62,7 @@ export function useUnreadProjectMessageCount(studio = false) {
 
     void load();
     const channel = supabase
-      .channel(`${studio ? "studio" : "client"}-unread-message-badge`)
+      .channel(`${studio ? "studio" : "client"}-unread-message-badge-${instanceId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "project_messages" }, () => { void load(); })
       .on("postgres_changes", { event: "*", schema: "public", table: "project_message_reads" }, () => { void load(); })
       .subscribe();
@@ -71,7 +72,7 @@ export function useUnreadProjectMessageCount(studio = false) {
       window.clearInterval(refresh);
       void supabase.removeChannel(channel);
     };
-  }, [projectIdsKey, studio]);
+  }, [projectIdsKey, studio, instanceId]);
 
   return count;
 }
