@@ -34,8 +34,8 @@ function PhotocopyPrices() {
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground lg:col-span-4">Everyday and bulk photocopy rates in Ngara, Nairobi. Use the calculator to estimate your job before requesting a final confirmation.</p>
         </div>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Button asChild variant="brand" size="xl"><a href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle />Get a quote</a></Button>
-          <Button asChild variant="brand-outline" size="xl"><Link to="/services/printing/$service" params={{ service: "bulk-photocopying" }}>View bulk service <ArrowRight /></Link></Button>
+          <Button asChild variant="brand" size="xl"><a href="#bulk-calculator">Calculate bulk price <ArrowRight /></a></Button>
+          <Button asChild variant="brand-outline" size="xl"><a href={wa} target="_blank" rel="noopener noreferrer"><MessageCircle />Get a WhatsApp quote</a></Button>
         </div>
       </Reveal>
       <div className="mt-8 grid gap-3 rounded-2xl border border-line bg-paper p-4 sm:grid-cols-2 sm:p-5">
@@ -48,7 +48,7 @@ function PhotocopyPrices() {
       </div>
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Reveal className="rounded-2xl border border-line bg-paper p-5"><Printer className="h-5 w-5" /><h2 className="mt-4 font-semibold">Everyday jobs</h2><p className="mt-2 text-sm text-muted-foreground">Straightforward rates for smaller photocopy orders.</p></Reveal>
-        <Reveal delay={0.07} className="rounded-2xl border border-line bg-paper p-5"><Truck className="h-5 w-5" /><h2 className="mt-4 font-semibold">Bulk pricing</h2><p className="mt-2 text-sm text-muted-foreground">Lower per-side rates from {kes(r.minimumPages)} total printed sides.</p></Reveal>
+        <Reveal delay={0.07} className="rounded-2xl border border-line bg-paper p-5"><Truck className="h-5 w-5" /><h2 className="mt-4 font-semibold">Bulk pricing</h2><p className="mt-2 text-sm text-muted-foreground">Bulk photocopying has a 200-page minimum, with lower rates per printed side.</p></Reveal>
         <Reveal delay={0.14} className="rounded-2xl border border-line bg-paper p-5"><Clock3 className="h-5 w-5" /><h2 className="mt-4 font-semibold">Clear turnaround</h2><p className="mt-2 text-sm text-muted-foreground">Standard turnaround is same-day or next-day, usually within 24 hours. Same-day Rush is available in Nairobi.</p></Reveal>
       </div>
     </section>
@@ -64,7 +64,7 @@ function PhotocopyPrices() {
 
     <section className="container-x section-y">
       <div className="grid gap-10 lg:grid-cols-12">
-        <Reveal className="lg:col-span-4"><SectionLabel>02 / Bulk rates</SectionLabel><h2 className="mt-6 font-display text-3xl sm:text-4xl">More pages. Better rates.</h2><p className="mt-4 text-sm leading-relaxed text-muted-foreground">Bulk pricing starts at {kes(r.minimumPages)} total printed sides. Count each document’s pages × copies; the selected volume tier sets the rate for every printed side, not every physical sheet.</p><div className="mt-6 rounded-xl bg-paper-2 p-5"><p className="text-xs text-muted-foreground">Minimum bulk print charge</p><strong className="mt-1 block text-2xl">{kes(r.minimum)}</strong><p className="mt-2 text-xs text-muted-foreground">Paper upgrades and binding are additional.</p></div></Reveal>
+        <Reveal className="lg:col-span-4"><SectionLabel>02 / Bulk rates</SectionLabel><h2 className="mt-6 font-display text-3xl sm:text-4xl">More pages. Better rates.</h2><p className="mt-4 text-sm leading-relaxed text-muted-foreground">Bulk photocopying has a 200-page minimum. Add the pages across your copies to estimate the job; your volume tier sets the rate per printed side.</p><div className="mt-6 rounded-xl bg-paper-2 p-5"><p className="text-xs text-muted-foreground">Minimum bulk print charge</p><strong className="mt-1 block text-2xl">{kes(r.minimum)}</strong><p className="mt-2 text-xs text-muted-foreground">Paper upgrades and binding are additional.</p></div></Reveal>
 <Reveal delay={0.1} className="overflow-hidden rounded-2xl border border-line lg:col-span-8">
   <div className="overflow-x-auto"><div className="min-w-[680px]">
     <div className="grid grid-cols-[1.2fr_repeat(4,1fr)] bg-ink p-4 text-xs font-semibold text-paper sm:p-5"><span>Total printed sides</span><span>B&W single</span><span>B&W double</span><span>Colour single</span><span>Colour double</span></div>
