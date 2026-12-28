@@ -38,7 +38,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $privacy$
 begin
   if tg_op = 'INSERT' then
     insert into public.privacy_data_request_events
@@ -65,7 +65,7 @@ begin
   end if;
   return new;
 end;
-$;
+$privacy$;
 
 comment on column public.privacy_data_requests.response_file_path is
   'Private storage object path for the approved client-facing response PDF; signed URLs are issued only after verified ownership checks.';
