@@ -3,6 +3,7 @@ import { getRequestIP } from "@tanstack/react-start/server";
 export const PUBLIC_INTAKE_RATE_LIMITS = {
   service_enquiry: { maxRequests: 10, windowSeconds: 600 },
   privacy_data_request: { maxRequests: 5, windowSeconds: 86400 },
+  privacy_data_request_status: { maxRequests: 10, windowSeconds: 600 },
 } as const;
 
 export type PublicIntakeScope = keyof typeof PUBLIC_INTAKE_RATE_LIMITS;
