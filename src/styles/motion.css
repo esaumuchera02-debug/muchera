@@ -1,0 +1,46 @@
+/*
+ * Muchera Origin motion system.
+ * Tokens mirror src/lib/motion/tokens.ts. Only opacity, transform and clip-path move.
+ * Entrances live inside `no-preference`, so reduced-motion users see the final state.
+ */
+:root {
+  --m-instant: 120ms;
+  --m-fast: 180ms;
+  --m-standard: 280ms;
+  --m-relaxed: 450ms;
+  --m-cinematic: 700ms;
+  --m-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --m-stagger: 60ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* `backwards` (not `both`) so hover and press transforms still work afterwards. */
+  .m-fade-in { animation: m-fade var(--m-standard) var(--m-ease-out) backwards; }
+  .m-fade-up { animation: m-fade-up var(--m-relaxed) var(--m-ease-out) backwards; }
+  .m-scale-in { animation: m-scale var(--m-standard) var(--m-ease-out) backwards; }
+  .m-slide-in { animation: m-slide var(--m-standard) var(--m-ease-out) backwards; }
+  .m-image-reveal { animation: m-clip var(--m-cinematic) var(--m-ease-out) backwards; }
+
+  /* Capped at six steps so long lists never feel slow. */
+  .m-stagger > * { animation: m-fade-up var(--m-relaxed) var(--m-ease-out) backwards; }
+  .m-stagger > :nth-child(2) { animation-delay: var(--m-stagger); }
+  .m-stagger > :nth-child(3) { animation-delay: calc(var(--m-stagger) * 2); }
+  .m-stagger > :nth-child(4) { animation-delay: calc(var(--m-stagger) * 3); }
+  .m-stagger > :nth-child(5) { animation-delay: calc(var(--m-stagger) * 4); }
+  .m-stagger > :nth-child(n + 6) { animation-delay: calc(var(--m-stagger) * 5); }
+
+  .m-press { transition: transform var(--m-instant) var(--m-ease-out); }
+  .m-press:active:not(:disabled) { transform: scale(0.97); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .m-lift { transition: transform var(--m-standard) var(--m-ease-out), box-shadow var(--m-standard) var(--m-ease-out); }
+    .m-lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -28px rgb(0 0 0 / 35%); }
+  }
+}
+
+@keyframes m-fade { from { opacity: 0; } }
+@keyframes m-fade-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes m-scale { from { opacity: 0; transform: scale(0.96); } }
+@keyframes m-slide { from { opacity: 0; transform: translateX(-12px); } }
+@keyframes m-clip { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }

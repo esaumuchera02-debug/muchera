@@ -18,6 +18,7 @@ import consentDefaults from "@/lib/consent-defaults.js?raw";
 import { CookieConsentProvider } from "@/components/site/CookieConsent";
 import appCss from "../styles.css?url";
 import "../accessibility.css";
+import { duration, ease } from "@/lib/motion/tokens";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -231,7 +232,7 @@ function RootComponent() {
   // Site-wide touch feedback: vibration where supported, safe no-op elsewhere.
   useEffect(() => installGlobalHaptics(), []);
   return (
-    <MotionConfig reducedMotion="user" transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}>
+    <MotionConfig reducedMotion="user" transition={{ duration: duration.standard, ease: ease.out }}>
     <QueryClientProvider client={queryClient}>
       <CookieConsentProvider>
       <PrintCartProvider>
