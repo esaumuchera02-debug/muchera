@@ -311,11 +311,31 @@ export const printConfigs: Record<string, PrintConfig> = {
   },
   "photo-printing": {
     "highlights": [
-      "Prints from your phone or flash disk",
-      "Tell us the photo size in the notes"
+      "Standard photo prints, Polaroid-style keepsakes and photo strips",
+      "Wallet-size prints, collages and photo enlargements",
+      "Optional photo mounting — quoted to size"
     ],
-    "description": "Sharp, vibrant prints of your photos \u2014 family pictures, portraits, events and keepsakes. For colour documents, choose Document Printing.",
-    "options": [],
+    "description": "Turn your phone photos into keepsakes. Choose classic photo prints, Polaroid-style layouts, photo strips, wallet prints, collages or larger photo enlargements. Add photo mounting when you want a ready-to-display finish. For colour documents, choose Document Printing.",
+    "options": [
+      {
+        "label": "Photo format",
+        "values": [
+          "Standard photo print",
+          "Polaroid-style print",
+          "Retro photo strip",
+          "Wallet-size prints",
+          "Photo collage",
+          "Large photo enlargement"
+        ]
+      },
+      {
+        "label": "Photo mounting",
+        "values": [
+          "No mounting",
+          "Add photo mounting (quote by size)"
+        ]
+      }
+    ],
     "presets": [
       1,
       5,
