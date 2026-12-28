@@ -185,12 +185,13 @@ export function SiteHeader() {
                 ))}
               </nav>
 
-              <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-line bg-paper pt-3">
-                <Button asChild variant="outline" className="h-12 rounded-xl border-line text-ink">
+              <div className="grid shrink-0 grid-cols-3 gap-2 border-t border-line bg-paper pt-3">
+                <Button asChild variant="outline" className="h-12 rounded-xl border-line px-2 text-xs text-ink">
                   <Link to="/projects" onClick={() => setOpen(false)}>My Projects</Link>
                 </Button>
-                <Button asChild variant="brand" className="h-12 rounded-xl">
-                  <Link to="/start-project" onClick={() => setOpen(false)}>Start a Project <ArrowUpRight className="ml-1 h-4 w-4" /></Link>
+                <HeaderAccount onNavigate={() => setOpen(false)} className="h-12 w-full justify-center rounded-xl px-2 text-xs" />
+                <Button asChild variant="brand" className="h-12 rounded-xl px-2 text-xs">
+                  <Link to="/start-project" onClick={() => setOpen(false)}>Start Project <ArrowUpRight className="ml-1 h-4 w-4" /></Link>
                 </Button>
               </div>
             </div>

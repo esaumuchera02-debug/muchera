@@ -420,6 +420,21 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current);
         if (payload.typing) remoteTypingTimerRef.current = setTimeout(() => setOtherTyping(false), 2600);
       })
+      // Broadcast delivers the committed message directly to the open workroom.
+      // Postgres Changes remains the durable fallback and is deduplicated by ID.
+      .on("broadcast", { event: "message" }, ({ payload }: { payload: { message?: Message } }) => {
+        const row = payload?.message;
+        if (!row?.id || row.project_id !== projectId) return;
+        messageIdsRef.current.add(row.id);
+        window.dispatchEvent(new CustomEvent("muchera-connect-message-updated", { detail: row }));
+        setMessages(previous => {
+          const existing = previous.find(message => message.id === row.id);
+          const next = existing
+            ? previous.map(message => message.id === row.id ? { ...row, deliveryStatus: "sent" as const } : message)
+            : [...previous, { ...row, deliveryStatus: "sent" as const }];
+          return next.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+        });
+      })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_messages", filter: `project_id=eq.${projectId}` }, ({ new: row }: { new: Message }) => {
         if (!row?.id) return;
         messageIdsRef.current.add(row.id);
@@ -460,6 +475,13 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     return () => { active = false; if (typingTimerRef.current) clearTimeout(typingTimerRef.current); if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current); chatChannelRef.current = null; void supabase.removeChannel(channel); };
   }, [projectId, inbox]);
 
+  function publishCommittedMessage(message: Message) {
+    // Update same-tab inboxes immediately, then deliver directly to the other
+    // participant's already-open workroom without waiting for Postgres Changes.
+    window.dispatchEvent(new CustomEvent("muchera-connect-message-updated", { detail: message }));
+    void chatChannelRef.current?.send({ type: "broadcast", event: "message", payload: { message } });
+  }
+
   async function sendMessage(event: FormEvent) {
     event.preventDefault();
     unlockChatAudio();
@@ -476,7 +498,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     void chatChannelRef.current?.send({ type: "broadcast", event: "typing", payload: { user_id: userId, typing: false } });
     try {
       const saved = await sendMessageAction({ data: { projectId, body: messageBody, ...(replySnapshot ? { replyToMessageId: replySnapshot.id } : {}) } }) as Message;
-      window.dispatchEvent(new CustomEvent("muchera-connect-message-updated", { detail: saved }));
+      publishCommittedMessage(saved);
       setMessages(previous => [...previous.filter(message => message.id !== temporaryId && message.id !== saved.id), { ...saved, deliveryStatus: "sent" as const }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
       playChatSound("sent");
       triggerConnectHaptic([18, 70, 18]);
@@ -498,6 +520,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     try {
       const quoted = message.metadata?.["reply_to"] as { message_id?: string } | undefined;
       const saved = await sendMessageAction({ data: { projectId, body: message.body, ...(quoted?.message_id ? { replyToMessageId: quoted.message_id } : {}) } }) as Message;
+      publishCommittedMessage(saved);
       setMessages(previous => [...previous.filter(item => item.id !== message.id && item.id !== saved.id), { ...saved, deliveryStatus: "sent" as const }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
       playChatSound("sent");
       void notifyMessageAction({ data: { messageId: saved.id } }).catch(() => undefined);
