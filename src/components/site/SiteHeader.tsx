@@ -117,7 +117,7 @@ export function SiteHeader() {
             </Button>
             <ServiceSearch compact className="hidden xl:inline-flex" />
             <HeaderCart />
-            <HeaderAccount compact className="hidden xl:inline-flex" />
+            <HeaderAccount compact className="inline-flex" />
             <Button asChild variant="brand" size="pill" className="header-start-project hidden sm:inline-flex">
               <Link to="/start-project">Start a Project</Link>
             </Button>
