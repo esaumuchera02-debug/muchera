@@ -334,7 +334,7 @@ export const printConfigs: Record<string, PrintConfig> = {
       },
       {
         "label": "Photo mounting",
-        "values": ["No mounting", "A5 mount", "A4 mount", "A3 mount", "Custom mount (quote)"]
+        "values": ["No mounting", "A5 mount", "A4 mount", "A3 mount", "Custom mount (quote)", "Photo framing (quote)"]
       }
     ],
     "presets": [
