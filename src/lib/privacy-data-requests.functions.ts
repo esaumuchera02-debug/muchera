@@ -3,7 +3,7 @@ import { z } from "zod";
 import { reservePublicIntakeRateLimit } from "./public-intake-rate-limit.server";
 
 export const privacyDataRequestSchema = z.object({
-  requestType: z.enum(["access", "correction", "deletion", "objection", "restriction", "withdrawal", "other"]),
+  requestType: z.enum(["access", "correction", "deletion", "objection", "restriction", "withdrawal", "portability", "other"]),
   name: z.string().trim().min(2).max(160),
   email: z.string().trim().email().max(254),
   phone: z.string().trim().max(30).optional().or(z.literal("")),
@@ -51,4 +51,27 @@ export const submitPrivacyDataRequest = createServerFn({ method: "POST" })
     }
 
     return { received: true, reference: row.id as string };
+  });
+
+
+const privacyRequestStatusSchema = z.object({
+  reference: z.string().uuid(),
+  email: z.string().trim().email().max(254),
+});
+
+export const lookupPrivacyDataRequest = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => privacyRequestStatusSchema.parse(input))
+  .handler(async ({ data }) => {
+    await reservePublicIntakeRateLimit("privacy_data_request_status");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: row, error } = await db
+      .from("privacy_data_requests")
+      .select("id,request_type,status,identity_status,created_at,updated_at")
+      .eq("id", data.reference)
+      .eq("requester_email", data.email.toLowerCase())
+      .maybeSingle();
+    if (error) throw new Error("We couldn't check the request right now. Please try again later.");
+    if (!row) throw new Error("We couldn't find a request matching those details. Check the reference and email address.");
+    return { reference: row.id as string, requestType: row.request_type as string, status: row.status as string, identityStatus: row.identity_status as string, receivedAt: row.created_at as string, updatedAt: row.updated_at as string };
   });
