@@ -186,10 +186,22 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
         const affectedProject = receipt?.message_id ? messageProjectMapRef.current[receipt.message_id] : undefined;
         if (affectedProject && activeProjectIds.includes(affectedProject)) void loadLatest();
       }).subscribe();
+    // Subscribe to the same project-scoped Broadcast topics used by the
+    // sender's workroom. This reaches the inbox preview without waiting for
+    // the Postgres Changes feed; Postgres Changes remains the durable fallback.
+    const projectMessageChannels = activeProjectIds.map(projectId =>
+      supabase.channel(`workroom-${projectId}`)
+        .on("broadcast", { event: "message" }, ({ payload }: { payload: { message?: LatestMessage } }) => {
+          const message = payload?.message;
+          if (!message?.id || message.project_id !== projectId) return;
+          window.dispatchEvent(new CustomEvent("muchera-connect-message-updated", { detail: message }));
+        })
+        .subscribe()
+    );
     const retry = () => { void loadLatest(); };
     window.addEventListener("muchera-connect-retry-inbox", retry);
     const timer = window.setInterval(() => { void loadLatest(); }, 30000);
-    return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.removeEventListener("muchera-connect-message-updated", onMessageUpdate); window.removeEventListener("muchera-connect-message-read", onMessageRead); window.clearInterval(timer); void supabase.removeChannel(channel); };
+    return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.removeEventListener("muchera-connect-message-updated", onMessageUpdate); window.removeEventListener("muchera-connect-message-read", onMessageRead); window.clearInterval(timer); void supabase.removeChannel(channel); for (const messageChannel of projectMessageChannels) void supabase.removeChannel(messageChannel); };
   }, [projectIdsKey, studio, currentUserId]);
   const selected = rows.find(project => project.id === selectedId) ?? null;
   function closeSelectedChat() {
