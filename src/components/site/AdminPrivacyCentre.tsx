@@ -19,7 +19,10 @@ type PrivacyRequest = {
   decision_notes: string | null;
   created_at: string;
   updated_at: string;
-  completed_at: string | null;\n  response_file_path?: string | null;\n  response_file_name?: string | null;\n  response_uploaded_at?: string | null;
+  completed_at: string | null;
+  response_file_path?: string | null;
+  response_file_name?: string | null;
+  response_uploaded_at?: string | null;
 };
 
 const statusLabels: Record<PrivacyRequest["status"], string> = {
@@ -87,11 +90,29 @@ export function AdminPrivacyCentre() {
     setSelectedId(row.id);
     setDraft({ status: row.status, identity_status: row.identity_status, decision_notes: row.decision_notes ?? "" });
   }
-  async function uploadResponse(file: File | undefined) {\n    if (!selected || !file) return;\n    if (file.type !== "application/pdf" || file.size > 10 * 1024 * 1024) { toast.error("Choose a PDF no larger than 10 MB."); return; }\n    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-140) || "privacy-response.pdf";\n    const path = `requests/${selected.id}/${crypto.randomUUID()}-${safeName}`;\n    const { error } = await supabase.storage.from("privacy-request-responses").upload(path, file, { contentType: "application/pdf", upsert: false });\n    if (error) { toast.error("The response PDF could not be uploaded. Check the privacy response storage migration and admin access."); return; }\n    try {\n      await attachPrivacyRequestResponse({ data: { reference: selected.id, path, fileName: file.name } });\n      toast.success("Response document attached securely.");\n      await qc.invalidateQueries({ queryKey: ["admin-privacy-requests"] });\n    } catch (error) {\n      await supabase.storage.from("privacy-request-responses").remove([path]);\n      toast.error(error instanceof Error ? error.message : "The response document could not be attached.");\n    }\n  }\n\n  function exportRequestRegister() {
+  async function uploadResponse(file: File | undefined) {
+    if (!selected || !file) return;
+    if (file.type !== "application/pdf" || file.size > 10 * 1024 * 1024) { toast.error("Choose a PDF no larger than 10 MB."); return; }
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-140) || "privacy-response.pdf";
+    const path = `requests/${selected.id}/${crypto.randomUUID()}-${safeName}`;
+    const { error } = await supabase.storage.from("privacy-request-responses").upload(path, file, { contentType: "application/pdf", upsert: false });
+    if (error) { toast.error("The response PDF could not be uploaded. Check the privacy response storage migration and admin access."); return; }
+    try {
+      await attachPrivacyRequestResponse({ data: { reference: selected.id, path, fileName: file.name } });
+      toast.success("Response document attached securely.");
+      await qc.invalidateQueries({ queryKey: ["admin-privacy-requests"] });
+    } catch (error) {
+      await supabase.storage.from("privacy-request-responses").remove([path]);
+      toast.error(error instanceof Error ? error.message : "The response document could not be attached.");
+    }
+  }
+
+  function exportRequestRegister() {
     const rows = requests.data ?? [];
     const header = ["Reference","Type","Name","Email","Status","Identity","Received","Updated"];
     const csv = [header, ...rows.map(r => [r.id,r.request_type,r.requester_name,r.requester_email,r.status,r.identity_status,r.created_at,r.updated_at])]
-      .map(row => row.map(value => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      .map(row => row.map(value => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\r
+");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url; anchor.download = "muchera-privacy-request-register.csv"; anchor.click();
@@ -121,7 +142,8 @@ export function AdminPrivacyCentre() {
             <label className="space-y-1.5 text-sm"><span className="font-medium">Request status</span><select className="h-10 w-full rounded-lg border bg-background px-3" value={draft.status} onChange={e => setDraft(v => ({...v,status:e.target.value as PrivacyRequest["status"]}))}>{Object.entries(statusLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label className="space-y-1.5 text-sm"><span className="font-medium">Identity verification</span><select className="h-10 w-full rounded-lg border bg-background px-3" value={draft.identity_status} onChange={e => setDraft(v => ({...v,identity_status:e.target.value as PrivacyRequest["identity_status"]}))}><option value="not_verified">Not verified</option><option value="verification_requested">Request client confirmation</option><option value="verified" disabled>Verified by client account</option></select><p className="text-xs text-muted-foreground">Request confirmation here. The client must sign in with the same verified email and confirm in their portal; admins cannot mark identity as verified manually.</p></label>
           </div>
-          <div className="mt-4 rounded-xl border p-3"><p className="text-sm font-medium">Client response document</p><p className="mt-1 text-xs text-muted-foreground">Attach the final client-facing PDF (maximum 10 MB). It is stored privately and only the verified requester can download it after completion.</p>{selected.response_file_path ? <p className="mt-2 break-all text-xs text-emerald-700">Attached: {selected.response_file_name || "Response PDF"}</p> : <p className="mt-2 text-xs text-muted-foreground">No response document attached yet.</p>}<input className="mt-3 block w-full text-xs file:mr-3 file:rounded-lg file:border file:bg-muted file:px-3 file:py-2" type="file" accept="application/pdf,.pdf" disabled={selected.identity_status !== "verified"} onChange={e => { void uploadResponse(e.target.files?.[0]); e.currentTarget.value = ""; }}/></div>\n          <label className="mt-4 block space-y-1.5 text-sm"><span className="font-medium">Decision / action notes</span><textarea className="min-h-24 w-full rounded-lg border bg-background p-3" maxLength={2000} value={draft.decision_notes} onChange={e => setDraft(v => ({...v,decision_notes:e.target.value}))} placeholder="Record verification outcome, lawful exception, systems checked and actions taken. Avoid passwords, IDs or unnecessary sensitive details."/></label>
+          <div className="mt-4 rounded-xl border p-3"><p className="text-sm font-medium">Client response document</p><p className="mt-1 text-xs text-muted-foreground">Attach the final client-facing PDF (maximum 10 MB). It is stored privately and only the verified requester can download it after completion.</p>{selected.response_file_path ? <p className="mt-2 break-all text-xs text-emerald-700">Attached: {selected.response_file_name || "Response PDF"}</p> : <p className="mt-2 text-xs text-muted-foreground">No response document attached yet.</p>}<input className="mt-3 block w-full text-xs file:mr-3 file:rounded-lg file:border file:bg-muted file:px-3 file:py-2" type="file" accept="application/pdf,.pdf" disabled={selected.identity_status !== "verified"} onChange={e => { void uploadResponse(e.target.files?.[0]); e.currentTarget.value = ""; }}/></div>
+          <label className="mt-4 block space-y-1.5 text-sm"><span className="font-medium">Decision / action notes</span><textarea className="min-h-24 w-full rounded-lg border bg-background p-3" maxLength={2000} value={draft.decision_notes} onChange={e => setDraft(v => ({...v,decision_notes:e.target.value}))} placeholder="Record verification outcome, lawful exception, systems checked and actions taken. Avoid passwords, IDs or unnecessary sensitive details."/></label>
           <Button className="mt-4 w-full" variant="brand" onClick={() => save.mutate()} disabled={save.isPending || draft.identity_status !== "verified" && ["partially_completed","completed","declined"].includes(draft.status) || draft.status === "completed" && selected.request_type === "access" && !selected.response_file_path}>{save.isPending ? "Saving…" : "Save review"}</Button>
           {draft.identity_status !== "verified" && ["partially_completed","completed","declined"].includes(draft.status) && <p className="mt-2 text-xs text-amber-700">Verify the requester before recording a final or partial decision.</p>}{draft.status === "completed" && selected.request_type === "access" && !selected.response_file_path && <p className="mt-2 text-xs text-amber-700">Attach the client’s personal-data response PDF before completing an access request.</p>}
           <div className="mt-6 border-t pt-4"><h4 className="flex items-center gap-2 text-sm font-semibold"><Clock3 className="h-4 w-4"/>Audit history</h4>{events.isLoading ? <p className="mt-2 text-xs text-muted-foreground">Loading history…</p> : events.isError ? <p className="mt-2 text-xs text-muted-foreground">Audit history unavailable. Confirm the migration has been applied.</p> : <ol className="mt-3 space-y-3">{events.data?.map((event: any) => <li key={event.id} className="flex gap-2 text-xs"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--admin-accent)]"/><div><p className="font-medium">{event.event_type.replaceAll("_"," ")}</p><p className="mt-0.5 text-muted-foreground">{event.old_status && event.new_status ? `${event.old_status} → ${event.new_status}` : event.old_identity_status && event.new_identity_status ? `${event.old_identity_status} → ${event.new_identity_status}` : new Date(event.created_at).toLocaleString("en-KE")}</p></div></li>)}</ol>}</div>
