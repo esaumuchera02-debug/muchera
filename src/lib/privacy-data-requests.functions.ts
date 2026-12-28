@@ -111,12 +111,12 @@ export const getMyPrivacyDataRequests = createServerFn({ method: "GET" })
     const db = supabaseAdmin as any;
     const { data: rows, error } = await db
       .from("privacy_data_requests")
-      .select("id,request_type,status,identity_status,created_at,updated_at,completed_at")
+      .select("id,request_type,status,identity_status,created_at,updated_at,completed_at,response_file_path,response_file_name,response_uploaded_at")
       .eq("requester_email", email)
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) throw new Error("Your privacy requests could not be loaded. Please try again.");
-    const requests = (rows ?? []) as Array<{id:string;request_type:string;status:string;identity_status:string;created_at:string;updated_at:string;completed_at:string|null}>;
+    const requests = (rows ?? []) as Array<{id:string;request_type:string;status:string;identity_status:string;created_at:string;updated_at:string;completed_at:string|null;response_file_path:string|null;response_file_name:string|null;response_uploaded_at:string|null}>;
     if (!requests.length) return [];
     const { data: events, error: eventsError } = await db
       .from("privacy_data_request_events")
@@ -127,6 +127,8 @@ export const getMyPrivacyDataRequests = createServerFn({ method: "GET" })
     if (eventsError) throw new Error("Your privacy request history could not be loaded. Please try again.");
     return requests.map(request => ({
       ...request,
+      responseAvailable: request.status === "completed" && request.identity_status === "verified" && !!request.response_file_path,
+      responseFileName: request.response_file_name,
       events: (events ?? []).filter((event: {request_id:string}) => event.request_id === request.id).map((event: any) => ({
         id: event.id, eventType: event.event_type, oldStatus: event.old_status,
         newStatus: event.new_status, oldIdentityStatus: event.old_identity_status,
@@ -240,4 +242,53 @@ export const updatePrivacyDataRequest = createServerFn({ method: "POST" })
     if (current.status !== data.status) jobs.push(sendPrivacyNotification(current.requester_email, "status_update", payload, `privacy:${current.id}:status:${data.status}:${updatedAt}`));
     await Promise.all(jobs);
     return { updated: true };
+  });
+
+
+const privacyResponseInput = z.object({ reference: z.string().uuid(), path: z.string().min(1).max(500), fileName: z.string().trim().min(1).max(180) });
+
+export const attachPrivacyRequestResponse = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => privacyResponseInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (role.error || !role.data) throw new Error("Studio admin access required.");
+    const expectedPrefix = "requests/" + data.reference + "/";
+    if (!data.path.startsWith(expectedPrefix) || data.path.includes("..")) throw new Error("Invalid response document location.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: objects, error: storageError } = await db.storage.from("privacy-request-responses").list("requests/" + data.reference);
+    const objectName = data.path.slice(expectedPrefix.length);
+    if (storageError || !objects?.some((item: {name:string}) => item.name === objectName)) throw new Error("Upload the response PDF before attaching it.");
+    const { data: request, error: requestError } = await db.from("privacy_data_requests").select("id,status,identity_status").eq("id", data.reference).maybeSingle();
+    if (requestError || !request) throw new Error("Privacy request not found.");
+    if (request.identity_status !== "verified") throw new Error("Verify the requester before attaching a final response.");
+    const { error } = await db.from("privacy_data_requests").update({
+      response_file_path: data.path,
+      response_file_name: data.fileName,
+      response_uploaded_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }).eq("id", data.reference);
+    if (error) throw new Error("The response document could not be attached.");
+    return { attached: true };
+  });
+
+export const getMyPrivacyRequestResponseUrl = createServerFn({ method: "POST" })
+  .middleware([requireRegisteredSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ reference: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const email = context.registeredUser.email?.trim().toLowerCase();
+    if (!email) throw new Error("A verified email address is required.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: request, error } = await db.from("privacy_data_requests")
+      .select("id,status,identity_status,response_file_path,response_file_name")
+      .eq("id", data.reference).eq("requester_email", email).maybeSingle();
+    if (error || !request) throw new Error("We couldn't find a request linked to this verified account.");
+    if (request.status !== "completed" || request.identity_status !== "verified" || !request.response_file_path) {
+      throw new Error("The final response document is not available yet.");
+    }
+    const { data: signed, error: signError } = await db.storage.from("privacy-request-responses").createSignedUrl(request.response_file_path, 60);
+    if (signError || !signed?.signedUrl) throw new Error("The response document could not be prepared. Please try again.");
+    return { url: signed.signedUrl, fileName: request.response_file_name || "Muchera-privacy-response.pdf" };
   });
