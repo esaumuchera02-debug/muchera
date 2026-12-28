@@ -72,6 +72,7 @@ export const studioSchema = {
       ["Bulk Photocopying", "bulk-photocopying"],
       ["Colour Printing", "colour-printing"],
       ["A3 Printing", "a3-printing"],
+      ["Photo Printing", "photo-printing"],
       ["Lamination", "lamination"],
     ].map(([name, slug]) => ({
       "@type": "Offer",
