@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { reservePublicIntakeRateLimit } from "./public-intake-rate-limit.server";
+import { requireRegisteredSupabaseAuth } from "./registered-account.middleware";
 
 export const privacyDataRequestSchema = z.object({
   requestType: z.enum(["access", "correction", "deletion", "objection", "restriction", "withdrawal", "portability", "other"]),
@@ -74,4 +75,40 @@ export const lookupPrivacyDataRequest = createServerFn({ method: "POST" })
     if (error) throw new Error("We couldn't check the request right now. Please try again later.");
     if (!row) throw new Error("We couldn't find a request matching those details. Check the reference and email address.");
     return { reference: row.id as string, requestType: row.request_type as string, status: row.status as string, identityStatus: row.identity_status as string, receivedAt: row.created_at as string, updatedAt: row.updated_at as string };
+  });
+
+
+// Authenticated client view: match only the verified account email and never
+// expose the private request narrative or internal admin decision notes.
+export const getMyPrivacyDataRequests = createServerFn({ method: "GET" })
+  .middleware([requireRegisteredSupabaseAuth])
+  .handler(async ({ context }) => {
+    const email = context.registeredUser.email?.trim().toLowerCase();
+    if (!email) throw new Error("A verified email address is required.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: rows, error } = await db
+      .from("privacy_data_requests")
+      .select("id,request_type,status,identity_status,created_at,updated_at,completed_at")
+      .eq("requester_email", email)
+      .order("created_at", { ascending: false })
+      .limit(50);
+    if (error) throw new Error("Your privacy requests could not be loaded. Please try again.");
+    const requests = (rows ?? []) as Array<{id:string;request_type:string;status:string;identity_status:string;created_at:string;updated_at:string;completed_at:string|null}>;
+    if (!requests.length) return [];
+    const { data: events, error: eventsError } = await db
+      .from("privacy_data_request_events")
+      .select("id,request_id,event_type,old_status,new_status,old_identity_status,new_identity_status,created_at")
+      .in("request_id", requests.map(row => row.id))
+      .order("created_at", { ascending: false })
+      .limit(200);
+    if (eventsError) throw new Error("Your privacy request history could not be loaded. Please try again.");
+    return requests.map(request => ({
+      ...request,
+      events: (events ?? []).filter((event: {request_id:string}) => event.request_id === request.id).map((event: any) => ({
+        id: event.id, eventType: event.event_type, oldStatus: event.old_status,
+        newStatus: event.new_status, oldIdentityStatus: event.old_identity_status,
+        newIdentityStatus: event.new_identity_status, createdAt: event.created_at,
+      })),
+    }));
   });
