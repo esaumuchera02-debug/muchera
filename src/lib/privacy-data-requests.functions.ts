@@ -112,3 +112,37 @@ export const getMyPrivacyDataRequests = createServerFn({ method: "GET" })
       })),
     }));
   });
+
+
+// A client can complete identity verification only from a registered account
+// whose confirmed email exactly matches the email on the request. Admins first
+// move the request to verification_requested; this endpoint never accepts an
+// email or identity status supplied by the browser.
+export const confirmMyPrivacyRequestIdentity = createServerFn({ method: "POST" })
+  .middleware([requireRegisteredSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ reference: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    const email = context.registeredUser.email?.trim().toLowerCase();
+    if (!email) throw new Error("A verified email address is required.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: request, error: lookupError } = await db
+      .from("privacy_data_requests")
+      .select("id,identity_status")
+      .eq("id", data.reference)
+      .eq("requester_email", email)
+      .maybeSingle();
+    if (lookupError || !request) throw new Error("We couldn't find a request linked to this verified account.");
+    if (request.identity_status === "verified") return { verified: true };
+    if (request.identity_status !== "verification_requested") {
+      throw new Error("The studio has not requested identity confirmation for this request yet.");
+    }
+    const { error } = await db
+      .from("privacy_data_requests")
+      .update({ identity_status: "verified", updated_at: new Date().toISOString() })
+      .eq("id", data.reference)
+      .eq("requester_email", email)
+      .eq("identity_status", "verification_requested");
+    if (error) throw new Error("We couldn't confirm your identity. Please try again.");
+    return { verified: true };
+  });
