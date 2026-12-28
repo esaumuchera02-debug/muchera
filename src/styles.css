@@ -4078,3 +4078,125 @@ html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#07
 @media (prefers-reduced-motion: reduce) {
   .connect-unread-badge { animation: none; }
 }
+
+
+/* MUCHERA ORIGIN monochrome refinement — restrained teal is reserved for small
+   interaction/status accents. Keep photography and page composition untouched. */
+:root {
+  --service-accent: #0f766e;
+  --service-tint: #f5f5f5;
+  --service-glow: none;
+  --home-bg: #ffffff;
+  --home-surface: #f5f5f5;
+  --home-surface-raised: #ffffff;
+  --home-text: #050505;
+  --home-muted: #525252;
+  --home-border: #e5e5e5;
+  --home-strong: #050505;
+  --home-strong-text: #ffffff;
+  --home-soft-hover: #f5f5f5;
+  --home-card-shadow: 0 10px 28px rgb(0 0 0 / 5%);
+  --admin-accent: #0f766e;
+  --admin-accent-soft: rgb(15 118 110 / 9%);
+}
+:root.dark {
+  --ink: #f5f5f5;
+  --ink-2: #e5e5e5;
+  --paper: #050505;
+  --paper-2: #171717;
+  --silver: #a3a3a3;
+  --line: #333333;
+  --service-accent: #5eead4;
+  --service-tint: #171717;
+  --home-bg: #050505;
+  --home-surface: #171717;
+  --home-surface-raised: #171717;
+  --home-text: #ffffff;
+  --home-muted: #a3a3a3;
+  --home-border: #333333;
+  --home-strong: #ffffff;
+  --home-strong-text: #050505;
+  --home-soft-hover: #262626;
+  --home-card-shadow: 0 14px 34px rgb(0 0 0 / 28%);
+  --admin-accent: #5eead4;
+  --admin-accent-soft: rgb(94 234 212 / 10%);
+}
+/* Large headline words and decorative section bands remain monochrome. */
+.origin-title em,
+.origin-section-heading h2 span,
+.origin-products-head h2 span,
+.origin-cta h2 span {
+  color: inherit !important;
+}
+.origin-hero {
+  background-color: #050505;
+}
+.origin-service-card,
+.origin-product-card,
+.shared-service-card {
+  box-shadow: var(--home-card-shadow);
+}
+.origin-service-card:hover,
+.origin-product-card:hover,
+.shared-service-card:hover {
+  border-color: var(--line) !important;
+  box-shadow: 0 14px 34px rgb(0 0 0 / 8%) !important;
+}
+.origin-service-icon,
+.origin-stat-icon,
+.muchera-service-icon {
+  background: var(--paper-2) !important;
+  color: var(--service-accent) !important;
+}
+.origin-cta-button:hover,
+.origin-primary-btn:hover,
+.origin-product-quote:hover,
+.origin-product-action:hover,
+.shared-service-card__button:hover,
+.shared-service-card__button:focus-visible {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  border-color: var(--ink) !important;
+  box-shadow: none !important;
+}
+.dark .origin-service-card,
+.dark .origin-product-card,
+.dark .shared-service-card {
+  background: #171717;
+  color: #f5f5f5;
+  border-color: #333333;
+}
+.dark .origin-products,
+.dark .origin-stats,
+.dark .origin-cta,
+.dark footer,
+.dark .surface-dark,
+.dark .surface-dark-2 {
+  background: #050505 !important;
+  color: #f5f5f5;
+}
+.dark .origin-products-head h2 span,
+.dark .origin-cta h2 span,
+.dark .origin-title em,
+.dark .origin-section-heading h2 span {
+  color: inherit !important;
+}
+.dark .shared-service-card__button,
+.dark .shared-service-card__button:hover,
+.dark .shared-service-card__button:focus-visible {
+  background: #f5f5f5 !important;
+  color: #050505 !important;
+  border-color: #f5f5f5 !important;
+  box-shadow: none !important;
+}
+.connect-unread-badge {
+  background: var(--service-accent);
+  color: #ffffff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .origin-service-card,
+  .origin-product-card,
+  .shared-service-card {
+    transition: none !important;
+  }
+}
