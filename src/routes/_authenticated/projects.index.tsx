@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { BriefAssistant } from "@/components/site/BriefAssistant";
 import { ProjectSubmission } from "@/components/site/ProjectSubmission";
@@ -26,11 +26,21 @@ export const Route = createFileRoute("/_authenticated/projects/")({
   pendingComponent: () => <main className="client-workspace container-x py-8"><div className="client-welcome h-52 animate-pulse rounded-3xl border border-line bg-card" /><div className="mt-6 h-12 animate-pulse rounded-2xl bg-muted" /><div className="mt-6 grid gap-3"><div className="h-48 animate-pulse rounded-2xl border border-line bg-card" /><div className="h-48 animate-pulse rounded-2xl border border-line bg-card" /></div></main>,
   head: () => { const head = pageHead("/projects", "My Projects & Briefs | MUCHERA ORIGIN", "Your private MUCHERA ORIGIN workspace to track creative projects, review invoices and receive completed files."); return { ...head, meta: [...head.meta, { name: "robots", content: "noindex" }] }; },
   component: ClientWorkspace,
-  errorComponent: ({ error, reset }) => {
-    console.error("[Client workspace] Projects route failed to load.", error);
-    return <section className="container-x py-16"><div className="mx-auto max-w-lg rounded-3xl border border-line bg-card p-8 text-center"><h1 className="font-display text-3xl">Your projects could not load</h1><p className="mt-3 text-sm text-muted-foreground">Your account and submitted briefs are safe. The workspace hit a temporary loading error.</p><div className="mt-6 flex flex-wrap justify-center gap-2"><Button variant="brand" onClick={reset}>Try again</Button><Button asChild variant="outline"><Link to="/auth">Sign in again</Link></Button></div></div></section>;
-  },
+  errorComponent: ProjectsRouteError,
 });
+
+function ProjectsRouteError({ error, reset }: { error: Error; reset: () => void }) {
+  const queryClient = useQueryClient();
+  const retry = () => {
+    // Clear the failed cached request before resetting the route boundary. This
+    // ensures Try again starts a fresh Supabase request instead of replaying a
+    // cached error state after a transient auth/network failure.
+    queryClient.removeQueries({ queryKey: ["projects", "client"] });
+    reset();
+  };
+  console.error("[Client workspace] Projects route failed to load.", error);
+  return <section className="container-x py-16"><div className="mx-auto max-w-lg rounded-3xl border border-line bg-card p-8 text-center"><h1 className="font-display text-3xl">Your projects could not load</h1><p className="mt-3 text-sm text-muted-foreground">Your account and submitted briefs are safe. The workspace hit a temporary loading error.</p><div className="mt-6 flex flex-wrap justify-center gap-2"><Button variant="brand" onClick={retry}>Try again</Button><Button asChild variant="outline"><Link to="/auth">Sign in again</Link></Button></div></div></section>;
+}
 
 const tabs = [{ id: "projects", label: "My projects", icon: FolderOpen }, { id: "invoices", label: "Invoices", icon: FileText }, { id: "print-orders", label: "Print orders", icon: ShoppingBag }, { id: "files", label: "My files", icon: FolderOpen }, { id: "profile", label: "Profile", icon: UserRound }, { id: "new", label: "New project", icon: Plus }, { id: "help", label: "Help", icon: CircleHelp }, { id: "connect", label: "Messages", icon: MessageCircle }] as const;
 const navigationItems = [{ id: "home", label: "Home", icon: FolderOpen }, { id: "connect", label: "Messages", icon: MessageCircle }, { id: "orders", label: "Orders", icon: ShoppingBag }, { id: "files-invoices", label: "Files & invoices", icon: FileText }, { id: "account", label: "Account", icon: UserRound }] as const;
