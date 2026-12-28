@@ -483,6 +483,9 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       .subscribe(async (status: string) => {
         if (status === "SUBSCRIBED") {
           setChatConnection("connected");
+          // A successful subscription is also our recovery boundary: reconcile
+          // persisted rows once after reconnect instead of polling every 10s.
+          if (active) void refresh().catch(() => undefined);
           if (inbox && userIdRef.current) await channel.track({ user_id: userIdRef.current, studio, online_at: new Date().toISOString() });
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setChatConnection("reconnecting");
         else if (status === "CLOSED") setChatConnection("disconnected");
@@ -546,28 +549,24 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     } finally { setPendingMessageSends(count => Math.max(0, count - 1)); }
   }
 
-  // Realtime is the primary delivery path. Keep a low-frequency reconciliation
-  // running even while subscribed so transient missed events never leave an open
-  // workroom stale. The in-flight guard prevents overlapping refreshes.
+  // Reconcile only at recovery boundaries. Message inserts and read receipts
+  // update local state from the live stream; a polling loop adds latency and
+  // unnecessary database traffic without improving normal delivery.
   useEffect(() => {
     if (loading) return;
-    let active = true;
-    let refreshing = false;
-    const timer = window.setInterval(() => {
-      if (!active || refreshing) return;
-      refreshing = true;
-      void refresh()
-        .catch(() => undefined)
-        .finally(() => { refreshing = false; });
-    }, 10000);
+    const recover = () => {
+      if (document.visibilityState === "visible" && navigator.onLine) void refresh().catch(() => undefined);
+    };
+    window.addEventListener("online", recover);
+    document.addEventListener("visibilitychange", recover);
     return () => {
-      active = false;
-      window.clearInterval(timer);
+      window.removeEventListener("online", recover);
+      document.removeEventListener("visibilitychange", recover);
     };
   }, [chatConnection, loading, projectId]);
 
-  // Play the incoming chime however a message arrived: realtime or the 10-second refresh.
-  // The first load is silent, and so are older pages of history.
+  // Play the incoming chime for newly delivered realtime messages. The first
+  // load is silent, and so are older pages of history.
   const heardMessagesRef = useRef<{ projectId: string; ids: Set<string>; latest: number } | null>(null);
   useEffect(() => {
     if (loading || !userId) return;
