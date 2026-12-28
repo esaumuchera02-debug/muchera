@@ -4,7 +4,7 @@ describe("Approved reference rates", () => {
   const rules = [
     ["roll-up-banner-printing", [8000], undefined],
     ["photocopying", [10, 20], undefined], ["document-printing", [10, 20], 70],
-    ["a3-printing", [20, 30], 100], ["photo-printing", [100], undefined],
+    ["a3-printing", [20, 30], 100], ["photo-printing", [50, 50, 100, 200], undefined],
     ["lamination", [50, 70, 100], undefined], ["business-card-printing", [10], undefined],
     ["envelopes", [25], undefined], ["certificates", [100], 70],
     ["letterheads", [45], undefined], ["flyer-printing", [20], undefined], ["brochures", [70], undefined],

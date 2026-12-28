@@ -10,9 +10,15 @@ export function orderEstimate(order: PrintOrder) {
     return { rate: { label: "Bulk print", amount: bulk.unitRate + bulk.paperExtra, unit: "printed side" }, base: bulk.printing, laminate: 0, design: 0, subtotal: bulk.total, rush: order.speed === "Rush" ? 300 : 0, total: bulk.total + (order.speed === "Rush" ? 300 : 0) };
   }
   const price = servicePrices[order.slug];
-  const rate = order.slug === "flyer-printing" && order.selections['Type'] === "Posters" ? undefined : price?.options.find(p => p.label === (order.selections['Print colour'] ?? order.selections['Copy colour'] ?? order.selections['Size'])) ?? price?.options[0];
+  const photoFormat = order.selections["Photo format"] ?? "Standard photo print";
+  const photoMount = order.selections["Photo mounting"] ?? "No mounting";
+  const photoNeedsQuote = order.slug === "photo-printing" && (["Polaroid-style print", "Retro photo strip", "Wallet-size prints", "Photo collage", "Large photo enlargement"].includes(photoFormat) || ["Custom mount (quote)", "Photo framing (custom quote)"].includes(photoMount));
+  const photoMountFees: Record<string, number> = { "A5 mount": 400, "A4 mount": 600, "A3 mount": 1000, "A4 frame": 750, "A3 frame": 1500 };
+  const photoMountFee = order.slug === "photo-printing" ? (photoMountFees[photoMount] ?? 0) : 0;
+  const photoRate = order.slug === "photo-printing" ? price?.options.find(p => p.label === (order.selections["Photo size"] ?? "4 × 6 inch")) : undefined;
+  const rate = photoNeedsQuote || (order.slug === "flyer-printing" && order.selections['Type'] === "Posters") ? undefined : photoRate ?? price?.options.find(p => p.label === (order.selections['Print colour'] ?? order.selections['Copy colour'] ?? order.selections['Size'] ?? order.selections['Photo format'])) ?? price?.options[0];
   const quantity = Number.isInteger(order.quantity) && order.quantity > 0 ? order.quantity : 0;
-  const base = rate ? rate.amount * quantity : null;
+  const base = rate ? (rate.amount + photoMountFee) * quantity : null;
   const laminate = order.laminate ? (price?.addOn ?? 0) * quantity : 0;
   const design = order.slug === "roll-up-banner-printing" && order.artwork === "I need design assistance" ? bannerTerms.designFee : order.artwork === "Need artwork/design" ? 500 : 0;
   const subtotal = base === null ? null : base + laminate + design;

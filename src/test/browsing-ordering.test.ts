@@ -20,7 +20,7 @@ describe("Service browsing and shared cart", () => {
     const text = new URL(cartWhatsApp([order, {...order, name: "Document Printing", slug: "document-printing", quantity: 10}]) ?? "https://example.com").searchParams.get("text");
     expect(text).toContain("Service: Photo Printing"); expect(text).toContain("Quantity: 2 photos"); expect(text).toContain("Service: Document Printing"); expect(text).toContain("Quantity: 10 photos"); expect(cartWhatsApp([])).toBeUndefined();
   });
-  it("keeps unknown-price items separate from the known subtotal", () => { expect(cartEstimate([order, {...order, slug: "custom-printing"}])).toEqual({knownTotal: 200, needsQuote: true}); });
+  it("keeps unknown-price items separate from the known subtotal", () => { expect(cartEstimate([order, {...order, slug: "custom-printing"}])).toEqual({knownTotal: 100, needsQuote: true}); });
 });
 describe("Bulk calculator to order form", () => {
   it("carries the 200–499 tier double-sided KES 9 colour rate and spiral fee to checkout", () => { expect(bulkOrderEstimate(selection, fulfilment)).toMatchObject({printing: 1800, binding: 150, rush: 0, total: 1950}); const url = bulkOrderWhatsApp(selection, "Bulk Printing", fulfilment); const text = new URL(url ?? "https://example.com").searchParams.get("text"); expect(text).toContain("Document 1: 200 pages × 1 copies"); expect(text).toContain("Sides: Double-sided"); expect(text).toContain("Delivery: Nairobi CBD"); expect(text).toContain("Estimated total: KES 1950"); });
