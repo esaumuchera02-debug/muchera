@@ -22,7 +22,9 @@ export function useUnreadProjectMessageCount(studio = false) {
       return;
     }
 
+    let localUpdateVersion = 0;
     const load = async () => {
+      const versionAtStart = localUpdateVersion;
       const { data: authData } = await supabase.auth.getUser();
       if (!active || !authData.user) return;
       const userId = authData.user.id;
@@ -62,6 +64,10 @@ export function useUnreadProjectMessageCount(studio = false) {
           unreadTotal += batch.reduce((total, id) => total + (readIds.has(id) ? 0 : 1), 0);
         }
       }
+      if (active && versionAtStart !== localUpdateVersion) {
+        void load();
+        return;
+      }
       if (active) {
         unreadMessageIdsRef.current = nextUnreadIds;
         setCount(unreadTotal);
@@ -74,13 +80,18 @@ export function useUnreadProjectMessageCount(studio = false) {
       if (!message?.id || !message.project_id || !ids.includes(message.project_id) || message.sender_id === userIdRef.current) return;
       if (unreadMessageIdsRef.current.has(message.id)) return;
       unreadMessageIdsRef.current.add(message.id);
+      localUpdateVersion += 1;
       setCount(value => value + 1);
+      void load();
     };
     const onMessageRead = (event: Event) => {
       const detail = (event as CustomEvent<{ project_id?: string; message_id?: string }>).detail;
       if (!detail?.project_id || !detail.message_id || !ids.includes(detail.project_id)) return;
-      if (unreadMessageIdsRef.current.delete(detail.message_id)) setCount(value => Math.max(0, value - 1));
-      else void load();
+      if (unreadMessageIdsRef.current.delete(detail.message_id)) {
+        localUpdateVersion += 1;
+        setCount(value => Math.max(0, value - 1));
+        void load();
+      } else void load();
     };
     window.addEventListener("muchera-connect-message-updated", onMessageUpdate);
     window.addEventListener("muchera-connect-message-read", onMessageRead);
