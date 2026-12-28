@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/projects/")({
   errorComponent: ProjectsRouteError,
 });
 
-function ProjectsRouteError({ error, reset }: { error: Error; reset: () => void }) {
+function ProjectsRouteError({ error, reset }: { error: unknown; reset: () => void }) {
   const queryClient = useQueryClient();
   const retry = () => {
     // Clear the failed cached request before resetting the route boundary. This
