@@ -161,17 +161,20 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
       } else {
         messageProjectMapRef.current[message.id] = message.project_id;
       }
-      // Keep the inbox projection local: a new message must not trigger a
-      // fan-out query across every project. Initial/reconnect resync is enough.
+      // Keep the inbox projection local. If an initial/reconnect snapshot is
+      // already in flight, reconcile once after it completes to avoid stale overwrite.
+      if (loadingLatest) refreshQueued = true;
     };
     const onMessageRead = (event: Event) => {
       const detail = (event as CustomEvent<{ project_id?: string; message_id?: string }>).detail;
       if (!detail?.project_id || !detail.message_id || !activeProjectIds.includes(detail.project_id)) return;
       if (!unreadMessageIdsRef.current.delete(detail.message_id)) return;
       setUnreadCounts(current => ({ ...current, [detail.project_id!]: Math.max(0, (current[detail.project_id!] ?? 0) - 1) }));
+      if (loadingLatest) refreshQueued = true;
     };
     window.addEventListener("muchera-connect-message-updated", onMessageUpdate);
     window.addEventListener("muchera-connect-message-read", onMessageRead);
+    let inboxHasConnected = false;
     const channel = supabase.channel(`connect-inbox-${studio ? "studio" : "client"}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_messages" }, ({ new: message }: { new: LatestMessage }) => {
         if (!message?.id || !message.project_id || !activeProjectIds.includes(message.project_id)) return;
@@ -185,7 +188,10 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
         if (!unreadMessageIdsRef.current.delete(receipt.message_id!)) return;
         setUnreadCounts(current => ({ ...current, [affectedProject]: Math.max(0, (current[affectedProject] ?? 0) - 1) }));
       }).subscribe((status: string) => {
-        if (status === "SUBSCRIBED") void loadLatest();
+        if (status === "SUBSCRIBED") {
+          if (inboxHasConnected) void loadLatest();
+          inboxHasConnected = true;
+        }
       });
     const retry = () => { void loadLatest(); };
     window.addEventListener("muchera-connect-retry-inbox", retry);
