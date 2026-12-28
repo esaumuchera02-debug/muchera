@@ -85,7 +85,7 @@ const privacyRequestStatusSchema = z.object({
 export const lookupPrivacyDataRequest = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => privacyRequestStatusSchema.parse(input))
   .handler(async ({ data }) => {
-    await reservePublicIntakeRateLimit("privacy_data_request_status");
+    await reservePublicIntakeRateLimit("privacy_identity_otp");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: row, error } = await db
