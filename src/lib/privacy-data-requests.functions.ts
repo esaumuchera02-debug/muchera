@@ -232,7 +232,8 @@ export const updatePrivacyDataRequest = createServerFn({ method: "POST" })
     const { data: current, error: readError } = await db.from("privacy_data_requests").select("id,requester_name,requester_email,request_type,status,identity_status,response_file_path").eq("id", data.reference).maybeSingle();
     if (readError || !current) throw new Error("Privacy request not found.");
     if (data.identityStatus === "verified" && current.identity_status !== "verified") throw new Error("The client must confirm identity from their signed-in portal.");
-    if (data.identityStatus !== "verified" && ["partially_completed", "completed", "declined"].includes(data.status)) throw new Error("Verify the requester before recording a final or partial decision.");\n    if (data.status === "completed" && current.request_type === "access" && !current.response_file_path) throw new Error("Attach the client-facing personal-data response PDF before completing an access request.");
+    if (data.identityStatus !== "verified" && ["partially_completed", "completed", "declined"].includes(data.status)) throw new Error("Verify the requester before recording a final or partial decision.");
+    if (data.status === "completed" && current.request_type === "access" && !current.response_file_path) throw new Error("Attach the client-facing personal-data response PDF before completing an access request.");
     const updatedAt = new Date().toISOString();
     const { error: updateError } = await db.from("privacy_data_requests").update({ status: data.status, identity_status: data.identityStatus, decision_notes: data.decisionNotes.trim() || null, completed_at: data.status === "completed" ? updatedAt : null, updated_at: updatedAt }).eq("id", data.reference);
     if (updateError) throw new Error("The privacy request could not be updated.");
