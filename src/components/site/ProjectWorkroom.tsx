@@ -317,7 +317,19 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         if (error) throw error;
       }
       await Promise.all([refreshMessages(), refreshMessagePins()]);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "That message action could not be completed."); }
+    } catch (cause) {
+      const failure = cause as { message?: string; code?: string; details?: string; hint?: string };
+      console.error(`[Muchera Connect] Message ${action} failed.`, {
+        code: failure?.code,
+        message: failure?.message,
+        details: failure?.details,
+        hint: failure?.hint,
+        cause,
+      });
+      setError(failure?.message
+        ? `Message ${action} failed: ${failure.message}`
+        : "That message action could not be completed. Check the browser console for details.");
+    }
     finally { setMessageActionBusy(null); }
   }
 
