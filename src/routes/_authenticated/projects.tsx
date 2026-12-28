@@ -5,6 +5,7 @@ import { Logo } from "@/components/site/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { ProjectsList } from "@/components/site/ProjectsList";
 import { projectsQuery } from "@/lib/projects";
+import { useUnreadProjectMessageCount } from "@/lib/project-unread";
 
 type PortalUser = { name: string; email: string };
 export const Route = createFileRoute("/_authenticated/projects")({
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/_authenticated/projects")({
 });
 
 function ClientPortalLayout() {
+  const unreadMessages = useUnreadProjectMessageCount();
   const [user, setUser] = useState<PortalUser>({ name: "", email: "" });
   const [menuOpen, setMenuOpen] = useState(false);
   const [dark, setDark] = useState(false);
@@ -65,7 +67,7 @@ function ClientPortalLayout() {
     <div className="client-portal-content"><Outlet /></div>
     <nav aria-label="Client workspace navigation" className="client-portal-bottom-nav px-2 pt-2 pb-2 backdrop-blur-xl">
       <Link to="/projects" search={{ tab: "home" }} aria-current={["home", "projects"].includes(activeTab) ? "page" : undefined} className="client-bottom-link"><FolderOpen className="h-5 w-5" /><span>Home</span></Link>
-      <Link to="/projects" search={{ tab: "connect" }} aria-current={activeTab === "connect" ? "page" : undefined} className="client-bottom-link"><MessageSquareText className="h-5 w-5" /><span>Connect</span></Link>
+      <Link to="/projects" search={{ tab: "connect" }} aria-current={activeTab === "connect" ? "page" : undefined} aria-label={`Connect${unreadMessages > 0 ? `, ${unreadMessages} unread messages` : ""}`} className="client-bottom-link"><span className="relative inline-flex"><MessageSquareText className="h-5 w-5" />{unreadMessages > 0 && <span className="connect-unread-badge absolute -right-2 -top-2">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}</span><span>Connect</span></Link>
       <Link to="/projects" search={{ tab: "orders" }} aria-current={["orders", "projects", "print-orders", "new"].includes(activeTab) ? "page" : undefined} className="client-bottom-link"><ShoppingBag className="h-5 w-5" /><span>Orders</span></Link>
       <Link to="/projects" search={{ tab: "files-invoices" }} aria-current={["files-invoices", "files", "invoices"].includes(activeTab) ? "page" : undefined} className="client-bottom-link"><FileText className="h-5 w-5" /><span>Files &amp; invoices</span></Link>
       <Link to="/projects" search={{ tab: "account" }} aria-current={["account", "profile", "help"].includes(activeTab) ? "page" : undefined} className="client-bottom-link"><UserRound className="h-5 w-5" /><span>Account</span></Link>

@@ -4056,3 +4056,35 @@ html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#07
     min-width: 0;
   }
 }
+
+/* Live Muchera Connect unread indicators */
+.connect-unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.28rem;
+  border-radius: 9999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px var(--paper, #fff);
+  animation: connect-unread-pop 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+.mobile-bottom-nav__icon > .connect-unread-badge {
+  position: absolute;
+  top: -0.42rem;
+  right: -0.58rem;
+}
+@keyframes connect-unread-pop {
+  0% { opacity: 0; transform: scale(.65); }
+  75% { opacity: 1; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .connect-unread-badge { animation: none; }
+}

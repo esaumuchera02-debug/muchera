@@ -16,6 +16,7 @@ import { AdminRefunds } from "@/components/site/AdminRefunds";
 import { AdminProjectAnalytics } from "@/components/site/AdminProjectAnalytics";
 import { AdminUnifiedInbox } from "@/components/site/AdminUnifiedInbox";
 import { Logo } from "@/components/site/Logo";
+import { useUnreadProjectMessageCount } from "@/lib/project-unread";
 import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -95,6 +96,7 @@ function sevenDayDelta<T>(items: T[], dateOf: (item: T) => string) {
 }
 
 function AdminPage() {
+  const unreadConnectCount = useUnreadProjectMessageCount(true);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { tab } = Route.useSearch();
@@ -290,7 +292,7 @@ function AdminPage() {
                 {!sidebarCollapsed && <p className="px-3 pb-1 pt-3 text-[10px] font-semibold tracking-[.16em] text-muted-foreground">{group.heading}</p>}
                 {group.items.map(({ id, label, icon: Icon }) => <button key={id} id={`admin-tab-desktop-${id}`} type="button" aria-current={(id === "messages" && ["messages", "enquiries", "support"].includes(tab)) || tab === id ? "page" : undefined} onClick={() => changeTab(id)} className={`flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm transition-colors ${sidebarCollapsed ? "justify-center" : ""} ${((id === "messages" && ["messages", "enquiries", "support"].includes(tab)) || tab === id) ? "bg-[var(--admin-accent-soft)] font-semibold text-[var(--admin-accent)]" : "text-foreground hover:bg-muted"}`} title={sidebarCollapsed ? label : undefined}>
                   <Icon className="h-4 w-4 shrink-0" />{!sidebarCollapsed && <span className="min-w-0 flex-1">{label}</span>}
-                  {id === "messages" && newCount > 0 && <span className="admin-tab-count">{newCount}</span>}
+                  {id === "messages" && unreadConnectCount > 0 && <span className="admin-tab-count connect-unread-badge">{unreadConnectCount > 99 ? "99+" : unreadConnectCount}</span>}
                 </button>)}
               </section>)}
             </nav>
@@ -356,7 +358,7 @@ function AdminPage() {
       </CommandList>
     </CommandDialog>
     <nav aria-label="Studio navigation" className="admin-mobile-tabs">
-      {([{ id: "overview", label: "Today", icon: LayoutDashboard }, { id: "messages", label: "Connect", icon: MessageSquareText }, { id: "projects", label: "Work", icon: BriefcaseBusiness }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id || (id === "messages" && ["enquiries", "support"].includes(tab)) || (id === "projects" && ["print-orders", "custom-offers"].includes(tab)) ? "page" : undefined} onClick={() => changeTab(id)}><Icon className="h-5 w-5" /><span>{label}</span>{id === "messages" && newCount > 0 && <span className="admin-tab-count">{newCount}</span>}</button>)}
+      {([{ id: "overview", label: "Today", icon: LayoutDashboard }, { id: "messages", label: "Connect", icon: MessageSquareText }, { id: "projects", label: "Work", icon: BriefcaseBusiness }] as const).map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-current={tab === id || (id === "messages" && ["enquiries", "support"].includes(tab)) || (id === "projects" && ["print-orders", "custom-offers"].includes(tab)) ? "page" : undefined} onClick={() => changeTab(id)}><Icon className="h-5 w-5" /><span>{label}</span>{id === "messages" && unreadConnectCount > 0 && <span className="admin-tab-count connect-unread-badge">{unreadConnectCount > 99 ? "99+" : unreadConnectCount}</span>}</button>)}
       <button type="button" aria-label="More workspace sections" onClick={() => setPaletteOpen(true)}><MoreHorizontal className="h-5 w-5" /><span>More</span></button>
     </nav>
   </div>;
