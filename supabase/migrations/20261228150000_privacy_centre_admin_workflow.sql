@@ -70,15 +70,12 @@ begin
     values (new.id, 'identity_status_changed', old.identity_status, new.identity_status, auth.uid());
   end if;
 
-  if old.decision_notes is distinct from new.decision_notes
-     and old.status is not distinct from new.status
-     and old.identity_status is not distinct from new.identity_status then
+  if old.decision_notes is distinct from new.decision_notes then
     insert into public.privacy_data_request_events
       (request_id, event_type, actor_id)
     values (new.id, 'decision_note_updated', auth.uid());
   end if;
 
-  new.updated_at := now();
   return new;
 end;
 $$;
