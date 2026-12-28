@@ -315,7 +315,7 @@ export const printConfigs: Record<string, PrintConfig> = {
       "Polaroid-style retro sets: KES 400 per 10 prints",
       "Outsourced photo mounting and framing available as paid add-ons"
     ],
-    "description": "Glossy photo prints in 4 × 6 inch (KES 50), A5 (KES 50), A4 (KES 100) and A3 (KES 200). Choose Polaroid-style retro sets (KES 400 per 10), photo strips, wallet prints, collages or enlargements. Add outsourced photo mounting: A5 KES 400, A4 KES 600 or A3 KES 1,000. Custom mounts and all framing are quoted before production; finishing is handled by an external specialist. Custom layouts and sizes are quoted before production. For colour documents, choose Document Printing.",
+    "description": "Glossy photo prints in 4 × 6 inch (KES 50), A5 (KES 50), A4 (KES 100) and A3 (KES 200). Choose Polaroid-style retro sets (KES 400 per 10), photo strips, wallet prints, collages or enlargements. Add outsourced photo mounting: A5 KES 400, A4 KES 600 or A3 KES 1,000. Custom mounts and non-standard framing are quoted before production; standard A4 and A3 framing are available at KES 750 and KES 1,500 respectively through an external specialist. Custom layouts and sizes are quoted before production. For colour documents, choose Document Printing.",
     "options": [
       {
         "label": "Photo format",
@@ -334,7 +334,7 @@ export const printConfigs: Record<string, PrintConfig> = {
       },
       {
         "label": "Photo mounting",
-        "values": ["No mounting", "A5 mount", "A4 mount", "A3 mount", "Custom mount (quote)", "Photo framing (quote)"]
+        "values": ["No mounting", "A5 mount", "A4 mount", "A3 mount", "A4 frame", "A3 frame", "Custom mount (quote)", "Photo framing (custom quote)"]
       }
     ],
     "presets": [
