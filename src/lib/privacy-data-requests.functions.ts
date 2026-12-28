@@ -158,13 +158,30 @@ export const confirmMyPrivacyRequestIdentity = createServerFn({ method: "POST" }
     if (request.identity_status !== "verification_requested") {
       throw new Error("The studio has not requested identity confirmation for this request yet.");
     }
-    const { error } = await db
+    const { data: updatedRequest, error } = await db
       .from("privacy_data_requests")
       .update({ identity_status: "verified", updated_at: new Date().toISOString() })
       .eq("id", data.reference)
       .eq("requester_email", email)
-      .eq("identity_status", "verification_requested");
-    if (error) throw new Error("We couldn't confirm your identity. Please try again.");
+      .eq("identity_status", "verification_requested")
+      .select("id")
+      .maybeSingle();
+    if (error) {
+      console.error("[PRIVACY IDENTITY] Update failed", { code: error.code });
+      throw new Error("We couldn't confirm your identity. Please try again.");
+    }
+    if (!updatedRequest) {
+      // A concurrent confirmation may have completed the update after our first read.
+      const { data: latest, error: latestError } = await db
+        .from("privacy_data_requests")
+        .select("identity_status")
+        .eq("id", data.reference)
+        .eq("requester_email", email)
+        .maybeSingle();
+      if (latestError || latest?.identity_status !== "verified") {
+        throw new Error("Your identity confirmation was not saved. Refresh the page and try again. If the button remains available, contact the studio.");
+      }
+    }
     await sendPrivacyNotification(privacyAdminEmail(), "identity_verified", { name: request.requester_name, reference: request.id, requestType: privacyRequestLabels[request.request_type] }, `privacy:${request.id}:identity-verified`);
     return { verified: true };
   });
