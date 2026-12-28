@@ -408,7 +408,22 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         if (active) setLoading(false);
       }
     })();
-    const channel = supabase.channel(`workroom-${projectId}`, { config: { presence: { key: crypto.randomUUID() }, broadcast: { self: false } } })
+      // The parent inbox forwards its single realtime INSERT event here so
+      // the conversation preview and open workroom render the same row together.
+      const receiveInboxMessage = (event: Event) => {
+        const row = (event as CustomEvent<Message>).detail;
+        if (!row?.id || row.project_id !== projectId) return;
+        messageIdsRef.current.add(row.id);
+        setMessages(previous => {
+          const existing = previous.find(message => message.id === row.id);
+          const next = existing
+            ? previous.map(message => message.id === row.id ? { ...row, deliveryStatus: "sent" as const } : message)
+            : [...previous, { ...row, deliveryStatus: "sent" as const }];
+          return next.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+        });
+      };
+      window.addEventListener("muchera-connect-message-updated", receiveInboxMessage);
+      const channel = supabase.channel(`workroom-${projectId}`, { config: { presence: { key: crypto.randomUUID() }, broadcast: { self: false } } })
       .on("presence", { event: "sync" }, () => {
         if (!inbox) { setOtherOnline(false); return; }
         const presence = channel.presenceState() as Record<string, Array<{ user_id?: string }>>;
@@ -472,7 +487,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         else if (status === "CLOSED") setChatConnection("disconnected");
       });
     chatChannelRef.current = channel;
-    return () => { active = false; if (typingTimerRef.current) clearTimeout(typingTimerRef.current); if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current); chatChannelRef.current = null; void supabase.removeChannel(channel); };
+    return () => { active = false; window.removeEventListener("muchera-connect-message-updated", receiveInboxMessage); if (typingTimerRef.current) clearTimeout(typingTimerRef.current); if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current); chatChannelRef.current = null; void supabase.removeChannel(channel); };
   }, [projectId, inbox]);
 
   function publishCommittedMessage(message: Message) {

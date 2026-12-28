@@ -176,7 +176,11 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
     window.addEventListener("muchera-connect-message-read", onMessageRead);
     const channel = supabase.channel(`connect-inbox-${studio ? "studio" : "client"}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_messages" }, ({ new: message }: { new: LatestMessage }) => {
-        if (message?.project_id && activeProjectIds.includes(message.project_id)) void loadLatest();
+        if (!message?.id || !message.project_id || !activeProjectIds.includes(message.project_id)) return;
+        // The inbox subscription is the shared live source for both the preview
+        // and the selected workroom. Forward the full realtime row immediately.
+        window.dispatchEvent(new CustomEvent("muchera-connect-message-updated", { detail: message }));
+        void loadLatest();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reads" }, ({ new: receipt }: { new: { message_id?: string } }) => {
         const affectedProject = receipt?.message_id ? messageProjectMapRef.current[receipt.message_id] : undefined;
