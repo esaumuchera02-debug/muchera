@@ -23,7 +23,7 @@ const eventLabels: Record<string, string> = {
   request_received: "Request received",
   status_changed: "Request status updated",
   identity_status_changed: "Identity verification updated",
-  decision_note_updated: "Studio review updated",
+  decision_note_updated: "Studio review updated",\n  response_document_attached: "Final response document attached",
 };
 
 export function ClientPrivacyRequests() {
