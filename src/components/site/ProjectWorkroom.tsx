@@ -432,9 +432,9 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         if (row.sender_id !== userIdRef.current && userIdRef.current) {
           void (supabase as any).from("project_message_reads").insert({ message_id: row.id, reader_id: userIdRef.current }).then(({ error }: { error: unknown }) => {
             if (!error) {
-            setReadMessageIds(previous => { const next = new Set(previous); next.delete(row.id); return next; });
-            window.dispatchEvent(new CustomEvent("muchera-connect-message-read", { detail: { project_id: projectId, message_id: row.id } }));
-          }
+              setReadMessageIds(previous => { const next = new Set(previous); next.delete(row.id); return next; });
+              window.dispatchEvent(new CustomEvent("muchera-connect-message-read", { detail: { project_id: projectId, message_id: row.id } }));
+            }
           });
         }
       })
