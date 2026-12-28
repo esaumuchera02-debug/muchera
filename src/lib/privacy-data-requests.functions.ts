@@ -2,6 +2,20 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { reservePublicIntakeRateLimit } from "./public-intake-rate-limit.server";
 import { requireRegisteredSupabaseAuth } from "./registered-account.middleware";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
+const privacyRequestLabels: Record<string, string> = { access: "Access", correction: "Correction", deletion: "Deletion", objection: "Objection", restriction: "Restriction", withdrawal: "Withdrawal", portability: "Data portability", other: "Other" };
+const privacyStatusLabels: Record<string, string> = { received: "Received", identity_check: "Identity check", in_review: "In review", partially_completed: "Partially completed", completed: "Completed", declined: "Declined" };
+async function sendPrivacyNotification(to: string, kind: string, data: Record<string, unknown>, idempotencyKey: string) {
+  try {
+    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    await sendTemplateEmail("privacy-request", to, { idempotencyKey, templateData: { ...data, kind } });
+  } catch (error) {
+    console.error("[PRIVACY EMAIL] Notification failed", { kind, errorType: error instanceof Error ? error.name : "unknown" });
+  }
+}
+function privacyAdminEmail() { return process.env["ADMIN_NOTIFICATION_EMAIL"]?.trim() || "mucheramodani@outlook.com"; }
+
 
 export const privacyDataRequestSchema = z.object({
   requestType: z.enum(["access", "correction", "deletion", "objection", "restriction", "withdrawal", "portability", "other"]),
@@ -51,7 +65,13 @@ export const submitPrivacyDataRequest = createServerFn({ method: "POST" })
       throw new Error("Your request couldn't be saved. Please try again or email the studio.");
     }
 
-    return { received: true, reference: row.id as string };
+    const reference = row.id as string;
+    const payload = { name: data.name, email, reference, requestType: privacyRequestLabels[data.requestType], status: "Received", portalUrl: "https://muchera.co.ke/data-request" };
+    await Promise.all([
+      sendPrivacyNotification(email, "client_received", payload, `privacy:${reference}:client-received`),
+      sendPrivacyNotification(privacyAdminEmail(), "admin_received", payload, `privacy:${reference}:admin-received`),
+    ]);
+    return { received: true, reference };
   });
 
 
@@ -128,7 +148,7 @@ export const confirmMyPrivacyRequestIdentity = createServerFn({ method: "POST" }
     const db = supabaseAdmin as any;
     const { data: request, error: lookupError } = await db
       .from("privacy_data_requests")
-      .select("id,identity_status")
+      .select("id,requester_name,request_type,identity_status")
       .eq("id", data.reference)
       .eq("requester_email", email)
       .maybeSingle();
@@ -145,4 +165,33 @@ export const confirmMyPrivacyRequestIdentity = createServerFn({ method: "POST" }
       .eq("identity_status", "verification_requested");
     if (error) throw new Error("We couldn't confirm your identity. Please try again.");
     return { verified: true };
+  });
+
+
+export const updatePrivacyDataRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({
+    reference: z.string().uuid(),
+    status: z.enum(["received", "identity_check", "in_review", "partially_completed", "completed", "declined"]),
+    identityStatus: z.enum(["not_verified", "verification_requested", "verified"]),
+    decisionNotes: z.string().trim().max(2000).optional().default(""),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const role = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (role.error || !role.data) throw new Error("Studio admin access required.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: current, error: readError } = await db.from("privacy_data_requests").select("id,requester_name,requester_email,request_type,status,identity_status").eq("id", data.reference).maybeSingle();
+    if (readError || !current) throw new Error("Privacy request not found.");
+    if (data.identityStatus === "verified" && current.identity_status !== "verified") throw new Error("The client must confirm identity from their signed-in portal.");
+    if (data.identityStatus !== "verified" && ["partially_completed", "completed", "declined"].includes(data.status)) throw new Error("Verify the requester before recording a final or partial decision.");
+    const updatedAt = new Date().toISOString();
+    const { error: updateError } = await db.from("privacy_data_requests").update({ status: data.status, identity_status: data.identityStatus, decision_notes: data.decisionNotes.trim() || null, completed_at: data.status === "completed" ? updatedAt : null, updated_at: updatedAt }).eq("id", data.reference);
+    if (updateError) throw new Error("The privacy request could not be updated.");
+    const payload = { name: current.requester_name, reference: current.id, requestType: privacyRequestLabels[current.request_type], status: privacyStatusLabels[data.status], portalUrl: "https://muchera.co.ke/projects" };
+    const jobs: Promise<void>[] = [];
+    if (current.identity_status !== data.identityStatus && data.identityStatus === "verification_requested") jobs.push(sendPrivacyNotification(current.requester_email, "identity_requested", payload, `privacy:${current.id}:identity-requested`));
+    if (current.status !== data.status) jobs.push(sendPrivacyNotification(current.requester_email, "status_update", payload, `privacy:${current.id}:status:${data.status}:${updatedAt}`));
+    await Promise.all(jobs);
+    return { updated: true };
   });
