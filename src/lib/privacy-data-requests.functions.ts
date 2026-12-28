@@ -160,7 +160,9 @@ export const requestMyPrivacyIdentityOtp = createServerFn({ method: "POST" })
     if (existing?.resend_after && new Date(existing.resend_after).getTime() > Date.now()) throw new Error("A code was sent recently. Please wait before requesting another one.");
     const code = randomInt(0, 1000000).toString().padStart(6, "0");
     const salt = randomBytes(16).toString("hex");
-    const otpSecret = process.env["SUPABASE_SERVICE_ROLE_KEY"];\n    if (!otpSecret) throw new Error("Verification is temporarily unavailable.");\n    const codeHash = createHmac("sha256", otpSecret).update(salt + ":" + code).digest("hex");
+    const otpSecret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+    if (!otpSecret) throw new Error("Verification is temporarily unavailable.");
+    const codeHash = createHmac("sha256", otpSecret).update(salt + ":" + code).digest("hex");
     const now = new Date();
     const { error: saveError } = await db.from("privacy_data_request_otps").upsert({ request_id: request.id, code_hash: codeHash, code_salt: salt, expires_at: new Date(now.getTime() + 600000).toISOString(), resend_after: new Date(now.getTime() + 60000).toISOString(), attempts: 0, consumed_at: null, created_at: now.toISOString() }, { onConflict: "request_id" });
     if (saveError) throw new Error("We couldn't start verification. Please try again.");
@@ -192,7 +194,9 @@ export const verifyMyPrivacyIdentityOtp = createServerFn({ method: "POST" })
     if (otp.consumed_at) throw new Error("This code has already been used. Request a new code.");
     if (new Date(otp.expires_at).getTime() <= Date.now()) throw new Error("This code has expired. Request a new one.");
     if (otp.attempts >= 5) throw new Error("Too many incorrect attempts. Request a new code.");
-    const otpSecret = process.env["SUPABASE_SERVICE_ROLE_KEY"];\n    if (!otpSecret) throw new Error("Verification is temporarily unavailable.");\n    const submittedHash = createHmac("sha256", otpSecret).update(otp.code_salt + ":" + data.code).digest("hex");
+    const otpSecret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+    if (!otpSecret) throw new Error("Verification is temporarily unavailable.");
+    const submittedHash = createHmac("sha256", otpSecret).update(otp.code_salt + ":" + data.code).digest("hex");
     const expected = Buffer.from(otp.code_hash, "hex");
     const submitted = Buffer.from(submittedHash, "hex");
     const matches = expected.length === submitted.length && timingSafeEqual(expected, submitted);
