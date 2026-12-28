@@ -311,11 +311,32 @@ export const printConfigs: Record<string, PrintConfig> = {
   },
   "photo-printing": {
     "highlights": [
-      "Prints from your phone or flash disk",
-      "Tell us the photo size in the notes"
+      "Glossy 4 × 6, A5, A4 and A3 photo prints with clear prices",
+      "Polaroid-style retro sets: KES 400 per 10 prints",
+      "Outsourced photo mounting and framing available as paid add-ons"
     ],
-    "description": "Sharp, vibrant prints of your photos \u2014 family pictures, portraits, events and keepsakes. For colour documents, choose Document Printing.",
-    "options": [],
+    "description": "Glossy photo prints in 4 × 6 inch (KES 50), A5 (KES 50), A4 (KES 100) and A3 (KES 200). Choose Polaroid-style retro sets (KES 400 per 10), photo strips, wallet prints, collages or enlargements. Add outsourced photo mounting: A5 KES 400, A4 KES 600 or A3 KES 1,000. Custom mounts and non-standard framing are quoted before production; standard A4 and A3 framing are available at KES 750 and KES 1,500 respectively through an external specialist. Custom layouts and sizes are quoted before production. For colour documents, choose Document Printing.",
+    "options": [
+      {
+        "label": "Photo format",
+        "values": [
+          "Standard photo print",
+          "Polaroid-style print",
+          "Retro photo strip",
+          "Wallet-size prints",
+          "Photo collage",
+          "Large photo enlargement"
+        ]
+      },
+      {
+        "label": "Photo size",
+        "values": ["4 × 6 inch", "A5", "A4", "A3"]
+      },
+      {
+        "label": "Photo mounting",
+        "values": ["No mounting", "A5 mount", "A4 mount", "A3 mount", "A4 frame", "A3 frame", "Custom mount (quote)", "Photo framing (custom quote)"]
+      }
+    ],
     "presets": [
       1,
       5,
