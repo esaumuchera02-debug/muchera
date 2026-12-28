@@ -161,52 +161,47 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
       } else {
         messageProjectMapRef.current[message.id] = message.project_id;
       }
-      // Reconcile after the immediate UI update so a refresh already in flight
-      // cannot overwrite this event with an older snapshot.
-      void loadLatest();
+      // Keep normal message delivery local. If a recovery snapshot is already
+      // running, reconcile once after it completes to avoid stale overwrites.
+      if (loadingLatest) refreshQueued = true;
     };
     const onMessageRead = (event: Event) => {
       const detail = (event as CustomEvent<{ project_id?: string; message_id?: string }>).detail;
       if (!detail?.project_id || !detail.message_id || !activeProjectIds.includes(detail.project_id)) return;
       if (!unreadMessageIdsRef.current.delete(detail.message_id)) return;
       setUnreadCounts(current => ({ ...current, [detail.project_id!]: Math.max(0, (current[detail.project_id!] ?? 0) - 1) }));
-      void loadLatest();
+      if (loadingLatest) refreshQueued = true;
     };
     window.addEventListener("muchera-connect-message-updated", onMessageUpdate);
     window.addEventListener("muchera-connect-message-read", onMessageRead);
+    let inboxHasConnected = false;
     const channel = supabase.channel(`connect-inbox-${studio ? "studio" : "client"}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_messages" }, ({ new: message }: { new: LatestMessage }) => {
         if (!message?.id || !message.project_id || !activeProjectIds.includes(message.project_id)) return;
         // The inbox subscription is the shared live source for both the preview
         // and the selected workroom. Forward the full realtime row immediately.
         window.dispatchEvent(new CustomEvent("muchera-connect-message-updated", { detail: message }));
-        void loadLatest();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reads" }, ({ new: receipt }: { new: { message_id?: string } }) => {
         const affectedProject = receipt?.message_id ? messageProjectMapRef.current[receipt.message_id] : undefined;
-        if (affectedProject && activeProjectIds.includes(affectedProject)) void loadLatest();
-      }).subscribe();
-    // Subscribe to the same project-scoped Broadcast topics used by the
-    // sender's workroom. This reaches the inbox preview without waiting for
-    // the Postgres Changes feed; Postgres Changes remains the durable fallback.
-    // The selected ProjectWorkroom owns its own workroom-${selectedId} channel
-    // (messages, typing and presence). Keep the inbox listener for every other
-    // project only, so this browser never subscribes twice to the same topic.
-    const backgroundProjectIds = activeProjectIds.filter(projectId => projectId !== selectedId);
-    const projectMessageChannels = backgroundProjectIds.map(projectId =>
-      supabase.channel(`workroom-${projectId}`)
-        .on("broadcast", { event: "message" }, ({ payload }: { payload: { message?: LatestMessage } }) => {
-          const message = payload?.message;
-          if (!message?.id || message.project_id !== projectId) return;
-          window.dispatchEvent(new CustomEvent("muchera-connect-message-updated", { detail: message }));
-        })
-        .subscribe()
-    );
+        if (!affectedProject || !activeProjectIds.includes(affectedProject)) {
+          if (loadingLatest) refreshQueued = true;
+          return;
+        }
+        if (!unreadMessageIdsRef.current.delete(receipt.message_id!)) return;
+        setUnreadCounts(current => ({ ...current, [affectedProject]: Math.max(0, (current[affectedProject] ?? 0) - 1) }));
+      }).subscribe((status: string) => {
+        if (status === "SUBSCRIBED") {
+          if (inboxHasConnected) void loadLatest();
+          inboxHasConnected = true;
+        }
+      });
     const retry = () => { void loadLatest(); };
     window.addEventListener("muchera-connect-retry-inbox", retry);
-    const timer = window.setInterval(() => { void loadLatest(); }, 30000);
-    return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.removeEventListener("muchera-connect-message-updated", onMessageUpdate); window.removeEventListener("muchera-connect-message-read", onMessageRead); window.clearInterval(timer); void supabase.removeChannel(channel); for (const messageChannel of projectMessageChannels) void supabase.removeChannel(messageChannel); };
-  }, [projectIdsKey, selectedId, studio, currentUserId]);
+    const onVisibility = () => { if (document.visibilityState === "visible") void loadLatest(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.removeEventListener("muchera-connect-message-updated", onMessageUpdate); window.removeEventListener("muchera-connect-message-read", onMessageRead); document.removeEventListener("visibilitychange", onVisibility); void supabase.removeChannel(channel); };
+  }, [projectIdsKey, studio, currentUserId]);
   const selected = rows.find(project => project.id === selectedId) ?? null;
   function closeSelectedChat() {
     setClosingChat(true);
