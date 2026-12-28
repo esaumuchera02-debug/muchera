@@ -161,16 +161,14 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
       } else {
         messageProjectMapRef.current[message.id] = message.project_id;
       }
-      // Reconcile after the immediate UI update so a refresh already in flight
-      // cannot overwrite this event with an older snapshot.
-      void loadLatest();
+      // Keep the inbox projection local: a new message must not trigger a
+      // fan-out query across every project. Initial/reconnect resync is enough.
     };
     const onMessageRead = (event: Event) => {
       const detail = (event as CustomEvent<{ project_id?: string; message_id?: string }>).detail;
       if (!detail?.project_id || !detail.message_id || !activeProjectIds.includes(detail.project_id)) return;
       if (!unreadMessageIdsRef.current.delete(detail.message_id)) return;
       setUnreadCounts(current => ({ ...current, [detail.project_id!]: Math.max(0, (current[detail.project_id!] ?? 0) - 1) }));
-      void loadLatest();
     };
     window.addEventListener("muchera-connect-message-updated", onMessageUpdate);
     window.addEventListener("muchera-connect-message-read", onMessageRead);
@@ -180,28 +178,20 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
         // The inbox subscription is the shared live source for both the preview
         // and the selected workroom. Forward the full realtime row immediately.
         window.dispatchEvent(new CustomEvent("muchera-connect-message-updated", { detail: message }));
-        void loadLatest();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reads" }, ({ new: receipt }: { new: { message_id?: string } }) => {
         const affectedProject = receipt?.message_id ? messageProjectMapRef.current[receipt.message_id] : undefined;
-        if (affectedProject && activeProjectIds.includes(affectedProject)) void loadLatest();
-      }).subscribe();
-    // Subscribe to the same project-scoped Broadcast topics used by the
-    // sender's workroom. This reaches the inbox preview without waiting for
-    // the Postgres Changes feed; Postgres Changes remains the durable fallback.
-    const projectMessageChannels = activeProjectIds.map(projectId =>
-      supabase.channel(`workroom-${projectId}`)
-        .on("broadcast", { event: "message" }, ({ payload }: { payload: { message?: LatestMessage } }) => {
-          const message = payload?.message;
-          if (!message?.id || message.project_id !== projectId) return;
-          window.dispatchEvent(new CustomEvent("muchera-connect-message-updated", { detail: message }));
-        })
-        .subscribe()
-    );
+        if (!affectedProject || !activeProjectIds.includes(affectedProject)) return;
+        if (!unreadMessageIdsRef.current.delete(receipt.message_id!)) return;
+        setUnreadCounts(current => ({ ...current, [affectedProject]: Math.max(0, (current[affectedProject] ?? 0) - 1) }));
+      }).subscribe((status: string) => {
+        if (status === "SUBSCRIBED") void loadLatest();
+      });
     const retry = () => { void loadLatest(); };
     window.addEventListener("muchera-connect-retry-inbox", retry);
-    const timer = window.setInterval(() => { void loadLatest(); }, 30000);
-    return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.removeEventListener("muchera-connect-message-updated", onMessageUpdate); window.removeEventListener("muchera-connect-message-read", onMessageRead); window.clearInterval(timer); void supabase.removeChannel(channel); for (const messageChannel of projectMessageChannels) void supabase.removeChannel(messageChannel); };
+    const onVisibility = () => { if (document.visibilityState === "visible") void loadLatest(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.removeEventListener("muchera-connect-message-updated", onMessageUpdate); window.removeEventListener("muchera-connect-message-read", onMessageRead); document.removeEventListener("visibilitychange", onVisibility); void supabase.removeChannel(channel); };
   }, [projectIdsKey, studio, currentUserId]);
   const selected = rows.find(project => project.id === selectedId) ?? null;
   function closeSelectedChat() {
