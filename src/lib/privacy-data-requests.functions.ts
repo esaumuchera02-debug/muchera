@@ -3,7 +3,7 @@ import { z } from "zod";
 import { reservePublicIntakeRateLimit } from "./public-intake-rate-limit.server";
 
 export const privacyDataRequestSchema = z.object({
-  requestType: z.enum(["access", "correction", "deletion", "objection", "restriction", "withdrawal", "other"]),
+  requestType: z.enum(["access", "correction", "deletion", "objection", "restriction", "withdrawal", "portability", "other"]),
   name: z.string().trim().min(2).max(160),
   email: z.string().trim().email().max(254),
   phone: z.string().trim().max(30).optional().or(z.literal("")),
