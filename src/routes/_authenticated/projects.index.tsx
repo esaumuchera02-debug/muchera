@@ -43,17 +43,17 @@ function ProjectsRouteError({ error, reset }: { error: unknown; reset: () => voi
 }
 
 class WorkspaceTabErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
-  state = { hasError: false };
+  override state = { hasError: false };
 
-  static getDerivedStateFromError() {
+  static override getDerivedStateFromError() {
     return { hasError: true };
   }
 
-  componentDidCatch(error: Error) {
+  override componentDidCatch(error: Error) {
     console.error("[Client workspace] Tab failed to render.", error);
   }
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       return <section role="alert" className="rounded-2xl border border-line bg-card p-6">
         <h2 className="font-semibold">This section could not load</h2>
