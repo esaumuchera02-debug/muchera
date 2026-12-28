@@ -1810,8 +1810,8 @@ body:has(.admin-shell) { padding-bottom: 0; }
     inset-inline: 12px;
     bottom: calc(10px + env(safe-area-inset-bottom));
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 2px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
     padding: 6px;
     border: 1px solid var(--admin-border);
     border-radius: 20px;
@@ -1836,6 +1836,24 @@ body:has(.admin-shell) { padding-bottom: 0; }
   .admin-mobile-tabs button[aria-current="page"] {
     color: var(--admin-accent);
     background: var(--admin-accent-soft);
+  }
+  .admin-mobile-tab-icon {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .admin-mobile-tabs .admin-mobile-tab-icon > .connect-unread-badge {
+    position: absolute;
+    top: -0.38rem;
+    right: -0.58rem;
+    z-index: 1;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding-inline: 0.22rem;
+    white-space: nowrap;
+    box-shadow: 0 0 0 2px var(--admin-raised);
   }
   .admin-tabs { display: none; }
   .admin-topbar-inner { min-height: 3.9rem; }
