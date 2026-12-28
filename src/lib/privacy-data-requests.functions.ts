@@ -8,13 +8,14 @@ const privacyRequestLabels: Record<string, string> = { access: "Access", correct
 const privacyStatusLabels: Record<string, string> = { received: "Received", identity_check: "Identity check", in_review: "In review", partially_completed: "Partially completed", completed: "Completed", declined: "Declined" };
 async function sendPrivacyNotification(to: string, kind: string, data: Record<string, unknown>, idempotencyKey: string) {
   try {
+    if (!to) { console.warn("[PRIVACY EMAIL] Admin recipient is not configured; notification skipped."); return; }
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
     await sendTemplateEmail("privacy-request", to, { idempotencyKey, templateData: { ...data, kind } });
   } catch (error) {
     console.error("[PRIVACY EMAIL] Notification failed", { kind, errorType: error instanceof Error ? error.name : "unknown" });
   }
 }
-function privacyAdminEmail() { return process.env["ADMIN_NOTIFICATION_EMAIL"]?.trim() || "mucheramodani@outlook.com"; }
+function privacyAdminEmail() { return process.env["ADMIN_NOTIFICATION_EMAIL"]?.trim() || ""; }
 
 
 export const privacyDataRequestSchema = z.object({
