@@ -12,7 +12,7 @@ export function orderEstimate(order: PrintOrder) {
   const price = servicePrices[order.slug];
   const photoFormat = order.selections["Photo format"] ?? "Standard photo print";
   const photoMount = order.selections["Photo mounting"] ?? "No mounting";
-  const photoNeedsQuote = order.slug === "photo-printing" && (["Retro photo strip", "Wallet-size prints", "Photo collage", "Large photo enlargement"].includes(photoFormat) || photoMount === "Custom mount (quote)");
+  const photoNeedsQuote = order.slug === "photo-printing" && (["Polaroid-style print", "Retro photo strip", "Wallet-size prints", "Photo collage", "Large photo enlargement"].includes(photoFormat) || photoMount === "Custom mount (quote)");
   const photoMountFees: Record<string, number> = { "A5 mount": 300, "A4 mount": 400, "A3 mount": 700 };
   const photoMountFee = order.slug === "photo-printing" ? (photoMountFees[photoMount] ?? 0) : 0;
   const photoRate = order.slug === "photo-printing" ? price?.options.find(p => p.label === (order.selections["Photo size"] ?? "4 × 6 inch")) : undefined;
