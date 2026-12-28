@@ -4200,3 +4200,25 @@ html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#07
     transition: none !important;
   }
 }
+
+
+/* Keep the accent readable in dark mode and prevent older high-specificity
+   homepage overrides from reintroducing large teal headline treatments. */
+:root.dark .connect-unread-badge { color: #050505; }
+html:not(.dark) .origin-title em,
+html:not(.dark) .origin-section-heading h2 span,
+html:not(.dark) .origin-products-head h2 span,
+html:not(.dark) .origin-cta h2 span,
+html.dark .origin-title em,
+html.dark .origin-section-heading h2 span,
+html.dark .origin-products-head h2 span,
+html.dark .origin-cta h2 span {
+  color: inherit !important;
+}
+html.dark .origin-cta,
+html.dark .origin-products,
+html.dark .origin-stats,
+html.dark footer {
+  background: #050505 !important;
+  color: #f5f5f5 !important;
+}
