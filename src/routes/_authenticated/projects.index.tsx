@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { Component, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { BriefAssistant } from "@/components/site/BriefAssistant";
@@ -40,6 +40,29 @@ function ProjectsRouteError({ error, reset }: { error: unknown; reset: () => voi
   };
   console.error("[Client workspace] Projects route failed to load.", error);
   return <section className="container-x py-16"><div className="mx-auto max-w-lg rounded-3xl border border-line bg-card p-8 text-center"><h1 className="font-display text-3xl">Your projects could not load</h1><p className="mt-3 text-sm text-muted-foreground">Your account and submitted briefs are safe. The workspace hit a temporary loading error.</p><div className="mt-6 flex flex-wrap justify-center gap-2"><Button variant="brand" onClick={retry}>Try again</Button><Button asChild variant="outline"><Link to="/auth">Sign in again</Link></Button></div></div></section>;
+}
+
+class WorkspaceTabErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error) {
+    console.error("[Client workspace] Tab failed to render.", error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return <section role="alert" className="rounded-2xl border border-line bg-card p-6">
+        <h2 className="font-semibold">This section could not load</h2>
+        <p className="mt-1 text-sm text-muted-foreground">The rest of your workspace is still available. Retry this section.</p>
+        <Button type="button" variant="outline" className="mt-4" onClick={() => this.setState({ hasError: false })}>Retry section</Button>
+      </section>;
+    }
+    return this.props.children;
+  }
 }
 
 const tabs = [{ id: "projects", label: "My projects", icon: FolderOpen }, { id: "invoices", label: "Invoices", icon: FileText }, { id: "print-orders", label: "Print orders", icon: ShoppingBag }, { id: "files", label: "My files", icon: FolderOpen }, { id: "profile", label: "Profile", icon: UserRound }, { id: "new", label: "New project", icon: Plus }, { id: "help", label: "Help", icon: CircleHelp }, { id: "connect", label: "Messages", icon: MessageCircle }] as const;
@@ -117,7 +140,8 @@ function ClientWorkspace() {
       <div className="hidden rounded-2xl bg-muted/60 p-4 lg:block"><p className="text-sm font-semibold">Need help with a project?</p><p className="mt-1 text-xs text-muted-foreground">WhatsApp {profile.data?.whatsapp_number || profile.data?.phone || "the studio"}</p></div>
     </aside>
     <div className={activeTab === "connect" ? "min-w-0 h-full min-h-0 flex flex-col overflow-hidden" : "min-w-0"}>
-    <div className={`client-tab-panel ${activeTab === "connect" ? "flex h-full min-h-0 flex-1 flex-col overflow-hidden" : ""}`} key={panel} role="tabpanel" id={`client-panel-${activeTab}`} aria-live="polite">
+    <WorkspaceTabErrorBoundary key={panel}>
+    <div className={`client-tab-panel ${activeTab === "connect" ? "flex h-full min-h-0 flex-1 flex-col overflow-hidden" : ""}`} role="tabpanel" id={`client-panel-${activeTab}`} aria-live="polite">
       {(activeTab === "projects" || activeTab === "home") && <section><h1 className="font-display text-3xl sm:text-4xl">{title}</h1><p className="mt-2 text-sm text-muted-foreground">Track your projects, see studio updates and download finished files. {summary}</p><p className="mt-3 inline-flex rounded-lg border border-line bg-muted/35 px-3 py-2 text-xs text-muted-foreground">This month: <span className="ml-1 font-semibold text-foreground">{monthProjects} studio projects.</span> <span className="ml-1">Building your {nextYear} story.</span></p><div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">{[{ l: "Total projects", v: projectRows.length, i: FolderOpen }, { l: "In progress", v: activeProjects.length, i: Clock3 }, { l: "Ready for review", v: needsReview.length, i: Sparkles }, { l: "Completed", v: completedProjects.length, i: CheckCircle2 }].map(c => <div key={c.l} className="rounded-2xl border border-line bg-card p-4"><p className="flex items-center gap-2 font-display text-2xl"><c.i className="h-4 w-4 text-muted-foreground" />{c.v}</p><p className="mt-1 text-xs text-muted-foreground">{c.l}</p></div>)}</div>
         <div className="mt-7">
           <div className="mb-3"><h2 className="text-sm font-semibold">Quick access</h2><p className="mt-1 text-xs text-muted-foreground">Jump straight to what you need.</p></div>
@@ -141,6 +165,7 @@ function ClientWorkspace() {
       {activeTab === "connect" && <MucheraConnectInbox {...(search.projectId ? { initialProjectId: search.projectId } : {})} {...(search.quoteId ? { initialMessage: `I’d like to request a tweak to quote reference ${search.quoteId.slice(0,8).toUpperCase()}. Please review the scope, price or timeline with me before I accept.` } : {})} />}
       {activeTab === "help" && <><section className="grid gap-5 xl:grid-cols-[1fr_0.85fr]"><div className="rounded-3xl border border-line bg-card p-5 sm:p-7"><p className="client-kicker">WE’RE HERE TO HELP</p><h2 className="mt-2 font-display text-2xl">Talk to the studio</h2><p className="mt-2 text-sm text-muted-foreground">Not sure what to ask for? We can help you shape the brief.</p><div className="mt-5 grid gap-3 sm:grid-cols-2">{[{label:"WhatsApp",value:profile.data?.whatsapp_number || profile.data?.phone,href:profile.data?.whatsapp_number ? `https://wa.me/${profile.data.whatsapp_number.replace(/\D/g,"")}` : ""},{label:"Call the studio",value:profile.data?.phone,href:profile.data?.phone ? `tel:${profile.data.phone.replace(/\s/g,"")}` : ""},{label:"Email",value:profile.data?.email,href:profile.data?.email ? `mailto:${profile.data.email}` : ""},{label:"Studio location",value:profile.data?.location,href:""}].map(item => <div key={item.label} className="rounded-2xl border border-line bg-background p-4"><p className="text-xs text-muted-foreground">{item.label}</p>{item.href ? <a href={item.href} target={item.href.startsWith("http") ? "_blank" : undefined} rel="noreferrer" className="mt-2 block break-words text-sm font-semibold text-[var(--admin-accent)] underline-offset-4 hover:underline">{item.value || item.label}</a> : <p className="mt-2 text-sm font-semibold">{item.value || "Contact details coming soon"}</p>}</div>)}</div><p className="mt-5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span className={`h-2 w-2 rounded-full ${studioIsOpen(profile.data?.hours, clock) === true ? "bg-[var(--admin-status-success)]" : "bg-[var(--admin-status-warning)]"}`} />{profile.isLoading ? "Checking studio hours…" : studioIsOpen(profile.data?.hours, clock) === true ? "Studio open now" : studioIsOpen(profile.data?.hours, clock) === false ? "Closed, we’ll reply when we open" : "Please contact us to confirm studio hours"} · {profile.data?.hours || "Hours not available"} · Nairobi time</p></div><div className="rounded-3xl border border-line bg-card p-5 sm:p-7"><p className="client-kicker">QUICK ANSWERS</p><h2 className="mt-2 font-display text-2xl">A few things clients ask</h2><div className="mt-5 divide-y divide-line">{[["How do briefs work?","Send us what you need, the audience and any useful references. We’ll review it and confirm the next steps with you."],["When do I pay?","No payment is taken when you submit. Scope, pricing and timing are confirmed with you before work starts."],["How do I get my files?","When your project is delivered, open it from My projects and download the files shared by the studio."],["Can I request changes?","Open your project and reply to the latest studio update. We’ll review your feedback and agree the next step."]].map(([q,a]) => <details key={q} className="client-faq py-4"><summary className="cursor-pointer text-sm font-semibold">{q}</summary><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{a}</p></details>)}</div><Button variant="brand-outline" size="pill" className="mt-5" onClick={() => changeTab("new")}><Sparkles className="h-4 w-4" />Draft a brief with AI</Button><div className="client-ai-help mt-6 rounded-2xl border border-line p-4"><BriefAssistant /></div></div></section><ClientSupportTickets /></>}
     </div>
+    </WorkspaceTabErrorBoundary>
     </div>
     </div>
 
