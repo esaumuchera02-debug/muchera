@@ -52,7 +52,7 @@ export const servicePrices: Record<string, ServicePrice> = {
   photocopying: { options: [{ label: "Black & white", amount: 10, unit: "copy" }, { label: "Colour", amount: 20, unit: "copy" }] },
   "document-printing": { options: [{ label: "Black & white", amount: 10, unit: "page" }, { label: "Colour", amount: 20, unit: "page" }], addOn: 70 },
   "a3-printing": { options: [{ label: "Black & white", amount: 20, unit: "page" }, { label: "Colour", amount: 30, unit: "page" }], addOn: 100 },
-  "photo-printing": { options: [{ label: "Standard photo print", amount: 100, unit: "photo" }], note: "KES 100 is the starting rate for a standard photo print. Polaroid-style layouts, strips, wallet prints, collages, enlargements and mounting are quoted according to size and finish." },
+  "photo-printing": { options: [{ label: "4 × 6 inch", amount: 50, unit: "photo" }, { label: "A5", amount: 50, unit: "photo" }, { label: "A4", amount: 100, unit: "photo" }, { label: "A3", amount: 100, unit: "photo" }], note: "Glossy photo paper. Polaroid-style retro sets: KES 400 per 10 prints. A5 mounting starts at KES 300, A4 at KES 400 and A3 at KES 700. Photo strips, wallet layouts, collages, enlargements and custom mounts are quoted by size and finish." },
   lamination: { options: [{ label: "ID size", amount: 50, unit: "sheet" }, { label: "A4", amount: 70, unit: "sheet" }, { label: "A3", amount: 100, unit: "sheet" }], note: "Printing charged separately" },
   "business-card-printing": { options: [{ label: "", amount: 10, unit: "card" }] },
   envelopes: { options: [{ label: "", amount: 25, unit: "envelope" }] },
