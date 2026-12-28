@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { reservePublicIntakeRateLimit } from "./public-intake-rate-limit.server";
 import { requireRegisteredSupabaseAuth } from "./registered-account.middleware";
@@ -139,50 +140,72 @@ export const getMyPrivacyDataRequests = createServerFn({ method: "GET" })
 // whose confirmed email exactly matches the email on the request. Admins first
 // move the request to verification_requested; this endpoint never accepts an
 // email or identity status supplied by the browser.
-export const confirmMyPrivacyRequestIdentity = createServerFn({ method: "POST" })
+const privacyOtpInput = z.object({ reference: z.string().uuid() });
+
+export const requestMyPrivacyIdentityOtp = createServerFn({ method: "POST" })
   .middleware([requireRegisteredSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ reference: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => privacyOtpInput.parse(input))
+  .handler(async ({ data, context }) => {
+    const email = context.registeredUser.email?.trim().toLowerCase();
+    if (!email) throw new Error("A verified email address is required.");
+    await reservePublicIntakeRateLimit("privacy_identity_otp");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const db = supabaseAdmin as any;
+    const { data: request, error } = await db.from("privacy_data_requests").select("id,requester_name,request_type,identity_status").eq("id", data.reference).eq("requester_email", email).maybeSingle();
+    if (error || !request) throw new Error("We couldn't find a request linked to this verified account.");
+    if (request.identity_status === "verified") return { sent: true, alreadyVerified: true };
+    if (request.identity_status !== "verification_requested") throw new Error("The studio has not requested identity verification for this request yet.");
+    const { data: existing, error: existingError } = await db.from("privacy_data_request_otps").select("resend_after").eq("request_id", request.id).maybeSingle();
+    if (existingError) throw new Error("We couldn't start verification. Please try again.");
+    if (existing?.resend_after && new Date(existing.resend_after).getTime() > Date.now()) throw new Error("A code was sent recently. Please wait before requesting another one.");
+    const code = randomInt(0, 1000000).toString().padStart(6, "0");
+    const salt = randomBytes(16).toString("hex");
+    const codeHash = createHash("sha256").update(salt + ":" + code).digest("hex");
+    const now = new Date();
+    const { error: saveError } = await db.from("privacy_data_request_otps").upsert({ request_id: request.id, code_hash: codeHash, code_salt: salt, expires_at: new Date(now.getTime() + 600000).toISOString(), resend_after: new Date(now.getTime() + 60000).toISOString(), attempts: 0, consumed_at: null, created_at: now.toISOString() }, { onConflict: "request_id" });
+    if (saveError) throw new Error("We couldn't start verification. Please try again.");
+    try {
+      const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+      await sendTemplateEmail("privacy-request", email, { idempotencyKey: "privacy:" + request.id + ":identity-otp:" + salt, templateData: { kind: "identity_otp", name: request.requester_name, reference: request.id, requestType: privacyRequestLabels[request.request_type], otp: code, expiresMinutes: 10 } });
+    } catch (sendError) {
+      await db.from("privacy_data_request_otps").delete().eq("request_id", request.id).eq("code_salt", salt);
+      console.error("[PRIVACY OTP] Email delivery failed", { errorType: sendError instanceof Error ? sendError.name : "unknown" });
+      throw new Error("We couldn't send your verification code. Please try again shortly.");
+    }
+    return { sent: true, expiresInSeconds: 600, resendInSeconds: 60 };
+  });
+
+export const verifyMyPrivacyIdentityOtp = createServerFn({ method: "POST" })
+  .middleware([requireRegisteredSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ reference: z.string().uuid(), code: z.string().regex(/^\d{6}$/, "Enter the six-digit code.") }).parse(input))
   .handler(async ({ data, context }) => {
     const email = context.registeredUser.email?.trim().toLowerCase();
     if (!email) throw new Error("A verified email address is required.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
-    const { data: request, error: lookupError } = await db
-      .from("privacy_data_requests")
-      .select("id,requester_name,request_type,identity_status")
-      .eq("id", data.reference)
-      .eq("requester_email", email)
-      .maybeSingle();
-    if (lookupError || !request) throw new Error("We couldn't find a request linked to this verified account.");
+    const { data: request, error: requestError } = await db.from("privacy_data_requests").select("id,requester_name,request_type,identity_status").eq("id", data.reference).eq("requester_email", email).maybeSingle();
+    if (requestError || !request) throw new Error("We couldn't find a request linked to this verified account.");
     if (request.identity_status === "verified") return { verified: true };
-    if (request.identity_status !== "verification_requested") {
-      throw new Error("The studio has not requested identity confirmation for this request yet.");
+    if (request.identity_status !== "verification_requested") throw new Error("Identity verification is not currently requested.");
+    const { data: otp, error: otpError } = await db.from("privacy_data_request_otps").select("id,code_hash,code_salt,expires_at,attempts,consumed_at").eq("request_id", request.id).maybeSingle();
+    if (otpError || !otp) throw new Error("Request a verification code first.");
+    if (otp.consumed_at) throw new Error("This code has already been used. Request a new code.");
+    if (new Date(otp.expires_at).getTime() <= Date.now()) throw new Error("This code has expired. Request a new one.");
+    if (otp.attempts >= 5) throw new Error("Too many incorrect attempts. Request a new code.");
+    const submittedHash = createHash("sha256").update(otp.code_salt + ":" + data.code).digest("hex");
+    const expected = Buffer.from(otp.code_hash, "hex");
+    const submitted = Buffer.from(submittedHash, "hex");
+    const matches = expected.length === submitted.length && timingSafeEqual(expected, submitted);
+    const attempts = otp.attempts + 1;
+    if (!matches) {
+      await db.from("privacy_data_request_otps").update({ attempts }).eq("id", otp.id).is("consumed_at", null);
+      throw new Error(attempts >= 5 ? "Too many incorrect attempts. Request a new code." : "That code is incorrect. Check it and try again.");
     }
-    const { data: updatedRequest, error } = await db
-      .from("privacy_data_requests")
-      .update({ identity_status: "verified", updated_at: new Date().toISOString() })
-      .eq("id", data.reference)
-      .eq("requester_email", email)
-      .eq("identity_status", "verification_requested")
-      .select("id")
-      .maybeSingle();
-    if (error) {
-      console.error("[PRIVACY IDENTITY] Update failed", { code: error.code });
-      throw new Error("We couldn't confirm your identity. Please try again.");
-    }
-    if (!updatedRequest) {
-      // A concurrent confirmation may have completed the update after our first read.
-      const { data: latest, error: latestError } = await db
-        .from("privacy_data_requests")
-        .select("identity_status")
-        .eq("id", data.reference)
-        .eq("requester_email", email)
-        .maybeSingle();
-      if (latestError || latest?.identity_status !== "verified") {
-        throw new Error("Your identity confirmation was not saved. Refresh the page and try again. If the button remains available, contact the studio.");
-      }
-    }
-    await sendPrivacyNotification(privacyAdminEmail(), "identity_verified", { name: request.requester_name, reference: request.id, requestType: privacyRequestLabels[request.request_type] }, `privacy:${request.id}:identity-verified`);
+    const { data: consumed, error: consumeError } = await db.from("privacy_data_request_otps").update({ consumed_at: new Date().toISOString(), attempts }).eq("id", otp.id).is("consumed_at", null).lt("attempts", 5).select("id").maybeSingle();
+    if (consumeError || !consumed) throw new Error("This code is no longer valid. Request a new code.");
+    const { data: updated, error: updateError } = await db.from("privacy_data_requests").update({ identity_status: "verified", updated_at: new Date().toISOString() }).eq("id", request.id).eq("requester_email", email).eq("identity_status", "verification_requested").select("id").maybeSingle();
+    if (updateError || !updated) throw new Error("The code was accepted, but we couldn't save verification. Please contact the studio.");
+    await sendPrivacyNotification(privacyAdminEmail(), "identity_verified", { name: request.requester_name, reference: request.id, requestType: privacyRequestLabels[request.request_type] }, "privacy:" + request.id + ":identity-verified");
     return { verified: true };
   });
 
