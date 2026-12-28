@@ -60,7 +60,7 @@ export function AdminPrivacyCentre() {
         status: draft.status,
         identity_status: draft.identity_status,
         decision_notes: draft.decision_notes.trim() || null,
-        completed_at: draft.status === "completed" ? new Date().toISOString() : null,
+        completed_at: draft.status === "completed" ? new Date().toISOString() : null,\n        updated_at: new Date().toISOString(),
       };
       const { error } = await (supabase as any).from("privacy_data_requests").update(payload).eq("id", selectedId);
       if (error) throw error;
