@@ -25,6 +25,13 @@ const eventLabels: Record<string, string> = {
 };
 
 export function ClientPrivacyRequests() {
+  const queryClient = useQueryClient();
+  const confirmIdentity = useMutation({
+    mutationFn: (requestId: string) => confirmMyPrivacyRequestIdentity({ data: { requestId } }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["client-privacy-requests"] });
+    },
+  });
   const requests = useQuery({
     queryKey: ["client-privacy-requests"],
     queryFn: () => getMyPrivacyDataRequests(),
