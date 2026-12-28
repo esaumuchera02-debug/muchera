@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { CheckCircle2, Clock3, Download, Eye, ShieldCheck } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { updatePrivacyDataRequest } from "@/lib/privacy-data-requests.functions";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -69,15 +69,7 @@ export function AdminPrivacyCentre() {
   const save = useMutation({
     mutationFn: async () => {
       if (!selectedId) throw new Error("Select a request first.");
-      const payload = {
-        status: draft.status,
-        identity_status: draft.identity_status,
-        decision_notes: draft.decision_notes.trim() || null,
-        completed_at: draft.status === "completed" ? new Date().toISOString() : null,
-        updated_at: new Date().toISOString(),
-      };
-      const { error } = await (supabase as any).from("privacy_data_requests").update(payload).eq("id", selectedId);
-      if (error) throw error;
+      await updatePrivacyDataRequest({ data: { reference: selectedId, status: draft.status, identityStatus: draft.identity_status, decisionNotes: draft.decision_notes } });
     },
     onSuccess: async () => {
       toast.success("Privacy request updated.");
