@@ -3,13 +3,13 @@ import { useAccountPresence } from "@/lib/account-presence";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Bell, BellOff, MessageCircle, PanelRight, Plus, Search, Star, Video, Volume2, VolumeX } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Bell, BellOff, MessageCircle, PanelRight, Pin, Plus, Search, Star, Video, Volume2, VolumeX } from "lucide-react";
 import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
 import { projectsQuery, statusLabel } from "@/lib/projects";
 import { serviceCatalog } from "@/lib/service-catalog";
 import logo from "@/assets/muchera-logo.png.asset.json";
 type LatestMessage = { id: string; project_id: string; body: string; created_at: string; sender_id: string };
-type InboxPreference = { project_id: string; user_id: string; is_favorite: boolean; is_archived: boolean; is_muted: boolean };
+type InboxPreference = { project_id: string; user_id: string; is_favorite: boolean; is_archived: boolean; is_muted: boolean; is_pinned: boolean };
 export function MucheraConnectInbox({ studio = false, initialProjectId, initialMessage }: { studio?: boolean; initialProjectId?: string; initialMessage?: string }) {
   const projects = useQuery(projectsQuery(studio));
   const rows = projects.data ?? [];
@@ -18,6 +18,8 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
   const unreadMessageIdsRef = useRef<Set<string>>(new Set());
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [inboxPreferences, setInboxPreferences] = useState<Record<string, InboxPreference>>({});
+  const inboxPreferencesRef = useRef<Record<string, InboxPreference>>({});
+  const [preferenceReloadKey, setPreferenceReloadKey] = useState(0);
   const [preferenceBusy, setPreferenceBusy] = useState<Set<string>>(() => new Set());
   const [currentUserId, setCurrentUserId] = useState("");
   const projectIds = useMemo(() => rows.map(project => project.id), [rows]);
@@ -35,6 +37,7 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
   const [inboxError, setInboxError] = useState("");
   const [inboxRefreshing, setInboxRefreshing] = useState(false);
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => setCurrentUserId(data.user?.id ?? "")); }, []);
+  useEffect(() => { inboxPreferencesRef.current = inboxPreferences; }, [inboxPreferences]);
   useEffect(() => { if (!initialProjectId || !projectIdsKey.split("|").includes(initialProjectId)) return; setClosingChat(false); setSelectedId(initialProjectId); setDetailsOpen(false); }, [initialProjectId, projectIdsKey]);
   useEffect(() => {
     const ids = projectIdsKey ? projectIdsKey.split("|") : [];
@@ -42,28 +45,36 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
     let active = true;
     const load = async () => {
       const { data, error } = await (supabase as any).from("project_inbox_preferences")
-        .select("project_id,user_id,is_favorite,is_archived,is_muted").eq("user_id", currentUserId).in("project_id", ids);
+        .select("project_id,user_id,is_favorite,is_archived,is_muted,is_pinned").eq("user_id", currentUserId).in("project_id", ids);
       if (!active) return;
       if (error) { setInboxError("Inbox preferences could not be loaded. Please refresh and try again."); return; }
       const next: Record<string, InboxPreference> = {};
       for (const row of (data ?? []) as InboxPreference[]) next[row.project_id] = row;
       setInboxPreferences(next);
+      setInboxError("");
     };
     void load();
     const channel = supabase.channel(`connect-inbox-preferences-${currentUserId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "project_inbox_preferences", filter: `user_id=eq.${currentUserId}` }, () => { void load(); })
       .subscribe();
     return () => { active = false; void supabase.removeChannel(channel); };
-  }, [currentUserId, projectIdsKey]);
-  async function toggleInboxPreference(projectId: string, field: "is_favorite" | "is_archived" | "is_muted") {
+  }, [currentUserId, projectIdsKey, preferenceReloadKey]);
+  async function toggleInboxPreference(projectId: string, field: "is_favorite" | "is_archived" | "is_muted" | "is_pinned") {
     if (!currentUserId || preferenceBusy.has(`${projectId}:${field}`)) return;
     const key = `${projectId}:${field}`;
-    const previous = inboxPreferences[projectId] ?? { project_id: projectId, user_id: currentUserId, is_favorite: false, is_archived: false, is_muted: false };
-    const next = { ...previous, [field]: !previous[field] };
+    const previous = inboxPreferencesRef.current[projectId] ?? { project_id: projectId, user_id: currentUserId, is_favorite: false, is_archived: false, is_muted: false, is_pinned: false };
+    const nextValue = !previous[field];
+    const next = { ...previous, [field]: nextValue };
     setPreferenceBusy(current => new Set(current).add(key));
     setInboxPreferences(current => ({ ...current, [projectId]: next }));
-    const { error } = await (supabase as any).from("project_inbox_preferences").upsert(next, { onConflict: "user_id,project_id" });
+    // Upsert only the changed column. Sending the whole stale row can overwrite
+    // another preference when a user toggles two controls quickly.
+    const { error } = await (supabase as any).from("project_inbox_preferences").upsert(
+      { user_id: currentUserId, project_id: projectId, [field]: nextValue },
+      { onConflict: "user_id,project_id" },
+    );
     if (error) {
+      console.error("[Muchera Connect] Could not save inbox preference.", error);
       setInboxPreferences(current => ({ ...current, [projectId]: previous }));
       setInboxError("That conversation preference could not be saved. Please try again.");
     }
@@ -210,7 +221,11 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
   }
   useEffect(() => () => { if (closeChatTimerRef.current !== null) window.clearTimeout(closeChatTimerRef.current); }, []);
   const selectedParticipantOnline = selected ? (studio ? accountPresence[selected.user_id]?.user_id === selected.user_id : Object.values(accountPresence).some(member => member.studio)) : false;
-  const conversationRows = [...rows].sort((a, b) => new Date(latestMessages[b.id]?.created_at ?? b.updated_at).getTime() - new Date(latestMessages[a.id]?.created_at ?? a.updated_at).getTime());
+  const conversationRows = [...rows].sort((a, b) => {
+    const pinnedDifference = Number(inboxPreferences[b.id]?.is_pinned === true) - Number(inboxPreferences[a.id]?.is_pinned === true);
+    if (pinnedDifference !== 0) return pinnedDifference;
+    return new Date(latestMessages[b.id]?.created_at ?? b.updated_at).getTime() - new Date(latestMessages[a.id]?.created_at ?? a.updated_at).getTime();
+  });
   const filtered = conversationRows.filter(project => {
     const term = search.trim().toLocaleLowerCase();
     const matchesSearch = !term || project.title.toLocaleLowerCase().includes(term) || (project.contact_name ?? "").toLocaleLowerCase().includes(term) || (serviceCatalog.find(item => item.slug === project.service_slug)?.name ?? "").toLocaleLowerCase().includes(term);
@@ -225,7 +240,7 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
   useEffect(() => { const close = () => setDetailsOpen(false); window.addEventListener("muchera-connect-close-details", close); return () => window.removeEventListener("muchera-connect-close-details", close); }, []);
   return <section aria-label="Muchera Connect conversations" className={`w-full max-w-full min-w-0 ${selected ? "connect-chat-open flex h-full min-h-0 flex-1 flex-col px-0 pt-0" : "px-3 sm:px-5"}`}>
     
-    {inboxError && <div role="alert" className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"><span>{inboxError}</span><button type="button" className="shrink-0 font-semibold underline" onClick={() => { setInboxError(""); window.dispatchEvent(new Event("muchera-connect-retry-inbox")); }}>Retry</button></div>}{inboxRefreshing && <span className="sr-only" aria-live="polite">Refreshing inbox</span>}{projects.isLoading ? <div className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground" aria-busy="true">Loading your conversations…</div> : projects.isError ? <div role="alert" className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground">Your conversations could not load. Refresh the page and try again.</div> : rows.length ? <div className={`mx-auto grid h-full min-h-0 w-full min-w-0 max-w-[1800px] grid-rows-[minmax(0,1fr)] md:h-[calc(100dvh-7rem)] grid-cols-1 overflow-hidden border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.25)] sm:rounded-[1.4rem] lg:grid-cols-[22rem_minmax(0,1fr)]`}>
+    {inboxError && <div role="alert" className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"><span>{inboxError}</span><button type="button" className="shrink-0 font-semibold underline" onClick={() => { setInboxError(""); setPreferenceReloadKey(value => value + 1); window.dispatchEvent(new Event("muchera-connect-retry-inbox")); }}>Retry</button></div>}{inboxRefreshing && <span className="sr-only" aria-live="polite">Refreshing inbox</span>}{projects.isLoading ? <div className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground" aria-busy="true">Loading your conversations…</div> : projects.isError ? <div role="alert" className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground">Your conversations could not load. Refresh the page and try again.</div> : rows.length ? <div className={`mx-auto grid h-full min-h-0 w-full min-w-0 max-w-[1800px] grid-rows-[minmax(0,1fr)] md:h-[calc(100dvh-7rem)] grid-cols-1 overflow-hidden border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.25)] sm:rounded-[1.4rem] lg:grid-cols-[22rem_minmax(0,1fr)]`}>
       <aside className={`min-h-0 min-w-0 border-line lg:border-r ${selected ? "hidden lg:flex lg:flex-col" : "flex flex-col"}`} aria-label="Conversations">
         <div className="border-b border-line p-4"><div className="flex items-center justify-between gap-2"><div className="flex min-w-0 items-center gap-2.5"><span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-line bg-white p-1"><img src={logo.url} alt="Muchera Origin" className="h-full w-full object-contain" /></span><span className="min-w-0"><span className="block text-[9px] font-bold tracking-[.18em] text-teal-700">MUCHERA ORIGIN</span><h2 className="truncate text-sm font-semibold">Connect</h2></span></div><span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{rows.length}</span></div>
           <label className="mt-3 flex h-10 items-center gap-2 rounded-xl border border-line bg-background px-3"><Search className="h-4 w-4 text-muted-foreground" /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search conversations…" aria-label="Search conversations" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" /></label>
@@ -241,6 +256,7 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
               <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{participant}</span><span className="mt-0.5 block truncate text-xs font-medium">{project.title} · {service}</span><span className={`mt-1 block truncate text-xs ${unread ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{latest?.sender_id === currentUserId ? "You: " : ""}{preview}</span><span className="mt-1 block truncate text-[11px] text-muted-foreground">{statusLabel(project.status)}{when ? ` · ${when}` : ""}</span></span><ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </button>
             <div className="flex shrink-0 flex-col items-center gap-0.5">
+              <button type="button" disabled={preferenceBusy.has(`${project.id}:is_pinned`)} onClick={() => void toggleInboxPreference(project.id,"is_pinned")} aria-label={inboxPreferences[project.id]?.is_pinned ? "Unpin conversation" : "Pin conversation"} aria-pressed={inboxPreferences[project.id]?.is_pinned === true} title={inboxPreferences[project.id]?.is_pinned ? "Pinned to top" : "Pin to top"} className={`grid h-7 w-7 place-items-center rounded-lg transition hover:bg-muted ${inboxPreferences[project.id]?.is_pinned ? "text-foreground" : "text-muted-foreground"}`}><Pin className="h-3.5 w-3.5" fill={inboxPreferences[project.id]?.is_pinned ? "currentColor" : "none"}/></button>
               <button type="button" disabled={preferenceBusy.has(`${project.id}:is_favorite`)} onClick={() => void toggleInboxPreference(project.id,"is_favorite")} aria-label={inboxPreferences[project.id]?.is_favorite ? "Remove favourite" : "Favourite conversation"} aria-pressed={inboxPreferences[project.id]?.is_favorite === true} title={inboxPreferences[project.id]?.is_favorite ? "Starred" : "Add to starred"} className={`grid h-7 w-7 place-items-center rounded-lg transition hover:bg-muted ${inboxPreferences[project.id]?.is_favorite ? "text-amber-500" : "text-muted-foreground"}`}><Star className="h-3.5 w-3.5" fill={inboxPreferences[project.id]?.is_favorite ? "currentColor" : "none"}/></button>
               <button type="button" disabled={preferenceBusy.has(`${project.id}:is_archived`)} onClick={() => void toggleInboxPreference(project.id,"is_archived")} aria-label={inboxPreferences[project.id]?.is_archived ? "Restore conversation" : "Archive conversation"} title={inboxPreferences[project.id]?.is_archived ? "Restore" : "Archive"} className="grid h-7 w-7 place-items-center rounded-lg text-muted-foreground transition hover:bg-muted">{inboxPreferences[project.id]?.is_archived ? <ArchiveRestore className="h-3.5 w-3.5"/> : <Archive className="h-3.5 w-3.5"/>}</button>
               <button type="button" disabled={preferenceBusy.has(`${project.id}:is_muted`)} onClick={() => void toggleInboxPreference(project.id,"is_muted")} aria-label={inboxPreferences[project.id]?.is_muted ? "Unmute in-app alerts" : "Mute in-app alerts"} aria-pressed={inboxPreferences[project.id]?.is_muted === true} title={inboxPreferences[project.id]?.is_muted ? "In-app alerts muted" : "Mute in-app alerts"} className={`grid h-7 w-7 place-items-center rounded-lg transition hover:bg-muted ${inboxPreferences[project.id]?.is_muted ? "text-amber-600" : "text-muted-foreground"}`}>{inboxPreferences[project.id]?.is_muted ? <BellOff className="h-3.5 w-3.5"/> : <Bell className="h-3.5 w-3.5"/>}</button>
