@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { projectsQuery } from "@/lib/projects";
@@ -11,6 +11,8 @@ export function useUnreadProjectMessageCount(studio = false) {
   // Depend on the stable IDs, not the array identity returned by React Query.
   const projectIdsKey = projectIds.join("|");
   const [count, setCount] = useState(0);
+  const unreadMessageIdsRef = useRef<Set<string>>(new Set());
+  const userIdRef = useRef("");
 
   useEffect(() => {
     let active = true;
@@ -24,7 +26,9 @@ export function useUnreadProjectMessageCount(studio = false) {
       const { data: authData } = await supabase.auth.getUser();
       if (!active || !authData.user) return;
       const userId = authData.user.id;
+      userIdRef.current = userId;
       let unreadTotal = 0;
+      const nextUnreadIds = new Set<string>();
 
       // Page each project independently so no busy project or global 500-row
       // limit can hide unread messages in quieter projects.
@@ -54,13 +58,32 @@ export function useUnreadProjectMessageCount(studio = false) {
             .in("message_id", batch);
           if (!active || error) return;
           const readIds = new Set((receipts ?? []).map((receipt: { message_id: string }) => receipt.message_id));
+          for (const id of batch) if (!readIds.has(id)) nextUnreadIds.add(id);
           unreadTotal += batch.reduce((total, id) => total + (readIds.has(id) ? 0 : 1), 0);
         }
       }
-      if (active) setCount(unreadTotal);
+      if (active) {
+        unreadMessageIdsRef.current = nextUnreadIds;
+        setCount(unreadTotal);
+      }
     };
 
     void load();
+    const onMessageUpdate = (event: Event) => {
+      const message = (event as CustomEvent<{ id?: string; project_id?: string; sender_id?: string }>).detail;
+      if (!message?.id || !message.project_id || !ids.includes(message.project_id) || message.sender_id === userIdRef.current) return;
+      if (unreadMessageIdsRef.current.has(message.id)) return;
+      unreadMessageIdsRef.current.add(message.id);
+      setCount(value => value + 1);
+    };
+    const onMessageRead = (event: Event) => {
+      const detail = (event as CustomEvent<{ project_id?: string; message_id?: string }>).detail;
+      if (!detail?.project_id || !detail.message_id || !ids.includes(detail.project_id)) return;
+      if (unreadMessageIdsRef.current.delete(detail.message_id)) setCount(value => Math.max(0, value - 1));
+      else void load();
+    };
+    window.addEventListener("muchera-connect-message-updated", onMessageUpdate);
+    window.addEventListener("muchera-connect-message-read", onMessageRead);
     const channel = supabase
       .channel(`${studio ? "studio" : "client"}-unread-message-badge-${instanceId}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "project_messages" }, () => { void load(); })
@@ -70,6 +93,8 @@ export function useUnreadProjectMessageCount(studio = false) {
     return () => {
       active = false;
       window.clearInterval(refresh);
+      window.removeEventListener("muchera-connect-message-updated", onMessageUpdate);
+      window.removeEventListener("muchera-connect-message-read", onMessageRead);
       void supabase.removeChannel(channel);
     };
   }, [projectIdsKey, studio, instanceId]);
