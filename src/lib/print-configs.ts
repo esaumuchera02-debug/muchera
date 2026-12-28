@@ -315,7 +315,7 @@ export const printConfigs: Record<string, PrintConfig> = {
       "Polaroid-style retro sets: KES 400 per 10 prints",
       "A5, A4 and A3 photo mounting available as add-ons"
     ],
-    "description": "Glossy photo prints in 4 × 6 inch (KES 50), A5 (KES 50), A4 (KES 100) and A3 (KES 100). Choose Polaroid-style retro sets (KES 400 per 10), photo strips, wallet prints, collages or enlargements. Add an A5, A4 or A3 photo mount for a ready-to-display finish. Custom layouts and sizes are quoted before production. For colour documents, choose Document Printing.",
+    "description": "Glossy photo prints in 4 × 6 inch (KES 50), A5 (KES 50), A4 (KES 200) and A3 (KES 100). Choose Polaroid-style retro sets (KES 400 per 10), photo strips, wallet prints, collages or enlargements. Add an A5, A4 or A3 photo mount for a ready-to-display finish. Custom layouts and sizes are quoted before production. For colour documents, choose Document Printing.",
     "options": [
       {
         "label": "Photo format",
