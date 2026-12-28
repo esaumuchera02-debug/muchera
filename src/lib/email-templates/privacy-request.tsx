@@ -1,7 +1,7 @@
 import { Body, Button, Container, Head, Heading, Hr, Html, Preview, Text } from "@react-email/components";
 import type { TemplateEntry } from "./registry";
 
-type Props = { kind: "client_received" | "admin_received" | "identity_requested" | "identity_verified" | "status_update"; name?: string; email?: string; reference?: string; requestType?: string; status?: string; portalUrl?: string; otp?: string; expiresMinutes?: number };
+type Props = { kind: "client_received" | "admin_received" | "identity_requested" | "identity_otp" | "identity_verified" | "status_update"; name?: string; email?: string; reference?: string; requestType?: string; status?: string; portalUrl?: string; otp?: string; expiresMinutes?: number };
 
 function PrivacyRequestEmail(p: Props) {
   const isAdmin = p.kind === "admin_received" || p.kind === "identity_verified";
