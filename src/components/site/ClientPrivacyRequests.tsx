@@ -34,7 +34,10 @@ export function ClientPrivacyRequests() {
     mutationFn: (requestId: string) => requestMyPrivacyIdentityOtp({ data: { reference: requestId } }),
     onSuccess: (_result, requestId) => { setOtpRequestId(requestId); setOtpCode(""); },
   });
-  const downloadResponse = useMutation({\n    mutationFn: (reference: string) => getMyPrivacyRequestResponseUrl({ data: { reference } }),\n    onSuccess: result => { window.open(result.url, "_blank", "noopener,noreferrer"); },\n  });\n  const verifyOtp = useMutation({
+  const downloadResponse = useMutation({
+    mutationFn: (reference: string) => getMyPrivacyRequestResponseUrl({ data: { reference } }),
+    onSuccess: result => { window.open(result.url, "_blank", "noopener,noreferrer"); },\n  });
+  const verifyOtp = useMutation({
     mutationFn: () => {
       if (!otpRequestId) throw new Error("Request a verification code first.");
       return verifyMyPrivacyIdentityOtp({ data: { reference: otpRequestId, code: otpCode } });
