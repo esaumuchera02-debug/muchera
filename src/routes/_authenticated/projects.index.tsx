@@ -45,7 +45,7 @@ function ProjectsRouteError({ error, reset }: { error: unknown; reset: () => voi
 class WorkspaceTabErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
   override state = { hasError: false };
 
-  static override getDerivedStateFromError() {
+  static getDerivedStateFromError() {
     return { hasError: true };
   }
 
