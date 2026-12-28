@@ -189,7 +189,11 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
     // Subscribe to the same project-scoped Broadcast topics used by the
     // sender's workroom. This reaches the inbox preview without waiting for
     // the Postgres Changes feed; Postgres Changes remains the durable fallback.
-    const projectMessageChannels = activeProjectIds.map(projectId =>
+    // The selected ProjectWorkroom owns its own workroom-${selectedId} channel
+    // (messages, typing and presence). Keep the inbox listener for every other
+    // project only, so this browser never subscribes twice to the same topic.
+    const backgroundProjectIds = activeProjectIds.filter(projectId => projectId !== selectedId);
+    const projectMessageChannels = backgroundProjectIds.map(projectId =>
       supabase.channel(`workroom-${projectId}`)
         .on("broadcast", { event: "message" }, ({ payload }: { payload: { message?: LatestMessage } }) => {
           const message = payload?.message;
@@ -202,7 +206,7 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
     window.addEventListener("muchera-connect-retry-inbox", retry);
     const timer = window.setInterval(() => { void loadLatest(); }, 30000);
     return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.removeEventListener("muchera-connect-message-updated", onMessageUpdate); window.removeEventListener("muchera-connect-message-read", onMessageRead); window.clearInterval(timer); void supabase.removeChannel(channel); for (const messageChannel of projectMessageChannels) void supabase.removeChannel(messageChannel); };
-  }, [projectIdsKey, studio, currentUserId]);
+  }, [projectIdsKey, selectedId, studio, currentUserId]);
   const selected = rows.find(project => project.id === selectedId) ?? null;
   function closeSelectedChat() {
     setClosingChat(true);
