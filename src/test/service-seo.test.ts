@@ -17,7 +17,7 @@ describe("Public service search rules", () => {
 
   it("links local printing offers to existing printing services", () => {
     const offers = studioSchema.hasOfferCatalog.itemListElement;
-    expect(offers).toHaveLength(7);
+    expect(offers).toHaveLength(8);
     for (const { itemOffered } of offers) {
       const slug = itemOffered.url.split("/").at(-1);
       expect(slug ? bySlug.get(slug)?.department : undefined).toBe("printing");
