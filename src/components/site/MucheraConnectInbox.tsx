@@ -161,6 +161,9 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
       } else {
         messageProjectMapRef.current[message.id] = message.project_id;
       }
+      // Reconcile after the immediate UI update so a refresh already in flight
+      // cannot overwrite this event with an older snapshot.
+      void loadLatest();
     };
     const onMessageRead = (event: Event) => {
       const detail = (event as CustomEvent<{ project_id?: string; message_id?: string }>).detail;
