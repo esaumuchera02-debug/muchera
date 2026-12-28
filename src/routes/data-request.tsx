@@ -32,7 +32,7 @@ function DataRequestPage() {
     const value = (key: string) => String(form.get(key) ?? "");
     try {
       const result = await submit({ data: {
-        requestType: value("requestType") as "access" | "correction" | "deletion" | "objection" | "restriction" | "withdrawal" | "other",
+        requestType: value("requestType") as "access" | "correction" | "deletion" | "objection" | "restriction" | "withdrawal" | "portability" | "other",
         name: value("name"),
         email: value("email"),
         phone: value("phone"),
@@ -60,12 +60,12 @@ function DataRequestPage() {
   return <section className="container-x section-y"><div className="max-w-2xl">
     <p className="text-eyebrow text-muted-foreground">MUCHERA ORIGIN / PRIVACY</p>
     <h1 className="mt-6 font-display text-4xl sm:text-5xl">Your personal data rights</h1>
-    <p className="mt-5 leading-relaxed text-muted-foreground">Use this form to ask about personal information held by Muchera Origin, including a request for access, correction, deletion where permitted, objection, restriction or withdrawal of consent.</p>
+    <p className="mt-5 leading-relaxed text-muted-foreground">Use this Privacy Centre to request access, correction, deletion where permitted, restriction, objection, consent withdrawal or data portability, or to raise a privacy concern.</p>
     <div className="mt-8 rounded-2xl border border-line bg-paper-2 p-5 sm:p-7">
       <div className="flex items-center gap-2"><ShieldCheck className="h-5 w-5" /><h2 className="font-display text-xl">Submit a privacy request</h2></div>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Provide only enough information to help us locate the record. Do not submit passwords, M-Pesa PINs, one-time codes or copies of identity documents in this form. We will request proportionate verification separately if needed.</p>
       <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
-        <div className="space-y-2"><Label htmlFor="requestType">What would you like to do?</Label><select id="requestType" name="requestType" required className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="access">Access my personal information</option><option value="correction">Correct inaccurate information</option><option value="deletion">Request deletion where permitted</option><option value="objection">Object to processing</option><option value="restriction">Restrict processing</option><option value="withdrawal">Withdraw consent</option><option value="other">Other privacy request</option></select></div>
+        <div className="space-y-2"><Label htmlFor="requestType">What would you like to do?</Label><select id="requestType" name="requestType" required className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="access">Access my personal information</option><option value="correction">Correct inaccurate information</option><option value="deletion">Request deletion where permitted</option><option value="objection">Object to processing</option><option value="restriction">Restrict processing</option><option value="withdrawal">Withdraw consent</option><option value="portability">Receive / transfer my data (portability)</option><option value="other">Other privacy request or privacy complaint</option></select></div>
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2"><Label htmlFor="name">Your name</Label><Input id="name" name="name" autoComplete="name" minLength={2} maxLength={160} required /></div>
           <div className="space-y-2"><Label htmlFor="email">Email address</Label><Input id="email" name="email" type="email" autoComplete="email" maxLength={254} required /></div>
@@ -82,7 +82,7 @@ function DataRequestPage() {
       <p>We assess requests under Kenya’s Data Protection Act, 2019. Some information may need to be retained for tax, accounting, payment reconciliation, fraud prevention, legal claims or other legal obligations. Where we cannot comply fully, we will explain why and consider whether use can be restricted.</p>
       <p>We may contact you to verify your identity and authority to act for another person. Please do not email identity documents unless we specifically request them through an appropriate channel.</p>
       <p>For more information, read our <Link to="/privacy" className="underline underline-offset-4">Privacy Policy</Link> or contact <a href={`mailto:${contact.email}`} className="underline underline-offset-4">{contact.email}</a>. You may also raise a complaint with the <a href="https://www.odpc.go.ke/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">Office of the Data Protection Commissioner</a>.</p>
-      <p className="flex items-center gap-2"><Mail className="h-4 w-4" />Requests are logged for authorised studio review; submission alone does not trigger deletion.</p>
+      <p className="flex items-center gap-2"><Mail className="h-4 w-4" />Requests are logged for authorised studio review. We verify identity and assess each request; submitting a form does not automatically disclose data or delete an account.</p>
     </div>
   </div></section>;
 }
