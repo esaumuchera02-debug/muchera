@@ -41,6 +41,8 @@ export async function reservePublicIntakeRateLimit(scope: PublicIntakeScope): Pr
     if (error) console.error("[PUBLIC INTAKE] Rate-limit reservation failed", { scope, code: error.code });
     throw new Error(scope === "service_enquiry"
       ? "Too many enquiries were submitted from this connection. Please wait 10 minutes and try again."
-      : "Too many privacy requests were submitted from this connection. Please wait up to 24 hours or contact the studio.");
+      : scope === "privacy_data_request_status"
+        ? "Too many status checks were submitted from this connection. Please wait 10 minutes and try again."
+        : "Too many privacy requests were submitted from this connection. Please wait up to 24 hours or contact the studio.");
   }
 }
