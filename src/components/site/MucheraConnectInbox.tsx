@@ -15,6 +15,7 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
   const rows = projects.data ?? [];
   const [latestMessages, setLatestMessages] = useState<Record<string, LatestMessage>>({});
   const messageProjectMapRef = useRef<Record<string, string>>({});
+  const unreadMessageIdsRef = useRef<Set<string>>(new Set());
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [inboxPreferences, setInboxPreferences] = useState<Record<string, InboxPreference>>({});
   const [preferenceBusy, setPreferenceBusy] = useState<Set<string>>(() => new Set());
@@ -114,18 +115,22 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
             if (receipts.error) throw receipts.error;
             for (const receipt of receipts.data ?? []) readIds.add(receipt.message_id);
           }
-          return { projectId, latest: ((latestResult.data ?? [])[0] ?? null) as LatestMessage | null, incoming, unread: incoming.filter(message => !readIds.has(message.id)).length };
+          const unreadMessages = incoming.filter(message => !readIds.has(message.id));
+          return { projectId, latest: ((latestResult.data ?? [])[0] ?? null) as LatestMessage | null, incoming, unreadMessages, unread: unreadMessages.length };
         }));
         if (!active) return;
         const nextLatest: Record<string, LatestMessage> = {};
         const nextUnread: Record<string, number> = {};
         const nextMessageProjectMap: Record<string, string> = {};
+        const nextUnreadMessageIds = new Set<string>();
         for (const result of results) {
           if (result.latest) nextLatest[result.projectId] = result.latest;
           for (const message of result.incoming) nextMessageProjectMap[message.id] = result.projectId;
+          for (const message of result.unreadMessages) nextUnreadMessageIds.add(message.id);
           if (result.unread) nextUnread[result.projectId] = result.unread;
         }
         messageProjectMapRef.current = nextMessageProjectMap;
+        unreadMessageIdsRef.current = nextUnreadMessageIds;
         setLatestMessages(nextLatest);
         setUnreadCounts(nextUnread);
         setInboxError("");
@@ -141,6 +146,30 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
       }
     };
     void loadLatest();
+    const onMessageUpdate = (event: Event) => {
+      const message = (event as CustomEvent<LatestMessage>).detail;
+      if (!message?.id || !message.project_id || !activeProjectIds.includes(message.project_id)) return;
+      setLatestMessages(current => {
+        const existing = current[message.project_id];
+        if (existing && Date.parse(existing.created_at) > Date.parse(message.created_at)) return current;
+        return { ...current, [message.project_id]: message };
+      });
+      if (message.sender_id !== currentUserId && !messageProjectMapRef.current[message.id]) {
+        messageProjectMapRef.current[message.id] = message.project_id;
+        unreadMessageIdsRef.current.add(message.id);
+        setUnreadCounts(current => ({ ...current, [message.project_id]: (current[message.project_id] ?? 0) + 1 }));
+      } else {
+        messageProjectMapRef.current[message.id] = message.project_id;
+      }
+    };
+    const onMessageRead = (event: Event) => {
+      const detail = (event as CustomEvent<{ project_id?: string; message_id?: string }>).detail;
+      if (!detail?.project_id || !detail.message_id || !activeProjectIds.includes(detail.project_id)) return;
+      if (!unreadMessageIdsRef.current.delete(detail.message_id)) return;
+      setUnreadCounts(current => ({ ...current, [detail.project_id!]: Math.max(0, (current[detail.project_id!] ?? 0) - 1) }));
+    };
+    window.addEventListener("muchera-connect-message-updated", onMessageUpdate);
+    window.addEventListener("muchera-connect-message-read", onMessageRead);
     const channel = supabase.channel(`connect-inbox-${studio ? "studio" : "client"}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_messages" }, ({ new: message }: { new: LatestMessage }) => {
         if (message?.project_id && activeProjectIds.includes(message.project_id)) void loadLatest();
@@ -152,7 +181,7 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
     const retry = () => { void loadLatest(); };
     window.addEventListener("muchera-connect-retry-inbox", retry);
     const timer = window.setInterval(() => { void loadLatest(); }, 30000);
-    return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.clearInterval(timer); void supabase.removeChannel(channel); };
+    return () => { active = false; window.removeEventListener("muchera-connect-retry-inbox", retry); window.removeEventListener("muchera-connect-message-updated", onMessageUpdate); window.removeEventListener("muchera-connect-message-read", onMessageRead); window.clearInterval(timer); void supabase.removeChannel(channel); };
   }, [projectIdsKey, studio, currentUserId]);
   const selected = rows.find(project => project.id === selectedId) ?? null;
   function closeSelectedChat() {
