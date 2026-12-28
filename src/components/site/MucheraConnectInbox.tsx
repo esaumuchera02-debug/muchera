@@ -170,6 +170,7 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
       if (!detail?.project_id || !detail.message_id || !activeProjectIds.includes(detail.project_id)) return;
       if (!unreadMessageIdsRef.current.delete(detail.message_id)) return;
       setUnreadCounts(current => ({ ...current, [detail.project_id!]: Math.max(0, (current[detail.project_id!] ?? 0) - 1) }));
+      void loadLatest();
     };
     window.addEventListener("muchera-connect-message-updated", onMessageUpdate);
     window.addEventListener("muchera-connect-message-read", onMessageRead);
