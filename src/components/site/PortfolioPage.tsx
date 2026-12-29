@@ -16,7 +16,8 @@ const serviceLinks = {
   Print: "/services/printing",
 } as const;
 
-export function PortfolioPage() {\n  const reduceMotion = useReducedMotion();
+export function PortfolioPage() {
+  const reduceMotion = useReducedMotion();
   const [category, setCategory] = useState<PortfolioCategory>("All Work");
   const [service, setService] = useState<PortfolioService>("All Services");
   const remoteProjects = useQuery({
@@ -58,7 +59,7 @@ export function PortfolioPage() {\n  const reduceMotion = useReducedMotion();
     // never render an empty Motion card that has no attached image or video.
     const seen = new Set<string>();
     const uniqueMapped = mapped.filter(project => {
-      const identity = project.title.trim().toLowerCase().replace(/\\s+/g, " ");
+      const identity = project.title.trim().toLowerCase().replace(/\s+/g, " ");
       if (seen.has(identity)) return false;
       seen.add(identity);
       return true;
