@@ -38,21 +38,35 @@ export function PortfolioPage() {
       const projectCategory = rawCategory === "Personal Projects" ? "Personal Projects" : "Client Work";
       const rawService = row["service_type"] ?? fallback?.serviceType ?? "Motion";
       const serviceType = rawService === "Design" || rawService === "Print" ? rawService : "Motion";
+      const image = row["image_url"] || fallback?.image || "";
+      const video = row["video_url"] || undefined;
       return {
         ...fallback,
         slug: row["slug"], title: row["title"], category: projectCategory, serviceType,
         description: row["description"], overview: row["overview"] || row["description"],
-        image: row["image_url"] || fallback?.image || "", alt: row["alt"] || row["title"],
-        video: row["video_url"] || undefined, period: row["period"] || undefined,
+        image, alt: row["alt"] || row["title"],
+        video, period: row["period"] || undefined,
         earnings: row["earnings"] || undefined,
         rating: row["rating"] == null ? fallback?.rating : Number(row["rating"]),
         review: row["review"] || fallback?.review, freelancerResponse: row["freelancer_response"] || undefined,
         gallery: fallback?.gallery ?? [], process: fallback?.process ?? [],
         deliverables: fallback?.deliverables ?? [], placeholder: false,
       } as PortfolioProject;
+    }).filter(project => Boolean(project.image || project.video));
+
+    // Ignore duplicate records (including duplicate titles with different slugs) and
+    // never render an empty Motion card that has no attached image or video.
+    const seen = new Set<string>();
+    const uniqueMapped = mapped.filter(project => {
+      const identity = project.slug?.trim().toLowerCase() || project.title.trim().toLowerCase();
+      if (seen.has(identity)) return false;
+      seen.add(identity);
+      return true;
     });
-    const remoteSlugs = new Set(mapped.map(project => project.slug));
-    return [...mapped, ...portfolioProjects.filter(project => !remoteSlugs.has(project.slug))];
+    const remoteSlugs = new Set(uniqueMapped.map(project => project.slug));
+    return [...uniqueMapped, ...portfolioProjects.filter(project =>
+      !remoteSlugs.has(project.slug) && Boolean(project.image || project.video)
+    )];
   }, [remoteProjects.data]);
 
   const projects = allProjects.filter(project =>
