@@ -42,20 +42,7 @@ function createVideoThumbnail(file: File): Promise<File> {
       reject(error);
     };
 
-    video.onerror = () => fail(new Error("This video could not be decoded in the browser."));
-    video.onloadedmetadata = () => {
-      if (!video.videoWidth || !video.videoHeight) {
-        fail(new Error("The video does not contain a readable frame."));
-        return;
-      }
-      const frameTime = Math.min(1, Math.max(0, video.duration * 0.1));
-      if (frameTime <= 0.05) {
-        video.onseeked?.(new Event("seeked"));
-      } else {
-        video.currentTime = frameTime;
-      }
-    };
-    video.onseeked = () => {
+    const captureFrame = () => {
       if (settled) return;
       const scale = Math.min(1, 1280 / Math.max(video.videoWidth, video.videoHeight));
       const canvas = document.createElement("canvas");
@@ -77,6 +64,18 @@ function createVideoThumbnail(file: File): Promise<File> {
         resolve(new File([blob], "video-thumbnail.jpg", { type: "image/jpeg", lastModified: Date.now() }));
       }, "image/jpeg", 0.9);
     };
+
+    video.onerror = () => fail(new Error("This video could not be decoded in the browser."));
+    video.onloadedmetadata = () => {
+      if (!video.videoWidth || !video.videoHeight) {
+        fail(new Error("The video does not contain a readable frame."));
+        return;
+      }
+      const frameTime = Math.min(1, Math.max(0, video.duration * 0.1));
+      if (frameTime <= 0.05) video.onloadeddata = captureFrame;
+      else video.currentTime = frameTime;
+    };
+    video.onseeked = captureFrame;
 
     video.src = objectUrl;
     video.load();
