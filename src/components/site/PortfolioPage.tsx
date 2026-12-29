@@ -93,7 +93,7 @@ export function PortfolioPage() {
       </Reveal>
 
       <Reveal className="mt-10">
-        <div className="overflow-hidden rounded-2xl border border-line bg-surface/70 px-5 py-7 sm:px-8">
+        <div className="overflow-hidden rounded-2xl border border-line bg-paper/70 px-5 py-7 sm:px-8">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <SectionLabel>Selected collaborations</SectionLabel>
