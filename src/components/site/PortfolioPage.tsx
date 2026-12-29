@@ -32,27 +32,63 @@ export function PortfolioPage() {
   const allProjects = useMemo(() => {
     const rows = remoteProjects.data ?? [];
     if (!rows.length) return portfolioProjects;
-    const mapped = rows.map(row => {
+
+    // Normalize titles so records with different slugs, punctuation or spacing
+    // cannot create duplicate cards for the same piece of work.
+    const titleKey = (value: unknown) => String(value ?? "")
+      .normalize("NFKD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim()
+      .replace(/\s+/g, " ");
+
+    const seenTitles = new Set<string>();
+    const seenSlugs = new Set<string>();
+    const mapped = rows.flatMap(row => {
       const fallback = portfolioProjects.find(project => project.slug === row["slug"]);
+      const title = String(row["title"] ?? fallback?.title ?? "").trim();
+      const key = titleKey(title);
+      const slug = String(row["slug"] ?? "").trim();
+      const image = row["image_url"] || fallback?.image || "";
+      const video = row["video_url"] || undefined;
+
+      // Do not render incomplete database entries as blank portfolio cards.
+      if (!title || (!image && !video) || !key || seenTitles.has(key) || (slug && seenSlugs.has(slug))) return [];
+      seenTitles.add(key);
+      if (slug) seenSlugs.add(slug);
+
       const rawCategory = row["category"];
       const projectCategory = rawCategory === "Personal Projects" ? "Personal Projects" : "Client Work";
       const rawService = row["service_type"] ?? fallback?.serviceType ?? "Motion";
       const serviceType = rawService === "Design" || rawService === "Print" ? rawService : "Motion";
-      return {
+      return [{
         ...fallback,
-        slug: row["slug"], title: row["title"], category: projectCategory, serviceType,
-        description: row["description"], overview: row["overview"] || row["description"],
-        image: row["image_url"] || fallback?.image || "", alt: row["alt"] || row["title"],
-        video: row["video_url"] || undefined, period: row["period"] || undefined,
-        earnings: row["earnings"] || undefined,
+        slug: slug || fallback?.slug || key.replace(/\s+/g, "-"),
+        title, category: projectCategory, serviceType,
+        description: row["description"] || fallback?.description || "",
+        overview: row["overview"] || row["description"] || fallback?.overview || "",
+        image, alt: row["alt"] || title, video,
+        period: row["period"] || fallback?.period || undefined,
+        earnings: row["earnings"] || fallback?.earnings || undefined,
         rating: row["rating"] == null ? fallback?.rating : Number(row["rating"]),
-        review: row["review"] || fallback?.review, freelancerResponse: row["freelancer_response"] || undefined,
+        review: row["review"] || fallback?.review,
+        freelancerResponse: row["freelancer_response"] || undefined,
         gallery: fallback?.gallery ?? [], process: fallback?.process ?? [],
         deliverables: fallback?.deliverables ?? [], placeholder: false,
-      } as PortfolioProject;
+      } as PortfolioProject];
     });
-    const remoteSlugs = new Set(mapped.map(project => project.slug));
-    return [...mapped, ...portfolioProjects.filter(project => !remoteSlugs.has(project.slug))];
+
+    // Keep local case studies only when the database has not already published
+    // the same work under another slug.
+    const localOnly = portfolioProjects.filter(project => {
+      const key = titleKey(project.title);
+      if (seenTitles.has(key) || seenSlugs.has(project.slug)) return false;
+      seenTitles.add(key);
+      seenSlugs.add(project.slug);
+      return true;
+    });
+    return [...mapped, ...localOnly];
   }, [remoteProjects.data]);
 
   const projects = allProjects.filter(project =>
