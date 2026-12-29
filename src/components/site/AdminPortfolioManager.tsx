@@ -87,7 +87,9 @@ export function AdminPortfolioManager() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyForm);
   const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverSource, setCoverSource] = useState<"manual" | "auto" | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [thumbnailGenerating, setThumbnailGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [showEditor, setShowEditor] = useState(false);
   const projects = useQuery({
