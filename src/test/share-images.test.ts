@@ -23,6 +23,6 @@ describe("Page-specific social photos", () => {
       expect(meta.find(tag => tag.name === "twitter:image")?.content).toBe(image);
       return image;
     });
-    expect(new Set(urls).size).toBe(4);
+    expect(new Set(urls).size).toBe(portfolioProjects.length);
   });
 });
