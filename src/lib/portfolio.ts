@@ -88,6 +88,15 @@ export const portfolioProjects: PortfolioProject[] = [
 
 export const upworkReviews = [
   {
+    title: "Video Editing",
+    rating: 5,
+    period: "Sep 28, 2024 – Oct 13, 2024",
+    earnings: "$75.00 · Fixed price",
+    quote: "Esau far exceeded my expectations. His skills, communication and patience were outstanding. Esau edited videos for us and completed the projects with very little direction once the initial request for the project details were provided. I will absolutelly continue to use Esau and highly recommend his services. Thank you Esau for a great experieince and looking forward to our continuiing relationship.",
+    response: undefined,
+    skills: ["Video Editing"],
+  },
+  {
     title: "TikTok Podcast Recap Video Editing",
     rating: 5,
     period: "Aug 13, 2025 – Aug 19, 2025",
