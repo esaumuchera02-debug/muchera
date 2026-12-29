@@ -42,7 +42,7 @@ export function PortfolioPage() {
         </div>
         <div className="mt-8 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-line bg-paper p-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Reviews shown</p><p className="mt-2 font-display text-3xl">{upworkReviews.length}</p></div>
-          <div className="rounded-xl border border-line bg-paper p-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Average rating</p><p className="mt-2 inline-flex items-center gap-2 font-display text-3xl">4.7 <Star className="h-5 w-5 fill-current" /></p></div>
+          <div className="rounded-xl border border-line bg-paper p-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Average rating</p><p className="mt-2 inline-flex items-center gap-2 font-display text-3xl">{(upworkReviews.reduce((sum, review) => sum + review.rating, 0) / upworkReviews.length).toFixed(1)} <Star className="h-5 w-5 fill-current" /></p></div>
           <div className="rounded-xl border border-line bg-paper p-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Client projects</p><p className="mt-2 font-display text-3xl">3</p></div>
         </div>
         <div className="mt-6 grid gap-4 lg:grid-cols-2">
