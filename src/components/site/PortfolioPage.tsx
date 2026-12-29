@@ -58,7 +58,7 @@ export function PortfolioPage() {
     // never render an empty Motion card that has no attached image or video.
     const seen = new Set<string>();
     const uniqueMapped = mapped.filter(project => {
-      const identity = project.slug?.trim().toLowerCase() || project.title.trim().toLowerCase();
+      const identity = project.title.trim().toLowerCase().replace(/\\s+/g, " ");
       if (seen.has(identity)) return false;
       seen.add(identity);
       return true;
