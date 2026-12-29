@@ -37,11 +37,11 @@ export function PortfolioPage() {
     // cannot create duplicate cards for the same piece of work.
     const titleKey = (value: unknown) => String(value ?? "")
       .normalize("NFKD")
-      .replace(/[\\u0300-\\u036f]/g, "")
+      .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, " ")
       .trim()
-      .replace(/\\s+/g, " ");
+      .replace(/\s+/g, " ");
 
     const seenTitles = new Set<string>();
     const seenSlugs = new Set<string>();
@@ -64,7 +64,7 @@ export function PortfolioPage() {
       const serviceType = rawService === "Design" || rawService === "Print" ? rawService : "Motion";
       return [{
         ...fallback,
-        slug: slug || fallback?.slug || key.replace(/\\s+/g, "-"),
+        slug: slug || fallback?.slug || key.replace(/\s+/g, "-"),
         title, category: projectCategory, serviceType,
         description: row["description"] || fallback?.description || "",
         overview: row["overview"] || row["description"] || fallback?.overview || "",
