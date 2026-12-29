@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ExternalLink, Layers3, Star, Clapperboard, Palette, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ const serviceLinks = {
 export function PortfolioPage() {
   const [category, setCategory] = useState<PortfolioCategory>("All Work");
   const [service, setService] = useState<PortfolioService>("All Services");
+  const reduceMotion = useReducedMotion();
   const remoteProjects = useQuery({
     queryKey: ["public-portfolio-projects"],
     queryFn: async () => {
@@ -147,6 +148,51 @@ export function PortfolioPage() {
         <AnimatePresence mode="popLayout" initial={false}>
           {projects.length ? projects.map((project, i) => <Reveal key={project.slug} layout="position" delay={(i % 2) * 0.05} exit={{ opacity: 0, y: 14, scale: 0.985 }} transition={{ duration: 0.24 }}><ProjectCard project={project} /></Reveal>) : <Reveal key="empty-state" className="col-span-full"><div className="rounded-2xl border border-dashed border-line p-10 text-center"><h2 className="font-display text-2xl">No {service === "All Services" ? "projects" : service.toLowerCase() + " samples"} published here yet.</h2><p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">We're building this part of the collection. You can still explore the service or request a piece in this style.</p><div className="mt-5 flex flex-wrap justify-center gap-2"><Button asChild variant="brand"><a href={service === "All Services" ? "/services" : serviceLinks[service]}>Explore services</a></Button><Button variant="brand-outline" onClick={() => { setService("All Services"); setCategory("All Work"); }}>View all work</Button></div></div></Reveal>}
         </AnimatePresence>
+      </div>
+    </section>
+
+    <section aria-labelledby="brand-collaborations-heading" className="section-y border-y border-line">
+      <div className="container-x">
+        <Reveal>
+          <SectionLabel>Selected collaborations / Trust</SectionLabel>
+          <div className="mt-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <h2 id="brand-collaborations-heading" className="max-w-2xl font-display text-3xl sm:text-4xl">Brands we have worked with.</h2>
+            <p className="max-w-md text-sm leading-relaxed text-muted-foreground">A few of the teams and organisations whose stories we have helped bring to life.</p>
+          </div>
+        </Reveal>
+        <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+          {[
+            { name: "Alfajiri Street Kids", initials: "ASK" },
+            { name: "Wild Amor Safaris", initials: "WAS" },
+            { name: "Geo Habari", initials: "GH" },
+          ].map((brand, index) => (
+            <motion.article
+              key={brand.name}
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+              whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.35 }}
+              transition={{ duration: 0.45, delay: reduceMotion ? 0 : index * 0.1 }}
+              whileHover={reduceMotion ? undefined : { y: -4 }}
+              className="group relative flex min-h-36 flex-col justify-between overflow-hidden rounded-2xl border border-line bg-paper p-5 transition-colors hover:bg-muted/40 sm:p-6"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <span className="font-display text-2xl tracking-tight text-foreground">{brand.initials}</span>
+                <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Collaboration 0{index + 1}</span>
+              </div>
+              <div>
+                <h3 className="font-display text-lg">{brand.name}</h3>
+                <motion.div
+                  aria-hidden="true"
+                  className="mt-3 h-px origin-left bg-foreground/70"
+                  initial={{ scaleX: reduceMotion ? 1 : 0.35 }}
+                  whileInView={{ scaleX: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: reduceMotion ? 0 : index * 0.1 + 0.2 }}
+                />
+              </div>
+            </motion.article>
+          ))}
+        </div>
       </div>
     </section>
 
