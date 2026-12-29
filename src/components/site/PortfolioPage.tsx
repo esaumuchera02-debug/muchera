@@ -5,7 +5,7 @@ import { AnimatePresence } from "framer-motion";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ExternalLink, Layers3, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { portfolioCategories, filterPortfolio, portfolioProjects, upworkReviews, type PortfolioCategory, type PortfolioProject } from "@/lib/portfolio";
+import { portfolioCategories, portfolioProjects, upworkReviews, type PortfolioCategory, type PortfolioProject } from "@/lib/portfolio";
 import { ProjectCard } from "./ProjectCard";
 import { SectionLabel } from "./SectionLabel";
 import { Reveal } from "./Reveal";
