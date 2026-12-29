@@ -16,7 +16,7 @@ const serviceLinks = {
   Print: "/services/printing",
 } as const;
 
-export function PortfolioPage() {
+export function PortfolioPage() {\n  const reduceMotion = useReducedMotion();
   const [category, setCategory] = useState<PortfolioCategory>("All Work");
   const [service, setService] = useState<PortfolioService>("All Services");
   const remoteProjects = useQuery({
