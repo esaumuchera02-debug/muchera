@@ -92,7 +92,7 @@ export const upworkReviews = [
     rating: 5,
     period: "Aug 13, 2025 – Aug 19, 2025",
     earnings: "$40 · Fixed price",
-    quote: "Esau made this experience very seamless. We agreed on everything really fast and got to work.\\nThe video came out as i'd explained and the corrections and edits I needed were done on time.\\nWhat I really liked is the fact that he was also advising on what would work for our target audience which was a big plus because it mean't he was creating with intention. I would definitely recommend!",
+    quote: "Esau made this experience very seamless. We agreed on everything really fast and got to work.\nThe video came out as i'd explained and the corrections and edits I needed were done on time.\nWhat I really liked is the fact that he was also advising on what would work for our target audience which was a big plus because it mean't he was creating with intention. I would definitely recommend!",
     response: undefined,
     skills: ["Video Editing", "TikTok Video", "Motion Graphics", "Instagram Reels"],
   },
