@@ -101,6 +101,8 @@ export const upworkReviews = [
     rating: 5,
     period: "Nov 19, 2025 – Nov 24, 2025",
     earnings: "$40 · Fixed price",
+    quote: undefined,
+    response: undefined,
     skills: ["Acting", "Spokesperson Video", "UGC", "Voice Acting", "On-Camera Presenting"],
   },
 ];
