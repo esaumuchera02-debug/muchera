@@ -16,6 +16,7 @@ import { AdminRefunds } from "@/components/site/AdminRefunds";
 import { AdminProjectAnalytics } from "@/components/site/AdminProjectAnalytics";
 import { AdminUnifiedInbox } from "@/components/site/AdminUnifiedInbox";
 import { AdminPrivacyCentre } from "@/components/site/AdminPrivacyCentre";
+import { AdminPortfolioManager } from "@/components/site/AdminPortfolioManager";
 import { Logo } from "@/components/site/Logo";
 import { useUnreadProjectMessageCount } from "@/lib/project-unread";
 import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut } from "@/components/ui/command";
@@ -23,7 +24,7 @@ import { CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, C
 export const Route = createFileRoute("/_authenticated/admin")({
   staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>) => ({
-    tab: ["overview", "projects", "enquiries", "print-orders", "custom-offers", "tasks", "finance", "payments", "refunds", "analytics", "messages", "support", "privacy", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
+    tab: ["overview", "projects", "enquiries", "print-orders", "custom-offers", "tasks", "finance", "payments", "refunds", "analytics", "messages", "support", "privacy", "portfolio", "settings"].includes(String(search["tab"])) ? String(search["tab"]) as AdminTab : "overview" as AdminTab,
   }),
   head: () => ({ meta: [
     { title: "Studio workspace — MUCHERA ORIGIN" },
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "payments" | "refunds" | "analytics" | "messages" | "support" | "privacy" | "settings";
+type AdminTab = "overview" | "projects" | "enquiries" | "print-orders" | "custom-offers" | "tasks" | "finance" | "payments" | "refunds" | "analytics" | "messages" | "support" | "privacy" | "portfolio" | "settings";
 const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "projects", label: "Projects", icon: BriefcaseBusiness },
@@ -52,6 +53,7 @@ const tabs: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
   { id: "messages", label: "Muchera Connect", icon: MessageSquareText },
   { id: "support", label: "Support inbox", icon: MessageSquareText },
   { id: "privacy", label: "Privacy Centre", icon: ShieldCheck },
+  { id: "portfolio", label: "Portfolio", icon: BriefcaseBusiness },
   { id: "settings", label: "Settings", icon: Settings2 },
 ];
 
@@ -288,7 +290,7 @@ function AdminPage() {
                 { heading: "INBOX", items: [{ id: "messages" as AdminTab, label: "Muchera Connect", icon: MessageSquareText }] },
                 { heading: "WORK", items: [{ id: "projects" as AdminTab, label: "Projects", icon: BriefcaseBusiness }, { id: "print-orders" as AdminTab, label: "Print orders", icon: Printer }, { id: "custom-offers" as AdminTab, label: "Custom offers", icon: FileText }] },
                 { heading: "MONEY", items: [{ id: "payments" as AdminTab, label: "Payment reconciliation", icon: ReceiptText }, { id: "refunds" as AdminTab, label: "Refunds & credit notes", icon: RotateCcw }, { id: "finance" as AdminTab, label: "Finance", icon: Banknote }] },
-                { heading: "INSIGHTS", items: [{ id: "analytics" as AdminTab, label: "Analytics", icon: Activity }] },
+                { heading: "INSIGHTS", items: [{ id: "analytics" as AdminTab, label: "Analytics", icon: Activity }, { id: "portfolio" as AdminTab, label: "Portfolio", icon: BriefcaseBusiness }] },
                 { heading: "GOVERNANCE", items: [{ id: "privacy" as AdminTab, label: "Privacy Centre", icon: ShieldCheck }] },
                 { heading: "PREFERENCES", items: [{ id: "settings" as AdminTab, label: "Settings", icon: Settings2 }] },
               ].map(group => <section key={group.heading} className="mb-3 last:mb-0">
@@ -342,6 +344,7 @@ function AdminPage() {
           {tab === "refunds" && <AdminRefunds />}
           {tab === "analytics" && <AdminProjectAnalytics />}
           {tab === "privacy" && <AdminPrivacyCentre />}
+          {tab === "portfolio" && <AdminPortfolioManager />}
           
           
           {tab === "settings" && <StudioProfileForm onDirtyChange={setHasUnsavedChanges} />}

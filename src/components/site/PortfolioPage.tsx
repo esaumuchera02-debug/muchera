@@ -1,16 +1,48 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { AnimatePresence } from "framer-motion";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ExternalLink, Layers3, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { portfolioCategories, filterPortfolio, upworkReviews, type PortfolioCategory } from "@/lib/portfolio";
+import { portfolioCategories, portfolioProjects, upworkReviews, type PortfolioCategory, type PortfolioProject } from "@/lib/portfolio";
 import { ProjectCard } from "./ProjectCard";
 import { SectionLabel } from "./SectionLabel";
 import { Reveal } from "./Reveal";
 
 export function PortfolioPage() {
   const [category, setCategory] = useState<PortfolioCategory>("All Work");
-  const projects = filterPortfolio(category);
+  const remoteProjects = useQuery({
+    queryKey: ["public-portfolio-projects"],
+    queryFn: async () => {
+      const client = supabase as unknown as { from: (table: string) => any };
+      const { data, error } = await client.from("portfolio_projects").select("*").eq("is_published", true).order("sort_order", { ascending: true });
+      if (error) throw error;
+      return (data ?? []) as Array<Record<string, any>>;
+    },
+    staleTime: 60_000,
+  });
+  const allProjects = useMemo(() => {
+    const rows = remoteProjects.data ?? [];
+    if (!rows.length) return portfolioProjects;
+    const mapped = rows.map(row => {
+      const fallback = portfolioProjects.find(project => project.slug === row["slug"]);
+      return {
+        ...fallback,
+        slug: row["slug"], title: row["title"], category: row["category"], description: row["description"],
+        overview: row["overview"] || row["description"], image: row["image_url"] || fallback?.image || "",
+        alt: row["alt"] || row["title"], video: row["video_url"] || undefined,
+        period: row["period"] || undefined, earnings: row["earnings"] || undefined,
+        rating: row["rating"] == null ? fallback?.rating : Number(row["rating"]),
+        review: row["review"] || fallback?.review, freelancerResponse: row["freelancer_response"] || undefined,
+        gallery: fallback?.gallery ?? [], process: fallback?.process ?? [],
+        deliverables: fallback?.deliverables ?? [], placeholder: false,
+      } as PortfolioProject;
+    });
+    const remoteSlugs = new Set(mapped.map(project => project.slug));
+    return [...mapped, ...portfolioProjects.filter(project => !remoteSlugs.has(project.slug))];
+  }, [remoteProjects.data]);
+  const projects = allProjects.filter(project => category === "All Work" || project.category === category);
   return <>
     <section className="container-x pb-16 pt-10 sm:pb-20 sm:pt-16">
       <Reveal>
