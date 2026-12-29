@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ExternalLink, Layers3, Star, Clapperboard, Palette, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -89,6 +89,45 @@ export function PortfolioPage() {
         <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8"><h1 className="text-display">Ideas, made tangible.</h1></div>
           <p className="max-w-xl text-sm leading-relaxed text-muted-foreground lg:col-span-4">A creative studio portfolio spanning motion, graphic design and print. Client commissions and independent projects are labelled separately.</p>
+        </div>
+      </Reveal>
+
+      <Reveal className="mt-10">
+        <div className="overflow-hidden rounded-2xl border border-line bg-surface/70 px-5 py-7 sm:px-8">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <SectionLabel>Selected collaborations</SectionLabel>
+              <h2 className="mt-3 font-display text-2xl sm:text-3xl">Brands we've worked with.</h2>
+            </div>
+            <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">A few of the organisations and businesses we've had the opportunity to work with.</p>
+          </div>
+          <div className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              { name: "Alfajiri Street Kids", mark: "ASK" },
+              { name: "Wild Amor Safaris", mark: "WAS" },
+              { name: "Geo Habari", mark: "GH" },
+            ].map((brand, index) => <motion.div
+              key={brand.name}
+              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.35 }}
+              transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : index * 0.12 }}
+              whileHover={reduceMotion ? undefined : { y: -4, scale: 1.015 }}
+              className="group relative flex min-h-24 items-center gap-4 overflow-hidden rounded-xl border border-line bg-paper px-5 py-5 transition-colors hover:border-ink/30"
+            >
+              <span className="font-display text-xl font-semibold tracking-tight text-muted-foreground transition-colors group-hover:text-foreground">{brand.mark}</span>
+              <span className="h-8 w-px bg-line" aria-hidden="true" />
+              <span className="font-display text-base font-semibold tracking-tight">{brand.name}</span>
+              <motion.span
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-foreground/70"
+                initial={{ scaleX: 0 }}
+                whileInView={{ scaleX: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: reduceMotion ? 0 : 0.8, delay: reduceMotion ? 0 : 0.25 + index * 0.12 }}
+              />
+            </motion.div>)}
+          </div>
         </div>
       </Reveal>
 
