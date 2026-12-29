@@ -32,19 +32,33 @@ export function PortfolioPage() {
     </section>
     <section className="surface-soft section-y">
       <div className="container-x">
-        <SectionLabel>Client feedback / Upwork</SectionLabel>
-        <h2 className="mt-5 font-display text-3xl sm:text-4xl">Feedback from collaborations.</h2>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Ratings and comments below are reproduced from the Upwork feedback details supplied for this portfolio.</p>
-        <div className="mt-9 grid gap-6 md:grid-cols-2">
-          {upworkReviews.map(review => <article key={review.title} className="rounded-xl border border-line bg-paper p-6">
-            <div className="flex items-center justify-between gap-4"><span className="text-sm font-semibold">{review.title}</span><span className="inline-flex items-center gap-1 text-sm"><Star className="h-4 w-4 fill-current" />{review.rating.toFixed(1)} / 5</span></div>
-            <p className="mt-3 text-xs text-muted-foreground">{review.period} · {review.earnings}</p>
-            {review.quote && <blockquote className="mt-6 font-display text-xl leading-relaxed">“{review.quote}”</blockquote>}
-            {review.response && <div className="mt-5 border-t border-line pt-4"><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Freelancer response</p><p className="mt-2 text-sm leading-relaxed">{review.response}</p></div>}
-            <p className="mt-5 text-xs text-muted-foreground">{review.skills.join(" · ")}</p>
+        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
+          <div>
+            <SectionLabel>Client feedback / Upwork</SectionLabel>
+            <h2 className="mt-5 font-display text-3xl sm:text-4xl">Good work. Real collaborations.</h2>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">The feedback shared by clients after completed projects, displayed together instead of being hidden across separate case studies.</p>
+          </div>
+          <a href="https://www.upwork.com/freelancers/~01693ddf17d4f92d84" target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-service-accent hover:underline">View Upwork profile <ExternalLink className="h-4 w-4" /></a>
+        </div>
+        <div className="mt-8 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl border border-line bg-paper p-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Reviews shown</p><p className="mt-2 font-display text-3xl">{upworkReviews.length}</p></div>
+          <div className="rounded-xl border border-line bg-paper p-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Average rating</p><p className="mt-2 inline-flex items-center gap-2 font-display text-3xl">{(upworkReviews.reduce((sum, review) => sum + review.rating, 0) / upworkReviews.length).toFixed(1)} <Star className="h-5 w-5 fill-current" /></p></div>
+          <div className="rounded-xl border border-line bg-paper p-5"><p className="text-xs uppercase tracking-wider text-muted-foreground">Client projects</p><p className="mt-2 font-display text-3xl">3</p></div>
+        </div>
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          {upworkReviews.map((review, index) => <article key={review.title} className="group rounded-2xl border border-line bg-paper p-6 transition duration-300 hover:-translate-y-1 hover:shadow-xl sm:p-7">
+            <div className="flex items-start justify-between gap-4">
+              <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">Client review 0{index + 1}</p><h3 className="mt-2 font-display text-xl leading-snug">{review.title}</h3></div>
+              <div className="shrink-0 rounded-full bg-muted/60 px-3 py-2 text-sm font-semibold">{review.rating.toFixed(1)} <span className="text-amber-500">★</span></div>
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">{review.period} <span aria-hidden="true">·</span> {review.earnings}</p>
+            <div className="mt-5 flex gap-1 text-amber-500" aria-label={`${review.rating} out of 5 stars`}>{Array.from({ length: 5 }, (_, star) => <Star key={star} className={`h-4 w-4 ${star < review.rating ? "fill-current" : "opacity-25"}`} />)}</div>
+            {review.quote ? <blockquote className="mt-5 whitespace-pre-line font-display text-lg leading-relaxed">“{review.quote}”</blockquote> : <p className="mt-5 text-sm italic text-muted-foreground">The client left a 5-star rating without a written comment.</p>}
+            {review.response && <div className="mt-6 rounded-xl bg-muted/50 p-4"><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Esau’s response</p><p className="mt-2 text-sm leading-relaxed">{review.response}</p></div>}
+            <div className="mt-6 border-t border-line pt-4"><p className="text-xs leading-relaxed text-muted-foreground">{review.skills.join(" · ")}</p></div>
           </article>)}
         </div>
-        <p className="mt-6 text-xs text-muted-foreground">Upwork client feedback · Shared with permission by the freelancer.</p>
+        <p className="mt-5 text-xs text-muted-foreground">Feedback and ratings are reproduced from the Upwork details supplied for this portfolio. No written comment is invented where none was provided.</p>
       </div>
     </section>
     <section className="surface-dark section-y"><div className="container-x flex flex-col items-start justify-between gap-8 md:flex-row md:items-center"><div><SectionLabel dark>Start a project</SectionLabel><h2 className="mt-6 max-w-2xl font-display text-3xl sm:text-4xl">Your idea could be our next direction.</h2></div><Button asChild variant="brand-light" size="xl"><Link to="/contact">Start a Project <ArrowUpRight /></Link></Button></div></section>
