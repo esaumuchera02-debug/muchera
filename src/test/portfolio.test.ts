@@ -16,11 +16,14 @@ describe("Portfolio categories and project lookup", () => {
     expect(podcast?.review).toContain("Esau made this experience very seamless.");
   });
   it("includes supplied Upwork feedback without inventing missing review text", () => {
-    expect(upworkReviews).toHaveLength(2);
-    expect(upworkReviews.at(0)?.rating).toBe(4);
-    expect(upworkReviews.at(0)?.quote).toBe("Good Work but difficult to communicate with");
-    expect(upworkReviews.at(1)?.rating).toBe(5);
-    expect(upworkReviews.at(1)?.quote).toBeUndefined();
+    expect(upworkReviews).toHaveLength(3);
+    expect(upworkReviews.at(0)?.title).toContain("Podcast");
+    expect(upworkReviews.at(0)?.rating).toBe(5);
+    expect(upworkReviews.at(0)?.quote).toContain("Esau made this experience very seamless.");
+    expect(upworkReviews.at(1)?.rating).toBe(4);
+    expect(upworkReviews.at(1)?.quote).toBe("Good Work but difficult to communicate with");
+    expect(upworkReviews.at(2)?.rating).toBe(5);
+    expect(upworkReviews.at(2)?.quote).toBeUndefined();
   });
   it("does not resolve unknown project addresses", () => {
     expect(findProject("not-a-project")).toBeUndefined();
