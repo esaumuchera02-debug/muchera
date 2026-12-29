@@ -26,15 +26,15 @@ export function PortfolioPage() {
     const rows = remoteProjects.data ?? [];
     if (!rows.length) return portfolioProjects;
     const mapped = rows.map(row => {
-      const fallback = portfolioProjects.find(project => project.slug === row.slug);
+      const fallback = portfolioProjects.find(project => project.slug === row["slug"]);
       return {
         ...fallback,
-        slug: row.slug, title: row.title, category: row.category, description: row.description,
-        overview: row.overview || row.description, image: row.image_url || fallback?.image || "",
-        alt: row.alt || row.title, video: row.video_url || undefined,
-        period: row.period || undefined, earnings: row.earnings || undefined,
-        rating: row.rating == null ? fallback?.rating : Number(row.rating),
-        review: row.review || fallback?.review, freelancerResponse: row.freelancer_response || undefined,
+        slug: row["slug"], title: row["title"], category: row["category"], description: row["description"],
+        overview: row["overview"] || row["description"], image: row["image_url"] || fallback?.image || "",
+        alt: row["alt"] || row["title"], video: row["video_url"] || undefined,
+        period: row["period"] || undefined, earnings: row["earnings"] || undefined,
+        rating: row["rating"] == null ? fallback?.rating : Number(row["rating"]),
+        review: row["review"] || fallback?.review, freelancerResponse: row["freelancer_response"] || undefined,
         gallery: fallback?.gallery ?? [], process: fallback?.process ?? [],
         deliverables: fallback?.deliverables ?? [], placeholder: false,
       } as PortfolioProject;
