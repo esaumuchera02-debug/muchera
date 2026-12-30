@@ -39,7 +39,7 @@ function AboutPage() {
           <p className="max-w-xl text-lg leading-relaxed text-muted-foreground lg:col-span-4">We turn ideas into visual experiences. MUCHERA ORIGIN is an independent creative studio in {contact.location}, bringing design, print and motion together under one roof.</p>
         </div>
         <div className="mt-10 flex flex-wrap gap-3">
-          <Button asChild variant="brand" size="xl"><Link to="/contact">Start a project <ArrowUpRight /></Link></Button>
+          <Button asChild variant="brand" size="xl"><Link to="/start-project">Start a project <ArrowUpRight /></Link></Button>
           <Button asChild variant="brand-outline" size="xl"><Link to="/work">Explore our work</Link></Button>
         </div>
       </Reveal>
@@ -61,7 +61,7 @@ function AboutPage() {
       <div className="mt-12 grid gap-8 md:grid-cols-3">
         {principles.map(([title, text], i) => <Reveal key={title} delay={i * 0.08} className="border-t border-line pt-6"><span className="text-eyebrow text-muted-foreground">0{i + 1}</span><h3 className="mt-5 font-display text-2xl">{title}</h3><p className="mt-3 leading-relaxed text-muted-foreground">{text}</p></Reveal>)}
       </div>
-      <div className="mt-14 flex flex-col gap-5 rounded-2xl border border-line bg-paper-2 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"><div><div className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4" />Have something in mind?</div><p className="mt-2 text-sm text-muted-foreground">Tell us what you want to create and we'll help shape the next step.</p></div><Button asChild variant="brand" size="xl"><Link to="/contact"><MessageCircle />Talk to the studio</Link></Button></div>
+      <div className="mt-14 flex flex-col gap-5 rounded-2xl border border-line bg-paper-2 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"><div><div className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="h-4 w-4" />Have something in mind?</div><p className="mt-2 text-sm text-muted-foreground">Tell us what you want to create and we'll help shape the next step.</p></div><Button asChild variant="brand" size="xl"><Link to="/start-project"><MessageCircle />Start a project</Link></Button></div>
     </section>
   </>;
 }
