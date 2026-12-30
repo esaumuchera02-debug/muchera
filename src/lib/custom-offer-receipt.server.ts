@@ -14,9 +14,19 @@ export async function sendCustomOfferReceiptEmail(sale: any, paymentReceipt?: st
     return { sent: false as const, reason: "sale_unavailable" as const };
   }
   if (savedSale.status !== "paid") return { sent: false as const, reason: "not_paid" as const };
-  const { data: claimedSale, error: claimError } = await db.from("custom_offer_sales")
-    .update({ receipt_email_status: "sending", receipt_email_error: null })
-    .eq("id", savedSale.id).eq("receipt_email_status", "pending").select("id").maybeSingle();
+  const now = new Date().toISOString();
+  const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  let { data: claimedSale, error: claimError } = await db.from("custom_offer_sales")
+    .update({ receipt_email_status: "sending", receipt_email_error: null, updated_at: now })
+    .eq("id", savedSale.id).in("receipt_email_status", ["pending", "failed"]).select("id").maybeSingle();
+  if (!claimError && !claimedSale) {
+    const retry = await db.from("custom_offer_sales")
+      .update({ receipt_email_status: "sending", receipt_email_error: null, updated_at: now })
+      .eq("id", savedSale.id).eq("receipt_email_status", "sending")
+      .lt("updated_at", staleBefore).select("id").maybeSingle();
+    claimedSale = retry.data;
+    claimError = retry.error;
+  }
   if (claimError || !claimedSale) return { sent: false as const, reason: "already_processed" as const };
   sale = savedSale;
   const email = String(sale.client_email || "").trim();
@@ -72,12 +82,12 @@ export async function sendCustomOfferReceiptEmail(sale: any, paymentReceipt?: st
       receipt_email_status: result.sent ? "sent" : "suppressed",
       receipt_email_sent_at: result.sent ? new Date().toISOString() : null,
       receipt_email_error: result.sent ? null : "Recipient email is suppressed by the email provider.",
-    }).eq("id", sale.id);
+    })  .eq("id", sale.id);
     return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Receipt email could not be sent.";
     console.error("[CUSTOM OFFER RECEIPT EMAIL] Sending failed.", { errorType: error instanceof Error ? error.name : "unknown" });
-    await db.from("custom_offer_sales").update({ receipt_email_status: "failed", receipt_email_error: message.slice(0, 500) }).eq("id", sale.id);
+    await db.from("custom_offer_sales").update({ receipt_email_status: "failed", receipt_email_error: message.slice(0, 500), updated_at: new Date().toISOString() }).eq("id", sale.id);
     return { sent: false as const, reason: "failed" as const };
   }
 }
