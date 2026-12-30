@@ -4312,7 +4312,7 @@ html.dark footer {
 
 
 /* Muchera Connect project details: container-aware actions and consistent card rhythm. */
-.connect-project-details { container-type: inline-size; }
+.connect-project-details-dialog-body { container-type: inline-size; }
 @container (min-width: 22rem) {
   .connect-project-quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
