@@ -126,7 +126,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
     finally { setUploading(false); }
   }
   return <Dialog open onOpenChange={open => { if (!open) void navigate({ to: "/projects", search: { tab: "projects" } }); }}>
-    <DialogContent className="client-project-dialog max-h-[94vh] max-w-6xl overflow-y-auto p-0">
+    <DialogContent className="client-project-dialog max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-6xl overflow-x-hidden overflow-y-auto p-0 sm:max-h-[94vh] sm:w-[calc(100vw-2rem)]">
       <DialogTitle className="sr-only">Project: {project.title}</DialogTitle>
       <DialogDescription className="sr-only">A simple workspace for project progress, approvals, payments and files.</DialogDescription>
       <main className="container-x py-5 pb-24 sm:py-8">
