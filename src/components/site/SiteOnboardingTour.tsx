@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 
 type TourStep = { title: string; description: string; selector: string; hint: string };
