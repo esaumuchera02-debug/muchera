@@ -921,7 +921,7 @@ main a.group:hover img {
 
 
 /* Reference-led homepage composition: clean left copy, balanced image collage */
-.origin-hero { min-height:min(790px,calc(100svh - 7rem)); display:flex; align-items:center; }
+.origin-hero { min-height:min(790px,calc(100dvh - 7rem)); display:flex; align-items:center; }
 .origin-hero-bg { position:absolute; z-index:-2; inset:0; overflow:hidden; }
 .origin-hero-bg img { display:block; width:100%; height:100%; object-fit:cover; object-position:center 48%; opacity:.72; }
 .origin-hero::after {
@@ -1699,7 +1699,7 @@ html.dark .origin-cta .origin-cta-button:hover { background:#8bdadd !important; 
   --admin-shadow: 0 0 28px color-mix(in oklab, var(--home-photo-accent) 7%, transparent);
 }
 body:has(.admin-shell) { padding-bottom: 0; }
-.admin-root-main { min-height: 100vh; }
+.admin-root-main { min-height: 100dvh; }
 .admin-shell {
   background: var(--background);
   color: var(--foreground);
@@ -2236,12 +2236,12 @@ html.admin-theme-transition .admin-shell :is(span, p, h1, h2, h3, h4, dt, dd, sv
 
 
 /* Client space — shared admin theme tokens, with a lighter touch for client-facing work. */
-.client-portal { isolation:isolate; min-height:100vh; }
-.client-portal-root-main { min-height:100vh; }
+.client-portal { isolation:isolate; min-height:100dvh; }
+.client-portal-root-main { min-height:100dvh; }
 body:has(.client-portal) { padding-bottom:0; }
 .client-portal-topbar { min-height:4.25rem; border-color:var(--admin-border); }
 .client-portal-topbar .site-brand-logo { height:2.15rem; width:auto; }
-.client-portal-content { min-height:calc(100vh - 4.25rem); }
+.client-portal-content { min-height:calc(100dvh - 4.25rem); }
 .client-portal-bottom-nav { border:1px solid var(--admin-border); border-radius:20px; margin:0 12px calc(10px + env(safe-area-inset-bottom)); background:color-mix(in oklab,var(--admin-raised) 94%,transparent); box-shadow:var(--admin-shadow); }
 .client-bottom-link { display:flex; min-width:0; min-height:52px; flex-direction:column; align-items:center; justify-content:center; gap:4px; border-radius:14px; color:var(--muted-foreground); font-size:.68rem; font-weight:650; text-decoration:none; transition:background-color 180ms ease,color 180ms ease,transform 180ms ease; }
 .client-bottom-link[aria-current="page"] { color:var(--admin-accent); background:var(--admin-accent-soft); }
@@ -2331,7 +2331,7 @@ body:has(.client-portal) { padding-bottom:0; }
 .client-lightbox-close { border:1px solid color-mix(in oklab,var(--paper) 30%,transparent); color:var(--paper); background:color-mix(in oklab,var(--ink) 55%,transparent); }
 .client-lightbox-caption { color:var(--paper); }
 
-.client-projects-underlay { min-height:calc(100vh - 4.25rem); filter:saturate(.72); }
+.client-projects-underlay { min-height:calc(100dvh - 4.25rem); filter:saturate(.72); }
 .client-project-dialog { width:min(64rem,calc(100vw - 2rem)); border:1px solid var(--admin-border); border-radius:1.5rem; background:var(--admin-raised); box-shadow:var(--admin-shadow); }
 body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--admin-scrim); }
 @media (max-width:640px) {
@@ -3432,7 +3432,7 @@ body { min-width: 320px; }
   }
 
   .origin-hero {
-    min-height: max(580px, calc(100svh - 148px));
+    min-height: max(580px, calc(100dvh - 148px));
   }
 
   .origin-hero-grid {
@@ -3648,7 +3648,7 @@ body { min-width: 320px; }
     margin: 0;
     box-shadow: 0 -6px 22px color-mix(in oklab, var(--ink) 9%, transparent);
     z-index: 100;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     background: color-mix(in oklab, var(--background) 96%, transparent);
     -webkit-backdrop-filter: blur(18px);
     backdrop-filter: blur(18px);
@@ -3685,8 +3685,8 @@ body { min-width: 320px; }
 @media (max-width: 767px) {
   .client-portal:has(.connect-chat-open) .client-portal-topbar,
   .client-portal:has(.connect-chat-open) .client-portal-bottom-nav { display: none !important; }
-  .client-portal:has(.connect-chat-open) .client-portal-content { height: 100svh; min-height: 0; overflow: hidden; }
-  .client-portal:has(.connect-chat-open) .client-workspace { display: flex; flex-direction: column; min-height: 0; padding: 0 !important; height: 100svh; overflow: hidden; }
+  .client-portal:has(.connect-chat-open) .client-portal-content { height: 100dvh; min-height: 0; overflow: hidden; }
+  .client-portal:has(.connect-chat-open) .client-workspace { display: flex; flex-direction: column; min-height: 0; padding: 0 !important; height: 100dvh; overflow: hidden; }
   .client-portal:has(.connect-chat-open) .client-workspace-private-note { display: none !important; }
   .connect-chat-open { height: 100%; min-height: 0; overflow: hidden; }
   .connect-chat-open > div { height: 100%; border-radius: 0; box-shadow: none; }
@@ -3701,7 +3701,7 @@ body { min-width: 320px; }
   .admin-shell:has(.connect-chat-open) .admin-mobile-tabs { display: none !important; }
   .admin-shell:has(.connect-chat-open) > .admin-connect-workspace.is-connect-active {
     display: flex;
-    height: calc(100svh - 4rem);
+    height: calc(100dvh - 4rem);
     min-height: 0;
     flex-direction: column;
     overflow: hidden;
@@ -3765,9 +3765,9 @@ body { min-width: 320px; }
   .client-portal:has(.connect-chat-open) .client-portal-content,
   .client-portal:has(.connect-chat-open) .client-workspace,
   .connect-chat-open:not(.connect-chat-room) {
-    height: 100svh !important;
+    height: 100dvh !important;
     min-height: 0 !important;
-    max-height: 100svh !important;
+    max-height: 100dvh !important;
     overflow: hidden !important;
   }
   .connect-chat-open {
