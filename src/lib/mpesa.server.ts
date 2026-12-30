@@ -289,7 +289,7 @@ async function syncPaidPaymentState(ledger: Exclude<PaymentLedger, "print">, pay
     const { data: paidPayments, error: paidPaymentsError } = await db.from("project_payments")
       .select("payment_type").eq("project_id", payment.project_id).eq("status", "paid");
     if (paidPaymentsError) throw new Error("Paid M-PESA payment is recorded, but project payment stages could not be checked.");
-    const paymentStage = (paidPayments ?? []).some((row: any) => row.payment_type === "balance" || row.payment_type === "full")
+    const paymentStage = (paidPayments ?? []).some((row: any) => row.payment_type !== "deposit")
       ? "settled"
       : (paidPayments ?? []).some((row: any) => row.payment_type === "deposit") ? "funded" : null;
     if (!paymentStage) return;
