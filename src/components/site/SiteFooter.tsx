@@ -20,12 +20,12 @@ export function SiteFooter() {
             <div className="site-footer-payments mt-6"><PaymentMethods /></div>
           </div>
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 lg:col-span-7">
-            <FooterCol title="Studio">{navLinks.map((l) => <Link key={l.to} to={l.to} className="site-footer-link transition-colors">{l.label}</Link>)}</FooterCol>
+            <FooterCol title="Studio">{navLinks.map((l) => <Link key={l.to} to={l.to} className="site-footer-link transition-colors">{l.label}</Link>)}<Link to="/wrapped" className="site-footer-link transition-colors">Muchera Wrapped</Link></FooterCol>
             <FooterCol title="Services">{services.map((s) => <Link key={s.slug} to={s.to} className="site-footer-link transition-colors">{s.short}</Link>)}</FooterCol>
             <FooterCol title="Contact">
               <a href={`mailto:${contact.email}`} className="site-footer-link break-all">{contact.email}</a>
               <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="site-footer-link">{contact.phone}</a>
-              <span className="site-footer-link">{profile.data?.location ?? contact.location}</span>
+              <span className="site-footer-link">{profile.data?.location}</span>
               <a href={contact.whatsapp} target="_blank" rel="noopener noreferrer" className="site-footer-link">Message Muchera on WhatsApp <ArrowUpRight className="inline h-3.5 w-3.5" /></a>
             </FooterCol>
           </div>
@@ -38,7 +38,6 @@ export function SiteFooter() {
             <Link to="/refunds" className="site-footer-meta-link text-sm">Refunds</Link>
             <Link to="/cookies" className="site-footer-meta-link text-sm">Cookies</Link>
             <Link to="/data-request" className="site-footer-meta-link text-sm">Privacy Centre</Link>
-            <Link to="/wrapped" className="site-footer-meta-link text-sm">Wrapped</Link>
           </nav>
           <p className="site-footer-copyright text-xs">© {new Date().getFullYear()} MUCHERA ORIGIN. All rights reserved.</p>
         </div>
