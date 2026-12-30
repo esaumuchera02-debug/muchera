@@ -73,6 +73,7 @@ function PrintOrderTrackingPage() {
             <h2 className="text-lg font-semibold">Secure tracking link required</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">Open the personal tracking link in your Muchera order confirmation email. For security, an order number alone cannot reveal order details.</p>
             <a href={contact.whatsapp} target="_blank" rel="noopener noreferrer" className="mt-5 inline-flex text-sm font-semibold underline underline-offset-4">Contact Muchera on WhatsApp</a>
+            <a href="/auth" className="mt-4 inline-flex text-sm font-semibold underline underline-offset-4">Sign in to view My Orders <span aria-hidden="true">→</span></a>
           </section>
         )}
 

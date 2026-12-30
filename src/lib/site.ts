@@ -1,12 +1,12 @@
 export const services = [
   { slug: "design", to: "/services/design", name: "Design Studio", short: "Graphic Design", desc: "Brand identities, editorial layouts and visual systems built to be remembered." },
-  { slug: "print", to: "/services", name: "Print Studio", short: "Professional Printing", desc: "Precision printing on premium stocks — from business cards to large format." },
+  { slug: "print", to: "/services/printing", name: "Print Studio", short: "Professional Printing", desc: "Precision printing on premium stocks — from business cards to large format." },
   { slug: "motion", to: "/services/motion", name: "Motion Studio", short: "Video & Motion", desc: "Video editing, motion graphics and content that moves people to act." },
 ] as const;
 
 export const navLinks = [
   { to: "/", label: "Home" },
-  { to: "/services", label: "Print" },
+  { to: "/services/printing", label: "Print" },
   { to: "/services/motion", label: "Motion" },
   { to: "/services/design", label: "Design" },
   { to: "/work", label: "Our Work" },
