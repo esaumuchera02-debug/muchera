@@ -6,7 +6,7 @@ import { TEMPLATES } from "@/lib/email-templates/registry";
 describe("Muchera Connect meeting confirmation email", () => {
   it("renders the confirmed meeting details and Zoom link", async () => {
     const template = TEMPLATES["project-meeting-confirmed"];
-    expect(template).toBeDefined();
+    if (!template) throw new Error("Missing project meeting confirmation email template");
     const html = await render(
       createElement(template.component, {
         name: "Alex",
