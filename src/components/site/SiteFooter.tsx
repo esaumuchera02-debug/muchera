@@ -25,7 +25,7 @@ export function SiteFooter() {
             <FooterCol title="Contact">
               <a href={`mailto:${contact.email}`} className="site-footer-link break-all">{contact.email}</a>
               <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="site-footer-link">{contact.phone}</a>
-              <span className="site-footer-link">{profile.data?.location}</span>
+              {profile.data?.location && <span className="site-footer-link">{profile.data.location}</span>}
               <a href={contact.whatsapp} target="_blank" rel="noopener noreferrer" className="site-footer-link">Message Muchera on WhatsApp <ArrowUpRight className="inline h-3.5 w-3.5" /></a>
             </FooterCol>
           </div>
