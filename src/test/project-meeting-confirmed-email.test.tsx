@@ -7,7 +7,6 @@ describe("Muchera Connect meeting confirmation email", () => {
     const template = TEMPLATES["project-meeting-confirmed"];
     expect(template).toBeDefined();
     const html = await render(
-      // @ts-expect-error React Email template props are intentionally dynamic in the registry.
       template.component({
         name: "Alex",
         title: "Brand identity review",
