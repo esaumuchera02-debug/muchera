@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EnquiryForm } from "./EnquiryForm";
-import { ConversionOffers } from "./ConversionOffers";
+import { PrintBundleConfigurator } from "./PrintBundleConfigurator";
 import { ServiceFaq } from "./ServiceFaq";
 import { SectionLabel } from "./SectionLabel";
 import type { StudioService } from "@/lib/service-catalog";
@@ -22,11 +22,11 @@ export function ReadyMadePrintBundlesPage({ service }: { service: StudioService 
         </div>
       </div>
     </section>
-    <div id="bundles" className="scroll-mt-20"><ConversionOffers /></div>
+    <div id="bundles" className="scroll-mt-20"><PrintBundleConfigurator /></div>
     <section className="container-x section-y">
       <div className="grid gap-10 lg:grid-cols-[.8fr_1.2fr]">
         <div><SectionLabel>Tailor a package</SectionLabel><h2 className="mt-6 font-display text-3xl sm:text-4xl">Need a small change?</h2><p className="mt-5 leading-relaxed text-muted-foreground">Tell us which bundle you want and what you would like adjusted—for example, a different flyer quantity, an extra stationery item or a revised finish. We will confirm feasibility, timing and the revised price before payment.</p><a className="mt-6 inline-flex items-center gap-2 text-sm font-semibold underline underline-offset-4" href="https://wa.me/254769938095" target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" />Discuss a bundle on WhatsApp</a></div>
-        <div><EnquiryForm service={service} /></div>
+        <div id="bundle-enquiry" className="scroll-mt-24"><EnquiryForm service={service} /></div>
       </div>
     </section>
     <section className="container-x pb-16"><ServiceFaq service={service} /></section>
