@@ -176,6 +176,20 @@ export async function verifyStkPayment(checkoutRequestId: string, expectedMercha
 async function sendVerifiedPaymentReceipt(payment: any) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as any;
+  const now = new Date().toISOString();
+  const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  let { data: claim, error: claimError } = await db.from("project_payments")
+    .update({ receipt_email_status: "sending", receipt_email_error: null, updated_at: now })
+    .eq("id", payment.id).eq("status", "paid").in("receipt_email_status", ["pending", "failed"]).select("id").maybeSingle();
+  if (!claimError && !claim) {
+    const retry = await db.from("project_payments")
+      .update({ receipt_email_status: "sending", receipt_email_error: null, updated_at: now })
+      .eq("id", payment.id).eq("status", "paid").eq("receipt_email_status", "sending")
+      .lt("updated_at", staleBefore).select("id").maybeSingle();
+    claim = retry.data;
+    claimError = retry.error;
+  }
+  if (claimError || !claim) return;
   try {
     const [{ data: project, error: projectError }, { data: quote, error: quoteError }] = await Promise.all([
       db.from("client_projects").select("id,title,contact_name,contact_email").eq("id", payment.project_id).maybeSingle(),
@@ -227,12 +241,14 @@ async function sendVerifiedPaymentReceipt(payment: any) {
       receipt_email_status: result.sent ? "sent" : "suppressed",
       receipt_email_sent_at: result.sent ? new Date().toISOString() : null,
       receipt_email_error: result.sent ? null : "Recipient email is suppressed by the email provider.",
+      updated_at: new Date().toISOString(),
     }).eq("id", payment.id);
   } catch (error) {
     console.error("[M-PESA receipt email] Sending failed.", { errorType: error instanceof Error ? error.name : "unknown" });
     await db.from("project_payments").update({
       receipt_email_status: "failed",
       receipt_email_error: error instanceof Error ? error.message.slice(0, 500) : "Receipt email could not be sent.",
+      updated_at: new Date().toISOString(),
     }).eq("id", payment.id);
   }
 }
@@ -310,6 +326,8 @@ async function syncPaidPaymentState(ledger: Exclude<PaymentLedger, "print">, pay
     if (existingSaleError || existingSale?.status !== "paid") {
       throw new Error("M-PESA payment is recorded, but the linked custom offer sale is not marked paid.");
     }
+    const { sendCustomOfferReceiptEmail } = await import("./custom-offer-receipt.server");
+    await sendCustomOfferReceiptEmail(existingSale, payment.mpesa_receipt);
     return;
   }
 
@@ -373,10 +391,7 @@ async function settlePayment(ledger: PaymentLedger, payment: any, receipt: strin
   if (ledger === "project") {
     await sendVerifiedPaymentReceipt({ ...payment, status: "paid", mpesa_receipt: receipt, paid_at: now, receipt_email_status: "pending" });
   } else if (ledger === "sale") {
-    const { data: sale, error: saleError } = await db.from("custom_offer_sales").select("*").eq("id", payment.sale_id).maybeSingle();
-    if (saleError || !sale) throw new Error("M-PESA was confirmed but the paid custom offer sale could not be loaded.");
-    const { sendCustomOfferReceiptEmail } = await import("./custom-offer-receipt.server");
-    await sendCustomOfferReceiptEmail(sale, receipt);
+    // Receipt delivery is handled by syncPaidPaymentState so reconciliation can retry it too.
   } else if (ledger === "offer") {
     const { data: offer, error: offerError } = await db.from("custom_offers").select("id,offer_number,client_name,client_email,total_amount").eq("id", payment.offer_id).maybeSingle();
     if (offerError || !offer) throw new Error("M-PESA was confirmed but the linked custom offer could not be loaded.");
@@ -454,6 +469,7 @@ export async function reconcilePayment(ledger: PaymentLedger, paymentId: string)
   if (!payment) return;
   if (payment.status === "paid") {
     if (ledger !== "print") await syncPaidPaymentState(ledger, payment);
+    if (ledger === "project") await sendVerifiedPaymentReceipt(payment);
     return;
   }
   if (!shouldReconcilePendingPayment(payment)) return;
@@ -590,6 +606,7 @@ export async function handleStkCallback(payload: any) {
     // Re-run idempotent project-state synchronization if an earlier settlement
     // was interrupted after the payment ledger transitioned to paid.
     await syncPaidPaymentState("project", payment);
+    await sendVerifiedPaymentReceipt(payment);
     // A later callback may backfill a missing receipt code.
     if (!payment.mpesa_receipt) return backfillReceipt("project", payment, callback);
     return;
