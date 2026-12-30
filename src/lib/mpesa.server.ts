@@ -404,9 +404,9 @@ async function settlePayment(ledger: PaymentLedger, payment: any, receipt: strin
       return;
     }
 
-    // Only the call that performs the first paid transition may send the receipt email.
-    if (settlement.already_settled === true) return;
-    await sendPrintReceipt(payment, receipt);
+    // A repeated verified settlement is also a recovery opportunity for a
+    // receipt email that failed after the original payment transition.
+    await sendPrintReceipt(payment, receipt ?? payment.mpesa_receipt ?? null);
     return;
   }
 
@@ -484,8 +484,12 @@ export async function reconcilePayment(ledger: PaymentLedger, paymentId: string)
   const { data: payment } = await db.from(table).select("*").eq("id", paymentId).maybeSingle();
   if (!payment) return;
   if (payment.status === "paid") {
-    if (ledger !== "print") await syncPaidPaymentState(ledger, payment);
-    if (ledger === "project") await sendVerifiedPaymentReceipt(payment);
+    if (ledger === "print") {
+      await sendPrintReceipt(payment, payment.mpesa_receipt ?? null);
+    } else {
+      await syncPaidPaymentState(ledger, payment);
+      if (ledger === "project") await sendVerifiedPaymentReceipt(payment);
+    }
     return;
   }
   if (!shouldReconcilePendingPayment(payment)) return;
@@ -575,7 +579,10 @@ export async function handleStkCallback(payload: any) {
       await settlePayment("offer", offerPayment, evidence.receipt);
       return;
     }
-    if (printPayment.status === "paid") return backfillReceipt("print", printPayment, callback);
+    if (printPayment.status === "paid") {
+      await sendPrintReceipt(printPayment, printPayment.mpesa_receipt ?? parsedCallback.metadata.receipt ?? null);
+      return backfillReceipt("print", printPayment, callback);
+    }
     if (printPayment.status !== "pending") return;
     if (parsedCallback.merchantRequestId && printPayment.merchant_request_id &&
         parsedCallback.merchantRequestId !== printPayment.merchant_request_id) {
