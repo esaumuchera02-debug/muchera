@@ -26,7 +26,12 @@ export function SiteOnboardingTour() {
   const [ready, setReady] = useState(false);
 
   const locateTarget = useCallback(() => {
-    const element = document.querySelector(steps[step]?.selector);
+    const selector = steps[step]?.selector;
+    if (!selector) {
+      setTarget(null);
+      return;
+    }
+    const element = document.querySelector(selector);
     if (!element) {
       setTarget(null);
       return;
@@ -70,7 +75,7 @@ export function SiteOnboardingTour() {
 
   if (!ready) return null;
 
-  const current = steps[step];
+  const current = steps[step] ?? steps[0]!;
   const cardStyle = target
     ? { top: Math.min(Math.max(target.bottom + 14, 18), window.innerHeight - 250), left: Math.min(Math.max(target.left, 16), window.innerWidth - 360) }
     : { top: "50%", left: "50%", transform: "translate(-50%, -50%)" };
