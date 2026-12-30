@@ -182,6 +182,13 @@ async function sendVerifiedPaymentReceipt(payment: any) {
     .update({ receipt_email_status: "sending", receipt_email_error: null, updated_at: now })
     .eq("id", payment.id).eq("status", "paid").in("receipt_email_status", ["pending", "failed"]).select("id").maybeSingle();
   if (!claimError && !claim) {
+    const legacy = await db.from("project_payments")
+      .update({ receipt_email_status: "sending", receipt_email_error: null, updated_at: now })
+      .eq("id", payment.id).eq("status", "paid").is("receipt_email_status", null).select("id").maybeSingle();
+    claim = legacy.data;
+    claimError = legacy.error;
+  }
+  if (!claimError && !claim) {
     const retry = await db.from("project_payments")
       .update({ receipt_email_status: "sending", receipt_email_error: null, updated_at: now })
       .eq("id", payment.id).eq("status", "paid").eq("receipt_email_status", "sending")
@@ -297,6 +304,26 @@ async function sendPrintReceipt(printPayment: any, receipt: string | null) {
     }
 }
 
+async function sendCustomOfferPaymentConfirmation(payment: any, offer: any, paidTotal: number) {
+  if (!offer.client_email) return;
+  try {
+    const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
+    await sendTemplateEmail("project-update", offer.client_email, {
+      idempotencyKey: "custom-offer-payment:" + payment.id,
+      templateData: {
+        name: offer.client_name || "there",
+        title: offer.offer_number,
+        reference: offer.offer_number,
+        status: "M-PESA payment confirmed",
+        note: "We have confirmed your payment of KES " + Number(payment.amount).toLocaleString("en-KE") + ". M-PESA receipt: " + (payment.mpesa_receipt || "Confirmed by Safaricom") + ". Total received: KES " + paidTotal.toLocaleString("en-KE") + " of KES " + Number(offer.total_amount).toLocaleString("en-KE") + ".",
+        updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT",
+      },
+    });
+  } catch (emailError) {
+    console.error("[CUSTOM OFFER EMAIL] Payment confirmation failed.", { errorType: emailError instanceof Error ? emailError.name : "unknown" });
+  }
+}
+
 /** Replays idempotent business-state updates for a ledger row already verified as paid. */
 async function syncPaidPaymentState(ledger: Exclude<PaymentLedger, "print">, payment: any) {
   const now = new Date().toISOString();
@@ -332,7 +359,7 @@ async function syncPaidPaymentState(ledger: Exclude<PaymentLedger, "print">, pay
   }
 
   const { data: offer, error: offerError } = await db.from("custom_offers")
-    .select("id,total_amount").eq("id", payment.offer_id).maybeSingle();
+    .select("id,offer_number,client_name,client_email,total_amount").eq("id", payment.offer_id).maybeSingle();
   if (offerError || !offer) throw new Error("M-PESA payment is recorded, but the linked custom offer could not be loaded.");
   const { data: paidRows, error: paidError } = await db.from("custom_offer_payments")
     .select("amount").eq("offer_id", offer.id).eq("status", "paid");
@@ -343,6 +370,7 @@ async function syncPaidPaymentState(ledger: Exclude<PaymentLedger, "print">, pay
     updated_at: now,
   }).eq("id", offer.id).in("status", ["accepted", "partially_paid", "paid", "expired"]);
   if (offerUpdateError) throw new Error("M-PESA payment is recorded, but the custom offer balance could not be synchronized.");
+  await sendCustomOfferPaymentConfirmation(payment, offer, paidTotal);
 }
 
 /** Marks a pending attempt paid. Only the caller that wins the update runs the follow-up work. */
@@ -393,22 +421,7 @@ async function settlePayment(ledger: PaymentLedger, payment: any, receipt: strin
   } else if (ledger === "sale") {
     // Receipt delivery is handled by syncPaidPaymentState so reconciliation can retry it too.
   } else if (ledger === "offer") {
-    const { data: offer, error: offerError } = await db.from("custom_offers").select("id,offer_number,client_name,client_email,total_amount").eq("id", payment.offer_id).maybeSingle();
-    if (offerError || !offer) throw new Error("M-PESA was confirmed but the linked custom offer could not be loaded.");
-    const { data: paidRows, error: paidError } = await db.from("custom_offer_payments").select("amount").eq("offer_id", offer.id).eq("status", "paid");
-    if (paidError) throw new Error("M-PESA was confirmed but the custom offer balance could not be calculated.");
-    const paidTotal = (paidRows ?? []).reduce((sum: number, row: any) => sum + Number(row.amount), 0);
-    if (offer.client_email) {
-      try {
-        const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-        await sendTemplateEmail("project-update", offer.client_email, {
-          idempotencyKey: "custom-offer-payment:" + payment.id,
-          templateData: { name: offer.client_name || "there", title: offer.offer_number, reference: offer.offer_number, status: "M-PESA payment confirmed", note: "We have confirmed your payment of KES " + Number(payment.amount).toLocaleString("en-KE") + ". M-PESA receipt: " + (receipt || "Confirmed by Safaricom") + ". Total received: KES " + paidTotal.toLocaleString("en-KE") + " of KES " + Number(offer.total_amount).toLocaleString("en-KE") + ".", updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT" },
-        });
-      } catch (emailError) {
-        console.error("[CUSTOM OFFER EMAIL] Payment receipt failed.", { errorType: emailError instanceof Error ? emailError.name : "unknown" });
-      }
-    }
+    // Confirmation delivery is handled by syncPaidPaymentState for retries.
   }
 }
 async function failPayment(ledger: PaymentLedger, payment: any, result: { ResultCode?: string | number; ResultDesc?: string }) {
