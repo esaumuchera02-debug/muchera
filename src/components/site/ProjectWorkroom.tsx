@@ -321,16 +321,8 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       await Promise.all([refreshMessages(), refreshMessagePins()]);
     } catch (cause) {
       const failure = cause as { message?: string; code?: string; details?: string; hint?: string };
-      console.error(`[Muchera Connect] Message ${action} failed.`, {
-        code: failure?.code,
-        message: failure?.message,
-        details: failure?.details,
-        hint: failure?.hint,
-        cause,
-      });
-      setError(failure?.message
-        ? `Message ${action} failed: ${failure.message}`
-        : "That message action could not be completed. Check the browser console for details.");
+      console.warn(`[Muchera Connect] Message ${action} failed.`, { code: failure?.code ?? "unknown" });
+      setError("That message action could not be completed. Please try again.");
     }
     finally { setMessageActionBusy(null); }
   }
@@ -361,7 +353,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       const oldest = messages[0];
       if (!oldest) return;
       const { data, error } = await (supabase as any).from("project_messages")
-        .select("id,project_id,sender_id,body,created_at,kind,metadata")
+        .select("id,project_id,sender_id,body,created_at,edited_at,deleted_at,kind,metadata")
         .eq("project_id", projectId).lt("created_at", oldest.created_at)
         .order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
