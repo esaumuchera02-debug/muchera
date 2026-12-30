@@ -45,6 +45,21 @@ function AboutPage() {
       </Reveal>
     </section>
 
+    <section className="container-x pb-16 sm:pb-20" aria-labelledby="about-founder">
+      <div className="grid gap-6 rounded-2xl border border-line bg-paper-2 p-6 sm:grid-cols-[1fr_auto] sm:items-center sm:p-9">
+        <div>
+          <SectionLabel>The person behind the studio</SectionLabel>
+          <h2 id="about-founder" className="mt-4 font-display text-3xl sm:text-4xl">Muchera Modani</h2>
+          <p className="mt-2 text-sm font-semibold tracking-wide text-muted-foreground">Founder &amp; Owner, MUCHERA ORIGIN</p>
+          <p className="mt-4 max-w-2xl leading-relaxed text-muted-foreground">MUCHERA ORIGIN is an independently founded creative studio, bringing design, professional printing and video production together in Nairobi.</p>
+        </div>
+        <div className="flex items-center gap-3 sm:justify-end">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-line bg-background font-display text-lg" aria-hidden="true">MM</span>
+          <span className="text-xs text-muted-foreground">Founder-led studio</span>
+        </div>
+      </div>
+    </section>
+
     <section className="surface-dark section-y">
       <div className="container-x grid gap-10 lg:grid-cols-12">
         <Reveal className="lg:col-span-4"><SectionLabel dark>What brings it together</SectionLabel><h2 className="mt-6 font-display text-3xl leading-tight sm:text-4xl">Three disciplines. One creative standard.</h2></Reveal>
