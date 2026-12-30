@@ -3,9 +3,10 @@ import { join } from "node:path";
 
 const errors = [];
 
-// This historical Muchera Connect SQL was applied manually through Lovable's
-// SQL Editor. It is intentionally not part of Drizzle's executable journal;
-// do not register or replay it through drizzle-kit.
+// This historical Muchera Connect SQL is not registered in Drizzle's journal.
+// Its exact deployment provenance is not established by the Drizzle history,
+// while the corresponding production tables already exist. Keep it explicitly
+// excluded until reconciled; do not register or replay it through drizzle-kit.
 const LEGACY_MANUAL_DRIZZLE_FILES = new Set([
   "0006_muchera_connect_workrooms.sql",
 ]);
