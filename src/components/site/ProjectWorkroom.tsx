@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { CalendarDays, FileUp, MessageCircle, Mic, MoreHorizontal, Paperclip, Pin, Plus, Reply, Search, Send, SmilePlus, Square, Video, Volume2, VolumeX, X, Zap } from "lucide-react";
+import { ArrowRight, CalendarDays, FileUp, MessageCircle, Mic, MoreHorizontal, Paperclip, Pin, Plus, Reply, Search, Send, SmilePlus, Square, Video, Volume2, VolumeX, X, Zap } from "lucide-react";
 
 type Message = { id: string; project_id: string; sender_id: string; body: string; created_at: string; edited_at?: string | null; deleted_at?: string | null; kind?: "text" | "file" | "event"; metadata?: Record<string, unknown>; deliveryStatus?: "sending" | "sent" | "failed" };
 type MessagePin = { message_id: string; project_id: string; pinned_by: string; created_at: string };
