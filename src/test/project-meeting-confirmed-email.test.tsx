@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
 import { render } from "@react-email/render";
 import { TEMPLATES } from "@/lib/email-templates/registry";
 
@@ -7,7 +8,7 @@ describe("Muchera Connect meeting confirmation email", () => {
     const template = TEMPLATES["project-meeting-confirmed"];
     expect(template).toBeDefined();
     const html = await render(
-      template.component({
+      createElement(template.component, {
         name: "Alex",
         title: "Brand identity review",
         reference: "141d14ee",
