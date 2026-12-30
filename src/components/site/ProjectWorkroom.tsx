@@ -677,6 +677,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     setNotice("");
     let attachment: { path: string; name: string; mimeType: string; size: number } | null = null;
     let attachmentFileId: string | null = null;
+    let meetingRequestSaved = false;
     try {
       if (meetingAttachment) {
         if (!allowedTypes.has(meetingAttachment.type) || meetingAttachment.size < 1 || meetingAttachment.size > 20 * 1024 * 1024) {
@@ -695,6 +696,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         : await (supabase as any).from("project_meetings").insert({ project_id: projectId, created_by: userId, title: title.trim(), agenda: agenda.trim(), meeting_type: "project_review", meeting_channel: "video", starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: "Africa/Nairobi", meeting_provider: preferredProvider === "none" ? null : preferredProvider }).select("id").single();
 
       if (result.error || !result.data) throw new Error("Meeting request could not be sent. Please check the date and try again.");
+      meetingRequestSaved = true;
 
       let attachmentShared = true;
       if (attachment) {
@@ -747,7 +749,18 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         const storageCleanup = await supabase.storage.from("project-workroom-files").remove([attachment.path]);
         if (storageCleanup.error) console.warn("[Muchera Connect] Meeting attachment storage cleanup failed.", storageCleanup.error);
       }
-      setError(requestError instanceof Error ? requestError.message : "Meeting request failed. Check your connection and try again.");
+      if (meetingRequestSaved) {
+        setNotice("Meeting request sent, but the attachment could not be shared. You can upload it in the conversation.");
+        setAgenda("");
+        setMeetingAttachment(null);
+        setRescheduleMeetingId(null);
+        setPreferredProvider("none");
+        setMeetingDialogOpen(false);
+        onMeetingDialogClose?.();
+        await refresh().catch(() => undefined);
+      } else {
+        setError(requestError instanceof Error ? requestError.message : "Meeting request failed. Check your connection and try again.");
+      }
     } finally {
       setBusy(false);
     }
