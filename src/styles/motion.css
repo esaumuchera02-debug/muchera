@@ -44,3 +44,32 @@
 @keyframes m-scale { from { opacity: 0; transform: scale(0.96); } }
 @keyframes m-slide { from { opacity: 0; transform: translateX(-12px); } }
 @keyframes m-clip { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+
+
+/* Shared tactile interaction foundation: transform-only press feedback and quiet surface focus. */
+@media (prefers-reduced-motion: no-preference) {
+  .m-press {
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--m-instant) var(--m-ease-out), border-color var(--m-fast) ease, background-color var(--m-fast) ease;
+  }
+  .m-press:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale(0.975);
+  }
+  .m-interactive-surface {
+    transition: transform var(--m-standard) var(--m-ease-out), border-color var(--m-standard) ease, box-shadow var(--m-standard) var(--m-ease-out);
+  }
+  .m-interactive-surface:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .m-interactive-surface:hover {
+      border-color: color-mix(in oklab, var(--foreground) 28%, var(--border));
+      box-shadow: 0 16px 36px -28px rgb(0 0 0 / 30%);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-press, .m-interactive-surface { transition: none !important; }
+  .m-press:active, .m-interactive-surface:hover { transform: none !important; }
+}
