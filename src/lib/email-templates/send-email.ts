@@ -64,7 +64,7 @@ export async function sendTemplateEmail(
   if (templateName === 'project-message' && options.unsubscribeUserId) {
     try {
       const token = createConnectEmailUnsubscribeToken(options.unsubscribeUserId)
-      templateData.unsubscribeUrl = `https://muchera.co.ke/api/connect/email-unsubscribe?token=${encodeURIComponent(token)}`
+      templateData["unsubscribeUrl"] = `https://muchera.co.ke/api/connect/email-unsubscribe?token=${encodeURIComponent(token)}`
     } catch (error) {
       // Missing unsubscribe configuration must never block delivery of the project update itself.
       console.error('[Muchera Connect] Email unsubscribe link is not configured.', { errorType: error instanceof Error ? error.name : 'unknown' })
