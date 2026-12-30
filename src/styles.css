@@ -2334,9 +2334,7 @@ body:has(.client-portal) { padding-bottom:0; }
 .client-projects-underlay { min-height:calc(100dvh - 4.25rem); filter:saturate(.72); }
 .client-project-dialog { width:min(64rem,calc(100vw - 2rem)); border:1px solid var(--admin-border); border-radius:1.5rem; background:var(--admin-raised); box-shadow:var(--admin-shadow); }
 body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--admin-scrim); }
-@media (max-width:640px) {
-  .client-project-dialog { position:fixed!important; left:0!important; top:0!important; width:100vw!important; height:100dvh!important; max-width:none!important; max-height:none!important; transform:none!important; translate:0 0!important; box-sizing:border-box!important; overflow-x:hidden!important; border:0; border-radius:0!important; }
-}
+
 
 /* Accessibility baseline: visible keyboard focus and a skip link for every route. */
 @layer base {
@@ -2394,20 +2392,6 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
   .client-portal-bottom-nav > * { min-width: 0; min-height: 3.1rem; gap: .25rem; }
   .client-portal-bottom-nav svg { width: 1.05rem; height: 1.05rem; }
   .client-portal-bottom-nav a[aria-current="page"] { color: var(--admin-accent); }
-  .client-project-dialog {
-    inset: 0 !important;
-    display: block !important;
-    width: 100% !important;
-    height: 100dvh !important;
-    max-width: none !important;
-    max-height: 100dvh !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain;
-    padding: 0 !important;
-    translate: 0 0 !important;
-    box-sizing: border-box !important;
-  }
   .client-project-dialog > main { width: 100%; min-width: 0; padding: 1rem 1rem calc(2rem + env(safe-area-inset-bottom)); }
   .client-project-dialog :is(.grid, .flex) { min-width: 0; }
   .client-project-dialog :is(p, h1, h2, h3, span, a) { overflow-wrap: anywhere; }
@@ -4299,17 +4283,18 @@ html.dark footer {
     transform: none !important;
   }
 
-  /* The client project workspace is intentionally a full-screen mobile sheet. */
+  /* Project details follows the visual viewport without an exact-height lock. */
   [data-radix-dialog-content].client-project-dialog {
-    inset: 0 !important;
-    top: 0 !important;
+    inset: max(.5rem, env(safe-area-inset-top)) 0 max(.5rem, env(safe-area-inset-bottom)) 0 !important;
+    top: max(.5rem, env(safe-area-inset-top)) !important;
     right: 0 !important;
-    bottom: 0 !important;
+    bottom: max(.5rem, env(safe-area-inset-bottom)) !important;
     left: 0 !important;
     width: 100vw !important;
     max-width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: calc(100dvh - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
     border-radius: 0 !important;
     padding: 0 !important;
     transform: none !important;
@@ -4317,6 +4302,14 @@ html.dark footer {
     box-sizing: border-box !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
-    padding-bottom: env(safe-area-inset-bottom) !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
+}
+
+
+/* Muchera Connect project details: container-aware actions and consistent card rhythm. */
+.connect-project-details { container-type: inline-size; }
+@container (min-width: 22rem) {
+  .connect-project-quick-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
