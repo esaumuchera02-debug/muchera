@@ -22,6 +22,7 @@ import { duration, ease } from "@/lib/motion/tokens";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteOnboardingTour } from "@/components/site/SiteOnboardingTour";
 import { FloatingWhatsApp } from "@/components/site/FloatingWhatsApp";
 const ChatAssistant = lazy(() => import("@/components/site/ChatAssistant").then((module) => ({ default: module.ChatAssistant })));
 
@@ -282,6 +283,7 @@ function RootComponent() {
       {!isStandaloneWorkspace && !isCheckoutRoute && !isServiceOrderRoute && <MobileBottomNav />}
       {isClientPortalRoute && <ProjectLiveUpdates />}
       {isStandaloneWorkspace && <NotificationCenter />}
+      <SiteOnboardingTour />
       <Toaster />
       </PrintCartProvider>
       </CookieConsentProvider>
