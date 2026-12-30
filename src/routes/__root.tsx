@@ -10,7 +10,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 import { Snowflake, Truck } from "lucide-react";
 
@@ -23,7 +23,19 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { FloatingWhatsApp } from "@/components/site/FloatingWhatsApp";
-import { ChatAssistant } from "@/components/site/ChatAssistant";
+const ChatAssistant = lazy(() => import("@/components/site/ChatAssistant").then((module) => ({ default: module.ChatAssistant })));
+
+function DeferredChatAssistant() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let timer = 0;
+    const schedule = () => { timer = window.setTimeout(() => setReady(true), 1500); };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => { window.clearTimeout(timer); window.removeEventListener("load", schedule); };
+  }, []);
+  return ready ? <Suspense fallback={null}><ChatAssistant /></Suspense> : null;
+}
 import { MobileBottomNav } from "@/components/site/MobileBottomNav";
 import { ProjectLiveUpdates } from "@/components/site/ProjectLiveUpdates";
 import { NotificationCenter } from "@/components/site/NotificationCenter";
@@ -176,6 +188,7 @@ function RootComponent() {
   // Account-wide presence: a signed-in account stays online across the site,
   // not only while its owner has Muchera Connect open.
   useEffect(() => {
+    if (!isStandaloneWorkspace) return;
     let active = true;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let trackedUserId = "";
@@ -227,7 +240,7 @@ function RootComponent() {
       data.subscription.unsubscribe();
       clearPresence();
     };
-  }, []);
+  }, [isStandaloneWorkspace]);
 
   // Site-wide touch feedback: vibration where supported, safe no-op elsewhere.
   useEffect(() => installGlobalHaptics(), []);
@@ -265,10 +278,10 @@ function RootComponent() {
       </main>
       {!isStandaloneWorkspace && <SiteFooter />}
       {!isStandaloneWorkspace && !isServiceOrderRoute && <FloatingWhatsApp />}
-      {!isStandaloneWorkspace && <ChatAssistant />}
+      {!isStandaloneWorkspace && <DeferredChatAssistant />}
       {!isStandaloneWorkspace && !isCheckoutRoute && !isServiceOrderRoute && <MobileBottomNav />}
-      {!isStandaloneWorkspace && <ProjectLiveUpdates />}
-      <NotificationCenter />
+      {isClientPortalRoute && <ProjectLiveUpdates />}
+      {isStandaloneWorkspace && <NotificationCenter />}
       <Toaster />
       </PrintCartProvider>
       </CookieConsentProvider>
