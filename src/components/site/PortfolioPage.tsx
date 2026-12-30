@@ -169,10 +169,12 @@ export function PortfolioPage() {
             <motion.article
               key={brand.name}
               initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-              whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+              {...(!reduceMotion ? {
+                whileInView: { opacity: 1, y: 0 },
+                whileHover: { y: -4 },
+              } : {})}
               viewport={{ once: true, amount: 0.35 }}
               transition={{ duration: 0.45, delay: reduceMotion ? 0 : index * 0.1 }}
-              whileHover={reduceMotion ? undefined : { y: -4 }}
               className="group relative flex min-h-36 flex-col justify-between overflow-hidden rounded-2xl border border-line bg-paper p-5 transition-colors hover:bg-muted/40 sm:p-6"
             >
               <div className="flex items-start justify-between gap-4">
