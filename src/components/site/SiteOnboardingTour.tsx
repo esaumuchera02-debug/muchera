@@ -88,7 +88,7 @@ export function SiteOnboardingTour() {
           {target && (
             <div className="pointer-events-none absolute rounded-xl border-2 border-primary shadow-[0_0_0_9999px_rgba(2,6,23,.42),0_0_0_5px_rgba(255,255,255,.8)] transition-all duration-200" style={{ top: target.top - 6, left: target.left - 6, width: target.width + 12, height: target.height + 12 }} />
           )}
-          <section role="dialog" aria-modal="true" aria-labelledby="muchera-tour-title" className="absolute z-[2] w-[min( calc(100vw - 32px), 350px)] rounded-2xl border border-white/15 bg-background p-5 text-foreground shadow-2xl" style={cardStyle}>
+          <section role="dialog" aria-modal="true" aria-labelledby="muchera-tour-title" className="absolute z-[2] w-[min(350px,calc(100vw-32px))] rounded-2xl border border-white/15 bg-background p-5 text-foreground shadow-2xl" style={cardStyle}>
             <div className="mb-4 flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-[.16em] text-muted-foreground">Muchera Origin · Guided tour</span>
               <button type="button" onClick={finish} className="rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground" aria-label="Close tour"><X className="h-4 w-4" /></button>
