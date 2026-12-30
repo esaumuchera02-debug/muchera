@@ -95,7 +95,7 @@ function DataRequestPage() {
         </div>
         <div className="space-y-2"><Label htmlFor="phone">Phone number (optional)</Label><Input id="phone" name="phone" type="tel" autoComplete="tel" maxLength={30} /></div>
         <div className="space-y-2"><Label htmlFor="recordReference">Order or enquiry reference (optional)</Label><Input id="recordReference" name="recordReference" maxLength={160} /></div>
-        <div className="space-y-2"><Label htmlFor="details">Tell us what you are requesting</Label><Textarea id="details" name="details" minLength={10} maxLength={2000} rows={5} required value={details} onChange={event => setDetails(event.target.value)} placeholder="Describe the information or record and the action you are requesting." />
+        <div className="space-y-2"><Label htmlFor="details">Tell us what you are requesting</Label><Textarea id="details" name="details" aria-describedby="details-hint" minLength={10} maxLength={2000} rows={5} required value={details} onChange={event => setDetails(event.target.value)} placeholder="Describe the information or record and the action you are requesting." />
           <p id="details-hint" className="text-xs text-muted-foreground">Please enter at least 10 characters so we can understand your request. {details.length}/2000 characters.</p></div>
         <div className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden" aria-hidden="true"><Label htmlFor="website">Leave this field empty</Label><Input id="website" name="website" tabIndex={-1} autoComplete="off" /></div>
         {failure && <p role="alert" className="text-sm text-destructive">{failure}</p>}
