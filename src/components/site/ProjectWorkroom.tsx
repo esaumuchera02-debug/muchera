@@ -667,39 +667,103 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     if (!userId || busy || !startsAt || !endsAt) return;
     const start = parseNairobiDateTimeInput(startsAt); const end = parseNairobiDateTimeInput(endsAt);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start <= new Date() || end <= start || end.getTime() - start.getTime() > 3 * 60 * 60 * 1000) {
-      setError("Choose a future time and a meeting duration of up to three hours."); return;
+      setError("Choose a future time and a meeting duration of up to three hours.");
+      return;
     }
-    setBusy(true); setError(""); setNotice("");
+
+    setBusy(true);
+    setError("");
+    setNotice("");
     let attachment: { path: string; name: string; mimeType: string; size: number } | null = null;
-    if (meetingAttachment) {
-      if (!allowedTypes.has(meetingAttachment.type) || meetingAttachment.size < 1 || meetingAttachment.size > 20 * 1024 * 1024) {
-        setError("Use a PDF, image, ZIP, MP4, DOCX, XLSX or audio file up to 20 MB."); setBusy(false); return;
+    let attachmentFileId: string | null = null;
+    let meetingRequestSaved = false;
+    try {
+      if (meetingAttachment) {
+        if (!allowedTypes.has(meetingAttachment.type) || meetingAttachment.size < 1 || meetingAttachment.size > 20 * 1024 * 1024) {
+          setError("Use a PDF, image, ZIP, MP4, DOCX, XLSX or audio file up to 20 MB.");
+          return;
+        }
+        const safeName = meetingAttachment.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 150) || "meeting-file";
+        const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
+        const uploaded = await supabase.storage.from("project-workroom-files").upload(path, meetingAttachment, { contentType: meetingAttachment.type, upsert: false });
+        if (uploaded.error) throw new Error("Meeting attachment upload failed. The meeting was not requested.");
+        attachment = { path, name: meetingAttachment.name.slice(0, 180), mimeType: meetingAttachment.type, size: meetingAttachment.size };
       }
-      const safeName = meetingAttachment.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 150) || "meeting-file";
-      const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
-      const uploaded = await supabase.storage.from("project-workroom-files").upload(path, meetingAttachment, { contentType: meetingAttachment.type, upsert: false });
-      if (uploaded.error) { setError("Meeting attachment upload failed. The meeting was not requested."); setBusy(false); return; }
-      attachment = { path, name: meetingAttachment.name.slice(0, 180), mimeType: meetingAttachment.type, size: meetingAttachment.size };
-    }
-    const result = rescheduleMeetingId
-      ? await (supabase as any).rpc("reschedule_project_meeting", { p_meeting_id: rescheduleMeetingId, p_title: title.trim(), p_agenda: agenda.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString() }).then(({ data, error }: { data: string | null; error: unknown }) => ({ data: data ? { id: data } : null, error }))
-      : await (supabase as any).from("project_meetings").insert({ project_id: projectId, created_by: userId, title: title.trim(), agenda: agenda.trim(), meeting_type: "project_review", meeting_channel: "video", starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: "Africa/Nairobi", meeting_provider: preferredProvider === "none" ? null : preferredProvider }).select("id").single();
-    if (result.error || !result.data) {
-      if (attachment) await supabase.storage.from("project-workroom-files").remove([attachment.path]);
-      setError("Meeting request could not be sent. Please check the date and try again.");
-    } else {
-      let attachmentSaved = true;
+
+      const result = rescheduleMeetingId
+        ? await (supabase as any).rpc("reschedule_project_meeting", { p_meeting_id: rescheduleMeetingId, p_title: title.trim(), p_agenda: agenda.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString() }).then(({ data, error }: { data: string | null; error: unknown }) => ({ data: data ? { id: data } : null, error }))
+        : await (supabase as any).from("project_meetings").insert({ project_id: projectId, created_by: userId, title: title.trim(), agenda: agenda.trim(), meeting_type: "project_review", meeting_channel: "video", starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: "Africa/Nairobi", meeting_provider: preferredProvider === "none" ? null : preferredProvider }).select("id").single();
+
+      if (result.error || !result.data) throw new Error("Meeting request could not be sent. Please check the date and try again.");
+      meetingRequestSaved = true;
+
+      let attachmentShared = true;
       if (attachment) {
         const fileRecord = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: attachment.name, storage_path: attachment.path, mime_type: attachment.mimeType, size_bytes: attachment.size }).select("id").single();
         if (fileRecord.error || !fileRecord.data) {
-          attachmentSaved = false;
-          await supabase.storage.from("project-workroom-files").remove([attachment.path]);
+          attachmentShared = false;
+          const cleanup = await supabase.storage.from("project-workroom-files").remove([attachment.path]);
+          if (cleanup.error) console.warn("[Muchera Connect] Meeting attachment storage cleanup failed.", cleanup.error);
+        } else {
+          attachmentFileId = fileRecord.data.id;
+          const uploadedAttachment = attachment;
+          try {
+            const fileMessage = await sendMessageAction({ data: { projectId, body: `Shared a file: ${uploadedAttachment.name}`, fileId: attachmentFileId } }) as Message;
+            publishCommittedMessage(fileMessage);
+            setMessages(previous => [...previous.filter(message => message.id !== fileMessage.id), { ...fileMessage, deliveryStatus: "sent" as const }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
+            void notifyMessageAction({ data: { messageId: fileMessage.id } }).catch(() => undefined);
+            attachmentFileId = null;
+            attachment = null;
+          } catch (messageError) {
+            attachmentShared = false;
+            const recordCleanup = await (supabase as any).from("project_files").delete().eq("id", attachmentFileId).eq("project_id", projectId);
+            const storageCleanup = await supabase.storage.from("project-workroom-files").remove([uploadedAttachment.path]);
+            if (recordCleanup.error || storageCleanup.error) console.warn("[Muchera Connect] Meeting attachment rollback was incomplete.", recordCleanup.error, storageCleanup.error);
+            attachmentFileId = null;
+            attachment = null;
+            console.warn("[Muchera Connect] Meeting was saved, but its attachment message failed.", messageError);
+          }
         }
       }
-      setNotice(attachment ? (attachmentSaved ? "Meeting request and attachment sent. The attachment is available in the project conversation." : "Meeting request sent, but the attachment could not be saved. You can upload it in the conversation.") : rescheduleMeetingId ? "Reschedule request sent. The previous meeting has been cancelled and the studio will confirm the new time." : "Meeting request sent. The studio will confirm it and share joining details.");
-      setAgenda(""); setMeetingAttachment(null); setRescheduleMeetingId(null); setPreferredProvider("none"); setMeetingDialogOpen(false); onMeetingDialogClose?.(); await refresh().catch(() => undefined);
+
+      setNotice(attachmentShared && meetingAttachment
+        ? "Meeting request and attachment sent. The file is now in the project conversation."
+        : meetingAttachment
+          ? "Meeting request sent, but its attachment could not be shared. You can upload it in the conversation."
+          : rescheduleMeetingId
+            ? "Reschedule request sent. The previous meeting has been cancelled and the studio will confirm the new time."
+            : "Meeting request sent. The studio will confirm it and share joining details.");
+      setAgenda("");
+      setMeetingAttachment(null);
+      setRescheduleMeetingId(null);
+      setPreferredProvider("none");
+      setMeetingDialogOpen(false);
+      onMeetingDialogClose?.();
+      await refresh().catch(() => undefined);
+    } catch (requestError) {
+      if (attachmentFileId) {
+        const recordCleanup = await (supabase as any).from("project_files").delete().eq("id", attachmentFileId).eq("project_id", projectId);
+        if (recordCleanup.error) console.warn("[Muchera Connect] Meeting attachment record cleanup failed.", recordCleanup.error);
+      }
+      if (attachment) {
+        const storageCleanup = await supabase.storage.from("project-workroom-files").remove([attachment.path]);
+        if (storageCleanup.error) console.warn("[Muchera Connect] Meeting attachment storage cleanup failed.", storageCleanup.error);
+      }
+      if (meetingRequestSaved) {
+        setNotice("Meeting request sent, but the attachment could not be shared. You can upload it in the conversation.");
+        setAgenda("");
+        setMeetingAttachment(null);
+        setRescheduleMeetingId(null);
+        setPreferredProvider("none");
+        setMeetingDialogOpen(false);
+        onMeetingDialogClose?.();
+        await refresh().catch(() => undefined);
+      } else {
+        setError(requestError instanceof Error ? requestError.message : "Meeting request failed. Check your connection and try again.");
+      }
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   async function createZoomMeeting(meetingId: string) {
