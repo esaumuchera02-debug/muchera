@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Clapperboard, Globe2, Palette, Printer, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,18 @@ function StartProjectPage() {
   const [deadline, setDeadline] = useState("");
   const [reference, setReference] = useState("");
   const [error, setError] = useState("");
+  const [authStatus, setAuthStatus] = useState<"loading" | "signed-in" | "signed-out">("loading");
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (active) setAuthStatus(data.session ? "signed-in" : "signed-out");
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (active) setAuthStatus(session ? "signed-in" : "signed-out");
+    });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, []);
   const services = useMemo(() => serviceCatalog.filter(service => service.slug !== "phone-accessories" && (
     discipline === "website" ? service.slug === "website-design-development" :
     discipline === "design" ? service.department === "design" && service.slug !== "website-design-development" :
@@ -43,12 +55,17 @@ function StartProjectPage() {
   function chooseDiscipline(value: string) {
     setDiscipline(value);
     setServiceSlug("");
+    setStep(1);
     setError("");
   }
 
   function nextStep() {
     setError("");
     if (step === 1 && !selected) return setError("Choose the service that best matches what you need.");
+    if (step === 1 && selected?.department === "printing") {
+      window.location.assign("/services/printing/" + selected.slug);
+      return;
+    }
     if (step === 2) {
       if (title.trim().length < 3) return setError("Add a short project title.");
       if (scope.trim().length < 15) return setError("Tell us a little more about what you need (at least 15 characters).");
@@ -87,10 +104,10 @@ function StartProjectPage() {
       </header>
       <div className="mt-9 rounded-3xl border border-line bg-card p-5 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Step {step} of 3</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">{["", "What are we creating?", "A few project details", "Your project summary"][step]}</h2></div>
+          <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Step {step} of {discipline === "printing" ? 1 : 3}</p><h2 className="mt-1 font-display text-2xl sm:text-3xl">{["", "What are we creating?", "A few project details", "Your project summary"][step]}</h2></div>
           <span className="rounded-full border border-line px-3 py-1.5 text-xs text-muted-foreground">{["", "Choose a service", "Tell us more", "Ready for next step"][step]}</span>
         </div>
-        <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[var(--admin-accent)] transition-all duration-300" style={{ width: (step / 3 * 100) + "%" }} /></div>
+        <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-[var(--admin-accent)] transition-all duration-300" style={{ width: (step / (discipline === "printing" ? 1 : 3) * 100) + "%" }} /></div>
         {step === 1 && <div className="mt-7 space-y-7">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {disciplines.map(({ id, label, detail, icon: Icon }) => <button key={id} type="button" onClick={() => chooseDiscipline(id)} aria-pressed={discipline === id} className={"rounded-2xl border p-4 text-left transition-all " + (discipline === id ? "border-[var(--admin-accent)] bg-[var(--admin-accent-soft)] shadow-sm" : "border-line bg-background hover:border-foreground/30")}>
@@ -99,7 +116,7 @@ function StartProjectPage() {
           </div>
           <div><div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold">Choose a service</h3><span className="text-xs text-muted-foreground">{services.length} options</span></div>
             <div className="grid gap-2 sm:grid-cols-2">
-              {services.map(service => <button key={service.slug} type="button" onClick={() => setServiceSlug(service.slug)} aria-pressed={serviceSlug === service.slug} className={"flex min-h-16 items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors " + (serviceSlug === service.slug ? "border-[var(--admin-accent)] bg-[var(--admin-accent-soft)]" : "border-line hover:bg-muted/40")}><span className="min-w-0"><span className="block text-sm font-semibold">{service.name}</span><span className="mt-1 block text-xs text-muted-foreground">{service.description}</span></span>{serviceSlug === service.slug && <Check className="h-5 w-5 shrink-0 text-[var(--admin-accent)]" />}</button>)}
+              {services.map(service => <button key={service.slug} type="button" onClick={() => { setServiceSlug(service.slug); setError(""); }} aria-pressed={serviceSlug === service.slug} className={"flex min-h-16 items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors " + (serviceSlug === service.slug ? "border-[var(--admin-accent)] bg-[var(--admin-accent-soft)]" : "border-line hover:bg-muted/40")}><span className="min-w-0"><span className="block text-sm font-semibold">{service.name}</span><span className="mt-1 block text-xs text-muted-foreground">{service.description}</span></span>{serviceSlug === service.slug && <Check className="h-5 w-5 shrink-0 text-[var(--admin-accent)]" />}</button>)}
             </div>
           </div>
         </div>}
@@ -122,7 +139,7 @@ function StartProjectPage() {
         {error && <p role="alert" className="mt-5 rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
         <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
           <Button type="button" variant="outline" size="pill" disabled={step === 1} onClick={() => { setError(""); setStep(value => value - 1); }}><ArrowLeft className="h-4 w-4" />Back</Button>
-          {step < 3 ? <Button type="button" variant="brand" size="pill" onClick={nextStep}>Continue <ArrowRight className="h-4 w-4" /></Button> : <Button type="button" variant="brand" size="pill" onClick={continueToSubmission}>{selected?.department === "printing" ? "Continue to print service" : "Sign in & submit brief"} <ArrowUpRight className="h-4 w-4" /></Button>}
+          {step < 3 ? <Button type="button" variant="brand" size="pill" onClick={nextStep}>{step === 1 && selected?.department === "printing" ? "Continue to print service" : "Continue"} <ArrowRight className="h-4 w-4" /></Button> : <Button type="button" variant="brand" size="pill" onClick={continueToSubmission}>{authStatus === "signed-in" ? "Submit project brief" : authStatus === "loading" ? "Continue to submit brief" : "Sign in & submit brief"} <ArrowUpRight className="h-4 w-4" /></Button>}
         </div>
       </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-muted/30 p-4 text-sm"><span className="flex items-center gap-2 text-muted-foreground"><Sparkles className="h-4 w-4" />Not sure what fits? Browse our services first.</span><Link to="/services" className="inline-flex items-center gap-1 font-semibold">Explore services <ArrowUpRight className="h-4 w-4" /></Link></div>
