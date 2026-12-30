@@ -71,7 +71,7 @@ export function ServiceSearch({ className, onNavigate, compact = false }: { clas
   const goHelp = (action: string) => {
     close();
     if (action === "printing") void navigate({ to: "/services/printing" });
-    else if (action === "new") void navigate({ to: "/projects", search: { tab: "new" } });
+    else if (action === "new") void navigate({ to: "/start-project" });
     else if (action === "invoices") void navigate({ to: "/projects", search: { tab: "invoices" } });
     else void navigate({ to: "/projects", search: { tab: "files" } });
   };
