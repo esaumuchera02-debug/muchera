@@ -192,6 +192,22 @@ function Home() {
         </div>
       </section>
 
+      <section className="origin-section border-b border-line bg-background" aria-labelledby="homepage-founder">
+        <div className="container-x grid gap-6 py-12 sm:grid-cols-[1fr_auto] sm:items-center sm:py-16">
+          <Reveal>
+            <p className="origin-eyebrow">THE PERSON BEHIND THE STUDIO</p>
+            <h2 id="homepage-founder" className="mt-3 font-display text-3xl sm:text-4xl">Meet the founder.</h2>
+            <p className="mt-3 text-lg font-semibold">Muchera Modani</p>
+            <p className="mt-1 text-sm font-medium tracking-wide text-muted-foreground">Founder &amp; Owner, MUCHERA ORIGIN</p>
+            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">An independently founded creative studio bringing design, professional printing and video production together in Nairobi.</p>
+            <Link to="/about" className="mt-5 inline-flex min-h-10 items-center gap-2 text-sm font-semibold underline-offset-4 transition-colors hover:underline">Meet the founder <ArrowRight className="h-4 w-4" /></Link>
+          </Reveal>
+          <Reveal delay={0.08}>
+            <div className="flex h-20 w-20 items-center justify-center rounded-full border border-line bg-paper-2 font-display text-2xl" aria-label="Muchera Modani initials">MM</div>
+          </Reveal>
+        </div>
+      </section>
+
       <section className="origin-section origin-services" id="services">
         <div className="container-x">
           <div className="origin-services-intro">
