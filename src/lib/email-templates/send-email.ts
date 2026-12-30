@@ -2,6 +2,7 @@ import * as React from 'react'
 import { render } from '@react-email/render'
 import { EmailAPIError, sendLovableEmail } from '@lovable.dev/email-js'
 import { TEMPLATES } from './registry'
+import { createConnectEmailUnsubscribeToken } from '../connect-email-unsubscribe.server'
 
 // Server-only: reads LOVABLE_API_KEY. Never import from client components.
 
@@ -25,6 +26,7 @@ export interface SendTemplateEmailOptions {
   idempotencyKey?: string
   replyTo?: string
   attachments?: Array<{ filename: string; content: Uint8Array; content_type?: string }>
+  unsubscribeUserId?: string
 }
 
 /**
@@ -58,7 +60,16 @@ export async function sendTemplateEmail(
     throw new Error('Recipient is required (the template defines no fixed recipient)')
   }
 
-  const templateData = options.templateData ?? {}
+  const templateData = { ...(options.templateData ?? {}) }
+  if (templateName === 'project-message' && options.unsubscribeUserId) {
+    try {
+      const token = createConnectEmailUnsubscribeToken(options.unsubscribeUserId)
+      templateData["unsubscribeUrl"] = `https://muchera.co.ke/api/connect/email-unsubscribe?token=${encodeURIComponent(token)}`
+    } catch (error) {
+      // Missing unsubscribe configuration must never block delivery of the project update itself.
+      console.error('[Muchera Connect] Email unsubscribe link is not configured.', { errorType: error instanceof Error ? error.name : 'unknown' })
+    }
+  }
   const element = React.createElement(template.component, templateData)
   const html = await render(element)
   const text = await render(element, { plainText: true })
