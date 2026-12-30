@@ -347,14 +347,17 @@ async function syncPaidPaymentState(ledger: Exclude<PaymentLedger, "print">, pay
       .update({ status: "paid", paid_at: payment.paid_at || now, updated_at: now })
       .eq("id", payment.sale_id).eq("status", "pending_payment").select("id").maybeSingle();
     if (saleError) throw new Error("M-PESA payment is recorded, but the custom offer sale could not be marked paid: " + saleError.message);
-    if (sale) return;
-    const { data: existingSale, error: existingSaleError } = await db.from("custom_offer_sales")
-      .select("id,status").eq("id", payment.sale_id).maybeSingle();
-    if (existingSaleError || existingSale?.status !== "paid") {
-      throw new Error("M-PESA payment is recorded, but the linked custom offer sale is not marked paid.");
+    let paidSale = sale;
+    if (!paidSale) {
+      const { data: existingSale, error: existingSaleError } = await db.from("custom_offer_sales")
+        .select("id,status").eq("id", payment.sale_id).maybeSingle();
+      if (existingSaleError || existingSale?.status !== "paid") {
+        throw new Error("M-PESA payment is recorded, but the linked custom offer sale is not marked paid.");
+      }
+      paidSale = existingSale;
     }
     const { sendCustomOfferReceiptEmail } = await import("./custom-offer-receipt.server");
-    await sendCustomOfferReceiptEmail(existingSale, payment.mpesa_receipt);
+    await sendCustomOfferReceiptEmail(paidSale, payment.mpesa_receipt);
     return;
   }
 
