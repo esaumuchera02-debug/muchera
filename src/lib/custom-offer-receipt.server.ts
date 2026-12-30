@@ -82,7 +82,8 @@ export async function sendCustomOfferReceiptEmail(sale: any, paymentReceipt?: st
       receipt_email_status: result.sent ? "sent" : "suppressed",
       receipt_email_sent_at: result.sent ? new Date().toISOString() : null,
       receipt_email_error: result.sent ? null : "Recipient email is suppressed by the email provider.",
-    })  .eq("id", sale.id);
+      updated_at: new Date().toISOString(),
+    }).eq("id", sale.id);
     return result;
   } catch (error) {
     const message = error instanceof Error ? error.message : "Receipt email could not be sent.";
