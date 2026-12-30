@@ -485,7 +485,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "project_messages", filter: `project_id=eq.${projectId}` }, ({ new: row }: { new: Message }) => { if (row?.id) setMessages(previous => previous.map(message => message.id === row.id ? { ...message, ...row } : message)); })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_pins", filter: `project_id=eq.${projectId}` }, () => { void refreshMessagePins(); })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "project_message_pins" }, () => { void refreshMessagePins(); })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "project_message_pins" }, payload => { const row = payload.old as unknown as MessagePin; if (row?.project_id === projectId) void refreshMessagePins(); })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "project_message_reactions", filter: `project_id=eq.${projectId}` }, () => { void refreshMessageReactions(); })
       // Postgres Changes does not support DELETE filters; FULL replica identity lets us scope it safely.
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "project_message_reactions" }, payload => { const row = payload.old as unknown as MessageReaction; if (row?.project_id === projectId) void refreshMessageReactions(); })
