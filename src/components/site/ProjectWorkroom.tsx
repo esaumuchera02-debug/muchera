@@ -706,8 +706,9 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
           if (cleanup.error) console.warn("[Muchera Connect] Meeting attachment storage cleanup failed.", cleanup.error);
         } else {
           attachmentFileId = fileRecord.data.id;
+          const uploadedAttachment = attachment;
           try {
-            const fileMessage = await sendMessageAction({ data: { projectId, body: `Shared a file: ${attachment.name}`, fileId: attachmentFileId } }) as Message;
+            const fileMessage = await sendMessageAction({ data: { projectId, body: `Shared a file: ${uploadedAttachment.name}`, fileId: attachmentFileId } }) as Message;
             publishCommittedMessage(fileMessage);
             setMessages(previous => [...previous.filter(message => message.id !== fileMessage.id), { ...fileMessage, deliveryStatus: "sent" as const }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
             void notifyMessageAction({ data: { messageId: fileMessage.id } }).catch(() => undefined);
@@ -716,7 +717,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
           } catch (messageError) {
             attachmentShared = false;
             const recordCleanup = await (supabase as any).from("project_files").delete().eq("id", attachmentFileId).eq("project_id", projectId);
-            const storageCleanup = await supabase.storage.from("project-workroom-files").remove([attachment.path]);
+            const storageCleanup = await supabase.storage.from("project-workroom-files").remove([uploadedAttachment.path]);
             if (recordCleanup.error || storageCleanup.error) console.warn("[Muchera Connect] Meeting attachment rollback was incomplete.", recordCleanup.error, storageCleanup.error);
             attachmentFileId = null;
             attachment = null;
