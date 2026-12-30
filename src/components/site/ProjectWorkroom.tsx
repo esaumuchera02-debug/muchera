@@ -674,15 +674,27 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       if (attachment) await supabase.storage.from("project-workroom-files").remove([attachment.path]);
       setError("Meeting request could not be sent. Please check the date and try again.");
     } else {
-      let attachmentSaved = true;
+      let attachmentShared = true;
       if (attachment) {
         const fileRecord = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: attachment.name, storage_path: attachment.path, mime_type: attachment.mimeType, size_bytes: attachment.size }).select("id").single();
         if (fileRecord.error || !fileRecord.data) {
-          attachmentSaved = false;
+          attachmentShared = false;
           await supabase.storage.from("project-workroom-files").remove([attachment.path]);
+        } else {
+          try {
+            const fileMessage = await sendMessageAction({ data: { projectId, body: `Shared a file: ${attachment.name}`, fileId: fileRecord.data.id } }) as Message;
+            publishCommittedMessage(fileMessage);
+            setMessages(previous => [...previous.filter(message => message.id !== fileMessage.id), { ...fileMessage, deliveryStatus: "sent" as const }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
+            void notifyMessageAction({ data: { messageId: fileMessage.id } }).catch(() => undefined);
+          } catch (messageError) {
+            attachmentShared = false;
+            const recordCleanup = await (supabase as any).from("project_files").delete().eq("id", fileRecord.data.id).eq("project_id", projectId);
+            const storageCleanup = await supabase.storage.from("project-workroom-files").remove([attachment.path]);
+            if (recordCleanup.error || storageCleanup.error) console.warn("[Muchera Connect] Meeting attachment rollback was incomplete.", recordCleanup.error, storageCleanup.error);
+          }
         }
       }
-      setNotice(attachment ? (attachmentSaved ? "Meeting request and attachment sent. The attachment is available in the project conversation." : "Meeting request sent, but the attachment could not be saved. You can upload it in the conversation.") : rescheduleMeetingId ? "Reschedule request sent. The previous meeting has been cancelled and the studio will confirm the new time." : "Meeting request sent. The studio will confirm it and share joining details.");
+      setNotice(attachment ? (attachmentShared ? "Meeting request and attachment sent. The file is now in the project conversation." : "Meeting request sent, but its attachment could not be shared. You can upload it in the conversation.") : rescheduleMeetingId ? "Reschedule request sent. The previous meeting has been cancelled and the studio will confirm the new time." : "Meeting request sent. The studio will confirm it and share joining details.");
       setAgenda(""); setMeetingAttachment(null); setRescheduleMeetingId(null); setPreferredProvider("none"); setMeetingDialogOpen(false); onMeetingDialogClose?.(); await refresh().catch(() => undefined);
     }
     setBusy(false);
