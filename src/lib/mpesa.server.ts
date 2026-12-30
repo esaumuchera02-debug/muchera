@@ -451,7 +451,12 @@ async function backfillReceipt(ledger: PaymentLedger, payment: any, callback: an
 export async function reconcilePayment(ledger: PaymentLedger, paymentId: string) {
   const table = LEDGER_TABLES[ledger];
   const { data: payment } = await db.from(table).select("*").eq("id", paymentId).maybeSingle();
-  if (!payment || !shouldReconcilePendingPayment(payment)) return;
+  if (!payment) return;
+  if (payment.status === "paid") {
+    if (ledger !== "print") await syncPaidPaymentState(ledger, payment);
+    return;
+  }
+  if (!shouldReconcilePendingPayment(payment)) return;
   const touch = (extra: Record<string, unknown> = {}) =>
     db.from(table).update({ ...extra, updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
   try {
@@ -477,7 +482,10 @@ export async function handleStkCallback(payload: any) {
   const { data: quickOfferPayment, error: quickOfferError } = await db.from("custom_offer_sale_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
   if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger.", { databaseCode: quickOfferError.code ?? "unknown" });
   if (quickOfferPayment) {
-    if (quickOfferPayment.status === "paid") return backfillReceipt("sale", quickOfferPayment, callback);
+    if (quickOfferPayment.status === "paid") {
+      await syncPaidPaymentState("sale", quickOfferPayment);
+      return backfillReceipt("sale", quickOfferPayment, callback);
+    }
     if (quickOfferPayment.status !== "pending") return;
     let verifiedQuickOffer: Awaited<ReturnType<typeof verifyStkPayment>>;
     try {
@@ -510,7 +518,12 @@ export async function handleStkCallback(payload: any) {
     const { data: printPayment, error: printError } = await db.from("print_order_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
     if (printError || !printPayment) {
       const { data: offerPayment, error: offerError } = await db.from("custom_offer_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
-      if (offerError || !offerPayment || offerPayment.status !== "pending") return;
+      if (offerError || !offerPayment) return;
+      if (offerPayment.status === "paid") {
+        await syncPaidPaymentState("offer", offerPayment);
+        return backfillReceipt("offer", offerPayment, callback);
+      }
+      if (offerPayment.status !== "pending") return;
       const verifiedOfferPayment = await verifyStkPayment(checkoutId, offerPayment.merchant_request_id);
       if (isTerminalSafaricomFailure(verifiedOfferPayment.ResultCode)) {
         await failPayment("offer", offerPayment, verifiedOfferPayment);
@@ -574,7 +587,10 @@ export async function handleStkCallback(payload: any) {
     return;
   }
   if (payment.status === "paid") {
-    // A later callback may backfill a missing receipt code, but must not re-send the receipt email.
+    // Re-run idempotent project-state synchronization if an earlier settlement
+    // was interrupted after the payment ledger transitioned to paid.
+    await syncPaidPaymentState("project", payment);
+    // A later callback may backfill a missing receipt code.
     if (!payment.mpesa_receipt) return backfillReceipt("project", payment, callback);
     return;
   }
