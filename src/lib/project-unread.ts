@@ -97,8 +97,14 @@ export function useUnreadProjectMessageCount(studio = false) {
     window.addEventListener("muchera-connect-message-read", onMessageRead);
     const channel = supabase
       .channel(`${studio ? "studio" : "client"}-unread-message-badge-${instanceId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "project_messages" }, () => { void load(); })
-      .on("postgres_changes", { event: "*", schema: "public", table: "project_message_reads" }, () => { void load(); })
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_messages" }, (payload: { new?: { project_id?: string }; old?: { project_id?: string } }) => {
+        const row = payload.new?.project_id ? payload.new : payload.old;
+        if (row?.project_id && ids.includes(row.project_id)) void load();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "project_message_reads" }, (payload: { new?: { message_id?: string }; old?: { message_id?: string } }) => {
+        const receipt = payload.new?.message_id ? payload.new : payload.old;
+        if (receipt?.message_id && unreadMessageIdsRef.current.has(receipt.message_id)) void load();
+      })
       .subscribe();
     const refresh = window.setInterval(() => { void load(); }, 30000);
     return () => {
