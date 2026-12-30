@@ -32,6 +32,7 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "unread" | "active" | "completed" | "starred" | "archived">("all");
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsTarget, setDetailsTarget] = useState<string | null>(null);
   const [messageSearchOpen, setMessageSearchOpen] = useState(false);
   const accountPresence = useAccountPresence();
   const [chatSoundsEnabled, setChatSoundsEnabled] = useState(true);
@@ -238,7 +239,22 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
     return matchesSearch && matchesFilter;
   });
   useEffect(() => { if (selectedId && !rows.some(project => project.id === selectedId)) setSelectedId(null); }, [rows, selectedId]);
-  useEffect(() => { const close = () => setDetailsOpen(false); window.addEventListener("muchera-connect-close-details", close); return () => window.removeEventListener("muchera-connect-close-details", close); }, []);
+  useEffect(() => {
+    const close = () => { setDetailsOpen(false); setDetailsTarget(null); };
+    const open = (event: Event) => { setDetailsTarget((event as CustomEvent<{ target?: string }>).detail?.target ?? null); setDetailsOpen(true); };
+    window.addEventListener("muchera-connect-close-details", close);
+    window.addEventListener("muchera-connect-open-details", open);
+    return () => { window.removeEventListener("muchera-connect-close-details", close); window.removeEventListener("muchera-connect-open-details", open); };
+  }, []);
+  useEffect(() => {
+    if (!detailsOpen || !detailsTarget) return;
+    const frame = window.requestAnimationFrame(() => {
+      const panel = document.querySelector<HTMLElement>('[aria-label="Project details"]');
+      panel?.querySelector<HTMLElement>(`#${CSS.escape(detailsTarget)}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      setDetailsTarget(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [detailsOpen, detailsTarget]);
   return <section aria-label="Muchera Connect conversations" className={`w-full max-w-full min-w-0 ${selected ? "connect-chat-open flex h-full min-h-0 flex-1 flex-col px-0 pt-0" : "px-3 sm:px-5"}`}>
     
     {inboxError && <div role="alert" className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"><span>{inboxError}</span><button type="button" className="shrink-0 font-semibold underline" onClick={() => { setInboxError(""); setPreferenceReloadKey(value => value + 1); window.dispatchEvent(new Event("muchera-connect-retry-inbox")); }}>Retry</button></div>}{inboxRefreshing && <span className="sr-only" aria-live="polite">Refreshing inbox</span>}{projects.isLoading ? <div className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground" aria-busy="true">Loading your conversations…</div> : projects.isError ? <div role="alert" className="rounded-2xl border border-line bg-card p-6 text-sm text-muted-foreground">Your conversations could not load. Refresh the page and try again.</div> : rows.length ? <div className={`mx-auto grid h-full min-h-0 w-full min-w-0 max-w-[1800px] grid-rows-[minmax(0,1fr)] md:h-[calc(100dvh-7rem)] grid-cols-1 overflow-hidden border border-line bg-card shadow-[0_18px_60px_-32px_rgba(0,0,0,.25)] sm:rounded-[1.4rem] lg:grid-cols-[22rem_minmax(0,1fr)]`}>
