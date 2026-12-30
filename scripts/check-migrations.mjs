@@ -3,6 +3,13 @@ import { join } from "node:path";
 
 const errors = [];
 
+// This historical Muchera Connect SQL was applied manually through Lovable's
+// SQL Editor. It is intentionally not part of Drizzle's executable journal;
+// do not register or replay it through drizzle-kit.
+const LEGACY_MANUAL_DRIZZLE_FILES = new Set([
+  "0006_muchera_connect_workrooms.sql",
+]);
+
 async function checkSupabaseMigrations() {
   const directory = "supabase/migrations";
   let files;
@@ -60,8 +67,14 @@ async function checkDrizzleJournal() {
   const migrationFiles = new Set(files);
 
   for (const file of files) {
-    if (!journalTags.has(file)) {
+    if (!journalTags.has(file) && !LEGACY_MANUAL_DRIZZLE_FILES.has(file)) {
       errors.push(`Drizzle migration is missing from _journal.json: ${file}`);
+    }
+  }
+
+  for (const file of LEGACY_MANUAL_DRIZZLE_FILES) {
+    if (!migrationFiles.has(file)) {
+      errors.push(`Expected legacy manual Drizzle SQL file is missing: ${file}`);
     }
   }
 
