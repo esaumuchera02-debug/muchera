@@ -276,6 +276,12 @@ function RootComponent() {
       )}
       <main id="main-content" tabIndex={-1} className={isAdminRoute ? "admin-root-main" : isClientPortalRoute ? "client-portal-root-main" : undefined}>
         <Outlet />
+        {isClientPortalRoute && (
+          <aside aria-label="Workspace help" className="mx-auto mb-6 mt-4 flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-paper-2/70 px-4 py-3 text-sm sm:px-5">
+            <div><p className="font-semibold text-ink">Need a hand?</p><p className="mt-0.5 text-xs text-muted-foreground">Take a quick tour of projects, Muchera Connect, meetings, files and invoices.</p></div>
+            <button type="button" onClick={() => window.dispatchEvent(new Event("muchera:open-tour"))} className="inline-flex shrink-0 items-center rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold text-ink transition hover:bg-muted">Take a tour</button>
+          </aside>
+        )}
       </main>
       {!isStandaloneWorkspace && <SiteFooter />}
       {!isStandaloneWorkspace && !isServiceOrderRoute && <FloatingWhatsApp />}
