@@ -13,7 +13,7 @@ interface Props {
 
 const colors = { paper: "#ffffff", ink: "#111111", muted: "#737373", teal: "#0f766e", soft: "#f0fdfa", line: "#d1fae5" };
 
-function ProjectMessageEmail({ name, title, reference, updatedAt, projectUrl, senderName }: Props) {
+function ProjectMessageEmail({ name, title, reference, updatedAt, projectUrl, senderName, unsubscribeUrl }: Props) {
   return <Html lang="en" dir="ltr">
     <Head />
     <Preview>{senderName || "A project participant"} sent a new message about {title || "your project"}.</Preview>
