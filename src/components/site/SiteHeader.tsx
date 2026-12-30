@@ -186,7 +186,7 @@ export function SiteHeader() {
               </nav>
 
               <button type="button" onClick={() => { setOpen(false); window.dispatchEvent(new Event("muchera:open-tour")); }} className="shrink-0 self-start py-1 text-sm font-semibold text-muted-foreground underline-offset-4 transition hover:text-ink hover:underline">Take a tour</button>
-              <div className="grid shrink-0 grid-cols-3 gap-2 border-t border-line bg-paper pt-3>
+              <div className="grid shrink-0 grid-cols-3 gap-2 border-t border-line bg-paper pt-3">
                 <Button asChild variant="outline" className="h-12 rounded-xl border-line px-2 text-xs text-ink">
                   <Link to="/projects" onClick={() => setOpen(false)}>My Projects</Link>
                 </Button>
