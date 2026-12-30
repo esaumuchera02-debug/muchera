@@ -9,6 +9,13 @@ describe("Printing order estimates", () => {
   it("does not add an unconfigured Express surcharge", () => { expect(orderEstimate({...base,speed:"Express"}).rush).toBe(0); expect(orderEstimate({...base,quantity:200,speed:"Express"}).rush).toBe(0); });
   it("uses the configured Rush fee rather than a percentage", () => { expect(orderEstimate({...base,slug:"letterheads",quantity:25,speed:"Rush"}).rush).toBe(300); });
   it("quotes posters rather than inventing prices", () => { expect(orderEstimate({...base,slug:"flyer-printing",selections:{Type:"Posters"}}).total).toBeNull(); });
+  it("quotes outsourced photo mounting and framing instead of charging stale fixed fees", () => {
+    const photo: PrintOrder = { ...base, slug: "photo-printing", name: "Photo Printing", quantity: 2, unit: "photos", selections: { "Photo size": "A4", "Photo mounting": "No mounting" } };
+    expect(orderEstimate(photo).total).toBe(200);
+    for (const mounting of ["A5 mount", "A4 mount", "A3 mount", "A4 frame", "A3 frame", "Custom mount (quote)", "Photo framing (custom quote)"]) {
+      expect(orderEstimate({ ...photo, selections: { ...photo.selections, "Photo mounting": mounting } }).total).toBeNull();
+    }
+  });
   it("uses selected lamination size", () => { expect(orderEstimate({...base,slug:"lamination",quantity:2,selections:{Size:"A3"}}).total).toBe(200); });
   it("sends concrete options and total to Muchera", () => { const url=new URL(orderWhatsApp(base)); expect(url.pathname).toBe("/254769938095"); expect(url.searchParams.get("text")).toContain("Estimated total: KES 100"); expect(url.searchParams.get("text")).toContain("Print colour: Black & white"); });
 });
