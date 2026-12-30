@@ -313,9 +313,9 @@ export const printConfigs: Record<string, PrintConfig> = {
     "highlights": [
       "Glossy 4 × 6, A5, A4 and A3 photo prints with clear prices",
       "Polaroid-style retro sets: KES 400 per 10 prints",
-      "Outsourced photo mounting and framing available as paid add-ons"
+      "Outsourced mounting and framing quoted after supplier and delivery checks"
     ],
-    "description": "Glossy photo prints in 4 × 6 inch (KES 50), A5 (KES 50), A4 (KES 100) and A3 (KES 200). Choose Polaroid-style retro sets (KES 400 per 10), photo strips, wallet prints, collages or enlargements. Add outsourced photo mounting: A5 KES 400, A4 KES 600 or A3 KES 1,000. Custom mounts and non-standard framing are quoted before production; standard A4 and A3 framing are available at KES 750 and KES 1,500 respectively through an external specialist. Custom layouts and sizes are quoted before production. For colour documents, choose Document Printing.",
+    "description": "Glossy photo prints in 4 × 6 inch (KES 50), A5 (KES 50), A4 (KES 100) and A3 (KES 200). Choose Polaroid-style retro sets (KES 400 per 10), photo strips, wallet prints, collages or enlargements. Outsourced photo mounting and framing are quoted before production after confirming the current supplier charge, Muchera handling and delivery. Custom layouts and sizes are also quoted before production. For colour documents, choose Document Printing.",
     "options": [
       {
         "label": "Photo format",
