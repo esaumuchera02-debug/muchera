@@ -31,6 +31,20 @@ type SharedFile = { id: string; file_name: string; storage_path: string; mime_ty
 
 const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "application/zip", "video/mp4", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg"]);
 const formatDate = (value: string) => new Date(value).toLocaleString("en-KE", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Nairobi" });
+const parseNairobiDateTimeInput = (value: string) => new Date(`${value}:00+03:00`);
+const formatNairobiDateTimeInput = (value: string) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Nairobi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(value));
+  const part = (type: string) => parts.find(item => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}T${part("hour")}:${part("minute")}`;
+};
 const formatMessageTime = (value: string) => new Date(value).toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" });
 const triggerConnectHaptic = (pattern: number | number[]) => { if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") navigator.vibrate(pattern); };
 const nairobiDateKey = (value: Date | string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(value));
@@ -651,53 +665,92 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   async function requestMeeting(event: FormEvent) {
     event.preventDefault();
     if (!userId || busy || !startsAt || !endsAt) return;
-    const start = new Date(startsAt); const end = new Date(endsAt);
+    const start = parseNairobiDateTimeInput(startsAt);
+    const end = parseNairobiDateTimeInput(endsAt);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start <= new Date() || end <= start || end.getTime() - start.getTime() > 3 * 60 * 60 * 1000) {
-      setError("Choose a future time and a meeting duration of up to three hours."); return;
+      setError("Choose a future time and a meeting duration of up to three hours.");
+      return;
     }
-    setBusy(true); setError(""); setNotice("");
+
+    setBusy(true);
+    setError("");
+    setNotice("");
     let attachment: { path: string; name: string; mimeType: string; size: number } | null = null;
-    if (meetingAttachment) {
-      if (!allowedTypes.has(meetingAttachment.type) || meetingAttachment.size < 1 || meetingAttachment.size > 20 * 1024 * 1024) {
-        setError("Use a PDF, image, ZIP, MP4, DOCX, XLSX or audio file up to 20 MB."); setBusy(false); return;
+    let attachmentFileId: string | null = null;
+    try {
+      if (meetingAttachment) {
+        if (!allowedTypes.has(meetingAttachment.type) || meetingAttachment.size < 1 || meetingAttachment.size > 20 * 1024 * 1024) {
+          setError("Use a PDF, image, ZIP, MP4, DOCX, XLSX or audio file up to 20 MB.");
+          return;
+        }
+        const safeName = meetingAttachment.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 150) || "meeting-file";
+        const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
+        const uploaded = await supabase.storage.from("project-workroom-files").upload(path, meetingAttachment, { contentType: meetingAttachment.type, upsert: false });
+        if (uploaded.error) throw new Error("Meeting attachment upload failed. The meeting was not requested.");
+        attachment = { path, name: meetingAttachment.name.slice(0, 180), mimeType: meetingAttachment.type, size: meetingAttachment.size };
       }
-      const safeName = meetingAttachment.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 150) || "meeting-file";
-      const path = `${projectId}/${crypto.randomUUID()}-${safeName}`;
-      const uploaded = await supabase.storage.from("project-workroom-files").upload(path, meetingAttachment, { contentType: meetingAttachment.type, upsert: false });
-      if (uploaded.error) { setError("Meeting attachment upload failed. The meeting was not requested."); setBusy(false); return; }
-      attachment = { path, name: meetingAttachment.name.slice(0, 180), mimeType: meetingAttachment.type, size: meetingAttachment.size };
-    }
-    const result = rescheduleMeetingId
-      ? await (supabase as any).rpc("reschedule_project_meeting", { p_meeting_id: rescheduleMeetingId, p_title: title.trim(), p_agenda: agenda.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString() }).then(({ data, error }: { data: string | null; error: unknown }) => ({ data: data ? { id: data } : null, error }))
-      : await (supabase as any).from("project_meetings").insert({ project_id: projectId, created_by: userId, title: title.trim(), agenda: agenda.trim(), meeting_type: "project_review", meeting_channel: "video", starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: "Africa/Nairobi", meeting_provider: preferredProvider === "none" ? null : preferredProvider }).select("id").single();
-    if (result.error || !result.data) {
-      if (attachment) await supabase.storage.from("project-workroom-files").remove([attachment.path]);
-      setError("Meeting request could not be sent. Please check the date and try again.");
-    } else {
+
+      const result = rescheduleMeetingId
+        ? await (supabase as any).rpc("reschedule_project_meeting", { p_meeting_id: rescheduleMeetingId, p_title: title.trim(), p_agenda: agenda.trim(), p_starts_at: start.toISOString(), p_ends_at: end.toISOString() }).then(({ data, error }: { data: string | null; error: unknown }) => ({ data: data ? { id: data } : null, error }))
+        : await (supabase as any).from("project_meetings").insert({ project_id: projectId, created_by: userId, title: title.trim(), agenda: agenda.trim(), meeting_type: "project_review", meeting_channel: "video", starts_at: start.toISOString(), ends_at: end.toISOString(), timezone: "Africa/Nairobi", meeting_provider: preferredProvider === "none" ? null : preferredProvider }).select("id").single();
+
+      if (result.error || !result.data) throw new Error("Meeting request could not be sent. Please check the date and try again.");
+
       let attachmentShared = true;
       if (attachment) {
         const fileRecord = await (supabase as any).from("project_files").insert({ project_id: projectId, uploaded_by: userId, file_name: attachment.name, storage_path: attachment.path, mime_type: attachment.mimeType, size_bytes: attachment.size }).select("id").single();
         if (fileRecord.error || !fileRecord.data) {
           attachmentShared = false;
-          await supabase.storage.from("project-workroom-files").remove([attachment.path]);
+          const cleanup = await supabase.storage.from("project-workroom-files").remove([attachment.path]);
+          if (cleanup.error) console.warn("[Muchera Connect] Meeting attachment storage cleanup failed.", cleanup.error);
         } else {
+          attachmentFileId = fileRecord.data.id;
           try {
-            const fileMessage = await sendMessageAction({ data: { projectId, body: `Shared a file: ${attachment.name}`, fileId: fileRecord.data.id } }) as Message;
+            const fileMessage = await sendMessageAction({ data: { projectId, body: `Shared a file: ${attachment.name}`, fileId: attachmentFileId } }) as Message;
             publishCommittedMessage(fileMessage);
             setMessages(previous => [...previous.filter(message => message.id !== fileMessage.id), { ...fileMessage, deliveryStatus: "sent" as const }].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
             void notifyMessageAction({ data: { messageId: fileMessage.id } }).catch(() => undefined);
+            attachmentFileId = null;
+            attachment = null;
           } catch (messageError) {
             attachmentShared = false;
-            const recordCleanup = await (supabase as any).from("project_files").delete().eq("id", fileRecord.data.id).eq("project_id", projectId);
+            const recordCleanup = await (supabase as any).from("project_files").delete().eq("id", attachmentFileId).eq("project_id", projectId);
             const storageCleanup = await supabase.storage.from("project-workroom-files").remove([attachment.path]);
             if (recordCleanup.error || storageCleanup.error) console.warn("[Muchera Connect] Meeting attachment rollback was incomplete.", recordCleanup.error, storageCleanup.error);
+            attachmentFileId = null;
+            attachment = null;
+            console.warn("[Muchera Connect] Meeting was saved, but its attachment message failed.", messageError);
           }
         }
       }
-      setNotice(attachment ? (attachmentShared ? "Meeting request and attachment sent. The file is now in the project conversation." : "Meeting request sent, but its attachment could not be shared. You can upload it in the conversation.") : rescheduleMeetingId ? "Reschedule request sent. The previous meeting has been cancelled and the studio will confirm the new time." : "Meeting request sent. The studio will confirm it and share joining details.");
-      setAgenda(""); setMeetingAttachment(null); setRescheduleMeetingId(null); setPreferredProvider("none"); setMeetingDialogOpen(false); onMeetingDialogClose?.(); await refresh().catch(() => undefined);
+
+      setNotice(attachmentShared && meetingAttachment
+        ? "Meeting request and attachment sent. The file is now in the project conversation."
+        : meetingAttachment
+          ? "Meeting request sent, but its attachment could not be shared. You can upload it in the conversation."
+          : rescheduleMeetingId
+            ? "Reschedule request sent. The previous meeting has been cancelled and the studio will confirm the new time."
+            : "Meeting request sent. The studio will confirm it and share joining details.");
+      setAgenda("");
+      setMeetingAttachment(null);
+      setRescheduleMeetingId(null);
+      setPreferredProvider("none");
+      setMeetingDialogOpen(false);
+      onMeetingDialogClose?.();
+      await refresh().catch(() => undefined);
+    } catch (requestError) {
+      if (attachmentFileId) {
+        const recordCleanup = await (supabase as any).from("project_files").delete().eq("id", attachmentFileId).eq("project_id", projectId);
+        if (recordCleanup.error) console.warn("[Muchera Connect] Meeting attachment record cleanup failed.", recordCleanup.error);
+      }
+      if (attachment) {
+        const storageCleanup = await supabase.storage.from("project-workroom-files").remove([attachment.path]);
+        if (storageCleanup.error) console.warn("[Muchera Connect] Meeting attachment storage cleanup failed.", storageCleanup.error);
+      }
+      setError(requestError instanceof Error ? requestError.message : "Meeting request failed. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   async function createZoomMeeting(meetingId: string) {
@@ -1014,7 +1067,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
             {quickAction === "status" && <div className="space-y-3"><div><h4 className="text-sm font-semibold">Update project status</h4><p className="mt-1 text-xs text-muted-foreground">This uses the existing studio-only project update workflow.</p></div>{statusProject.isLoading ? <p className="text-xs text-muted-foreground">Loading project status…</p> : statusProject.isError ? <p role="alert" className="text-xs text-destructive">Project status could not be loaded.</p> : statusProject.data && <form className="space-y-3" onSubmit={event => { event.preventDefault(); const parsed = projectUpdateInput.safeParse({ id: projectId, status: nextProjectStatus, progress_note: statusNote, delivery_files: deliveryFiles(statusProject.data.delivery_files), payment_stage: paymentStageSchema.safeParse(statusProject.data.payment_stage).data ?? "not_agreed" }); if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check the project update."); return; } statusMutation.mutate(parsed.data); }}><label className="block space-y-1 text-xs font-medium">Status<select className="h-10 w-full rounded-lg border border-line bg-background px-2 text-sm" value={nextProjectStatus} onChange={event => setNextProjectStatus(event.target.value)}>{projectStatuses.map(status => <option key={status} value={status}>{projectStatusLabels[status]}</option>)}</select></label><label className="block space-y-1 text-xs font-medium">Client-visible update<textarea className="min-h-20 w-full rounded-lg border border-line bg-background p-2 text-sm" maxLength={3000} value={statusNote} onChange={event => setStatusNote(event.target.value)} placeholder="Add a short progress update…" /></label><Button type="submit" size="sm" className="w-full" disabled={statusMutation.isPending}>{statusMutation.isPending ? "Saving…" : "Save status update"}</Button>{statusMutation.isError && <p role="alert" className="text-xs text-destructive">Status update failed. Please try again.</p>}</form>}</div>}
           </div>}
         </section>}
-        <section id="workroom-meetings" className="scroll-mt-24 rounded-xl border border-line bg-card p-4"><div className="flex flex-wrap items-center gap-2"><CalendarDays className="h-4 w-4"/><h3 className="font-semibold">Meetings</h3><Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => setMeetingDialogOpen(true)}><CalendarDays className="mr-2 h-4 w-4"/>Request meeting</Button></div><div className="mt-3 space-y-3">{upcoming.length ? upcoming.map(meeting => <article key={meeting.id} className="rounded-xl border border-line p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{meeting.title}</p><span className="rounded-full bg-muted px-2 py-1 text-[10px] capitalize">{meeting.status}</span></div><p className="mt-1 text-xs text-muted-foreground">{formatDate(meeting.starts_at)} · Africa/Nairobi</p>{meeting.agenda && <p className="mt-2 text-xs text-muted-foreground">{meeting.agenda}</p>}{meeting.meeting_url && meeting.status === "confirmed" && <a href={meeting.meeting_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-medium underline underline-offset-4"><Video className="mr-2 h-4 w-4"/>Join meeting</a>}{studio && meeting.status === "requested" && <div className="mt-3 space-y-3"><div className="space-y-1"><Label htmlFor={`meeting-provider-${meeting.id}`}>Video meeting platform</Label><select id={`meeting-provider-${meeting.id}`} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={meetingProviders[meeting.id] ?? meeting.meeting_provider ?? "zoom"} onChange={e => setMeetingProviders(v => ({ ...v, [meeting.id]: e.target.value as MeetingProvider }))}><option value="zoom">Zoom</option><option value="google_meet">Google Meet</option><option value="microsoft_teams">Microsoft Teams</option><option value="custom">Other meeting link</option></select></div>{(meetingProviders[meeting.id] ?? meeting.meeting_provider ?? "zoom") === "zoom" ? <div className="space-y-2"><p className="text-xs text-muted-foreground">Muchera will create the Zoom meeting and attach its join link automatically.</p><Button size="sm" disabled={busy} onClick={() => void createZoomMeeting(meeting.id)}><Video className="mr-2 h-4 w-4"/>Create Zoom meeting &amp; confirm</Button><div className="space-y-1"><Label htmlFor={`meeting-link-${meeting.id}`}>Or paste an existing Zoom link</Label><Input id={`meeting-link-${meeting.id}`} type="url" placeholder="https://zoom.us/j/…" value={meetingLinks[meeting.id] ?? ""} onChange={e => setMeetingLinks(v => ({ ...v, [meeting.id]: e.target.value }))} /></div></div> : <div className="space-y-2"><Label htmlFor={`meeting-link-${meeting.id}`}>{(meetingProviders[meeting.id] ?? "custom") === "google_meet" ? "Google Meet link" : (meetingProviders[meeting.id] ?? "custom") === "microsoft_teams" ? "Microsoft Teams link" : "Meeting link"}</Label><Input id={`meeting-link-${meeting.id}`} type="url" placeholder={(meetingProviders[meeting.id] ?? "custom") === "google_meet" ? "https://meet.google.com/…" : (meetingProviders[meeting.id] ?? "custom") === "microsoft_teams" ? "https://teams.microsoft.com/…" : "https://…"} value={meetingLinks[meeting.id] ?? ""} onChange={e => setMeetingLinks(v => ({ ...v, [meeting.id]: e.target.value }))} /><p className="text-xs text-muted-foreground">Paste the link created in your {((meetingProviders[meeting.id] ?? "custom") === "google_meet" ? "Google Meet" : (meetingProviders[meeting.id] ?? "custom") === "microsoft_teams" ? "Microsoft Teams" : "chosen meeting")} account. Automatic link creation for this provider is not connected yet.</p></div>}<div className="flex flex-wrap gap-2">{(meetingProviders[meeting.id] ?? meeting.meeting_provider ?? "zoom") !== "zoom" && <Button size="sm" disabled={busy} onClick={() => { const provider = meetingProviders[meeting.id] ?? meeting.meeting_provider ?? "zoom"; const link = meetingLinks[meeting.id]?.trim(); if (!link) { setError("Add the meeting link before confirming."); return; } try { const parsed = new URL(link); if (parsed.protocol !== "https:") throw new Error(); const host = parsed.hostname.toLowerCase(); const valid = provider === "google_meet" ? host === "meet.google.com" : provider === "microsoft_teams" ? host === "teams.microsoft.com" || host.endsWith(".teams.microsoft.com") || host === "teams.live.com" : true; if (!valid) { setError(provider === "google_meet" ? "Use a valid meet.google.com link." : provider === "microsoft_teams" ? "Use a valid Microsoft Teams meeting link." : "Use a secure HTTPS meeting link."); return; } } catch { setError("Enter a valid secure HTTPS meeting link."); return; } void updateMeetingStatus(meeting.id,"confirmed",link,provider); }}>Confirm meeting</Button>}{(meetingProviders[meeting.id] ?? meeting.meeting_provider ?? "zoom") === "zoom" && meetingLinks[meeting.id]?.trim() && <Button size="sm" variant="outline" disabled={busy} onClick={() => { const link = meetingLinks[meeting.id]?.trim() ?? ""; try { const parsed = new URL(link); if (parsed.protocol !== "https:" || !/(^|\.)zoom\.us$|(^|\.)zoom\.com$/i.test(parsed.hostname)) throw new Error(); } catch { setError("Use a valid secure Zoom link."); return; } void updateMeetingStatus(meeting.id,"confirmed",link,"zoom"); }}>Confirm existing Zoom link</Button>}<Button size="sm" variant="outline" disabled={busy} onClick={() => void updateMeetingStatus(meeting.id,"cancelled")}>Decline</Button></div></div>}{!studio && ["requested", "confirmed"].includes(meeting.status) && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => { setRescheduleMeetingId(meeting.id); setTitle(meeting.title); setAgenda(meeting.agenda); setPreferredProvider(meeting.meeting_provider ?? "none"); const toLocalInput = (value: string) => { const date = new Date(value); return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }; setStartsAt(toLocalInput(meeting.starts_at)); setEndsAt(toLocalInput(meeting.ends_at)); setMeetingDialogOpen(true); }}>Reschedule</Button><Button size="sm" variant="outline" onClick={() => void updateMeetingStatus(meeting.id,"cancelled")}>Cancel meeting</Button></div>}</article>) : <p className="text-sm text-muted-foreground">No upcoming meetings.</p>}</div></section>
+        <section id="workroom-meetings" className="scroll-mt-24 rounded-xl border border-line bg-card p-4"><div className="flex flex-wrap items-center gap-2"><CalendarDays className="h-4 w-4"/><h3 className="font-semibold">Meetings</h3><Button type="button" size="sm" variant="outline" className="ml-auto" onClick={() => setMeetingDialogOpen(true)}><CalendarDays className="mr-2 h-4 w-4"/>Request meeting</Button></div><div className="mt-3 space-y-3">{upcoming.length ? upcoming.map(meeting => <article key={meeting.id} className="rounded-xl border border-line p-3"><div className="flex items-center justify-between gap-2"><p className="text-sm font-semibold">{meeting.title}</p><span className="rounded-full bg-muted px-2 py-1 text-[10px] capitalize">{meeting.status}</span></div><p className="mt-1 text-xs text-muted-foreground">{formatDate(meeting.starts_at)} · Africa/Nairobi</p>{meeting.agenda && <p className="mt-2 text-xs text-muted-foreground">{meeting.agenda}</p>}{meeting.meeting_url && meeting.status === "confirmed" && <a href={meeting.meeting_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex text-sm font-medium underline underline-offset-4"><Video className="mr-2 h-4 w-4"/>Join meeting</a>}{studio && meeting.status === "requested" && <div className="mt-3 space-y-3"><div className="space-y-1"><Label htmlFor={`meeting-provider-${meeting.id}`}>Video meeting platform</Label><select id={`meeting-provider-${meeting.id}`} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm" value={meetingProviders[meeting.id] ?? meeting.meeting_provider ?? "zoom"} onChange={e => setMeetingProviders(v => ({ ...v, [meeting.id]: e.target.value as MeetingProvider }))}><option value="zoom">Zoom</option><option value="google_meet">Google Meet</option><option value="microsoft_teams">Microsoft Teams</option><option value="custom">Other meeting link</option></select></div>{(meetingProviders[meeting.id] ?? meeting.meeting_provider ?? "zoom") === "zoom" ? <div className="space-y-2"><p className="text-xs text-muted-foreground">Muchera will create the Zoom meeting and attach its join link automatically.</p><Button size="sm" disabled={busy} onClick={() => void createZoomMeeting(meeting.id)}><Video className="mr-2 h-4 w-4"/>Create Zoom meeting &amp; confirm</Button><div className="space-y-1"><Label htmlFor={`meeting-link-${meeting.id}`}>Or paste an existing Zoom link</Label><Input id={`meeting-link-${meeting.id}`} type="url" placeholder="https://zoom.us/j/…" value={meetingLinks[meeting.id] ?? ""} onChange={e => setMeetingLinks(v => ({ ...v, [meeting.id]: e.target.value }))} /></div></div> : <div className="space-y-2"><Label htmlFor={`meeting-link-${meeting.id}`}>{(meetingProviders[meeting.id] ?? "custom") === "google_meet" ? "Google Meet link" : (meetingProviders[meeting.id] ?? "custom") === "microsoft_teams" ? "Microsoft Teams link" : "Meeting link"}</Label><Input id={`meeting-link-${meeting.id}`} type="url" placeholder={(meetingProviders[meeting.id] ?? "custom") === "google_meet" ? "https://meet.google.com/…" : (meetingProviders[meeting.id] ?? "custom") === "microsoft_teams" ? "https://teams.microsoft.com/…" : "https://…"} value={meetingLinks[meeting.id] ?? ""} onChange={e => setMeetingLinks(v => ({ ...v, [meeting.id]: e.target.value }))} /><p className="text-xs text-muted-foreground">Paste the link created in your {((meetingProviders[meeting.id] ?? "custom") === "google_meet" ? "Google Meet" : (meetingProviders[meeting.id] ?? "custom") === "microsoft_teams" ? "Microsoft Teams" : "chosen meeting")} account. Automatic link creation for this provider is not connected yet.</p></div>}<div className="flex flex-wrap gap-2">{(meetingProviders[meeting.id] ?? meeting.meeting_provider ?? "zoom") !== "zoom" && <Button size="sm" disabled={busy} onClick={() => { const provider = meetingProviders[meeting.id] ?? meeting.meeting_provider ?? "zoom"; const link = meetingLinks[meeting.id]?.trim(); if (!link) { setError("Add the meeting link before confirming."); return; } try { const parsed = new URL(link); if (parsed.protocol !== "https:") throw new Error(); const host = parsed.hostname.toLowerCase(); const valid = provider === "google_meet" ? host === "meet.google.com" : provider === "microsoft_teams" ? host === "teams.microsoft.com" || host.endsWith(".teams.microsoft.com") || host === "teams.live.com" : true; if (!valid) { setError(provider === "google_meet" ? "Use a valid meet.google.com link." : provider === "microsoft_teams" ? "Use a valid Microsoft Teams meeting link." : "Use a secure HTTPS meeting link."); return; } } catch { setError("Enter a valid secure HTTPS meeting link."); return; } void updateMeetingStatus(meeting.id,"confirmed",link,provider); }}>Confirm meeting</Button>}{(meetingProviders[meeting.id] ?? meeting.meeting_provider ?? "zoom") === "zoom" && meetingLinks[meeting.id]?.trim() && <Button size="sm" variant="outline" disabled={busy} onClick={() => { const link = meetingLinks[meeting.id]?.trim() ?? ""; try { const parsed = new URL(link); if (parsed.protocol !== "https:" || !/(^|\.)zoom\.us$|(^|\.)zoom\.com$/i.test(parsed.hostname)) throw new Error(); } catch { setError("Use a valid secure Zoom link."); return; } void updateMeetingStatus(meeting.id,"confirmed",link,"zoom"); }}>Confirm existing Zoom link</Button>}<Button size="sm" variant="outline" disabled={busy} onClick={() => void updateMeetingStatus(meeting.id,"cancelled")}>Decline</Button></div></div>}{!studio && ["requested", "confirmed"].includes(meeting.status) && <div className="mt-3 flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={() => { setRescheduleMeetingId(meeting.id); setTitle(meeting.title); setAgenda(meeting.agenda); setPreferredProvider(meeting.meeting_provider ?? "none"); setStartsAt(formatNairobiDateTimeInput(meeting.starts_at)); setEndsAt(formatNairobiDateTimeInput(meeting.ends_at)); setMeetingDialogOpen(true); }}>Reschedule</Button><Button size="sm" variant="outline" onClick={() => void updateMeetingStatus(meeting.id,"cancelled")}>Cancel meeting</Button></div>}</article>) : <p className="text-sm text-muted-foreground">No upcoming meetings.</p>}</div></section>
         <div id="workroom-activity" className="scroll-mt-24"><ProjectActivityTimeline projectId={projectId} /></div>
        <section id="workroom-files" className="scroll-mt-24 rounded-xl border border-line/70 bg-card p-4"><div className="flex items-center gap-2"><Paperclip className="h-4 w-4"/><h3 className="font-semibold">Shared files</h3></div><label className="mt-3 flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-line bg-muted/20 p-4 text-center hover:bg-muted/40"><FileUp className="h-5 w-5"/><span className="mt-2 text-sm font-medium">Upload a project file</span><span className="mt-1 text-xs text-muted-foreground">PDF, images, ZIP, MP4, DOCX, XLSX or audio · 20 MB max</span><input id={`workroom-file-input-${projectId}`} type="file" className="sr-only" disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.webp,.zip,.mp4,.docx,.xlsx,.webm,.ogg,.m4a,.mp3" onChange={e => { void uploadFile(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label><div className="mt-3 space-y-2">{files.length ? files.map(file => <div key={file.id} className="flex items-center justify-between gap-3 rounded-lg border border-line p-3"><div className="min-w-0"><p className="truncate text-sm font-medium">{file.file_name}</p><p className="text-[10px] text-muted-foreground">{(file.size_bytes / 1024 / 1024).toFixed(1)} MB · {formatDate(file.created_at)}</p></div><Button size="sm" variant="outline" onClick={() => void downloadFile(file)}>Download</Button></div>) : <p className="text-sm text-muted-foreground">No shared files yet.</p>}</div></section>
             </div>
