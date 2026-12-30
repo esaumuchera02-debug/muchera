@@ -231,7 +231,7 @@
   }
   .mobile-bottom-nav__inner {
     display: grid !important;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: center;
     gap: 4px;
   }
@@ -3687,8 +3687,8 @@ body { min-width: 320px; }
 @media (max-width: 767px) {
   .client-portal:has(.connect-chat-open) .client-portal-topbar,
   .client-portal:has(.connect-chat-open) .client-portal-bottom-nav { display: none !important; }
-  .client-portal:has(.connect-chat-open) .client-portal-content { height: 100dvh; min-height: 0; overflow: hidden; }
-  .client-portal:has(.connect-chat-open) .client-workspace { display: flex; flex-direction: column; min-height: 0; padding: 0 !important; height: 100dvh; overflow: hidden; }
+  .client-portal:has(.connect-chat-open) .client-portal-content { height: 100svh; min-height: 0; overflow: hidden; }
+  .client-portal:has(.connect-chat-open) .client-workspace { display: flex; flex-direction: column; min-height: 0; padding: 0 !important; height: 100svh; overflow: hidden; }
   .client-portal:has(.connect-chat-open) .client-workspace-private-note { display: none !important; }
   .connect-chat-open { height: 100%; min-height: 0; overflow: hidden; }
   .connect-chat-open > div { height: 100%; border-radius: 0; box-shadow: none; }
@@ -3703,7 +3703,7 @@ body { min-width: 320px; }
   .admin-shell:has(.connect-chat-open) .admin-mobile-tabs { display: none !important; }
   .admin-shell:has(.connect-chat-open) > .admin-connect-workspace.is-connect-active {
     display: flex;
-    height: calc(100dvh - 4rem);
+    height: calc(100svh - 4rem);
     min-height: 0;
     flex-direction: column;
     overflow: hidden;
@@ -3767,9 +3767,9 @@ body { min-width: 320px; }
   .client-portal:has(.connect-chat-open) .client-portal-content,
   .client-portal:has(.connect-chat-open) .client-workspace,
   .connect-chat-open:not(.connect-chat-room) {
-    height: 100dvh !important;
+    height: 100svh !important;
     min-height: 0 !important;
-    max-height: 100dvh !important;
+    max-height: 100svh !important;
     overflow: hidden !important;
   }
   .connect-chat-open {
