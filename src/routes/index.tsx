@@ -1,7 +1,7 @@
 import { WrappedPromoBanner } from "@/components/site/WrappedPromoBanner";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Clapperboard, MessageCircle, Palette, Printer, Sparkles, Video } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Clapperboard, MessageCircle, Palette, Printer, Sparkles, Star, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/site/Reveal";
 import { SectionLabel } from "@/components/site/SectionLabel";
@@ -16,6 +16,7 @@ import { StudioContactDetails } from "@/components/site/StudioContactDetails";
 import { ProductMarquee } from "@/components/site/ProductMarquee";
 import { ConversionOffers } from "@/components/site/ConversionOffers";
 import { StatsBand } from "@/components/site/StatsBand";
+import { upworkReviews } from "@/lib/portfolio";
 import { studioProfileQuery } from "@/lib/studio-profile";
 
 export const Route = createFileRoute("/")({
@@ -152,6 +153,44 @@ function Home() {
       <ProductMarquee />
 
       <ConversionOffers />
+
+      <section className="origin-section border-y border-line bg-paper" aria-labelledby="homepage-client-feedback">
+        <div className="container-x py-12 sm:py-16">
+          <Reveal>
+            <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+              <div>
+                <p className="origin-eyebrow">CLIENT FEEDBACK / UPWORK</p>
+                <h2 id="homepage-client-feedback" className="mt-3 max-w-2xl font-display text-3xl sm:text-4xl">Good work is remembered.</h2>
+                <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">A real client review from Esau's freelance work, shared with its original rating and response.</p>
+              </div>
+              <a href="https://www.upwork.com/freelancers/~01693ddf17d4f92d84" target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline">View Upwork profile <ArrowUpRight className="h-4 w-4" /></a>
+            </div>
+          </Reveal>
+          {(() => {
+            const review = upworkReviews.find((item) => item.rating === 4 && item.response);
+            const average = upworkReviews.reduce((sum, item) => sum + item.rating, 0) / upworkReviews.length;
+            if (!review) return null;
+            return <div className="mt-7 grid gap-5 rounded-2xl border border-line bg-background p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-center">
+              <div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-sm font-semibold">{review.title}</span>
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold" aria-label={`${review.rating} out of 5 stars`}>{review.rating.toFixed(1)} <Star className="h-4 w-4 fill-current text-amber-500" /></span>
+                  <span className="text-xs text-muted-foreground">Upwork · {review.period}</span>
+                </div>
+                {review.quote && <blockquote className="mt-4 max-w-3xl font-display text-lg leading-relaxed">“{review.quote}”</blockquote>}
+                {review.response && <div className="mt-4 border-l-2 border-line pl-4"><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Esau's response</p><p className="mt-1 text-sm leading-relaxed text-muted-foreground">{review.response}</p></div>}
+              </div>
+              <div className="border-t border-line pt-4 lg:min-w-36 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                <p className="text-xs text-muted-foreground">Across {upworkReviews.length} displayed Upwork reviews</p>
+                <p className="mt-1 font-display text-3xl">{average.toFixed(1)}<span className="text-base text-muted-foreground"> / 5</span></p>
+                <div className="mt-2 flex gap-1 text-amber-500" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <Star key={i} className={`h-3.5 w-3.5 ${i < Math.round(average) ? "fill-current" : "opacity-25"}`} />)}</div>
+                <Link to="/work" className="mt-4 inline-flex items-center gap-1 text-xs font-semibold underline-offset-4 hover:underline">More client feedback <ArrowRight className="h-3.5 w-3.5" /></Link>
+              </div>
+            </div>;
+          })()}
+          <p className="mt-3 text-[11px] text-muted-foreground">Review text and ratings are reproduced from the Upwork feedback shown on our portfolio.</p>
+        </div>
+      </section>
 
       <section className="origin-section origin-services" id="services">
         <div className="container-x">
