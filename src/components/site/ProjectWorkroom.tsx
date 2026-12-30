@@ -348,6 +348,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       .select("id,project_id,sender_id,body,created_at,edited_at,deleted_at,kind,metadata")
       .eq("project_id", projectId)
       .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
       .limit(200);
     if (error) throw error;
     const messageRows = ((data ?? []) as Message[]).reverse();
@@ -369,8 +370,9 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       if (!oldest) return;
       const { data, error } = await (supabase as any).from("project_messages")
         .select("id,project_id,sender_id,body,created_at,edited_at,deleted_at,kind,metadata")
-        .eq("project_id", projectId).lt("created_at", oldest.created_at)
-        .order("created_at", { ascending: false }).limit(200);
+        .eq("project_id", projectId)
+        .or(`created_at.lt.${oldest.created_at},and(created_at.eq.${oldest.created_at},id.lt.${oldest.id})`)
+        .order("created_at", { ascending: false }).order("id", { ascending: false }).limit(200);
       if (error) throw error;
       const older = ((data ?? []) as Message[]).reverse();
       setHasOlderMessages(older.length === 200);
