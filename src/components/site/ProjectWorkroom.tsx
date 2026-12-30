@@ -988,7 +988,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   }
 
   const upcoming = useMemo(() => meetings.filter(m => m.status === "requested" || m.status === "confirmed"), [meetings]);
-  const nextConfirmedMeeting = useMemo(() => meetings.filter(meeting => meeting.status === "confirmed" && !!meeting.meeting_url && new Date(meeting.starts_at).getTime() >= Date.now()).sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0] ?? null, [meetings]);
+  const nextConfirmedMeeting = useMemo(() => meetings.filter(meeting => meeting.status === "confirmed" && !!meeting.meeting_url && new Date(meeting.ends_at).getTime() >= Date.now()).sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime())[0] ?? null, [meetings]);
   if (loading) return <section className="mt-6 rounded-2xl border border-line bg-card p-6" aria-busy="true"><p className="text-sm text-muted-foreground">Loading your secure workroom…</p></section>;
 
   return <section className={inbox ? "connect-chat-open connect-chat-room h-full w-full min-w-0 min-h-0" : "mt-6 space-y-4"} aria-label="Project workroom">
