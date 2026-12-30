@@ -28,7 +28,7 @@ export const reconcilePaymentAsAdmin = createServerFn({ method: "POST" })
       .eq("id", data.paymentId)
       .maybeSingle();
     if (error || !payment) throw new Error("Payment attempt could not be found.");
-    if (payment.status !== "pending") return { checked: false, status: payment.status };
+    if (payment.status !== "pending" && payment.status !== "paid") return { checked: false, status: payment.status };
     if (!payment.checkout_request_id) throw new Error("This payment has no Safaricom checkout reference; it needs manual investigation.");
 
     const { reconcilePayment } = await import("@/lib/mpesa.server");
