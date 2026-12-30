@@ -46,16 +46,21 @@ function AboutPage() {
     </section>
 
     <section className="container-x pb-16 sm:pb-20" aria-labelledby="about-founder">
-      <div className="grid gap-6 rounded-2xl border border-line bg-paper-2 p-6 sm:grid-cols-[1fr_auto] sm:items-center sm:p-9">
+      <div className="grid gap-6 rounded-2xl border border-line bg-paper-2 p-6 sm:grid-cols-[minmax(0,18rem)_1fr] sm:items-center sm:gap-10 sm:p-9">
+        <img
+          src="/muchera-modani.webp"
+          alt="Muchera Modani, Founder and Owner of MUCHERA ORIGIN"
+          width={480}
+          height={600}
+          loading="lazy"
+          decoding="async"
+          className="aspect-[4/5] w-full max-w-xs rounded-xl object-cover object-center"
+        />
         <div>
           <SectionLabel>The person behind the studio</SectionLabel>
           <h2 id="about-founder" className="mt-4 font-display text-3xl sm:text-4xl">Muchera Modani</h2>
           <p className="mt-2 text-sm font-semibold tracking-wide text-muted-foreground">Founder &amp; Owner, MUCHERA ORIGIN</p>
           <p className="mt-4 max-w-2xl leading-relaxed text-muted-foreground">MUCHERA ORIGIN is an independently founded creative studio, bringing design, professional printing and video production together in Nairobi.</p>
-        </div>
-        <div className="flex items-center gap-3 sm:justify-end">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-line bg-background font-display text-lg" aria-hidden="true">MM</span>
-          <span className="text-xs text-muted-foreground">Founder-led studio</span>
         </div>
       </div>
     </section>
