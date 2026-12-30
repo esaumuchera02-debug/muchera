@@ -230,10 +230,13 @@
     backdrop-filter: blur(22px) saturate(1.5);
   }
   .mobile-bottom-nav__inner {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    align-items: center;
+    display: flex !important;
+    align-items: stretch;
+    justify-content: space-between;
     gap: 4px;
+  }
+  .mobile-bottom-nav__inner > .mobile-bottom-nav__link {
+    flex: 1 1 0;
   }
   .mobile-bottom-nav__link {
     display: flex;
