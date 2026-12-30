@@ -976,7 +976,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
             </div>
           </div>
         </DialogContent>
-      </Dialog>}/aside>
+      </Dialog>}
     </div>
   </section>;
 }
