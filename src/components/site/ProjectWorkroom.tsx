@@ -75,6 +75,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   const [reactionPickerMessageId, setReactionPickerMessageId] = useState<string | null>(null);
   const [messageActionMenuMessageId, setMessageActionMenuMessageId] = useState<string | null>(null);
   const [activePinnedMessageIndex, setActivePinnedMessageIndex] = useState(0);
+  const [pendingPinnedMessageJump, setPendingPinnedMessageJump] = useState<string | null>(null);
   const reactionHoldTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [reactionBusyKeys, setReactionBusyKeys] = useState<Set<string>>(() => new Set());
   const [hasOlderMessages, setHasOlderMessages] = useState(false);
@@ -594,10 +595,41 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
 
   function jumpToMessage(messageId: string) {
     const target = document.getElementById(`connect-message-${messageId}`);
-    target?.scrollIntoView({ behavior: "smooth", block: "center" });
-    target?.classList.add("ring-2", "ring-teal-500/70");
-    window.setTimeout(() => target?.classList.remove("ring-2", "ring-teal-500/70"), 1400);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "center" });
+      target.classList.add("ring-2", "ring-teal-500/70");
+      window.setTimeout(() => target.classList.remove("ring-2", "ring-teal-500/70"), 1400);
+      return;
+    }
+
+    // Pinned messages can be older than the latest 200-message page.
+    // Fetch the exact project-scoped row so the pin remains a working shortcut.
+    void (async () => {
+      const { data, error } = await (supabase as any).from("project_messages")
+        .select("id,project_id,sender_id,body,created_at,edited_at,deleted_at,kind,metadata")
+        .eq("project_id", projectId)
+        .eq("id", messageId)
+        .maybeSingle();
+      if (error || !data) {
+        setError("That pinned message could not be loaded. It may have been deleted.");
+        return;
+      }
+      setMessages(previous => previous.some(message => message.id === messageId)
+        ? previous
+        : [...previous, data as Message].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()));
+      setPendingPinnedMessageJump(messageId);
+    })();
   }
+
+  useEffect(() => {
+    if (!pendingPinnedMessageJump) return;
+    const target = document.getElementById(`connect-message-${pendingPinnedMessageJump}`);
+    if (!target) return;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.classList.add("ring-2", "ring-teal-500/70");
+    window.setTimeout(() => target.classList.remove("ring-2", "ring-teal-500/70"), 1400);
+    setPendingPinnedMessageJump(null);
+  }, [messages, pendingPinnedMessageJump]);
 
   function handleMessageKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
