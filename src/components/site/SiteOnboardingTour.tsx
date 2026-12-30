@@ -54,9 +54,9 @@ export function SiteOnboardingTour() {
   const current = steps[step] ?? steps[0]!;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-[1px]" onClick={close}>
+    <div className="fixed inset-0 z-[100] flex min-h-[100dvh] items-start justify-center overflow-y-auto overscroll-contain bg-slate-950/60 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-[1px] sm:items-center" onClick={close}>
       {target && <div className="pointer-events-none fixed rounded-xl border-2 border-primary shadow-[0_0_0_9999px_rgba(2,6,23,.42),0_0_0_5px_rgba(255,255,255,.8)]" style={{ top: target.top - 6, left: target.left - 6, width: target.width + 12, height: target.height + 12 }} />}
-      <section role="dialog" aria-modal="true" aria-labelledby="muchera-tour-title" onClick={(event) => event.stopPropagation()} className="relative z-[2] my-auto w-full max-w-[350px] max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-white/15 bg-background p-5 text-foreground shadow-2xl sm:p-6">
+      <section role="dialog" aria-modal="true" aria-labelledby="muchera-tour-title" onClick={(event) => event.stopPropagation()} className="relative z-[2] my-auto w-full max-w-[350px] max-h-[calc(100dvh-2rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] overflow-y-auto rounded-2xl border border-white/15 bg-background p-5 text-foreground shadow-2xl sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <span className="text-[11px] font-bold uppercase tracking-[.16em] text-muted-foreground">Muchera Origin · Guided tour</span>
           <button type="button" onClick={close} className="shrink-0 rounded-full p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground" aria-label="Close tour"><X className="h-4 w-4" /></button>
