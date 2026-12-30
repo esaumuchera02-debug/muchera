@@ -11,7 +11,7 @@ import { ServiceSearch } from "./ServiceSearch";
 
 const headerLinks = navLinks.filter((l) => l.to !== "/projects");
 const mobileServiceLinks = [
-  { to: "/services", label: "Print" },
+  { to: "/services/printing", label: "Print" },
   { to: "/services/motion", label: "Motion" },
   { to: "/services/design", label: "Design" },
 ] as const;
