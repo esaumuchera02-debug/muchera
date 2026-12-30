@@ -110,5 +110,87 @@ export const createZoomProjectMeeting = createServerFn({ method: "POST" })
       throw new Error("Zoom created the call, but Muchera could not save it to the project. Refresh before retrying.");
     }
 
-    return { confirmed: true, joinUrl: zoomMeeting.join_url };
+    // The meeting is now confirmed in the database. Email failures must never
+    // roll back that confirmation or prompt the admin to create a duplicate Zoom call.
+    let notificationEmail: "sent" | "partial" | "failed" | "skipped" = "skipped";
+    try {
+      const { data: project, error: projectError } = await (context.supabase as any)
+        .from("client_projects")
+        .select("id,title,contact_name,contact_email")
+        .eq("id", meeting.project_id)
+        .maybeSingle();
+
+      if (projectError || !project) {
+        console.error("[Muchera Connect] Meeting confirmed, but project details for email could not be loaded:", {
+          code: projectError?.code ?? "NO_PROJECT",
+        });
+        notificationEmail = "failed";
+      } else {
+        const adminEmail = process.env["ADMIN_NOTIFICATION_EMAIL"]?.trim() || "mucheramodani@outlook.com";
+        const clientEmail = typeof project.contact_email === "string" ? project.contact_email.trim() : "";
+        const timezone = meeting.timezone || "Africa/Nairobi";
+        const meetingDate = new Intl.DateTimeFormat("en-KE", {
+          timeZone: timezone,
+          dateStyle: "full",
+          timeStyle: "short",
+        }).format(startsAt) + " (" + timezone + ")";
+        const { sendTemplateEmail } = await import("./email-templates/send-email");
+        const recipients = [
+          {
+            to: adminEmail,
+            role: "studio" as const,
+            name: "Muchera studio",
+            projectUrl: "https://muchera.co.ke/admin?tab=meetings",
+            key: "studio",
+          },
+          ...(clientEmail ? [{
+            to: clientEmail,
+            role: "client" as const,
+            name: project.contact_name || "there",
+            projectUrl: "https://muchera.co.ke/projects/" + project.id,
+            key: "client",
+          }] : []),
+        ];
+        const results = await Promise.allSettled(recipients.map(recipient =>
+          sendTemplateEmail("project-meeting-confirmed", recipient.to, {
+            idempotencyKey: "project-meeting-confirmed:" + meeting.id + ":" + recipient.key,
+            templateData: {
+              name: recipient.name,
+              title: meeting.title || project.title,
+              reference: project.id.slice(0, 8),
+              meetingDate,
+              duration,
+              timezone,
+              joinUrl: zoomMeeting.join_url,
+              projectUrl: recipient.projectUrl,
+              recipientRole: recipient.role,
+            },
+          }),
+        ));
+        const delivered = results.filter(result => result.status === "fulfilled" && result.value.sent).length;
+        const failed = results.length - delivered;
+        notificationEmail = failed === 0 ? "sent" : delivered > 0 ? "partial" : "failed";
+        results.forEach((result, index) => {
+          if (result.status === "rejected") {
+            console.error("[Muchera Connect] Meeting confirmed, but notification email failed:", {
+              recipient: recipients[index]?.key,
+              errorType: result.reason instanceof Error ? result.reason.name : "unknown",
+            });
+          } else if (!result.value.sent) {
+            console.warn("[Muchera Connect] Meeting email recipient was suppressed:", recipients[index]?.key);
+          }
+        });
+        if (!clientEmail) {
+          console.warn("[Muchera Connect] Meeting confirmed, but the project has no client contact email.");
+          notificationEmail = delivered > 0 ? "partial" : "failed";
+        }
+      }
+    } catch (error) {
+      console.error("[Muchera Connect] Meeting confirmed, but email notification processing failed:", {
+        errorType: error instanceof Error ? error.name : "unknown",
+      });
+      notificationEmail = "failed";
+    }
+
+    return { confirmed: true, joinUrl: zoomMeeting.join_url, notificationEmail };
   });
