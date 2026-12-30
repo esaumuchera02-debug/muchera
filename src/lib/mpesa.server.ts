@@ -438,30 +438,30 @@ export async function handleStkCallback(payload: any) {
   if (quickOfferError) console.error("[CUSTOM OFFER STK] Could not inspect quick-checkout payment ledger.", { databaseCode: quickOfferError.code ?? "unknown" });
   if (quickOfferPayment) {
     if (quickOfferPayment.status === "paid") return backfillReceipt("sale", quickOfferPayment, callback);
-    if (quickOfferPayment.status !== "pending" || String(callback.MerchantRequestID ?? "") !== String(quickOfferPayment.merchant_request_id ?? "")) return;
+    if (quickOfferPayment.status !== "pending") return;
     let verifiedQuickOffer: Awaited<ReturnType<typeof verifyStkPayment>>;
     try {
-      verifiedQuickOffer = await verifyStkPayment(checkoutId);
+      verifiedQuickOffer = await verifyStkPayment(checkoutId, quickOfferPayment.merchant_request_id);
     } catch (error) {
       console.error("[CUSTOM OFFER STK] Safaricom status query failed.", { reason: error instanceof Error ? error.message.slice(0, 240) : "Unknown Daraja error" });
       throw error;
     }
-    if (String(verifiedQuickOffer.ResultCode) !== "0") {
-      if (isTerminalSafaricomFailure(verifiedQuickOffer.ResultCode)) await failPayment("sale", quickOfferPayment, verifiedQuickOffer);
+    if (isTerminalSafaricomFailure(verifiedQuickOffer.ResultCode)) {
+      await failPayment("sale", quickOfferPayment, verifiedQuickOffer);
       return;
     }
-    const quickItems = callback.CallbackMetadata?.Item ?? [];
-    const quickField = (name: string) => quickItems.find((item: any) => item.Name === name)?.Value;
-    const quickAmount = Number(quickField("Amount"));
-    const quickPhone = String(quickField("PhoneNumber") ?? "");
-    const quickReceipt = String(quickField("MpesaReceiptNumber") ?? "");
-    if (!quickReceipt || quickAmount !== Number(quickOfferPayment.amount) || quickPhone !== quickOfferPayment.phone) {
-      const reason = !quickReceipt ? "Safaricom callback did not include an M-PESA receipt number." : quickAmount !== Number(quickOfferPayment.amount) ? "Callback amount did not match the requested amount." : "Callback phone number did not match the STK phone number.";
-      console.error("[CUSTOM OFFER STK] Callback verification mismatch:", { checkoutId, reason, quickAmount, expectedAmount: quickOfferPayment.amount,  });
-      await db.from("custom_offer_sale_payments").update({ result_description: reason, updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
+    const evidence = validateSuccessfulStkEvidence({
+      checkoutRequestId: checkoutId,
+      merchantRequestId: quickOfferPayment.merchant_request_id,
+      amount: Number(quickOfferPayment.amount),
+      phone: String(quickOfferPayment.phone),
+    }, parsedCallback, verifiedQuickOffer);
+    if (!evidence.valid) {
+      console.warn("[CUSTOM OFFER STK] Verified transaction evidence did not match the pending payment.", { paymentId: quickOfferPayment.id, reason: evidence.reason });
+      await db.from("custom_offer_sale_payments").update({ result_description: evidence.reason, updated_at: new Date().toISOString() }).eq("id", quickOfferPayment.id).eq("status", "pending");
       return;
     }
-    await settlePayment("sale", quickOfferPayment, quickReceipt);
+    await settlePayment("sale", quickOfferPayment, evidence.receipt);
     return;
   }
   const { data: payment, error } = await db.from("project_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
@@ -471,36 +471,23 @@ export async function handleStkCallback(payload: any) {
     if (printError || !printPayment) {
       const { data: offerPayment, error: offerError } = await db.from("custom_offer_payments").select("*").eq("checkout_request_id", checkoutId).maybeSingle();
       if (offerError || !offerPayment || offerPayment.status !== "pending") return;
-      if (String(callback.MerchantRequestID ?? "") !== String(offerPayment.merchant_request_id ?? "")) return;
-      const verifiedOfferPayment = await verifyStkPayment(checkoutId);
-      if (String(verifiedOfferPayment.ResultCode) !== "0") {
-        await db.from("custom_offer_payments").update({ status: "failed", result_code: String(verifiedOfferPayment.ResultCode), result_description: String(verifiedOfferPayment.ResultDesc || "Safaricom did not confirm the payment."), updated_at: new Date().toISOString() }).eq("id", offerPayment.id).eq("status", "pending");
+      const verifiedOfferPayment = await verifyStkPayment(checkoutId, offerPayment.merchant_request_id);
+      if (isTerminalSafaricomFailure(verifiedOfferPayment.ResultCode)) {
+        await failPayment("offer", offerPayment, verifiedOfferPayment);
         return;
       }
-      const offerItems = callback.CallbackMetadata?.Item ?? [];
-      const offerField = (name: string) => offerItems.find((item: any) => item.Name === name)?.Value;
-      const offerAmount = Number(offerField("Amount"));
-      const offerPhone = String(offerField("PhoneNumber") ?? "");
-      const offerReceipt = String(offerField("MpesaReceiptNumber") ?? "");
-      if (!offerReceipt || offerAmount !== Number(offerPayment.amount) || offerPhone !== offerPayment.phone) return;
-      const { data: confirmed, error: confirmError } = await db.from("custom_offer_payments").update({
-        status: "paid", mpesa_receipt: offerReceipt, result_code: "0", result_description: "Payment confirmed by Safaricom STK query", paid_at: new Date().toISOString(), updated_at: new Date().toISOString(),
-      }).eq("id", offerPayment.id).eq("status", "pending").select("id").maybeSingle();
-      if (confirmError || !confirmed) return;
-      const { data: offer } = await db.from("custom_offers").select("id,offer_number,client_name,client_email,total_amount,status").eq("id", offerPayment.offer_id).maybeSingle();
-      if (!offer) return;
-      const { data: paidRows } = await db.from("custom_offer_payments").select("amount").eq("offer_id", offer.id).eq("status", "paid");
-      const paidTotal = (paidRows ?? []).reduce((sum: number, row: any) => sum + Number(row.amount), 0);
-      await db.from("custom_offers").update({ status: paidTotal >= Number(offer.total_amount) ? "paid" : "partially_paid", updated_at: new Date().toISOString() }).eq("id", offer.id).in("status", ["accepted", "partially_paid", "paid", "expired"]);
-      if (offer.client_email) {
-        try {
-          const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-          await sendTemplateEmail("project-update", offer.client_email, {
-            idempotencyKey: "custom-offer-payment:" + offerPayment.id,
-            templateData: { name: offer.client_name || "there", title: offer.offer_number, reference: offer.offer_number, status: "M-PESA payment confirmed", note: "We have confirmed your payment of KES " + offerAmount.toLocaleString("en-KE") + ". M-PESA receipt: " + offerReceipt + ". Total received: KES " + paidTotal.toLocaleString("en-KE") + " of KES " + Number(offer.total_amount).toLocaleString("en-KE") + ".", updatedAt: new Date().toLocaleString("en-KE", { timeZone: "Africa/Nairobi", dateStyle: "medium", timeStyle: "short" }) + " EAT" },
-          });
-        } catch (emailError) { console.error("[CUSTOM OFFER EMAIL] Payment receipt failed.", { errorType: emailError instanceof Error ? emailError.name : "unknown" }); }
+      const evidence = validateSuccessfulStkEvidence({
+        checkoutRequestId: checkoutId,
+        merchantRequestId: offerPayment.merchant_request_id,
+        amount: Number(offerPayment.amount),
+        phone: String(offerPayment.phone),
+      }, parsedCallback, verifiedOfferPayment);
+      if (!evidence.valid) {
+        console.warn("[CUSTOM OFFER PAYMENT] Verified transaction evidence did not match the pending payment.", { paymentId: offerPayment.id, reason: evidence.reason });
+        await db.from("custom_offer_payments").update({ result_description: evidence.reason, updated_at: new Date().toISOString() }).eq("id", offerPayment.id).eq("status", "pending");
+        return;
       }
+      await settlePayment("offer", offerPayment, evidence.receipt);
       return;
     }
     if (printPayment.status === "paid") return backfillReceipt("print", printPayment, callback);
@@ -552,17 +539,21 @@ export async function handleStkCallback(payload: any) {
     return;
   }
   if (payment.status !== "pending") return;
-  if (String(callback.MerchantRequestID ?? "") !== String(payment.merchant_request_id ?? "")) return;
-  const verified = await verifyStkPayment(checkoutId);
-  if (String(verified.ResultCode) !== "0") {
-    if (isTerminalSafaricomFailure(verified.ResultCode)) await failPayment("project", payment, verified);
+  const verified = await verifyStkPayment(checkoutId, payment.merchant_request_id);
+  if (isTerminalSafaricomFailure(verified.ResultCode)) {
+    await failPayment("project", payment, verified);
     return;
   }
-  const items = callback.CallbackMetadata?.Item ?? [];
-  const field = (name: string) => items.find((item: any) => item.Name === name)?.Value;
-  const amount = Number(field("Amount"));
-  const phone = String(field("PhoneNumber") ?? "");
-  const receipt = String(field("MpesaReceiptNumber") ?? "");
-  if (!receipt || amount !== Number(payment.amount) || phone !== payment.phone) return;
-  await settlePayment("project", payment, receipt);
+  const evidence = validateSuccessfulStkEvidence({
+    checkoutRequestId: checkoutId,
+    merchantRequestId: payment.merchant_request_id,
+    amount: Number(payment.amount),
+    phone: String(payment.phone),
+  }, parsedCallback, verified);
+  if (!evidence.valid) {
+    console.warn("[M-PESA callback] Verified project payment evidence did not match the pending payment.", { paymentId: payment.id, reason: evidence.reason });
+    await db.from("project_payments").update({ result_description: evidence.reason, updated_at: new Date().toISOString() }).eq("id", payment.id).eq("status", "pending");
+    return;
+  }
+  await settlePayment("project", payment, evidence.receipt);
 }
