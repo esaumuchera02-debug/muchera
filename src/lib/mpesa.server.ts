@@ -281,6 +281,52 @@ async function sendPrintReceipt(printPayment: any, receipt: string | null) {
     }
 }
 
+/** Replays idempotent business-state updates for a ledger row already verified as paid. */
+async function syncPaidPaymentState(ledger: Exclude<PaymentLedger, "print">, payment: any) {
+  const now = new Date().toISOString();
+
+  if (ledger === "project") {
+    const { data: paidPayments, error: paidPaymentsError } = await db.from("project_payments")
+      .select("payment_type").eq("project_id", payment.project_id).eq("status", "paid");
+    if (paidPaymentsError) throw new Error("Paid M-PESA payment is recorded, but project payment stages could not be checked.");
+    const paymentStage = (paidPayments ?? []).some((row: any) => row.payment_type === "balance" || row.payment_type === "full")
+      ? "settled"
+      : (paidPayments ?? []).some((row: any) => row.payment_type === "deposit") ? "funded" : null;
+    if (!paymentStage) return;
+    const { error: projectUpdateError } = await db.from("client_projects")
+      .update({ payment_stage: paymentStage }).eq("id", payment.project_id);
+    if (projectUpdateError) throw new Error("M-PESA payment is recorded, but the project payment stage could not be synchronized.");
+    return;
+  }
+
+  if (ledger === "sale") {
+    const { data: sale, error: saleError } = await db.from("custom_offer_sales")
+      .update({ status: "paid", paid_at: payment.paid_at || now, updated_at: now })
+      .eq("id", payment.sale_id).eq("status", "pending_payment").select("id").maybeSingle();
+    if (saleError) throw new Error("M-PESA payment is recorded, but the custom offer sale could not be marked paid: " + saleError.message);
+    if (sale) return;
+    const { data: existingSale, error: existingSaleError } = await db.from("custom_offer_sales")
+      .select("id,status").eq("id", payment.sale_id).maybeSingle();
+    if (existingSaleError || existingSale?.status !== "paid") {
+      throw new Error("M-PESA payment is recorded, but the linked custom offer sale is not marked paid.");
+    }
+    return;
+  }
+
+  const { data: offer, error: offerError } = await db.from("custom_offers")
+    .select("id,total_amount").eq("id", payment.offer_id).maybeSingle();
+  if (offerError || !offer) throw new Error("M-PESA payment is recorded, but the linked custom offer could not be loaded.");
+  const { data: paidRows, error: paidError } = await db.from("custom_offer_payments")
+    .select("amount").eq("offer_id", offer.id).eq("status", "paid");
+  if (paidError) throw new Error("M-PESA payment is recorded, but the custom offer balance could not be calculated.");
+  const paidTotal = (paidRows ?? []).reduce((sum: number, row: any) => sum + Number(row.amount), 0);
+  const { error: offerUpdateError } = await db.from("custom_offers").update({
+    status: paidTotal >= Number(offer.total_amount) ? "paid" : "partially_paid",
+    updated_at: now,
+  }).eq("id", offer.id).in("status", ["accepted", "partially_paid", "paid", "expired"]);
+  if (offerUpdateError) throw new Error("M-PESA payment is recorded, but the custom offer balance could not be synchronized.");
+}
+
 /** Marks a pending attempt paid. Only the caller that wins the update runs the follow-up work. */
 async function settlePayment(ledger: PaymentLedger, payment: any, receipt: string | null) {
   const now = new Date().toISOString();
@@ -322,27 +368,21 @@ async function settlePayment(ledger: PaymentLedger, payment: any, receipt: strin
   }).eq("id", payment.id).eq("status", "pending").select("id").maybeSingle();
   if (error || !updated) return;
 
+  await syncPaidPaymentState(ledger, { ...payment, status: "paid", mpesa_receipt: receipt, paid_at: now });
+
   if (ledger === "project") {
-    await db.from("client_projects").update({ payment_stage: payment.payment_type === "deposit" ? "funded" : "settled" }).eq("id", payment.project_id);
     await sendVerifiedPaymentReceipt({ ...payment, status: "paid", mpesa_receipt: receipt, paid_at: now, receipt_email_status: "pending" });
   } else if (ledger === "sale") {
-    const { data: sale, error: saleError } = await db.from("custom_offer_sales").update({ status: "paid", paid_at: now, updated_at: now }).eq("id", payment.sale_id).eq("status", "pending_payment").select("*").maybeSingle();
-    if (saleError) throw new Error("M-PESA was confirmed but the custom offer sale could not be marked paid: " + saleError.message);
-    if (sale) {
-      const { sendCustomOfferReceiptEmail } = await import("./custom-offer-receipt.server");
-      await sendCustomOfferReceiptEmail(sale, receipt);
-    }
+    const { data: sale, error: saleError } = await db.from("custom_offer_sales").select("*").eq("id", payment.sale_id).maybeSingle();
+    if (saleError || !sale) throw new Error("M-PESA was confirmed but the paid custom offer sale could not be loaded.");
+    const { sendCustomOfferReceiptEmail } = await import("./custom-offer-receipt.server");
+    await sendCustomOfferReceiptEmail(sale, receipt);
   } else if (ledger === "offer") {
     const { data: offer, error: offerError } = await db.from("custom_offers").select("id,offer_number,client_name,client_email,total_amount").eq("id", payment.offer_id).maybeSingle();
     if (offerError || !offer) throw new Error("M-PESA was confirmed but the linked custom offer could not be loaded.");
     const { data: paidRows, error: paidError } = await db.from("custom_offer_payments").select("amount").eq("offer_id", offer.id).eq("status", "paid");
     if (paidError) throw new Error("M-PESA was confirmed but the custom offer balance could not be calculated.");
     const paidTotal = (paidRows ?? []).reduce((sum: number, row: any) => sum + Number(row.amount), 0);
-    const { error: offerUpdateError } = await db.from("custom_offers").update({
-      status: paidTotal >= Number(offer.total_amount) ? "paid" : "partially_paid",
-      updated_at: now,
-    }).eq("id", offer.id).in("status", ["accepted", "partially_paid", "paid", "expired"]);
-    if (offerUpdateError) throw new Error("M-PESA was confirmed but the custom offer balance could not be updated.");
     if (offer.client_email) {
       try {
         const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
