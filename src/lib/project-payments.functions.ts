@@ -78,7 +78,7 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
           },
         });
       } catch (emailError) {
-        console.error("[Payment request email] Could not notify client:", emailError);
+        console.error("[Payment request email] Could not notify client.", { errorType: emailError instanceof Error ? emailError.name : "unknown" });
       }
       return { requested: true, amount, phone };
     } catch (error) {
