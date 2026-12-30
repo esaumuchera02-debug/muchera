@@ -51,7 +51,7 @@ export function ServicesCatalog() {
         <div className="grid gap-4 md:grid-cols-3">
           {([
             { key: "design", label: "01 / DESIGN STUDIO", to: "/services/design" as const, detail: "Identity, graphic design & digital experiences." },
-            { key: "printing", label: "02 / PRINT STUDIO", to: "/services" as const, detail: "Business printing, documents & finishing." },
+            { key: "printing", label: "02 / PRINT STUDIO", to: "/services/printing" as const, detail: "Business printing, documents & finishing." },
             { key: "motion", label: "03 / MOTION STUDIO", to: "/services/motion" as const, detail: "Video editing, short-form & motion." },
           ] as const).map((studio, index) => {
             const department = departments[studio.key];
@@ -69,7 +69,7 @@ export function ServicesCatalog() {
         </div>
       </div>
     </section>
-    <section className="border-t border-line bg-paper" aria-labelledby="catalog-brief-heading"><div className="catalog-container flex flex-col justify-between gap-5 py-6 sm:flex-row sm:items-center"><div><h2 id="catalog-brief-heading" className="flex items-center gap-2 text-lg font-semibold"><Sparkles className="h-5 w-5 shrink-0 text-service-accent" />Have an idea, but not a brief?</h2><p className="mt-2 max-w-xl text-sm text-muted-foreground">Find the right studio service and get an AI-drafted project brief. Scope and pricing are confirmed with Muchera.</p></div><Button asChild variant="brand" size="pill" className="h-auto min-h-11 shrink-0 whitespace-normal py-3"><Link to="/contact" hash="project-brief">Draft my project brief <ArrowRight /></Link></Button></div></section>
+    <section className="border-t border-line bg-paper" aria-labelledby="catalog-brief-heading"><div className="catalog-container flex flex-col justify-between gap-5 py-6 sm:flex-row sm:items-center"><div><h2 id="catalog-brief-heading" className="flex items-center gap-2 text-lg font-semibold"><Sparkles className="h-5 w-5 shrink-0 text-service-accent" />Have an idea, but not a brief?</h2><p className="mt-2 max-w-xl text-sm text-muted-foreground">Find the right studio service and get an AI-drafted project brief. Scope and pricing are confirmed with Muchera.</p></div><Button asChild variant="brand" size="pill" className="h-auto min-h-11 shrink-0 whitespace-normal py-3"><Link to="/start-project">Draft my project brief <ArrowRight /></Link></Button></div></section>
     <ConversionOffers />
     
     <section id="catalog-list" className="catalog-container scroll-mt-32 pb-12 pt-8"><div className="mb-7 flex flex-col justify-between gap-3 border-b border-line pb-5 sm:flex-row sm:items-end"><div><p className="catalog-kicker">THE SERVICE DIRECTORY</p><h2 className="mt-2 text-2xl font-bold sm:text-3xl">Explore what we create</h2></div><p className="max-w-md text-sm leading-relaxed text-muted-foreground">Filter by category or search for a specific service. Open any service to see details, options and how to enquire.</p></div><p role="status" className="mb-6 text-sm text-muted-foreground">{resultCount} {resultCount === 1 ? "service" : "services"}{query.trim() ? ` matching “${query.trim()}”` : ""}</p>{!resultCount && <div className="py-10"><h2 className="text-xl font-semibold">No matching services</h2><Button variant="brand-outline" className="mt-5" onClick={() => {setQuery("");setActive("All");}}>Clear filters</Button></div>}
