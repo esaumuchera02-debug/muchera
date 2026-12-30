@@ -1847,14 +1847,11 @@ body:has(.admin-shell) { padding-bottom: 0; }
   }
   .admin-mobile-tabs .admin-mobile-tab-icon > .connect-unread-badge {
     position: absolute;
-    top: -0.38rem;
-    right: -0.58rem;
+    top: -0.28rem;
+    right: -0.42rem;
     z-index: 1;
-    min-width: 1.1rem;
-    height: 1.1rem;
-    padding-inline: 0.22rem;
     white-space: nowrap;
-    box-shadow: 0 0 0 2px var(--admin-raised);
+    box-shadow: 0 0 0 1px var(--admin-raised);
   }
   .admin-tabs { display: none; }
   .admin-topbar-inner { min-height: 3.9rem; }
@@ -3671,7 +3668,6 @@ body { min-width: 320px; }
     text-decoration: none;
   }
   .admin-mobile-tabs > * { position: relative; }
-  .admin-mobile-tabs .admin-tab-count { position: absolute; top: .15rem; right: calc(50% - 1.15rem); }
   .admin-mobile-tabs > *[aria-current="page"] { color: var(--admin-accent); background: var(--admin-accent-soft); }
   .admin-shell > .mx-auto { padding-bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
 }
@@ -4083,7 +4079,7 @@ html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#07
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 2px var(--paper, #fff);
+  box-shadow: 0 0 0 1px var(--paper, #fff);
   animation: connect-unread-pop 220ms cubic-bezier(.2,.8,.2,1) both;
 }
 .mobile-bottom-nav__icon > .connect-unread-badge {
@@ -4212,7 +4208,7 @@ html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#07
 }
 .connect-unread-badge {
   background: var(--service-accent);
-  color: #ffffff;
+  color: #ffffff !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .origin-service-card,
@@ -4225,7 +4221,6 @@ html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#07
 
 /* Keep the accent readable in dark mode and prevent older high-specificity
    homepage overrides from reintroducing large teal headline treatments. */
-:root.dark .connect-unread-badge { color: #050505; }
 html:not(.dark) .origin-title em,
 html:not(.dark) .origin-section-heading h2 span,
 html:not(.dark) .origin-products-head h2 span,
