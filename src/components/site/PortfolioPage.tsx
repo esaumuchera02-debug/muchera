@@ -1,3 +1,4 @@
+import { PRIVATE_LINK_REFRESH_MS, PRIVATE_LINK_TTL_SECONDS } from "@/lib/private-links";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,8 +31,8 @@ export function PortfolioPage() {
         const imagePath = typeof row["image_url"] === "string" ? row["image_url"] : null;
         const videoPath = typeof row["video_url"] === "string" ? row["video_url"] : null;
         const [imageResult, videoResult] = await Promise.all([
-          imagePath ? supabase.storage.from("portfolio-media").createSignedUrl(imagePath, 3600) : Promise.resolve({ data: null }),
-          videoPath ? supabase.storage.from("portfolio-media").createSignedUrl(videoPath, 3600) : Promise.resolve({ data: null }),
+          imagePath ? supabase.storage.from("portfolio-media").createSignedUrl(imagePath, PRIVATE_LINK_TTL_SECONDS) : Promise.resolve({ data: null }),
+          videoPath ? supabase.storage.from("portfolio-media").createSignedUrl(videoPath, PRIVATE_LINK_TTL_SECONDS) : Promise.resolve({ data: null }),
         ]);
         return {
           ...row,
@@ -41,6 +42,7 @@ export function PortfolioPage() {
       }));
     },
     staleTime: 60_000,
+    refetchInterval: PRIVATE_LINK_REFRESH_MS,
   });
   const allProjects = useMemo(() => {
     const rows = remoteProjects.data ?? [];

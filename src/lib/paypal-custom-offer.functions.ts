@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { isOfferPayable } from "./custom-offer-eligibility";
 
 async function hashToken(token: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
@@ -121,6 +122,13 @@ export const capturePayPalCustomOfferCheckout = createServerFn({ method: "POST" 
     }
     if (providerOrder.status !== "COMPLETED" && providerOrder.status !== "APPROVED") {
       throw new Error("PayPal still shows this checkout as active. Complete it or check again later; do not start another payment.");
+    }
+    // APPROVED means no money has moved yet, so an expired or closed offer must not be charged.
+    if (providerOrder.status === "APPROVED" && !isOfferPayable(offer)) {
+      await db.from("paypal_payment_sessions")
+        .update({ status: "expired", updated_at: new Date().toISOString() })
+        .eq("id", session.id).in("status", ["created", "approved"]);
+      throw new Error("This offer is no longer open for payment, so you have not been charged. Contact the studio.");
     }
     const capture = providerOrder.status === "COMPLETED" ? providerOrder : await capturePayPalOrder(session.paypal_order_id);
     const purchase = capture.purchase_units?.[0];
