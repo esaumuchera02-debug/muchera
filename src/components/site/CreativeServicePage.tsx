@@ -19,7 +19,8 @@ export function CreativeServicePage({ service }: { service: StudioService }) {
   const whatsapp = `${contact.whatsapp}?text=${encodeURIComponent(`Hi Muchera, I'd like a quote for ${service.name}.`)}`;
   const price = priceFor(service.department, service.slug);
   const startingPrice = price?.options[0]?.amount;
-  const priceLabel = startingPrice !== undefined ? `From KSh ${startingPrice.toLocaleString("en-KE")}` : "Custom quote";
+  const priceLabel = service.slug === "ugc-video-content" ? "Quote on brief" : startingPrice !== undefined ? `From KSh ${startingPrice.toLocaleString("en-KE")}` : "Custom quote";
+  const priceHeading = service.slug === "ugc-video-content" ? "Pricing" : "Starting price";
   return <div className="print-page creative-service-page bg-paper-2 pb-40">
     <div className="catalog-container pt-8">
       <nav className="flex flex-wrap gap-2 text-xs text-muted-foreground" aria-label="Breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/services">Services</Link><span>›</span><Link to={design ? "/services/design" : "/services/motion"}>{departmentLabel}</Link><span>›</span><span className="text-foreground">{editorial?.[0] ?? service.name}</span></nav>
@@ -32,7 +33,7 @@ export function CreativeServicePage({ service }: { service: StudioService }) {
           <section aria-label="Project summary" className="mt-6 rounded-2xl border border-line bg-paper-2 p-5">
             <h2 className="text-sm font-semibold">Project summary</h2>
             <dl className="mt-4 space-y-3 text-xs"><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Service</dt><dd className="text-right">{service.name}</dd></div><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Delivery</dt><dd>Digital files</dd></div><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Schedule</dt><dd>Agreed with your quote</dd></div></dl>
-            <div className="mt-5 flex items-end justify-between gap-4 border-t border-line pt-5"><span className="text-sm font-semibold">Starting price</span><strong className="text-lg text-service-accent">{priceLabel}</strong></div>
+            <div className="mt-5 flex items-end justify-between gap-4 border-t border-line pt-5"><span className="text-sm font-semibold">{priceHeading}</span><strong className="text-lg text-service-accent">{priceLabel}</strong></div>
             {price && <div className="mt-4"><ServicePriceList service={service} /></div>}
             <div className="mt-4 space-y-3 border-t border-line pt-4 text-xs leading-relaxed"><p><strong className="block text-foreground">What the starting tier covers</strong><span className="text-muted-foreground">{price?.note ?? service.features.slice(0, 3).join(" · ")}</span></p><p><strong className="block text-foreground">Typical delivery window</strong><span className="text-muted-foreground">Confirmed with your written quote after we review the scope and deadline.</span></p><p><strong className="block text-foreground">Payment protection</strong><span className="text-muted-foreground">No payment is requested until you have reviewed and approved your written quote.</span></p></div>
             <div className="mt-5"><PaymentMethods /></div>
