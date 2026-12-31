@@ -45,7 +45,7 @@ export const departments = {
     intro: "Turn your footage into a story worth watching. We shape the rhythm, polish the details and prepare edits for the screen — from a quick social reel to a longer YouTube story.",
     serviceHeading: "Every screen. Every story.",
     categories: [
-      { name: "Social & short-form", items: ["Reels Editing", "TikTok Video Editing", "Short-form Content Editing"] },
+      { name: "Social & short-form", items: ["Reels Editing", "TikTok Video Editing", "Short-form Content Editing", "UGC Video Content"] },
       { name: "Long-form & storytelling", items: ["YouTube Video Editing", "B-roll Editing"] },
       { name: "Brand & promotion", items: ["Promotional Videos", "Video Advertisements"] },
     ],
