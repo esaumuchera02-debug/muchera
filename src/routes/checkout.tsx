@@ -379,10 +379,12 @@ function CheckoutPage() {
     setDiscountMessage("");
     try {
       const result = await requestPrintDiscountCode({ data: { email } });
-      setDiscountSessionToken(result.sessionToken);
+      setDiscountSessionToken(result.sessionToken ?? "");
       setDiscountCodeSent(true);
       setDiscountVerified(false);
-      setDiscountMessage("If this email is eligible, a verification code has been sent. Check your inbox and spam folder. It expires in 10 minutes.");
+      setDiscountMessage(result.alreadyActive
+        ? "A verification code is already active for this email. Continue in the checkout session that requested it. If you no longer have that session, wait for the code to expire before requesting another."
+        : "If this email is eligible, a verification code has been sent. Check your inbox and spam folder. It expires in 10 minutes.");
     } catch (error) {
       setDiscountMessage(error instanceof Error ? error.message : "We couldn't send the verification code.");
     } finally {
@@ -391,6 +393,10 @@ function CheckoutPage() {
   }
 
   async function confirmDiscountCode() {
+    if (!discountSessionToken) {
+      setDiscountMessage("This checkout session did not request the active code. Return to the original checkout session or wait for the code to expire.");
+      return;
+    }
     if (!/^\d{6}$/.test(discountCode.trim())) {
       setDiscountMessage("Enter the six-digit code from your email.");
       return;
@@ -717,7 +723,7 @@ function CheckoutPage() {
                     {claimDiscount && <div className="mt-4 space-y-3">
                       {!discountCodeSent ? <Button type="button" variant="outline" size="sm" disabled={discountBusy || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())} onClick={()=>void sendDiscountCode()}>{discountBusy ? "Sending code…" : "Email me a verification code"}</Button> : <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                         <Input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={discountCode} onChange={event=>setDiscountCode(event.target.value.replace(/\D/g,"").slice(0,6))} placeholder="6-digit email code" className={fieldClass}/>
-                        <Button type="button" variant="outline" size="sm" disabled={discountBusy || discountVerified} onClick={()=>void confirmDiscountCode()}>{discountBusy ? "Checking…" : discountVerified ? "Email verified" : "Verify code"}</Button>
+                        <Button type="button" variant="outline" size="sm" disabled={discountBusy || discountVerified || !discountSessionToken} onClick={()=>void confirmDiscountCode()}>{discountBusy ? "Checking…" : discountVerified ? "Email verified" : "Verify code"}</Button>
                       </div>}
                       {discountVerified && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">5% first-order discount unlocked.</p>}
                       {discountMessage && <p role="status" className="text-xs text-muted-foreground">{discountMessage}</p>}
