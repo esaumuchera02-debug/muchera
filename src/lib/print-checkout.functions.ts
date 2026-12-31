@@ -221,13 +221,16 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
     const sessionTokenHash = await hashPrintDiscountSessionToken(sessionToken);
     let verificationCodeHash: string | null = null;
     let db: any = null;
+    let failureStage = "load_database_client";
 
     // Keep the public response identical for eligible and ineligible addresses.
     // Never claim delivery unless the email provider confirms the send.
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       db = supabaseAdmin as any;
+      failureStage = "check_offer_eligibility";
       await assertPrintDiscountAvailable(db, email);
+      failureStage = "check_existing_verification";
       const { data: previous, error: previousError } = await db.from("print_discount_verifications")
         .select("expires_at").eq("email", email).maybeSingle();
       if (previousError) throw previousError;
@@ -241,22 +244,27 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
         };
       }
 
+      failureStage = "generate_verification_code";
       const randomValues = crypto.getRandomValues(new Uint32Array(1));
       const code = String(randomValues[0]! % 1_000_000).padStart(6, "0");
+      failureStage = "hash_verification_code";
       verificationCodeHash = await hashPrintDiscountCode(email, code);
       const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
+      failureStage = "save_verification_record";
       const { error } = await db.from("print_discount_verifications").upsert({
         email, code_hash: verificationCodeHash, session_token_hash: sessionTokenHash, expires_at: expiresAt,
         verified_at: null, consumed_at: null, attempts: 0, created_at: new Date().toISOString(),
       }, { onConflict: "email" });
       if (error) throw error;
 
+      failureStage = "load_email_sender";
       const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
       const emailResult = await sendTemplateEmail("print-discount-verification", email, {
         templateData: { code, expiresInMinutes: 10 },
         idempotencyKey: "print-discount-verification:" + email + ":" + verificationCodeHash,
       });
       if (!emailResult.sent) {
+        console.warn("[PRINT DISCOUNT] Verification email was suppressed by the provider.", { stage: "provider_suppressed" });
         await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", verificationCodeHash);
         return { sent: false, expiresInMinutes: 10, sessionToken: null, alreadyActive: false };
       }
@@ -272,6 +280,7 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
         }
       }
       console.warn("[PRINT DISCOUNT] Verification email was not confirmed.", {
+        stage: failureStage,
         errorType: error instanceof Error ? error.name : "unknown",
         errorCode: typeof error === "object" && error !== null && "code" in error ? String((error as { code?: unknown }).code ?? "") : undefined,
         errorStatus: typeof error === "object" && error !== null && "status" in error ? Number((error as { status?: unknown }).status) || undefined : undefined,
