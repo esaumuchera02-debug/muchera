@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.send-mobilesasa-sms]
 verify_jwt = true
+
+[functions.mobilesasa-delivery-report]
+verify_jwt = false
