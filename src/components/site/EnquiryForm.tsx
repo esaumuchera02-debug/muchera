@@ -35,7 +35,7 @@ export function EnquiryForm({ service, compact = false, formId }: { service: Stu
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const [fulfilment, setFulfilment] = useState("collection");
-  const [platform, setPlatform] = useState(service.slug === "reels-editing" ? "Instagram" : service.slug === "youtube-editing" ? "YouTube" : service.slug === "tiktok-video-editing" ? "TikTok" : service.slug === "ugc-video-content" ? "TikTok / Instagram Reels / YouTube Shorts" : "");
+  const [platform, setPlatform] = useState(service.slug === "reels-editing" ? "Instagram" : service.slug === "youtube-editing" ? "YouTube" : service.slug === "tiktok-video-editing" ? "TikTok" : service.slug === "ugc-video-content" ? "Multiple platforms" : "");
   const [paymentPreference, setPaymentPreference] = useState("discuss");
   const [result, setResult] = useState<{ id: string; whatsapp: string } | null>(null);
   const d = service.department;
