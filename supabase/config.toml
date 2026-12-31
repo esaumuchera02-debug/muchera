@@ -2,3 +2,6 @@ project_id = "dwtvrsaydobwdodaxzhh"
 
 [functions.send-connect-push]
 verify_jwt = false
+
+[functions.send-mobilesasa-sms]
+verify_jwt = true
