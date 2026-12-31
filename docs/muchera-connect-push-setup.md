@@ -41,3 +41,7 @@ Apply `20261226280000_project_push_delivery_audit.sql` after `20261226270000_pro
 The delivery function records one row per notification/device pair, preventing duplicate sends for an already-sent notification. Transient provider failures (timeouts, rate limits and server errors) receive up to three attempts with short backoff. Expired endpoints (404/410) are removed and recorded as expired. The audit table is service-role-only; client and studio users cannot read device endpoints or delivery diagnostics.
 
 A notification left pending by an interrupted function invocation can be reclaimed after two minutes, up to the three-attempt limit. Failed deliveries can be retried by a subsequent dispatch invocation while attempts remain. No push delivery is considered live until the function, secrets, extensions and migrations are deployed and tested.
+
+## Project message email unsubscribe
+
+Set `CONNECT_EMAIL_UNSUBSCRIBE_SECRET` in the production server environment to a random secret of at least 32 characters. Keep it private; rotating it invalidates previously issued links. Client project-message emails include a signed, expiring preference link. Opening the link does not change preferences; the recipient must confirm with the form's POST action. Confirmation disables only project-message emails. In-app and browser notifications remain unchanged. The endpoint never accepts a user ID from the request and verifies the signature before changing the recipient's preference.

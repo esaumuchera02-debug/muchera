@@ -8,11 +8,12 @@ interface Props {
   updatedAt?: string;
   projectUrl?: string;
   senderName?: string;
+  unsubscribeUrl?: string;
 }
 
 const colors = { paper: "#ffffff", ink: "#111111", muted: "#737373", teal: "#0f766e", soft: "#f0fdfa", line: "#d1fae5" };
 
-function ProjectMessageEmail({ name, title, reference, updatedAt, projectUrl, senderName }: Props) {
+function ProjectMessageEmail({ name, title, reference, updatedAt, projectUrl, senderName, unsubscribeUrl }: Props) {
   return <Html lang="en" dir="ltr">
     <Head />
     <Preview>{senderName || "A project participant"} sent a new message about {title || "your project"}.</Preview>
@@ -32,6 +33,7 @@ function ProjectMessageEmail({ name, title, reference, updatedAt, projectUrl, se
         <Text style={{ color: colors.muted, fontSize: "12px" }}>Project ref: {reference || "—"}{updatedAt ? " · " + updatedAt : ""}</Text>
         <Button href={projectUrl || "https://muchera.co.ke/projects"} style={{ display: "block", marginTop: "24px", backgroundColor: colors.ink, color: colors.paper, textAlign: "center", borderRadius: "10px", padding: "15px 22px", fontSize: "14px", fontWeight: 700 }}>Open Muchera Connect</Button>
         <Text style={{ marginTop: "26px", color: colors.muted, fontSize: "12px", lineHeight: "20px" }}>For your privacy, message contents are never included in email notifications. Sign in to your private project portal to read the conversation.</Text>
+        {unsubscribeUrl ? <Text style={{ marginTop: "18px", color: colors.muted, fontSize: "11px", lineHeight: "18px" }}>Prefer not to receive project message emails? <a href={unsubscribeUrl} style={{ color: colors.ink, textDecoration: "underline" }}>Manage email notifications</a>. This will not turn off in-app or browser alerts.</Text> : null}
       </Container>
     </Body>
   </Html>;
