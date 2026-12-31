@@ -379,10 +379,12 @@ function CheckoutPage() {
     setDiscountMessage("");
     try {
       const result = await requestPrintDiscountCode({ data: { email } });
-      setDiscountSessionToken(result.sessionToken);
+      setDiscountSessionToken(result.sessionToken ?? "");
       setDiscountCodeSent(true);
       setDiscountVerified(false);
-      setDiscountMessage("If this email is eligible, a verification code has been sent. Check your inbox and spam folder. It expires in 10 minutes.");
+      setDiscountMessage(result.alreadyActive
+        ? "A verification code is already active for this email. Continue in the checkout session that requested it. If you no longer have that session, wait for the code to expire before requesting another."
+        : "If this email is eligible, a verification code has been sent. Check your inbox and spam folder. It expires in 10 minutes.");
     } catch (error) {
       setDiscountMessage(error instanceof Error ? error.message : "We couldn't send the verification code.");
     } finally {
@@ -391,6 +393,10 @@ function CheckoutPage() {
   }
 
   async function confirmDiscountCode() {
+    if (!discountSessionToken) {
+      setDiscountMessage("This checkout session did not request the active code. Return to the original checkout session or wait for the code to expire.");
+      return;
+    }
     if (!/^\d{6}$/.test(discountCode.trim())) {
       setDiscountMessage("Enter the six-digit code from your email.");
       return;
