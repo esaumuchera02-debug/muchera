@@ -42,6 +42,7 @@ export const serviceImages: Record<string, { image: string; alt: string }> = {
   "b-roll-editing": { image: broll, alt: "Professional camera and production equipment in a video studio" },
   "video-advertisements": { image: ads, alt: "Camera equipment used for filming a commercial video" },
   "short-form-content-editing": { image: shortform, alt: "Professional camera equipment for creating short-form video" },
+  "ugc-video-content": { image: "https://images.unsplash.com/photo-1611162616475-46b635cb6868?auto=format&fit=crop&w=1400&q=82", alt: "Creator recording social-first video content for a product brand" },
   "bulk-photocopy-and-printing": { image: bulk.url, alt: "Stacks of printed reports and copies beside a production printer" },
   "poster-printing": { image: posters.url, alt: "Colourful event posters emerging from a large-format printer" },
   "colour-printing": { image: colour.url, alt: "Vivid colour prints, photographs and colour swatches" },

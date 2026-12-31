@@ -70,7 +70,7 @@ const designServiceSlugs = new Set([
 ]);
 const motionServiceSlugs = new Set([
   "reels-editing", "tiktok-video-editing", "youtube-editing", "promotional-videos",
-  "b-roll-editing", "video-advertisements", "short-form-content-editing",
+  "b-roll-editing", "video-advertisements", "short-form-content-editing", "ugc-video-content",
 ]);
 
 export function priceFor(department: string, slug: string) {
