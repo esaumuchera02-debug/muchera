@@ -60,8 +60,19 @@ returns table (
 language plpgsql
 security definer
 set search_path = ''
-as $$
+as $
 begin
+  update public.project_push_dispatch_queue q
+  set status = 'failed',
+      locked_at = null,
+      last_error = coalesce(q.last_error, 'Dispatch attempts exhausted'),
+      updated_at = now()
+  where q.dispatch_attempt_count >= 8
+    and (
+      q.status = 'pending'
+      or (q.status = 'processing' and q.locked_at < now() - interval '2 minutes')
+    );
+
   return query
   with candidates as (
     select q.id
