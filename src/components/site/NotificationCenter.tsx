@@ -56,7 +56,7 @@ export function NotificationCenter() {
     queryFn: async (): Promise<Notice[]> => {
       const { data, error } = await (supabase as any).from("notifications")
         .select("id,title,message,href,created_at,read_at")
-        .eq("recipient_user_id", userId).order("created_at", { ascending: false }).limit(30);
+        .eq("recipient_user_id", userId).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(30);
       if (error) throw error;
       return (data ?? []) as Notice[];
     },
