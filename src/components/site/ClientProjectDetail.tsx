@@ -1,3 +1,4 @@
+import { PRIVATE_LINK_REFRESH_MS, PRIVATE_LINK_TTL_SECONDS } from "@/lib/private-links";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -82,6 +83,11 @@ export function ClientProjectDetail({ id }: { id: string }) {
     },
   });
   const visibleFiles = deliveryFiles(project.delivery_files);
+  const [linkRefresh, setLinkRefresh] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setLinkRefresh(value => value + 1), PRIVATE_LINK_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, []);
   useEffect(() => {
     let active = true;
     const imageFiles = visibleFiles.filter(file => /\.(png|jpe?g|webp)$/i.test(file.name));
@@ -91,7 +97,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
     }
     // Supabase Storage supports signing multiple paths in one request.
     void supabase.storage.from("project-deliveries")
-      .createSignedUrls(imageFiles.map(file => file.path), 3600)
+      .createSignedUrls(imageFiles.map(file => file.path), PRIVATE_LINK_TTL_SECONDS)
       .then(({ data, error }) => {
         if (!active) return;
         if (error) {
@@ -103,7 +109,7 @@ export function ClientProjectDetail({ id }: { id: string }) {
         )));
       });
     return () => { active = false; };
-  }, [project.delivery_files]);
+  }, [project.delivery_files, linkRefresh]);
   const projectService = serviceCatalog.find(s => s.slug === project.service_slug);
   const isWebDevelopment = project.service_slug === "website-design-development";
   const reviewType = projectService?.department === "motion" ? "motion" : projectService?.department === "printing" ? "print" : "design";

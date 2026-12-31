@@ -1,3 +1,4 @@
+import { PRIVATE_LINK_TTL_SECONDS } from "@/lib/private-links";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -91,8 +92,8 @@ export function ProjectArtworkReview({ projectId, studio, reviewType = "design" 
     } finally { setUploading(false); }
   }
   async function signedUrl(path: string) {
-    if (urls[path]) return;
-    const { data, error } = await supabase.storage.from("project-deliveries").createSignedUrl(path, 900);
+    // Always sign again so an expired preview can be reopened.
+    const { data, error } = await supabase.storage.from("project-deliveries").createSignedUrl(path, PRIVATE_LINK_TTL_SECONDS);
     if (error || !data?.signedUrl) { setError("This artwork preview is temporarily unavailable."); return; }
     setUrls(current => ({ ...current, [path]: data.signedUrl }));
   }

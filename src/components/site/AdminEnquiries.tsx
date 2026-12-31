@@ -1,3 +1,4 @@
+import { PRIVATE_LINK_TTL_SECONDS } from "@/lib/private-links";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -68,16 +69,15 @@ function EnquiryAttachment({ file, onPreview }: { file: Attachment; onPreview: (
   useEffect(() => {
     if (!imageFile(file)) return;
     let active = true;
-    void supabase.storage.from("enquiry-files").createSignedUrl(file.path, 900).then(({ data }) => {
+    void supabase.storage.from("enquiry-files").createSignedUrl(file.path, PRIVATE_LINK_TTL_SECONDS).then(({ data }) => {
       if (active && data?.signedUrl) setUrl(data.signedUrl);
     });
     return () => { active = false; };
   }, [file.path]);
   async function preview() {
     if (!imageFile(file)) return;
-    if (url) { onPreview(url, file.name); return; }
     setLoading(true);
-    const { data, error } = await supabase.storage.from("enquiry-files").createSignedUrl(file.path, 900);
+    const { data, error } = await supabase.storage.from("enquiry-files").createSignedUrl(file.path, PRIVATE_LINK_TTL_SECONDS);
     setLoading(false);
     if (error || !data?.signedUrl) { toast.error("This attachment preview is unavailable."); return; }
     setUrl(data.signedUrl);

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertPhonePromptAllowance } from "./payment-prompt-limit.server";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
 
@@ -131,6 +132,7 @@ export const requestCustomOfferPayment = createServerFn({ method: "POST" })
     const { data: recentAttempt, error: recentAttemptError } = await db.from("custom_offer_payments").select("created_at").eq("offer_id", offer.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (recentAttemptError) throw new Error("We could not verify the last payment attempt. Please try again.");
     if (recentAttempt?.created_at && Date.now() - new Date(recentAttempt.created_at).getTime() < 60_000) throw new Error("Please wait one minute before requesting another payment prompt for this offer.");
+    await assertPhonePromptAllowance(db, phone);
     const { data: payment, error: insertError } = await db.from("custom_offer_payments").insert({ offer_id: offer.id, amount: data.amount, phone, status: "pending" }).select("id").single();
     if (insertError || !payment) {
       if (isUniqueConstraintViolation(insertError)) throw new Error("A payment prompt is already pending for this offer. Complete it before requesting another.");
