@@ -1,3 +1,4 @@
+import { PRIVATE_LINK_REFRESH_MS, PRIVATE_LINK_TTL_SECONDS } from "@/lib/private-links";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -959,7 +960,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     if (typeof fileId !== "string") { fail("message has no file id"); return; }
     const { data: file, error: fileError } = await (supabase as any).from("project_files").select("storage_path").eq("id", fileId).eq("project_id", projectId).maybeSingle();
     if (fileError || !file || typeof file.storage_path !== "string" || !file.storage_path.startsWith(`${projectId}/`)) { fail("file record", fileError?.message ?? "record not found"); return; }
-    const { data, error } = await supabase.storage.from("project-workroom-files").createSignedUrl(file.storage_path, 3600);
+    const { data, error } = await supabase.storage.from("project-workroom-files").createSignedUrl(file.storage_path, PRIVATE_LINK_TTL_SECONDS);
     if (error || !data?.signedUrl) { fail("signed URL", error?.message); return; }
     setVoiceUrls(current => ({ ...current, [message.id]: data.signedUrl }));
   }, [projectId]);
@@ -975,7 +976,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     }
   }, [failedAttachmentIds, loadVoiceNote, messages, voiceUrls]);
 
-  // Storage preview URLs expire after an hour. Refresh already-open previews
+  // Storage preview URLs are short-lived. Refresh already-open previews
   // before expiry so long-running conversations do not show broken media.
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -984,7 +985,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         loadingPreviewIdsRef.current.add(message.id);
         void loadVoiceNote(message).finally(() => loadingPreviewIdsRef.current.delete(message.id));
       }
-    }, 50 * 60 * 1000);
+    }, PRIVATE_LINK_REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [loadVoiceNote, messages, voiceUrls]);
 

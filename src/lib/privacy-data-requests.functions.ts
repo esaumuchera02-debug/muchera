@@ -3,6 +3,7 @@ import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import { z } from "zod";
 import { reservePublicIntakeRateLimit } from "./public-intake-rate-limit.server";
 import { requireRegisteredSupabaseAuth } from "./registered-account.middleware";
+import { isVerifiedSupabaseUser } from "./verified-supabase-user";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const privacyRequestLabels: Record<string, string> = { access: "Access", correction: "Correction", deletion: "Deletion", objection: "Objection", restriction: "Restriction", withdrawal: "Withdrawal", portability: "Data portability", other: "Other" };
@@ -15,6 +16,12 @@ async function sendPrivacyNotification(to: string, kind: string, data: Record<st
   } catch (error) {
     console.error("[PRIVACY EMAIL] Notification failed", { kind, errorType: error instanceof Error ? error.name : "unknown" });
   }
+}
+// Request records are matched by email, so the signed-in address must be proven.
+function verifiedRequesterEmail(user: Parameters<typeof isVerifiedSupabaseUser>[0]) {
+  const email = isVerifiedSupabaseUser(user) ? user?.email?.trim().toLowerCase() : "";
+  if (!email) throw new Error("A verified email address is required.");
+  return email;
 }
 function privacyAdminEmail() { return process.env["ADMIN_NOTIFICATION_EMAIL"]?.trim() || ""; }
 
@@ -82,8 +89,7 @@ export const submitPrivacyDataRequest = createServerFn({ method: "POST" })
 export const getMyPrivacyDataRequests = createServerFn({ method: "GET" })
   .middleware([requireRegisteredSupabaseAuth])
   .handler(async ({ context }) => {
-    const email = context.registeredUser.email?.trim().toLowerCase();
-    if (!email) throw new Error("A verified email address is required.");
+    const email = verifiedRequesterEmail(context.registeredUser);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: rows, error } = await db
@@ -125,8 +131,7 @@ export const requestMyPrivacyIdentityOtp = createServerFn({ method: "POST" })
   .middleware([requireRegisteredSupabaseAuth])
   .inputValidator((input: unknown) => privacyOtpInput.parse(input))
   .handler(async ({ data, context }) => {
-    const email = context.registeredUser.email?.trim().toLowerCase();
-    if (!email) throw new Error("A verified email address is required.");
+    const email = verifiedRequesterEmail(context.registeredUser);
     await reservePublicIntakeRateLimit("privacy_identity_otp");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
@@ -160,8 +165,7 @@ export const verifyMyPrivacyIdentityOtp = createServerFn({ method: "POST" })
   .middleware([requireRegisteredSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ reference: z.string().uuid(), code: z.string().regex(/^\d{6}$/, "Enter the six-digit code.") }).parse(input))
   .handler(async ({ data, context }) => {
-    const email = context.registeredUser.email?.trim().toLowerCase();
-    if (!email) throw new Error("A verified email address is required.");
+    const email = verifiedRequesterEmail(context.registeredUser);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: request, error: requestError } = await db.from("privacy_data_requests").select("id,requester_name,request_type,identity_status").eq("id", data.reference).eq("requester_email", email).maybeSingle();
@@ -255,8 +259,7 @@ export const getMyPrivacyRequestResponseUrl = createServerFn({ method: "POST" })
   .middleware([requireRegisteredSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ reference: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    const email = context.registeredUser.email?.trim().toLowerCase();
-    if (!email) throw new Error("A verified email address is required.");
+    const email = verifiedRequesterEmail(context.registeredUser);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
     const { data: request, error } = await db.from("privacy_data_requests")

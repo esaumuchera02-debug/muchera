@@ -5,6 +5,7 @@ import { z } from "zod";
 import { orderEstimate, type PrintOrder } from "./print-order";
 import { printConfigs } from "./print-configs";
 import { FREE_NAIROBI_DELIVERY_THRESHOLD, MATATU_DELIVERY_FEE_KES, isNairobiDeliveryZone } from "./print-delivery";
+import { assertPhonePromptAllowance } from "./payment-prompt-limit.server";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { generateOrderAccessToken, hashOrderAccessToken, verifyOrderAccessToken } from "./print-order-access";
@@ -174,6 +175,19 @@ export const getPrintDeliveryQuote = createServerFn({ method:"POST" })
   .handler(async ({data})=>calculatePrintDelivery(data.address,data.zone));
 
 
+// Per-connection burst limit. Reuses the existing limiter with its own key namespace.
+async function reserveBurstLimit(namespace: "discount-request" | "discount-verify" | "mpesa-prompt") {
+  const ip = getRequestIP({ xForwardedFor: true });
+  const secret = process.env["SUPABASE_SERVICE_ROLE_KEY"];
+  if (!ip || !secret) throw new Error("This action is temporarily unavailable. Please contact Muchera on WhatsApp.");
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode("muchera-" + namespace + "-v1:" + ip.trim().toLowerCase()));
+  const clientKey = Array.from(new Uint8Array(signature), value => value.toString(16).padStart(2, "0")).join("");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await (supabaseAdmin as any).rpc("consume_print_delivery_rate_limit", { p_client_key: clientKey });
+  if (error || data !== true) throw new Error("Too many attempts. Please wait a minute and try again.");
+}
+
 const discountEmailSchema = z.object({ email: z.string().trim().email().max(254) });
 const discountVerifySchema = z.object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/), sessionToken: z.string().uuid() });
 
@@ -216,6 +230,7 @@ async function assertPrintDiscountAvailable(db: any, email: string) {
 export const requestPrintDiscountCode = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => discountEmailSchema.parse(input))
   .handler(async ({ data }) => {
+    await reserveBurstLimit("discount-request");
     const email = data.email.trim().toLowerCase();
     const sessionToken = crypto.randomUUID();
     const sessionTokenHash = await hashPrintDiscountSessionToken(sessionToken);
@@ -291,15 +306,17 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
 export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => discountVerifySchema.parse(input))
   .handler(async ({ data }) => {
+    await reserveBurstLimit("discount-verify");
     const email = data.email.trim().toLowerCase();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const db = supabaseAdmin as any;
-    await assertPrintDiscountAvailable(db, email);
     const sessionTokenHash = await hashPrintDiscountSessionToken(data.sessionToken);
     const { data: verification, error } = await db.from("print_discount_verifications")
       .select("code_hash,expires_at,verified_at,consumed_at,attempts")
       .eq("email", email).eq("session_token_hash", sessionTokenHash).maybeSingle();
     if (error || !verification || verification.consumed_at) throw new Error("We could not verify this discount request. Request a new code and try again.");
+    // Eligibility is only checked for the checkout session that requested the code.
+    await assertPrintDiscountAvailable(db, email);
     if (verification.verified_at && new Date(verification.expires_at).getTime() > Date.now()) return { verified: true, sessionToken: data.sessionToken };
     if (new Date(verification.expires_at).getTime() <= Date.now()) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
     if (Number(verification.attempts) >= 5) throw new Error("We could not verify this discount request. Request a new code or contact Muchera for help.");
@@ -619,6 +636,8 @@ export const requestPrintOrderPayment = createServerFn({ method:"POST" })
       }
     }
 
+    await reserveBurstLimit("mpesa-prompt");
+    await assertPhonePromptAllowance(db, phone);
     const amount=Number(order.total_amount);
     const {data:paymentId,error:reservationError}=await db.rpc("reserve_print_order_mpesa_payment",{
       p_order_id:order.id,

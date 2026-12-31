@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertPhonePromptAllowance } from "./payment-prompt-limit.server";
 import { kenyanPhoneSchema } from "./project-schemas";
 import { isUniqueConstraintViolation } from "@/lib/payment-uniqueness";
 
@@ -49,6 +50,7 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
     const { data: recentAttempt, error: recentAttemptError } = await db.from("project_payments").select("created_at").eq("quote_id", quote.id).eq("payment_type", data.paymentType).order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (recentAttemptError) throw new Error("We could not verify the last payment attempt. Please try again.");
     if (recentAttempt?.created_at && Date.now() - new Date(recentAttempt.created_at).getTime() < 60_000) throw new Error("Please wait one minute before requesting another M-PESA prompt for this invoice stage.");
+    await assertPhonePromptAllowance(db, phone);
     const amount = data.paymentType === "full" ? total : data.paymentType === "deposit" ? Math.ceil(total / 2) : total - Math.ceil(total / 2);
     const { data: row, error: insertError } = await db.from("project_payments").insert({
       project_id: project.id, quote_id: quote.id, payment_type: data.paymentType, amount, phone, status: "pending", created_by: context.userId,
@@ -78,7 +80,7 @@ export const requestProjectPayment = createServerFn({ method: "POST" })
           },
         });
       } catch (emailError) {
-        console.error("[Payment request email] Could not notify client:", emailError);
+        console.error("[Payment request email] Could not notify client.", { errorType: emailError instanceof Error ? emailError.name : "unknown" });
       }
       return { requested: true, amount, phone };
     } catch (error) {

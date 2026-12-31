@@ -1,3 +1,4 @@
+import { PRIVATE_LINK_REFRESH_MS, PRIVATE_LINK_TTL_SECONDS } from "@/lib/private-links";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -49,13 +50,17 @@ export function ProjectFileVault() {
     missing.forEach(file => attemptedUrls.current.add(file.key));
     if (!missing.length) return;
     void Promise.all(missing.map(async file => {
-      const { data } = await supabase.storage.from("project-deliveries").createSignedUrl(file.path, 900);
+      const { data } = await supabase.storage.from("project-deliveries").createSignedUrl(file.path, PRIVATE_LINK_TTL_SECONDS);
       return data?.signedUrl ? [file.key, data.signedUrl] as const : null;
     })).then(results => {
       if (active) setUrls(current => ({ ...current, ...Object.fromEntries(results.filter((item): item is readonly [string,string] => !!item)) }));
     });
     return () => { active = false; };
   }, [allFiles, urls]);
+  useEffect(() => {
+    const timer = window.setInterval(() => { attemptedUrls.current.clear(); setUrls({}); }, PRIVATE_LINK_REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, []);
   const shown = allFiles.filter(file => filter === "all" || file.kind === filter);
   const allDownloadsReady = shown.length > 0 && shown.every(file => Boolean(urls[file.key]));
   return <section>
