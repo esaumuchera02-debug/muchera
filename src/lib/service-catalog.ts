@@ -47,6 +47,7 @@ const entries = {
     ["b-roll-editing", "B-roll Editing", "Supporting footage sequenced to give your story depth and visual rhythm.", "Footage selection", "Timing and transitions", "Picture and audio adjustments"],
     ["video-advertisements", "Video Advertisements", "Focused video edits for a clear promotional message and call to action.", "Campaign brief and audience", "Titles, pacing and sound", "Placement-specific formats"],
     ["short-form-content-editing", "Short-form Content Editing", "Compact edits for quick stories across social platforms.", "Short-form sequencing", "Captions and aspect ratios", "Platform-specific versions"],
+    ["ugc-video-content", "UGC Video Content", "Creator-led video content for products and brands, from on-camera spokesperson videos to social-first product demonstrations.", "On-camera spokesperson and product videos", "TikTok, Instagram Reels and YouTube Shorts-ready vertical edits", "Hooks, captions and voice-over; optional raw clips and ad variations"],
   ],
 } as const;
 
