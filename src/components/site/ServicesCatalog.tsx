@@ -90,7 +90,7 @@ export function CatalogCard({ service }: { service: typeof serviceCatalog[number
   const displayName = service.department === "printing" ? referenceNames[service.slug] ?? service.name : service.name;
   const departmentLabel = service.department === "motion" ? "Motion" : service.department === "design" ? "Design" : "Print";
   const turnaroundLabel = service.department === "printing" ? "Same-day / next-day" : "Timeline agreed";
-  const priceLabel = price
+  const priceLabel = service.slug === "ugc-video-content" ? "Quote on brief" : price
     ? `From KSh ${service.slug === "bulk-printing" || service.slug === "bulk-photocopying" ? "2 / side" : amount}`
     : "Request a quote";
   return (
