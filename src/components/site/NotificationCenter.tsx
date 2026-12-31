@@ -27,6 +27,29 @@ export function NotificationCenter() {
     return () => { active = false; data.subscription.unsubscribe(); };
   }, [qc]);
 
+  useEffect(() => {
+    if (!userId) return;
+    const channel = supabase
+      .channel(`notifications:${userId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "notifications",
+          filter: `recipient_user_id=eq.${userId}`,
+        },
+        () => {
+          void qc.invalidateQueries({ queryKey: ["notifications", userId] });
+        },
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [qc, userId]);
+
   const notices = useQuery({
     queryKey: ["notifications", userId],
     enabled: !!userId,
