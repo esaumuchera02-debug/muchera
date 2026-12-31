@@ -14,7 +14,7 @@ function PrintDiscountVerificationEmail({ code, expiresInMinutes = 10 }: Props) 
           <Text style={{ color: "#D1D5DB", fontSize: "10px", letterSpacing: "1.5px", margin: "7px 0 0" }}>PRINT STUDIO</Text>
         </Section>
         <Section style={{ padding: "30px 28px" }}>
-          <Text style={{ color: "#6D5CE8", fontSize: "10px", fontWeight: 700, letterSpacing: "1.5px" }}>WELCOME OFFER</Text>
+          <Text style={{ color: "#171717", fontSize: "10px", fontWeight: 700, letterSpacing: "1.5px" }}>WELCOME OFFER</Text>
           <Heading style={{ fontSize: "26px", margin: "8px 0 12px" }}>Verify your email</Heading>
           <Text style={{ color: "#667085", fontSize: "14px", lineHeight: "22px" }}>Enter this one-time code at checkout to claim 5% off your first eligible Muchera Origin printing order.</Text>
           <Section style={{ backgroundColor: "#F7F7F9", border: "1px solid #E7E7EB", borderRadius: "12px", padding: "18px", margin: "22px 0", textAlign: "center" }}>
