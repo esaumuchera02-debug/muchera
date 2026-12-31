@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Mail, ShieldCheck, CheckCircle2 } from "lucide-react";
-import { lookupPrivacyDataRequest, submitPrivacyDataRequest } from "@/lib/privacy-data-requests.functions";
+import { submitPrivacyDataRequest } from "@/lib/privacy-data-requests.functions";
 
 export const Route = createFileRoute("/data-request")({
   staticData: { sitemap: true },
@@ -18,10 +18,6 @@ export const Route = createFileRoute("/data-request")({
 
 function DataRequestPage() {
   const submit = useServerFn(submitPrivacyDataRequest);
-  const lookup = useServerFn(lookupPrivacyDataRequest);
-  const [lookupResult, setLookupResult] = useState<{ reference: string; requestType: string; status: string; identityStatus: string; receivedAt: string; updatedAt: string } | null>(null);
-  const [lookupFailure, setLookupFailure] = useState("");
-  const [lookupBusy, setLookupBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState("");
   const [reference, setReference] = useState<string | null>(null);
@@ -55,22 +51,6 @@ function DataRequestPage() {
     }
   }
 
-  async function handleLookup(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (lookupBusy) return;
-    setLookupBusy(true);
-    setLookupFailure("");
-    setLookupResult(null);
-    const form = new FormData(event.currentTarget);
-    try {
-      const result = await lookup({ data: { reference: String(form.get("lookupReference") ?? ""), email: String(form.get("lookupEmail") ?? "") } });
-      setLookupResult(result);
-    } catch (error) {
-      setLookupFailure(error instanceof Error ? error.message : "We couldn't check this request. Please try again.");
-    } finally {
-      setLookupBusy(false);
-    }
-  }
 
   if (reference) return <section className="container-x section-y"><div className="max-w-2xl rounded-2xl border border-line bg-paper-2 p-6 sm:p-8" role="status">
     <CheckCircle2 className="h-8 w-8" /><h1 className="mt-5 font-display text-3xl">Request received</h1>
@@ -104,14 +84,8 @@ function DataRequestPage() {
     </div>
     <div className="mt-8 rounded-2xl border border-line p-5 sm:p-7">
       <h2 className="font-display text-xl">Track an existing request</h2>
-      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Enter the reference shown when you submitted the request and the same email address. Only the request type, current status and timestamps are shown.</p>
-      <form className="mt-5 grid gap-4 sm:grid-cols-2" onSubmit={handleLookup}>
-        <div className="space-y-2"><Label htmlFor="lookupReference">Request reference</Label><Input id="lookupReference" name="lookupReference" required type="text" placeholder="Paste your reference" /></div>
-        <div className="space-y-2"><Label htmlFor="lookupEmail">Email address used</Label><Input id="lookupEmail" name="lookupEmail" type="email" required maxLength={254} placeholder="you@example.com" /></div>
-        <div className="sm:col-span-2"><Button type="submit" variant="brand-outline" disabled={lookupBusy}>{lookupBusy ? "Checking…" : "Check request status"}</Button></div>
-      </form>
-      {lookupFailure && <p role="alert" className="mt-3 text-sm text-destructive">{lookupFailure}</p>}
-      {lookupResult && <div className="mt-4 rounded-xl bg-paper-2 p-4" role="status"><p className="font-semibold">Request status: {lookupResult.status.replaceAll("_"," ")}</p><p className="mt-1 text-sm text-muted-foreground">Type: {lookupResult.requestType.replaceAll("_"," ")} · Identity: {lookupResult.identityStatus.replaceAll("_"," ")}</p><p className="mt-1 text-xs text-muted-foreground">Received {new Date(lookupResult.receivedAt).toLocaleString("en-KE")} · Updated {new Date(lookupResult.updatedAt).toLocaleString("en-KE")}</p></div>}
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">For confidentiality, request status is available only inside the signed-in client portal after your account email has been verified. Sign in with the same email address used for your request, then open your account's Privacy &amp; data requests section.</p>
+      <Button asChild className="mt-4" variant="brand-outline"><Link to="/projects">Open client portal</Link></Button>
     </div>
     <div className="mt-8 space-y-4 text-sm leading-relaxed text-muted-foreground">
       <p>We assess requests under Kenya’s Data Protection Act, 2019. Some information may need to be retained for tax, accounting, payment reconciliation, fraud prevention, legal claims or other legal obligations. Where we cannot comply fully, we will explain why and consider whether use can be restricted.</p>
