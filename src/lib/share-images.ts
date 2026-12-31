@@ -89,6 +89,7 @@ export const shareImages: Record<string, string> = {
   "b-roll-editing": photo31.url,
   "video-advertisements": photo32.url,
   "short-form-content-editing": photo33.url,
+  "ugc-video-content": photo42.url,
   "bulk-photocopy-and-printing": photo34.url,
   "poster-printing": photo35.url,
   "colour-printing": photo36.url,
