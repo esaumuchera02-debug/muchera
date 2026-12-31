@@ -265,7 +265,7 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
       });
     }
 
-    return { sent: true, expiresInMinutes: 10, sessionToken };
+    return { sent: true, expiresInMinutes: 10, sessionToken, alreadyActive: false };
   });
 
 export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
