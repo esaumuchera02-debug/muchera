@@ -1,3 +1,4 @@
+import { isOfferPayable } from "./custom-offer-eligibility";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -42,6 +43,19 @@ export const reconcilePayPalSessionAsAdmin = createServerFn({ method: "POST" })
     }
     if (order.status !== "COMPLETED" && order.status !== "APPROVED") {
       return { checked: true, status: session.status, providerStatus: order.status, flowType: session.flow_type };
+    }
+
+    if (order.status === "APPROVED" && session.flow_type === "custom_offer") {
+      const { data: offer, error: offerError } = await db.from("custom_offers")
+        .select("status,expires_at").eq("id", session.custom_offer_id).maybeSingle();
+      if (offerError || !offer) throw new Error("The custom offer could not be checked. Nothing was charged.");
+      if (!isOfferPayable(offer)) {
+        const { error: expireError } = await db.from("paypal_payment_sessions")
+          .update({ status: "expired", updated_at: new Date().toISOString() })
+          .eq("id", session.id).in("status", ["created", "approved"]);
+        if (expireError) throw new Error("The offer is closed, but its reservation could not be released.");
+        return { checked: true, status: "expired", flowType: session.flow_type };
+      }
     }
 
     let capture = order;

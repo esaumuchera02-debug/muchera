@@ -378,20 +378,11 @@ function CheckoutPage() {
     setDiscountBusy(true);
     setDiscountMessage("");
     try {
-      const result = await requestPrintDiscountCode({ data: { email } });
-      setDiscountSessionToken(result.sessionToken ?? "");
+      const result = await requestPrintDiscountCode({ data: { email, ...(discountSessionToken ? { sessionToken: discountSessionToken } : {}) } });
+      setDiscountSessionToken(result.sessionToken);
       setDiscountVerified(false);
-      if (result.alreadyActive) {
-        setDiscountCodeSent(true);
-        setDiscountMessage("A verification code is already active for this email. Continue in the checkout session that requested it. If you no longer have that session, wait for the code to expire before requesting another.");
-      } else if (result.sent) {
-        setDiscountCodeSent(true);
-        setDiscountMessage("Your verification email has been accepted for delivery. Check your inbox and spam folder. The code expires in 10 minutes.");
-      } else {
-        setDiscountCodeSent(false);
-        setDiscountCode("");
-        setDiscountMessage("We couldn't send the verification email or confirm eligibility. Check the email address and try again shortly. If this continues, contact Muchera on WhatsApp.");
-      }
+      setDiscountCodeSent(true);
+      setDiscountMessage("If this email qualifies, a code is on its way. It expires in 10 minutes. Nothing after a few minutes? Check spam, wait 10 minutes and try again, or contact Muchera on WhatsApp.");
     } catch (error) {
       setDiscountMessage(error instanceof Error ? error.message : "We couldn't send the verification code.");
     } finally {

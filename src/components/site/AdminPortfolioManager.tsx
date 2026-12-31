@@ -1,3 +1,4 @@
+import { PRIVATE_LINK_REFRESH_MS, PRIVATE_LINK_TTL_SECONDS } from "@/lib/private-links";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, ArrowDown, Eye, EyeOff, Film, ImagePlus, Pencil, Plus, Save, Trash2, UploadCloud, X } from "lucide-react";
@@ -95,12 +96,13 @@ export function AdminPortfolioManager() {
   const [showEditor, setShowEditor] = useState(false);
   const projects = useQuery({
     queryKey: ["admin-portfolio-projects"],
+    refetchInterval: PRIVATE_LINK_REFRESH_MS,
     queryFn: async () => {
       const { data, error } = await db.from("portfolio_projects").select("*").order("sort_order", { ascending: true }).order("created_at", { ascending: false });
       if (error) throw error;
       return await Promise.all(((data ?? []) as PortfolioRecord[]).map(async item => {
         const image_preview_url = item.image_url
-          ? (await db.storage.from("portfolio-media").createSignedUrl(item.image_url, 3600)).data?.signedUrl ?? null
+          ? (await db.storage.from("portfolio-media").createSignedUrl(item.image_url, PRIVATE_LINK_TTL_SECONDS)).data?.signedUrl ?? null
           : null;
         return { ...item, image_preview_url };
       }));

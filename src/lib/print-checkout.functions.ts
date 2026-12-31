@@ -228,18 +228,21 @@ async function assertPrintDiscountAvailable(db: any, email: string) {
 }
 
 export const requestPrintDiscountCode = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => discountEmailSchema.parse(input))
+  .inputValidator((input: unknown) => discountEmailSchema.extend({ sessionToken: z.string().uuid().optional() }).parse(input))
   .handler(async ({ data }) => {
     await reserveBurstLimit("discount-request");
     const email = data.email.trim().toLowerCase();
     const sessionToken = crypto.randomUUID();
+    // Every outcome returns the same shape, so the reply never reveals past orders or active codes.
+    // Outcomes that save no code hand back the caller's own token, or a decoy that matches nothing.
+    const reply = (token: string) => ({ expiresInMinutes: 10, sessionToken: token });
+    const unchanged = data.sessionToken ?? sessionToken;
     const sessionTokenHash = await hashPrintDiscountSessionToken(sessionToken);
     let verificationCodeHash: string | null = null;
     let db: any = null;
     let failureStage = "load_database_client";
 
-    // Keep the public response identical for eligible and ineligible addresses.
-    // Never claim delivery unless the email provider confirms the send.
+    // Failures are logged here; the public reply stays the same.
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       db = supabaseAdmin as any;
@@ -250,14 +253,7 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
         .select("expires_at").eq("email", email).maybeSingle();
       if (previousError) throw previousError;
       // An email address alone does not prove ownership of the active checkout session.
-      if (previous?.expires_at && new Date(previous.expires_at).getTime() > Date.now()) {
-        return {
-          sent: false,
-          expiresInMinutes: Math.max(1, Math.ceil((new Date(previous.expires_at).getTime() - Date.now()) / 60_000)),
-          sessionToken: null,
-          alreadyActive: true,
-        };
-      }
+      if (previous?.expires_at && new Date(previous.expires_at).getTime() > Date.now()) return reply(unchanged);
 
       failureStage = "generate_verification_code";
       const randomValues = crypto.getRandomValues(new Uint32Array(1));
@@ -281,10 +277,10 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
       if (!emailResult.sent) {
         console.warn("[PRINT DISCOUNT] Verification email was suppressed by the provider.", { stage: "provider_suppressed" });
         await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", verificationCodeHash);
-        return { sent: false, expiresInMinutes: 10, sessionToken: null, alreadyActive: false };
+        return reply(unchanged);
       }
 
-      return { sent: true, expiresInMinutes: 10, sessionToken, alreadyActive: false };
+      return reply(sessionToken);
     } catch (error) {
       // A failed provider request must not leave an unusable active OTP row behind.
       if (db && verificationCodeHash) {
@@ -300,7 +296,7 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
         errorCode: typeof error === "object" && error !== null && "code" in error ? String((error as { code?: unknown }).code ?? "") : undefined,
         errorStatus: typeof error === "object" && error !== null && "status" in error ? Number((error as { status?: unknown }).status) || undefined : undefined,
       });
-      return { sent: false, expiresInMinutes: 10, sessionToken: null, alreadyActive: false };
+      return reply(unchanged);
     }
   });
 export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
