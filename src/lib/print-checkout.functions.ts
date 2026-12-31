@@ -227,13 +227,18 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
       const db = supabaseAdmin as any;
       await assertPrintDiscountAvailable(db, email);
       const { data: previous, error: previousError } = await db.from("print_discount_verifications")
-        .select("created_at").eq("email", email).maybeSingle();
+        .select("expires_at").eq("email", email).maybeSingle();
       if (previousError) throw previousError;
-      if (previous?.created_at && Date.now() - new Date(previous.created_at).getTime() < 60_000) {
-        const { error: rebindError } = await db.from("print_discount_verifications")
-          .update({ session_token_hash: sessionTokenHash }).eq("email", email);
-        if (rebindError) throw rebindError;
-        return { sent: true, expiresInMinutes: 10, sessionToken };
+      // Never replace a still-live verification session. The email address is
+      // not proof that this browser owns the checkout session that requested it.
+      // This prevents another visitor from invalidating the shopper's OTP session.
+      if (previous?.expires_at && new Date(previous.expires_at).getTime() > Date.now()) {
+        return {
+          sent: true,
+          expiresInMinutes: Math.max(1, Math.ceil((new Date(previous.expires_at).getTime() - Date.now()) / 60_000)),
+          sessionToken: null,
+          alreadyActive: true,
+        };
       }
 
       const randomValues = crypto.getRandomValues(new Uint32Array(1));
