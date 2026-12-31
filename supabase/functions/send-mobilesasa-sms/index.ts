@@ -13,7 +13,7 @@ const json = (body: Record<string, unknown>, status = 200) =>
   });
 
 function isKenyanPhone(value: string): boolean {
-  return /^(?:\+254|254)?(?:7|1)\d{8}$/.test(value.replace(/[\s()-]/g, ""));
+  return /^(?:(?:\+?254)|0)?[17]\d{8}$/.test(value.replace(/[\s()-]/g, ""));
 }
 
 Deno.serve(async (request) => {
