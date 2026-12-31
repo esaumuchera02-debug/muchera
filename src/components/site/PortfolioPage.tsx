@@ -26,7 +26,19 @@ export function PortfolioPage() {
       const client = supabase as unknown as { from: (table: string) => any };
       const { data, error } = await client.from("portfolio_projects").select("*").eq("is_published", true).order("sort_order", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as Array<Record<string, any>>;
+      return await Promise.all(((data ?? []) as Array<Record<string, any>>).map(async (row): Promise<Record<string, any>> => {
+        const imagePath = typeof row["image_url"] === "string" ? row["image_url"] : null;
+        const videoPath = typeof row["video_url"] === "string" ? row["video_url"] : null;
+        const [imageResult, videoResult] = await Promise.all([
+          imagePath ? supabase.storage.from("portfolio-media").createSignedUrl(imagePath, 3600) : Promise.resolve({ data: null }),
+          videoPath ? supabase.storage.from("portfolio-media").createSignedUrl(videoPath, 3600) : Promise.resolve({ data: null }),
+        ]);
+        return {
+          ...row,
+          image_url: imageResult.data?.signedUrl ?? null,
+          video_url: videoResult.data?.signedUrl ?? null,
+        };
+      }));
     },
     staleTime: 60_000,
   });
