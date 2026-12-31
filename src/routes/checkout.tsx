@@ -723,7 +723,7 @@ function CheckoutPage() {
                     {claimDiscount && <div className="mt-4 space-y-3">
                       {!discountCodeSent ? <Button type="button" variant="outline" size="sm" disabled={discountBusy || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())} onClick={()=>void sendDiscountCode()}>{discountBusy ? "Sending code…" : "Email me a verification code"}</Button> : <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
                         <Input aria-label="Email verification code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={discountCode} onChange={event=>setDiscountCode(event.target.value.replace(/\D/g,"").slice(0,6))} placeholder="6-digit email code" className={fieldClass}/>
-                        <Button type="button" variant="outline" size="sm" disabled={discountBusy || discountVerified} onClick={()=>void confirmDiscountCode()}>{discountBusy ? "Checking…" : discountVerified ? "Email verified" : "Verify code"}</Button>
+                        <Button type="button" variant="outline" size="sm" disabled={discountBusy || discountVerified || !discountSessionToken} onClick={()=>void confirmDiscountCode()}>{discountBusy ? "Checking…" : discountVerified ? "Email verified" : "Verify code"}</Button>
                       </div>}
                       {discountVerified && <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">5% first-order discount unlocked.</p>}
                       {discountMessage && <p role="status" className="text-xs text-muted-foreground">{discountMessage}</p>}
