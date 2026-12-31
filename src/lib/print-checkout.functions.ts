@@ -219,22 +219,22 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
     const email = data.email.trim().toLowerCase();
     const sessionToken = crypto.randomUUID();
     const sessionTokenHash = await hashPrintDiscountSessionToken(sessionToken);
+    let verificationCodeHash: string | null = null;
+    let db: any = null;
 
-    // Keep the public response identical for eligible, ineligible, rate-limited,
-    // and mail-provider-failure cases so an email cannot be enumerated.
+    // Keep the public response identical for eligible and ineligible addresses.
+    // Never claim delivery unless the email provider confirms the send.
     try {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const db = supabaseAdmin as any;
+      db = supabaseAdmin as any;
       await assertPrintDiscountAvailable(db, email);
       const { data: previous, error: previousError } = await db.from("print_discount_verifications")
         .select("expires_at").eq("email", email).maybeSingle();
       if (previousError) throw previousError;
-      // Never replace a still-live verification session. The email address is
-      // not proof that this browser owns the checkout session that requested it.
-      // This prevents another visitor from invalidating the shopper's OTP session.
+      // An email address alone does not prove ownership of the active checkout session.
       if (previous?.expires_at && new Date(previous.expires_at).getTime() > Date.now()) {
         return {
-          sent: true,
+          sent: false,
           expiresInMinutes: Math.max(1, Math.ceil((new Date(previous.expires_at).getTime() - Date.now()) / 60_000)),
           sessionToken: null,
           alreadyActive: true,
@@ -243,10 +243,10 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
 
       const randomValues = crypto.getRandomValues(new Uint32Array(1));
       const code = String(randomValues[0]! % 1_000_000).padStart(6, "0");
-      const codeHash = await hashPrintDiscountCode(email, code);
+      verificationCodeHash = await hashPrintDiscountCode(email, code);
       const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString();
       const { error } = await db.from("print_discount_verifications").upsert({
-        email, code_hash: codeHash, session_token_hash: sessionTokenHash, expires_at: expiresAt,
+        email, code_hash: verificationCodeHash, session_token_hash: sessionTokenHash, expires_at: expiresAt,
         verified_at: null, consumed_at: null, attempts: 0, created_at: new Date().toISOString(),
       }, { onConflict: "email" });
       if (error) throw error;
@@ -254,20 +254,31 @@ export const requestPrintDiscountCode = createServerFn({ method: "POST" })
       const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
       const emailResult = await sendTemplateEmail("print-discount-verification", email, {
         templateData: { code, expiresInMinutes: 10 },
-        idempotencyKey: "print-discount-verification:" + email + ":" + codeHash,
+        idempotencyKey: "print-discount-verification:" + email + ":" + verificationCodeHash,
       });
       if (!emailResult.sent) {
-        await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", codeHash);
+        await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", verificationCodeHash);
+        return { sent: false, expiresInMinutes: 10, sessionToken: null, alreadyActive: false };
       }
+
+      return { sent: true, expiresInMinutes: 10, sessionToken, alreadyActive: false };
     } catch (error) {
-      console.warn("[PRINT DISCOUNT] Verification request was not completed.", {
+      // A failed provider request must not leave an unusable active OTP row behind.
+      if (db && verificationCodeHash) {
+        try {
+          await db.from("print_discount_verifications").delete().eq("email", email).eq("code_hash", verificationCodeHash);
+        } catch {
+          // Preserve the generic public response; server logs below retain diagnostics.
+        }
+      }
+      console.warn("[PRINT DISCOUNT] Verification email was not confirmed.", {
         errorType: error instanceof Error ? error.name : "unknown",
+        errorCode: typeof error === "object" && error !== null && "code" in error ? String((error as { code?: unknown }).code ?? "") : undefined,
+        errorStatus: typeof error === "object" && error !== null && "status" in error ? Number((error as { status?: unknown }).status) || undefined : undefined,
       });
+      return { sent: false, expiresInMinutes: 10, sessionToken: null, alreadyActive: false };
     }
-
-    return { sent: true, expiresInMinutes: 10, sessionToken, alreadyActive: false };
   });
-
 export const verifyPrintDiscountCode = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => discountVerifySchema.parse(input))
   .handler(async ({ data }) => {
