@@ -30,6 +30,7 @@ create index if not exists mobilesasa_delivery_reports_tracking_id_idx
 alter table public.mobilesasa_delivery_reports enable row level security;
 revoke all on public.mobilesasa_delivery_reports from public, anon, authenticated;
 grant all on public.mobilesasa_delivery_reports to service_role;
+grant usage, select on sequence public.mobilesasa_delivery_reports_id_seq to service_role;
 
 comment on table public.mobilesasa_delivery_reports is
   'Private, idempotent Mobile Sasa SMS delivery-report ledger. Only the service role may write or read provider callbacks.';
