@@ -9,6 +9,8 @@ export function verifyConnectEmailUnsubscribeToken(token: string) {
   try {
     const payloadBytes = Buffer.from(payload, "base64url");
     const actual = Buffer.from(sig, "base64url");
+    // Reject alternate base64url encodings with non-zero unused trailing bits.
+    // Without canonicalization, changing the last character can decode to the same bytes.
     if (payloadBytes.toString("base64url") !== payload || actual.toString("base64url") !== sig) return null;
     const expected = Buffer.from(createHmac("sha256", secret()).update(payload).digest("base64url"), "base64url");
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
