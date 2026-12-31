@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { CheckCircle2, Clock3, Download, Eye, ShieldCheck } from "lucide-react";
+import { escapeCsvCell } from "@/lib/csv-safety";
 import { supabase } from "@/integrations/supabase/client";
 import { attachPrivacyRequestResponse, updatePrivacyDataRequest } from "@/lib/privacy-data-requests.functions";
 import { Button } from "@/components/ui/button";
@@ -111,7 +112,7 @@ export function AdminPrivacyCentre() {
     const rows = requests.data ?? [];
     const header = ["Reference","Type","Name","Email","Status","Identity","Received","Updated"];
     const csv = [header, ...rows.map(r => [r.id,r.request_type,r.requester_name,r.requester_email,r.status,r.identity_status,r.created_at,r.updated_at])]
-      .map(row => row.map(value => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
+      .map(row => row.map(escapeCsvCell).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url; anchor.download = "muchera-privacy-request-register.csv"; anchor.click();
