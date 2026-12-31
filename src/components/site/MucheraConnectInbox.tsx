@@ -7,6 +7,7 @@ import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Bell, BellOff, MessageC
 import { ProjectWorkroom } from "@/components/site/ProjectWorkroom";
 import { projectsQuery, statusLabel } from "@/lib/projects";
 import { serviceCatalog } from "@/lib/service-catalog";
+import { isProjectMessageNewer } from "@/lib/project-message-order";
 import logo from "@/assets/muchera-logo.png.asset.json";
 type LatestMessage = { id: string; project_id: string; body: string; created_at: string; sender_id: string };
 type InboxPreference = { project_id: string; user_id: string; is_favorite: boolean; is_archived: boolean; is_muted: boolean; is_pinned: boolean };
@@ -108,7 +109,7 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
         // Independent project queries prevent a busy conversation consuming a
         // shared row cap and hiding previews or unread badges in quieter chats.
         const results = await Promise.all(activeProjectIds.map(async projectId => {
-          const latestResult = await (supabase as any).from("project_messages").select("id,project_id,body,created_at,sender_id").eq("project_id", projectId).order("created_at", { ascending: false }).limit(1);
+          const latestResult = await (supabase as any).from("project_messages").select("id,project_id,body,created_at,sender_id").eq("project_id", projectId).order("created_at", { ascending: false }).order("id", { ascending: false }).limit(1);
           if (latestResult.error) throw latestResult.error;
           const incoming: LatestMessage[] = [];
           for (let offset = 0; ; offset += 1000) {
@@ -164,7 +165,7 @@ export function MucheraConnectInbox({ studio = false, initialProjectId, initialM
       if (!message?.id || !message.project_id || !activeProjectIds.includes(message.project_id)) return;
       setLatestMessages(current => {
         const existing = current[message.project_id];
-        if (existing && Date.parse(existing.created_at) > Date.parse(message.created_at)) return current;
+        if (existing && !isProjectMessageNewer(message, existing)) return current;
         return { ...current, [message.project_id]: message };
       });
       if (message.sender_id !== currentUserId && !messageProjectMapRef.current[message.id]) {
