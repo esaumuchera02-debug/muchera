@@ -14,7 +14,7 @@ export function MobileBottomNav() {
   const access = useAccess();
   const cart = useOptionalPrintCart();
   const portalTo = access === "admin" ? "/admin" : "/projects";
-  const portalLabel = access === "admin" ? "Studio" : "My Projects";
+  const portalLabel = access === "admin" ? "Studio" : "Client Portal";
   const quantity = cart?.items.length ?? 0;
   const unreadMessages = useUnreadProjectMessageCount(access === "admin");
 
