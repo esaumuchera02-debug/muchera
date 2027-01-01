@@ -4332,12 +4332,15 @@ html.dark footer {
 .catalog-swipe-hint { display: none; }
 @media (width < 768px) {
   .catalog-page #catalog-list .catalog-group > .catalog-grid,
-  .catalog-page #catalog-list > .catalog-grid,
   .catalog-page #catalog-list .mt-10 > .catalog-grid {
     display: grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, min(84vw, 360px));
+    /* Give each card a real track width; a zero-minimum track can collapse
+       when the card's inner flex content is long. */
+    grid-auto-columns: min(86vw, 360px);
     grid-template-columns: none;
+    grid-template-rows: 1fr;
+    align-items: stretch;
     gap: 14px;
     overflow-x: auto;
     overflow-y: hidden;
@@ -4350,7 +4353,12 @@ html.dark footer {
     scrollbar-width: none;
   }
   .catalog-page #catalog-list .catalog-grid::-webkit-scrollbar { display: none; }
-  .catalog-page #catalog-list .catalog-grid > * { min-width: 0; scroll-snap-align: start; }
+  .catalog-page #catalog-list .catalog-grid > * {
+    width: min(86vw, 360px);
+    min-width: min(86vw, 360px);
+    max-width: min(86vw, 360px);
+    scroll-snap-align: start;
+  }
   .catalog-page #catalog-list .catalog-card { height: 100%; }
   .catalog-page #catalog-list .catalog-card > .relative { aspect-ratio: 16 / 10; }
   .catalog-swipe-hint {
