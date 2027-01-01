@@ -118,6 +118,63 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_offer_payments: {
+        Row: {
+          amount: number
+          checkout_request_id: string | null
+          created_at: string
+          id: string
+          merchant_request_id: string | null
+          mpesa_receipt: string | null
+          offer_id: string
+          paid_at: string | null
+          phone: string
+          result_code: string | null
+          result_description: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          checkout_request_id?: string | null
+          created_at?: string
+          id?: string
+          merchant_request_id?: string | null
+          mpesa_receipt?: string | null
+          offer_id: string
+          paid_at?: string | null
+          phone: string
+          result_code?: string | null
+          result_description?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          checkout_request_id?: string | null
+          created_at?: string
+          id?: string
+          merchant_request_id?: string | null
+          mpesa_receipt?: string | null
+          offer_id?: string
+          paid_at?: string | null
+          phone?: string
+          result_code?: string | null
+          result_description?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "custom_offer_payments_offer_id_fkey"
+            columns: ["offer_id"]
+            isOneToOne: false
+            referencedRelation: "custom_offers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       custom_offer_sale_payments: {
         Row: {
           amount: number
@@ -245,6 +302,79 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_offers: {
+        Row: {
+          accepted_at: string | null
+          access_token_hash: string
+          client_email: string
+          client_name: string
+          client_phone: string
+          created_at: string
+          created_by: string
+          deposit_amount: number
+          description: string | null
+          discount: number
+          expires_at: string | null
+          id: string
+          line_items: NonNullable<Json>
+          notes: string | null
+          offer_number: string
+          status: string
+          subtotal: number
+          terms: string | null
+          title: string
+          total_amount: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          access_token_hash: string
+          client_email: string
+          client_name: string
+          client_phone: string
+          created_at?: string
+          created_by: string
+          deposit_amount?: number
+          description?: string | null
+          discount?: number
+          expires_at?: string | null
+          id?: string
+          line_items?: NonNullable<Json>
+          notes?: string | null
+          offer_number: string
+          status?: string
+          subtotal: number
+          terms?: string | null
+          title: string
+          total_amount: number
+          updated_at?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          access_token_hash?: string
+          client_email?: string
+          client_name?: string
+          client_phone?: string
+          created_at?: string
+          created_by?: string
+          deposit_amount?: number
+          description?: string | null
+          discount?: number
+          expires_at?: string | null
+          id?: string
+          line_items?: NonNullable<Json>
+          notes?: string | null
+          offer_number?: string
+          status?: string
+          subtotal?: number
+          terms?: string | null
+          title?: string
+          total_amount?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       data_retention_actions: {
         Row: {
           action: string
@@ -285,6 +415,67 @@ export type Database = {
         }
         Relationships: []
       }
+      mobilesasa_delivery_reports: {
+        Row: {
+          cost: number | null
+          delivery_code: string | null
+          delivery_status: string | null
+          delivery_time: string | null
+          description: string | null
+          gateway: string | null
+          id: number
+          msisdn: string | null
+          payload: NonNullable<Json>
+          provider_created_at: string | null
+          provider_updated_at: string | null
+          received_at: string
+          reference: string
+          sender: string | null
+          status: string
+          tracking_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cost?: number | null
+          delivery_code?: string | null
+          delivery_status?: string | null
+          delivery_time?: string | null
+          description?: string | null
+          gateway?: string | null
+          id?: never
+          msisdn?: string | null
+          payload?: NonNullable<Json>
+          provider_created_at?: string | null
+          provider_updated_at?: string | null
+          received_at?: string
+          reference: string
+          sender?: string | null
+          status: string
+          tracking_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          cost?: number | null
+          delivery_code?: string | null
+          delivery_status?: string | null
+          delivery_time?: string | null
+          description?: string | null
+          gateway?: string | null
+          id?: never
+          msisdn?: string | null
+          payload?: NonNullable<Json>
+          provider_created_at?: string | null
+          provider_updated_at?: string | null
+          received_at?: string
+          reference?: string
+          sender?: string | null
+          status?: string
+          tracking_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -322,6 +513,211 @@ export type Database = {
         }
         Relationships: []
       }
+      paypal_payment_sessions: {
+        Row: {
+          amount_kes: number
+          amount_usd: number
+          created_at: string
+          currency: string
+          custom_offer_id: string | null
+          customer_email: string
+          exchange_rate: number
+          expires_at: string
+          flow_type: string
+          id: string
+          idempotency_key: string
+          metadata: NonNullable<Json>
+          paid_at: string | null
+          paypal_capture_id: string | null
+          paypal_order_id: string | null
+          paypal_payer_email: string | null
+          paypal_payer_id: string | null
+          print_order_id: string | null
+          project_quote_id: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_kes: number
+          amount_usd: number
+          created_at?: string
+          currency?: string
+          custom_offer_id?: string | null
+          customer_email: string
+          exchange_rate: number
+          expires_at: string
+          flow_type: string
+          id?: string
+          idempotency_key: string
+          metadata?: NonNullable<Json>
+          paid_at?: string | null
+          paypal_capture_id?: string | null
+          paypal_order_id?: string | null
+          paypal_payer_email?: string | null
+          paypal_payer_id?: string | null
+          print_order_id?: string | null
+          project_quote_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_kes?: number
+          amount_usd?: number
+          created_at?: string
+          currency?: string
+          custom_offer_id?: string | null
+          customer_email?: string
+          exchange_rate?: number
+          expires_at?: string
+          flow_type?: string
+          id?: string
+          idempotency_key?: string
+          metadata?: NonNullable<Json>
+          paid_at?: string | null
+          paypal_capture_id?: string | null
+          paypal_order_id?: string | null
+          paypal_payer_email?: string | null
+          paypal_payer_id?: string | null
+          print_order_id?: string | null
+          project_quote_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "paypal_payment_sessions_custom_offer_id_fkey"
+            columns: ["custom_offer_id"]
+            isOneToOne: false
+            referencedRelation: "custom_offers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paypal_payment_sessions_print_order_id_fkey"
+            columns: ["print_order_id"]
+            isOneToOne: false
+            referencedRelation: "print_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "paypal_payment_sessions_project_quote_id_fkey"
+            columns: ["project_quote_id"]
+            isOneToOne: false
+            referencedRelation: "project_quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      paypal_webhook_events: {
+        Row: {
+          event_type: string
+          id: string
+          paypal_event_id: string
+          processed_at: string | null
+          processing_error: string | null
+          processing_status: string
+          received_at: string
+          resource_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          event_type: string
+          id?: string
+          paypal_event_id: string
+          processed_at?: string | null
+          processing_error?: string | null
+          processing_status?: string
+          received_at?: string
+          resource_id?: string | null
+        }
+        Update: {
+          event_type?: string
+          id?: string
+          paypal_event_id?: string
+          processed_at?: string | null
+          processing_error?: string | null
+          processing_status?: string
+          received_at?: string
+          resource_id?: string | null
+        }
+        Relationships: []
+      }
+      portfolio_projects: {
+        Row: {
+          alt: string
+          category: string
+          created_at: string
+          deliverables: NonNullable<Json>
+          description: string
+          earnings: string | null
+          freelancer_response: string | null
+          gallery: NonNullable<Json>
+          id: string
+          image_url: string | null
+          is_featured: boolean
+          is_published: boolean
+          overview: string
+          period: string | null
+          process: NonNullable<Json>
+          rating: number | null
+          review: string | null
+          slug: string
+          sort_order: number
+          title: string
+          updated_at: string
+          video_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alt?: string
+          category?: string
+          created_at?: string
+          deliverables?: NonNullable<Json>
+          description?: string
+          earnings?: string | null
+          freelancer_response?: string | null
+          gallery?: NonNullable<Json>
+          id?: string
+          image_url?: string | null
+          is_featured?: boolean
+          is_published?: boolean
+          overview?: string
+          period?: string | null
+          process?: NonNullable<Json>
+          rating?: number | null
+          review?: string | null
+          slug: string
+          sort_order?: number
+          title: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Update: {
+          alt?: string
+          category?: string
+          created_at?: string
+          deliverables?: NonNullable<Json>
+          description?: string
+          earnings?: string | null
+          freelancer_response?: string | null
+          gallery?: NonNullable<Json>
+          id?: string
+          image_url?: string | null
+          is_featured?: boolean
+          is_published?: boolean
+          overview?: string
+          period?: string | null
+          process?: NonNullable<Json>
+          rating?: number | null
+          review?: string | null
+          slug?: string
+          sort_order?: number
+          title?: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       print_artwork_upload_quotas: {
         Row: {
           file_count: number
@@ -344,6 +740,70 @@ export type Database = {
           total_bytes?: number
           updated_at?: string
           window_started_at?: string
+        }
+        Relationships: []
+      }
+      print_artwork_upload_reservations: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          object_path: string
+          order_id: string | null
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          object_path: string
+          order_id?: string | null
+          token_hash: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          object_path?: string
+          order_id?: string | null
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_artwork_upload_reservations_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "print_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      print_delivery_quote_cache: {
+        Row: {
+          created_at: string
+          delivery_fee: number
+          destination_hash: string
+          distance_km: number
+          expires_at: string
+          is_nairobi_county: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delivery_fee: number
+          destination_hash: string
+          distance_km: number
+          expires_at: string
+          is_nairobi_county?: boolean
+        }
+        Update: {
+          created_at?: string
+          delivery_fee?: number
+          destination_hash?: string
+          distance_km?: number
+          expires_at?: string
+          is_nairobi_county?: boolean
         }
         Relationships: []
       }
@@ -406,26 +866,32 @@ export type Database = {
         Row: {
           attempts: number
           code_hash: string
+          consumed_at: string | null
           created_at: string
           email: string
           expires_at: string
+          session_token_hash: string | null
           verified_at: string | null
         }
         ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
+          consumed_at?: string | null
           created_at?: string
           email: string
           expires_at: string
+          session_token_hash?: string | null
           verified_at?: string | null
         }
         Update: {
           attempts?: number
           code_hash?: string
+          consumed_at?: string | null
           created_at?: string
           email?: string
           expires_at?: string
+          session_token_hash?: string | null
           verified_at?: string | null
         }
         Relationships: []
@@ -440,7 +906,9 @@ export type Database = {
           mpesa_receipt: string | null
           order_id: string
           paid_at: string | null
-          phone: string
+          payment_method: string
+          paypal_session_id: string | null
+          phone: string | null
           result_code: string | null
           result_description: string | null
           status: string
@@ -456,7 +924,9 @@ export type Database = {
           mpesa_receipt?: string | null
           order_id: string
           paid_at?: string | null
-          phone: string
+          payment_method?: string
+          paypal_session_id?: string | null
+          phone?: string | null
           result_code?: string | null
           result_description?: string | null
           status?: string
@@ -471,7 +941,9 @@ export type Database = {
           mpesa_receipt?: string | null
           order_id?: string
           paid_at?: string | null
-          phone?: string
+          payment_method?: string
+          paypal_session_id?: string | null
+          phone?: string | null
           result_code?: string | null
           result_description?: string | null
           status?: string
@@ -483,6 +955,13 @@ export type Database = {
             columns: ["order_id"]
             isOneToOne: false
             referencedRelation: "print_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_order_payments_paypal_session_id_fkey"
+            columns: ["paypal_session_id"]
+            isOneToOne: false
+            referencedRelation: "paypal_payment_sessions"
             referencedColumns: ["id"]
           },
         ]
@@ -629,6 +1108,96 @@ export type Database = {
         }
         Relationships: []
       }
+      privacy_data_request_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event_type: string
+          id: string
+          new_identity_status: string | null
+          new_status: string | null
+          old_identity_status: string | null
+          old_status: string | null
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          new_identity_status?: string | null
+          new_status?: string | null
+          old_identity_status?: string | null
+          old_status?: string | null
+          request_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          new_identity_status?: string | null
+          new_status?: string | null
+          old_identity_status?: string | null
+          old_status?: string | null
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "privacy_data_request_events_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "privacy_data_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      privacy_data_request_otps: {
+        Row: {
+          attempts: number
+          code_hash: string
+          code_salt: string
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          request_id: string
+          resend_after: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code_hash: string
+          code_salt: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          request_id: string
+          resend_after: string
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          code_salt?: string
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          request_id?: string
+          resend_after?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "privacy_data_request_otps_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "privacy_data_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       privacy_data_requests: {
         Row: {
           completed_at: string | null
@@ -642,6 +1211,9 @@ export type Database = {
           requester_email: string
           requester_name: string
           requester_phone: string | null
+          response_file_name: string | null
+          response_file_path: string | null
+          response_uploaded_at: string | null
           status: string
           updated_at: string
         }
@@ -658,6 +1230,9 @@ export type Database = {
           requester_email: string
           requester_name: string
           requester_phone?: string | null
+          response_file_name?: string | null
+          response_file_path?: string | null
+          response_uploaded_at?: string | null
           status?: string
           updated_at?: string
         }
@@ -673,10 +1248,65 @@ export type Database = {
           requester_email?: string
           requester_name?: string
           requester_phone?: string | null
+          response_file_name?: string | null
+          response_file_path?: string | null
+          response_uploaded_at?: string | null
           status?: string
           updated_at?: string
         }
         Relationships: []
+      }
+      project_artwork_feedback: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          project_id: string
+          review_id: string
+          timestamp_seconds: number | null
+          x_percent: number | null
+          y_percent: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          project_id: string
+          review_id: string
+          timestamp_seconds?: number | null
+          x_percent?: number | null
+          y_percent?: number | null
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          project_id?: string
+          review_id?: string
+          timestamp_seconds?: number | null
+          x_percent?: number | null
+          y_percent?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_artwork_feedback_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_artwork_feedback_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "project_artwork_reviews"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       project_artwork_reviews: {
         Row: {
@@ -726,6 +1356,483 @@ export type Database = {
           },
         ]
       }
+      project_contracts: {
+        Row: {
+          accepted_at: string
+          accepted_by: string
+          business_address: string
+          business_name: string
+          created_at: string
+          customer_email: string
+          customer_name: string
+          delivery_date: string | null
+          id: string
+          payment_plan: string
+          project_id: string
+          project_title: string
+          quote_id: string
+          scope: string
+          terms_snapshot: NonNullable<Json>
+          terms_version: string
+          total_amount: number
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          accepted_by: string
+          business_address?: string
+          business_name: string
+          created_at?: string
+          customer_email: string
+          customer_name: string
+          delivery_date?: string | null
+          id?: string
+          payment_plan: string
+          project_id: string
+          project_title: string
+          quote_id: string
+          scope: string
+          terms_snapshot: NonNullable<Json>
+          terms_version: string
+          total_amount: number
+          version: number
+        }
+        Update: {
+          accepted_at?: string
+          accepted_by?: string
+          business_address?: string
+          business_name?: string
+          created_at?: string
+          customer_email?: string
+          customer_name?: string
+          delivery_date?: string | null
+          id?: string
+          payment_plan?: string
+          project_id?: string
+          project_title?: string
+          quote_id?: string
+          scope?: string
+          terms_snapshot?: NonNullable<Json>
+          terms_version?: string
+          total_amount?: number
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_contracts_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_contracts_quote_id_fkey"
+            columns: ["quote_id"]
+            isOneToOne: true
+            referencedRelation: "project_quotes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_files: {
+        Row: {
+          created_at: string
+          file_name: string
+          id: string
+          mime_type: string
+          project_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          id?: string
+          mime_type: string
+          project_id: string
+          size_bytes: number
+          storage_path: string
+          uploaded_by: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          id?: string
+          mime_type?: string
+          project_id?: string
+          size_bytes?: number
+          storage_path?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_files_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_inbox_preferences: {
+        Row: {
+          created_at: string
+          is_archived: boolean
+          is_favorite: boolean
+          is_muted: boolean
+          is_pinned: boolean
+          project_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          is_archived?: boolean
+          is_favorite?: boolean
+          is_muted?: boolean
+          is_pinned?: boolean
+          project_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          is_archived?: boolean
+          is_favorite?: boolean
+          is_muted?: boolean
+          is_pinned?: boolean
+          project_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_inbox_preferences_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_meetings: {
+        Row: {
+          agenda: string
+          created_at: string
+          created_by: string
+          ends_at: string
+          id: string
+          meeting_channel: string
+          meeting_provider: string | null
+          meeting_type: string
+          meeting_url: string | null
+          project_id: string
+          starts_at: string
+          status: string
+          studio_note: string
+          timezone: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          agenda?: string
+          created_at?: string
+          created_by: string
+          ends_at: string
+          id?: string
+          meeting_channel?: string
+          meeting_provider?: string | null
+          meeting_type?: string
+          meeting_url?: string | null
+          project_id: string
+          starts_at: string
+          status?: string
+          studio_note?: string
+          timezone?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          agenda?: string
+          created_at?: string
+          created_by?: string
+          ends_at?: string
+          id?: string
+          meeting_channel?: string
+          meeting_provider?: string | null
+          meeting_type?: string
+          meeting_url?: string | null
+          project_id?: string
+          starts_at?: string
+          status?: string
+          studio_note?: string
+          timezone?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_meetings_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_message_audit: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          id: string
+          message_id: string
+          previous_body: string
+          project_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          id?: string
+          message_id: string
+          previous_body: string
+          project_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          id?: string
+          message_id?: string
+          previous_body?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_message_audit_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_message_pins: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          pinned_by: string
+          project_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          pinned_by: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          pinned_by?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_message_pins_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "project_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_message_pins_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_message_reactions: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string
+          project_id: string
+          reaction: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id: string
+          project_id: string
+          reaction: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string
+          project_id?: string
+          reaction?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "project_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_message_reactions_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_message_reads: {
+        Row: {
+          id: string
+          message_id: string
+          read_at: string
+          reader_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          message_id: string
+          read_at?: string
+          reader_id: string
+        }
+        Update: {
+          id?: string
+          message_id?: string
+          read_at?: string
+          reader_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_message_reads_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "project_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_messages: {
+        Row: {
+          body: string
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edited_at: string | null
+          id: string
+          kind: string
+          metadata: NonNullable<Json>
+          project_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
+          id?: string
+          kind?: string
+          metadata?: NonNullable<Json>
+          project_id: string
+          sender_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          edited_at?: string | null
+          id?: string
+          kind?: string
+          metadata?: NonNullable<Json>
+          project_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_messages_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_milestones: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          due_date: string | null
+          id: string
+          project_id: string
+          sort_order: number
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string
+          due_date?: string | null
+          id?: string
+          project_id: string
+          sort_order?: number
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          due_date?: string | null
+          id?: string
+          project_id?: string
+          sort_order?: number
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_milestones_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       project_payments: {
         Row: {
           amount: number
@@ -736,8 +1843,10 @@ export type Database = {
           merchant_request_id: string | null
           mpesa_receipt: string | null
           paid_at: string | null
+          payment_method: string
           payment_type: string
-          phone: string
+          paypal_session_id: string | null
+          phone: string | null
           project_id: string
           quote_id: string
           receipt_email_error: string | null
@@ -758,8 +1867,10 @@ export type Database = {
           merchant_request_id?: string | null
           mpesa_receipt?: string | null
           paid_at?: string | null
+          payment_method?: string
           payment_type: string
-          phone: string
+          paypal_session_id?: string | null
+          phone?: string | null
           project_id: string
           quote_id: string
           receipt_email_error?: string | null
@@ -779,8 +1890,10 @@ export type Database = {
           merchant_request_id?: string | null
           mpesa_receipt?: string | null
           paid_at?: string | null
+          payment_method?: string
           payment_type?: string
-          phone?: string
+          paypal_session_id?: string | null
+          phone?: string | null
           project_id?: string
           quote_id?: string
           receipt_email_error?: string | null
@@ -792,6 +1905,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "project_payments_paypal_session_id_fkey"
+            columns: ["paypal_session_id"]
+            isOneToOne: false
+            referencedRelation: "paypal_payment_sessions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "project_payments_project_id_fkey"
             columns: ["project_id"]
@@ -817,6 +1937,7 @@ export type Database = {
           invoice_email_error: string | null
           invoice_email_sent_at: string | null
           invoice_email_status: string
+          line_items: NonNullable<Json>
           payment_plan: string
           project_id: string
           responded_at: string | null
@@ -835,6 +1956,7 @@ export type Database = {
           invoice_email_error?: string | null
           invoice_email_sent_at?: string | null
           invoice_email_status?: string
+          line_items?: NonNullable<Json>
           payment_plan: string
           project_id: string
           responded_at?: string | null
@@ -852,6 +1974,7 @@ export type Database = {
           invoice_email_error?: string | null
           invoice_email_sent_at?: string | null
           invoice_email_status?: string
+          line_items?: NonNullable<Json>
           payment_plan?: string
           project_id?: string
           responded_at?: string | null
@@ -866,6 +1989,42 @@ export type Database = {
             foreignKeyName: "project_quotes_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_reviews: {
+        Row: {
+          comment: string
+          created_at: string
+          customer_id: string
+          id: string
+          project_id: string
+          rating: number
+        }
+        ComputedFields: never
+        Insert: {
+          comment?: string
+          created_at?: string
+          customer_id: string
+          id?: string
+          project_id: string
+          rating: number
+        }
+        Update: {
+          comment?: string
+          created_at?: string
+          customer_id?: string
+          id?: string
+          project_id?: string
+          rating?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_reviews_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: true
             referencedRelation: "client_projects"
             referencedColumns: ["id"]
           },
@@ -961,6 +2120,7 @@ export type Database = {
         Row: {
           age_or_guardian_confirmed_at: string | null
           attachments: NonNullable<Json>
+          converted_project_id: string | null
           created_at: string
           customer_name: string
           department: string
@@ -978,6 +2138,7 @@ export type Database = {
         Insert: {
           age_or_guardian_confirmed_at?: string | null
           attachments?: NonNullable<Json>
+          converted_project_id?: string | null
           created_at?: string
           customer_name: string
           department: string
@@ -994,6 +2155,7 @@ export type Database = {
         Update: {
           age_or_guardian_confirmed_at?: string | null
           attachments?: NonNullable<Json>
+          converted_project_id?: string | null
           created_at?: string
           customer_name?: string
           department?: string
@@ -1007,7 +2169,15 @@ export type Database = {
           service_slug?: string
           status?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "service_enquiries_converted_project_id_fkey"
+            columns: ["converted_project_id"]
+            isOneToOne: false
+            referencedRelation: "client_projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       studio_expenses: {
         Row: {
@@ -1227,11 +2397,59 @@ export type Database = {
         }
         Relationships: []
       }
+      wrapped_themes: {
+        Row: {
+          status: string
+          theme: NonNullable<Json>
+          updated_at: string
+          year: number
+        }
+        ComputedFields: never
+        Insert: {
+          status?: string
+          theme: NonNullable<Json>
+          updated_at?: string
+          year: number
+        }
+        Update: {
+          status?: string
+          theme?: NonNullable<Json>
+          updated_at?: string
+          year?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      add_project_artwork_feedback: {
+        Args: {
+          p_body: string
+          p_review_id: string
+          p_timestamp_seconds?: number
+          p_x_percent?: number
+          p_y_percent?: number
+        }
+        Returns: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          project_id: string
+          review_id: string
+          timestamp_seconds: number | null
+          x_percent: number | null
+          y_percent: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "project_artwork_feedback"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       admin_customer_lifetime_value: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1244,6 +2462,10 @@ export type Database = {
       }
       can_submit_client_request: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      consume_print_artwork_upload_reservations: {
+        Args: { p_order_id: string; p_reservations: Json }
         Returns: boolean
       }
       consume_print_delivery_rate_limit: {
@@ -1259,6 +2481,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      convert_service_enquiry_to_project: {
+        Args: { p_enquiry_id: string }
+        Returns: Json
+      }
+      create_project_artwork_review: {
+        Args: { p_file_name: string; p_file_path: string; p_project_id: string }
+        Returns: {
+          id: string
+          status: string
+          version: number
+        }[]
+      }
       create_user_notification: {
         Args: {
           p_entity_id?: string
@@ -1270,21 +2504,55 @@ export type Database = {
         }
         Returns: undefined
       }
-      send_project_file_message: {
-        Args: { p_body: string; p_file_id: string; p_project_id: string }
+      delete_project_message: {
+        Args: { p_message_id: string }
         Returns: {
           body: string
           created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edited_at: string | null
           id: string
           kind: string
-          metadata: Json
+          metadata: NonNullable<Json>
           project_id: string
           sender_id: string
-        }[]
+        }
+        SetofOptions: {
+          from: "*"
+          to: "project_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
-      project_message_email_enabled: {
-        Args: { p_user_id: string }
-        Returns: boolean
+      edit_project_message: {
+        Args: { p_body: string; p_message_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edited_at: string | null
+          id: string
+          kind: string
+          metadata: NonNullable<Json>
+          project_id: string
+          sender_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "project_messages"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      finalize_print_order_checkout: {
+        Args: {
+          p_discount_session_hash?: string
+          p_order: Json
+          p_reservations: Json
+        }
+        Returns: Json
       }
       has_role: {
         Args: {
@@ -1305,6 +2573,30 @@ export type Database = {
           total_amount: number
         }[]
       }
+      reschedule_project_meeting: {
+        Args: {
+          p_agenda: string
+          p_ends_at: string
+          p_meeting_id: string
+          p_starts_at: string
+          p_title: string
+        }
+        Returns: string
+      }
+      reserve_paypal_print_order_session: {
+        Args: {
+          p_amount_kes: number
+          p_amount_usd: number
+          p_customer_email: string
+          p_exchange_rate: number
+          p_expires_at: string
+          p_idempotency_key: string
+          p_metadata?: Json
+          p_order_id: string
+          p_session_id: string
+        }
+        Returns: string
+      }
       reserve_print_artwork_upload: {
         Args: {
           p_file_bytes: number
@@ -1317,12 +2609,20 @@ export type Database = {
           files_used: number
         }[]
       }
+      reserve_print_order_mpesa_payment: {
+        Args: { p_order_id: string; p_phone: string }
+        Returns: string
+      }
       respond_to_project_artwork: {
         Args: { p_comment?: string; p_review_id: string; p_status: string }
         Returns: undefined
       }
       respond_to_project_quote: {
-        Args: { p_accept: boolean; p_quote_id: string }
+        Args: {
+          p_accept: boolean
+          p_quote_id: string
+          p_terms_accepted?: boolean
+        }
         Returns: {
           created_at: string
           created_by: string
@@ -1331,6 +2631,7 @@ export type Database = {
           invoice_email_error: string | null
           invoice_email_sent_at: string | null
           invoice_email_status: string
+          line_items: NonNullable<Json>
           payment_plan: string
           project_id: string
           responded_at: string | null
@@ -1357,6 +2658,35 @@ export type Database = {
           total_amount: number
         }[]
       }
+      send_project_file_message: {
+        Args: { p_body: string; p_file_id: string; p_project_id: string }
+        Returns: {
+          body: string
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          edited_at: string | null
+          id: string
+          kind: string
+          metadata: NonNullable<Json>
+          project_id: string
+          sender_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "project_messages"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      settle_paypal_print_order: {
+        Args: {
+          p_amount_usd: number
+          p_capture_id: string
+          p_session_id: string
+        }
+        Returns: Json
+      }
       settle_print_order_payment: {
         Args: {
           p_amount: number
@@ -1369,6 +2699,23 @@ export type Database = {
           p_result_description?: string
         }
         Returns: Json
+      }
+      submit_project_review: {
+        Args: { p_comment?: string; p_project_id: string; p_rating: number }
+        Returns: {
+          comment: string
+          created_at: string
+          customer_id: string
+          id: string
+          project_id: string
+          rating: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "project_reviews"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {
