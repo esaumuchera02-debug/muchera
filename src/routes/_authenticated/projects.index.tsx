@@ -20,7 +20,7 @@ import { ClientPrivacyRequests } from "@/components/site/ClientPrivacyRequests";
 import { AccountSettingsPanel } from "@/components/site/AccountSettingsPanel";
 import { useUnreadProjectMessageCount } from "@/lib/project-unread";
 
-const searchSchema = z.object({ tab: z.enum(["home", "orders", "files-invoices", "account", "projects", "invoices", "print-orders", "files", "profile", "new", "help", "connect"]).catch("home"), projectId: z.string().uuid().optional(), quoteId: z.string().uuid().optional() }).catch({ tab: "home" });
+const searchSchema = z.object({ tab: z.enum(["home", "orders", "files-invoices", "account", "projects", "invoices", "print-orders", "files", "profile", "new", "help", "connect"]).catch("home"), projectId: z.string().uuid().optional(), quoteId: z.string().uuid().optional(), serviceDepartment: z.string().optional() }).catch({ tab: "home" });
 export const Route = createFileRoute("/_authenticated/projects/")({
   staticData: { sitemap: false },
   validateSearch: searchSchema,

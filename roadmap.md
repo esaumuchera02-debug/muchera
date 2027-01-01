@@ -1,3 +1,9 @@
+# Client journey quick wins
+- [ ] Direct tracking WhatsApp questions to the studio number.
+- [ ] Use My Projects consistently in public navigation.
+- [ ] Add department filters and compact service choices; keep form actions reachable without covering content.
+- [ ] Verify desktop, tablet and phone journeys.
+
 # Selected security scan fixes
 - [x] Protect original support submissions, privacy receipt dates and artwork ownership; live triggers confirmed and isolated PostgreSQL tests pass.
 - [x] Remove mutations from welcome-discount eligibility checks; 14 regression tests pass and existing verified privacy, session and short-lived file-link protections were checked.
