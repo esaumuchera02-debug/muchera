@@ -22,12 +22,12 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as StartProjectRouteImport } from './routes/start-project'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TrackRouteImport } from './routes/track'
 import { Route as WorkRouteImport } from './routes/work'
 import { Route as WrappedRouteImport } from './routes/wrapped'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
-import { Route as AuthenticatedWrappedStudioRouteImport } from './routes/_authenticated/admin_.wrapped-studio'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
 import { Route as OfferTokenRouteImport } from './routes/offer.$token'
 import { Route as ServicesIndexRouteImport } from './routes/services.index'
@@ -36,16 +36,18 @@ import { Route as ServicesMotionRouteImport } from './routes/services.motion'
 import { Route as ServicesPrintingRouteImport } from './routes/services.printing'
 import { Route as WorkIndexRouteImport } from './routes/work.index'
 import { Route as WorkProjectRouteImport } from './routes/work.$project'
+import { Route as AuthenticatedAdminWrappedStudioRouteImport } from './routes/_authenticated/admin_.wrapped-studio'
 import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated/projects.index'
 import { Route as AuthenticatedProjectsProjectRouteImport } from './routes/_authenticated/projects.$project'
+import { Route as ApiConnectEmailUnsubscribeRouteImport } from './routes/api.connect.email-unsubscribe'
 import { Route as ApiMpesaCallbackRouteImport } from './routes/api.mpesa.callback'
-import { Route as ApiPaypalWebhookRouteImport } from './routes/api.paypal.webhook'
 import { Route as ServicesDesignIndexRouteImport } from './routes/services.design.index'
 import { Route as ServicesDesignServiceRouteImport } from './routes/services.design.$service'
 import { Route as ServicesMotionIndexRouteImport } from './routes/services.motion.index'
 import { Route as ServicesMotionServiceRouteImport } from './routes/services.motion.$service'
 import { Route as ServicesPrintingIndexRouteImport } from './routes/services.printing.index'
 import { Route as ServicesPrintingServiceRouteImport } from './routes/services.printing.$service'
+import { Route as ApiPublicPaypalWebhookRouteImport } from './routes/api.public.paypal.webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
@@ -112,6 +114,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StartProjectRoute = StartProjectRouteImport.update({
+  id: '/start-project',
+  path: '/start-project',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
@@ -135,11 +142,6 @@ const WrappedRoute = WrappedRouteImport.update({
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedWrappedStudioRoute = AuthenticatedWrappedStudioRouteImport.update({
-  id: '/admin_/wrapped-studio',
-  path: '/admin/wrapped-studio',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
@@ -182,6 +184,12 @@ const WorkProjectRoute = WorkProjectRouteImport.update({
   path: '/$project',
   getParentRoute: () => WorkRoute,
 } as any)
+const AuthenticatedAdminWrappedStudioRoute =
+  AuthenticatedAdminWrappedStudioRouteImport.update({
+    id: '/admin_/wrapped-studio',
+    path: '/admin/wrapped-studio',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProjectsIndexRoute =
   AuthenticatedProjectsIndexRouteImport.update({
     id: '/',
@@ -194,14 +202,15 @@ const AuthenticatedProjectsProjectRoute =
     path: '/$project',
     getParentRoute: () => AuthenticatedProjectsRoute,
   } as any)
+const ApiConnectEmailUnsubscribeRoute =
+  ApiConnectEmailUnsubscribeRouteImport.update({
+    id: '/api/connect/email-unsubscribe',
+    path: '/api/connect/email-unsubscribe',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiMpesaCallbackRoute = ApiMpesaCallbackRouteImport.update({
   id: '/api/mpesa/callback',
   path: '/api/mpesa/callback',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPaypalWebhookRoute = ApiPaypalWebhookRouteImport.update({
-  id: '/api/paypal/webhook',
-  path: '/api/paypal/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ServicesDesignIndexRoute = ServicesDesignIndexRouteImport.update({
@@ -234,6 +243,11 @@ const ServicesPrintingServiceRoute = ServicesPrintingServiceRouteImport.update({
   path: '/$service',
   getParentRoute: () => ServicesPrintingRoute,
 } as any)
+const ApiPublicPaypalWebhookRoute = ApiPublicPaypalWebhookRouteImport.update({
+  id: '/api/public/paypal/webhook',
+  path: '/api/public/paypal/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -254,13 +268,12 @@ export interface FileRoutesByFullPath {
   '/refunds': typeof RefundsRoute
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/start-project': typeof StartProjectRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
   '/work': typeof WorkRouteWithChildren
   '/wrapped': typeof WrappedRoute
   '/admin': typeof AuthenticatedAdminRoute
-  '/admin/wrapped-studio': typeof AuthenticatedWrappedStudioRoute
-  '/admin/wrapped-studio': typeof AuthenticatedWrappedStudioRoute
   '/projects': typeof AuthenticatedProjectsRouteWithChildren
   '/offer/$token': typeof OfferTokenRoute
   '/services/design': typeof ServicesDesignRouteWithChildren
@@ -269,9 +282,10 @@ export interface FileRoutesByFullPath {
   '/work/$project': typeof WorkProjectRoute
   '/services/': typeof ServicesIndexRoute
   '/work/': typeof WorkIndexRoute
+  '/admin/wrapped-studio': typeof AuthenticatedAdminWrappedStudioRoute
   '/projects/$project': typeof AuthenticatedProjectsProjectRoute
+  '/api/connect/email-unsubscribe': typeof ApiConnectEmailUnsubscribeRoute
   '/api/mpesa/callback': typeof ApiMpesaCallbackRoute
-  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -279,6 +293,7 @@ export interface FileRoutesByFullPath {
   '/services/design/': typeof ServicesDesignIndexRoute
   '/services/motion/': typeof ServicesMotionIndexRoute
   '/services/printing/': typeof ServicesPrintingIndexRoute
+  '/api/public/paypal/webhook': typeof ApiPublicPaypalWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
@@ -293,6 +308,7 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/refunds': typeof RefundsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/start-project': typeof StartProjectRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
   '/wrapped': typeof WrappedRoute
@@ -301,9 +317,10 @@ export interface FileRoutesByTo {
   '/work/$project': typeof WorkProjectRoute
   '/services': typeof ServicesIndexRoute
   '/work': typeof WorkIndexRoute
+  '/admin/wrapped-studio': typeof AuthenticatedAdminWrappedStudioRoute
   '/projects/$project': typeof AuthenticatedProjectsProjectRoute
+  '/api/connect/email-unsubscribe': typeof ApiConnectEmailUnsubscribeRoute
   '/api/mpesa/callback': typeof ApiMpesaCallbackRoute
-  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -311,6 +328,7 @@ export interface FileRoutesByTo {
   '/services/design': typeof ServicesDesignIndexRoute
   '/services/motion': typeof ServicesMotionIndexRoute
   '/services/printing': typeof ServicesPrintingIndexRoute
+  '/api/public/paypal/webhook': typeof ApiPublicPaypalWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
@@ -328,12 +346,12 @@ export interface FileRoutesById {
   '/refunds': typeof RefundsRoute
   '/services': typeof ServicesRouteWithChildren
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/start-project': typeof StartProjectRoute
   '/terms': typeof TermsRoute
   '/track': typeof TrackRoute
   '/work': typeof WorkRouteWithChildren
   '/wrapped': typeof WrappedRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
-  '/_authenticated/admin_/wrapped-studio': typeof AuthenticatedWrappedStudioRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRouteWithChildren
   '/offer/$token': typeof OfferTokenRoute
   '/services/design': typeof ServicesDesignRouteWithChildren
@@ -342,9 +360,10 @@ export interface FileRoutesById {
   '/work/$project': typeof WorkProjectRoute
   '/services/': typeof ServicesIndexRoute
   '/work/': typeof WorkIndexRoute
+  '/_authenticated/admin_/wrapped-studio': typeof AuthenticatedAdminWrappedStudioRoute
   '/_authenticated/projects/$project': typeof AuthenticatedProjectsProjectRoute
+  '/api/connect/email-unsubscribe': typeof ApiConnectEmailUnsubscribeRoute
   '/api/mpesa/callback': typeof ApiMpesaCallbackRoute
-  '/api/paypal/webhook': typeof ApiPaypalWebhookRoute
   '/services/design/$service': typeof ServicesDesignServiceRoute
   '/services/motion/$service': typeof ServicesMotionServiceRoute
   '/services/printing/$service': typeof ServicesPrintingServiceRoute
@@ -352,6 +371,7 @@ export interface FileRoutesById {
   '/services/design/': typeof ServicesDesignIndexRoute
   '/services/motion/': typeof ServicesMotionIndexRoute
   '/services/printing/': typeof ServicesPrintingIndexRoute
+  '/api/public/paypal/webhook': typeof ApiPublicPaypalWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
@@ -369,12 +389,12 @@ export interface FileRouteTypes {
     | '/refunds'
     | '/services'
     | '/sitemap.xml'
+    | '/start-project'
     | '/terms'
     | '/track'
     | '/work'
     | '/wrapped'
     | '/admin'
-    | '/admin/wrapped-studio'
     | '/projects'
     | '/offer/$token'
     | '/services/design'
@@ -383,12 +403,10 @@ export interface FileRouteTypes {
     | '/work/$project'
     | '/services/'
     | '/work/'
+    | '/admin/wrapped-studio'
     | '/projects/$project'
+    | '/api/connect/email-unsubscribe'
     | '/api/mpesa/callback'
-    | '/api/paypal/webhook'
-    | '/api/paypal/webhook'
-    | '/api/paypal/webhook'
-    | '/api/paypal/webhook'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -396,6 +414,7 @@ export interface FileRouteTypes {
     | '/services/design/'
     | '/services/motion/'
     | '/services/printing/'
+    | '/api/public/paypal/webhook'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -410,6 +429,7 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/refunds'
     | '/sitemap.xml'
+    | '/start-project'
     | '/terms'
     | '/track'
     | '/wrapped'
@@ -418,9 +438,10 @@ export interface FileRouteTypes {
     | '/work/$project'
     | '/services'
     | '/work'
+    | '/admin/wrapped-studio'
     | '/projects/$project'
+    | '/api/connect/email-unsubscribe'
     | '/api/mpesa/callback'
-    | '/api/paypal/webhook'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -428,6 +449,7 @@ export interface FileRouteTypes {
     | '/services/design'
     | '/services/motion'
     | '/services/printing'
+    | '/api/public/paypal/webhook'
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
@@ -444,12 +466,12 @@ export interface FileRouteTypes {
     | '/refunds'
     | '/services'
     | '/sitemap.xml'
+    | '/start-project'
     | '/terms'
     | '/track'
     | '/work'
     | '/wrapped'
     | '/_authenticated/admin'
-    | '/_authenticated/admin_/wrapped-studio'
     | '/_authenticated/projects'
     | '/offer/$token'
     | '/services/design'
@@ -458,9 +480,10 @@ export interface FileRouteTypes {
     | '/work/$project'
     | '/services/'
     | '/work/'
+    | '/_authenticated/admin_/wrapped-studio'
     | '/_authenticated/projects/$project'
+    | '/api/connect/email-unsubscribe'
     | '/api/mpesa/callback'
-    | '/api/paypal/webhook'
     | '/services/design/$service'
     | '/services/motion/$service'
     | '/services/printing/$service'
@@ -468,6 +491,7 @@ export interface FileRouteTypes {
     | '/services/design/'
     | '/services/motion/'
     | '/services/printing/'
+    | '/api/public/paypal/webhook'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
@@ -485,13 +509,15 @@ export interface RootRouteChildren {
   RefundsRoute: typeof RefundsRoute
   ServicesRoute: typeof ServicesRouteWithChildren
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  StartProjectRoute: typeof StartProjectRoute
   TermsRoute: typeof TermsRoute
   TrackRoute: typeof TrackRoute
   WorkRoute: typeof WorkRouteWithChildren
   WrappedRoute: typeof WrappedRoute
   OfferTokenRoute: typeof OfferTokenRoute
+  ApiConnectEmailUnsubscribeRoute: typeof ApiConnectEmailUnsubscribeRoute
   ApiMpesaCallbackRoute: typeof ApiMpesaCallbackRoute
-  ApiPaypalWebhookRoute: typeof ApiPaypalWebhookRoute
+  ApiPublicPaypalWebhookRoute: typeof ApiPublicPaypalWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -588,6 +614,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/start-project': {
+      id: '/start-project'
+      path: '/start-project'
+      fullPath: '/start-project'
+      preLoaderRoute: typeof StartProjectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/terms': {
       id: '/terms'
       path: '/terms'
@@ -679,6 +712,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkProjectRouteImport
       parentRoute: typeof WorkRoute
     }
+    '/_authenticated/admin_/wrapped-studio': {
+      id: '/_authenticated/admin_/wrapped-studio'
+      path: '/admin/wrapped-studio'
+      fullPath: '/admin/wrapped-studio'
+      preLoaderRoute: typeof AuthenticatedAdminWrappedStudioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/projects/': {
       id: '/_authenticated/projects/'
       path: '/'
@@ -693,11 +733,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectsProjectRouteImport
       parentRoute: typeof AuthenticatedProjectsRoute
     }
-    '/api/paypal/webhook': {
-      id: '/api/paypal/webhook'
-      path: '/api/paypal/webhook'
-      fullPath: '/api/paypal/webhook'
-      preLoaderRoute: typeof ApiPaypalWebhookRouteImport
+    '/api/connect/email-unsubscribe': {
+      id: '/api/connect/email-unsubscribe'
+      path: '/api/connect/email-unsubscribe'
+      fullPath: '/api/connect/email-unsubscribe'
+      preLoaderRoute: typeof ApiConnectEmailUnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/mpesa/callback': {
@@ -749,6 +789,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ServicesPrintingServiceRouteImport
       parentRoute: typeof ServicesPrintingRoute
     }
+    '/api/public/paypal/webhook': {
+      id: '/api/public/paypal/webhook'
+      path: '/api/public/paypal/webhook'
+      fullPath: '/api/public/paypal/webhook'
+      preLoaderRoute: typeof ApiPublicPaypalWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -776,14 +823,14 @@ const AuthenticatedProjectsRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
-  AuthenticatedWrappedStudioRoute: typeof AuthenticatedWrappedStudioRoute
   AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRouteWithChildren
+  AuthenticatedAdminWrappedStudioRoute: typeof AuthenticatedAdminWrappedStudioRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRoute,
-  AuthenticatedWrappedStudioRoute: AuthenticatedWrappedStudioRoute,
   AuthenticatedProjectsRoute: AuthenticatedProjectsRouteWithChildren,
+  AuthenticatedAdminWrappedStudioRoute: AuthenticatedAdminWrappedStudioRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -874,13 +921,15 @@ const rootRouteChildren: RootRouteChildren = {
   RefundsRoute: RefundsRoute,
   ServicesRoute: ServicesRouteWithChildren,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  StartProjectRoute: StartProjectRoute,
   TermsRoute: TermsRoute,
   TrackRoute: TrackRoute,
   WorkRoute: WorkRouteWithChildren,
   WrappedRoute: WrappedRoute,
   OfferTokenRoute: OfferTokenRoute,
+  ApiConnectEmailUnsubscribeRoute: ApiConnectEmailUnsubscribeRoute,
   ApiMpesaCallbackRoute: ApiMpesaCallbackRoute,
-  ApiPaypalWebhookRoute: ApiPaypalWebhookRoute,
+  ApiPublicPaypalWebhookRoute: ApiPublicPaypalWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport
