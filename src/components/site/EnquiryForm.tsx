@@ -124,7 +124,7 @@ export function EnquiryForm({ service, compact = false, formId, initialWebsiteTy
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-paper"><ShieldCheck className="h-4 w-4 text-service-accent" /></span>
             <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-service-accent">Payment preference</p><h4 id="payment-choice-heading" className="mt-1 font-display text-lg font-semibold sm:text-xl">How would you like to pay?</h4><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Choose a preferred arrangement. We’ll confirm the final terms and amount in your quotation.</p></div>
           </div>
-          <RadioGroup value={paymentPreference} onValueChange={setPaymentPreference} className="mt-4 grid gap-2.5 sm:grid-cols-2 sm:gap-3">
+          <RadioGroup value={paymentPreference} onValueChange={setPaymentPreference} className="creative-payment-options mt-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto overscroll-x-contain pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3 sm:gap-3">
             {paymentPreferences.map(preference => {
               const descriptions: Record<string, string> = {
                 direct: "50% to start and 50% at the agreed completion stage, paid directly to the studio.",
@@ -135,7 +135,7 @@ export function EnquiryForm({ service, compact = false, formId, initialWebsiteTy
                 fiverr: "Place and manage the order through Fiverr.",
               };
               const selected = paymentPreference === preference;
-              return <label key={preference} htmlFor={`payment-${preference}`} className={`grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 rounded-xl border p-3.5 transition-colors sm:p-4 ${selected ? "border-service-accent bg-paper ring-1 ring-service-accent/20" : "border-line bg-paper"}`}>
+              return <label key={preference} htmlFor={`payment-${preference}`} className={`grid min-w-[260px] snap-start grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 rounded-xl border p-3.5 transition-colors sm:min-w-0 sm:p-4 ${selected ? "border-service-accent bg-paper ring-1 ring-service-accent/20" : "border-line bg-paper"}`}>
                 <RadioGroupItem id={`payment-${preference}`} value={preference} className="mt-0.5" />
                 <span className="min-w-0"><span className="block text-sm font-semibold leading-snug">{paymentPreferenceLabels[preference]}</span><span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{descriptions[preference]}</span></span>
                 {selected ? <Check className="mt-0.5 h-4 w-4 shrink-0 text-service-accent" /> : <span aria-hidden="true" className="h-4 w-4" />}
