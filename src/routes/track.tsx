@@ -57,7 +57,7 @@ function PrintOrderTrackingPage() {
   const whatsappText = data
     ? "Hello Muchera Origin, please help me with order " + data.orderNumber + ". Tracking link: https://muchera.co.ke/track?order=" + encodeURIComponent(order) + "&token=" + encodeURIComponent(token)
     : "";
-  const whatsappNumber = contact.phone.replace(/\\D/g, "");
+  const whatsappNumber = contact.phone.replace(/\D/g, "");
   const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappText)}`;
 
   return (
