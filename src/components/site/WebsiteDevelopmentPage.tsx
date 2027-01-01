@@ -7,6 +7,7 @@ import { Reveal } from "./Reveal";
 import { SectionLabel } from "./SectionLabel";
 import { contact } from "@/lib/site";
 import type { StudioService } from "@/lib/service-catalog";
+import { priceFor } from "@/lib/service-prices";
 
 const showcaseSlides = [
   { eyebrow: "MADE TO FEEL INSTANT", title: "Speed.", description: "A clear, considered experience that gets visitors to the information they came for.", metric: "01", label: "A smoother first impression", icon: Zap, image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=90", alt: "Modern website analytics dashboard displayed on a desktop screen" },
@@ -39,6 +40,7 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
   if (!active) return null;
   const ActiveIcon = active.icon;
   const whatsapp = `${contact.whatsapp}?text=${encodeURIComponent("Hi Muchera, I'd like to discuss a website design and development project.")}`;
+  const websitePrice = priceFor("design", service.slug)?.options[0]?.amount ?? 25000;
   const goToEnquiry = () => document.getElementById("website-enquiry")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return <main className="website-dev-page">
@@ -51,7 +53,7 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
           <div className="wd-hero-copy">
             <Reveal>
               <SectionLabel>MUCHERA ORIGIN / DIGITAL</SectionLabel>
-              <h1>Website design <span>& development.</span></h1>
+              <h1>Website design <span>& development.</span></h1><p className="mt-4 inline-flex rounded-full border border-current/15 bg-white/70 px-4 py-2 text-sm font-semibold text-foreground">From KSh {websitePrice.toLocaleString("en-KE")}</p>
               <p className="wd-lead">A website should do more than look good. We design and build responsive digital experiences around your brand, your audience and what you need your website to achieve.</p>
             </Reveal>
             <Reveal delay={0.12}>
