@@ -1333,6 +1333,7 @@ html.dark header.sticky [data-slot="button"][data-variant="outline"]:hover {
   --home-accent-on-fill: #050505;
 }
 :root.dark { --home-accent-text: #75d4d8; }
+.origin-hero .origin-title-line,
 .origin-hero .origin-title-line > span { color:var(--home-photo-text); }
 .origin-hero .origin-title-line > em { color:var(--home-photo-accent); }
 .origin-hero .origin-chip > span { color:var(--home-accent-on-fill); }
