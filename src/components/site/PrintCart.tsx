@@ -76,11 +76,11 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
     }}>
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex h-[min(86dvh,760px)] max-h-[min(86dvh,760px)] min-h-0 w-[calc(100%-1.25rem)] max-w-[440px] flex-col gap-0 overflow-hidden rounded-2xl border border-line bg-paper p-0 shadow-2xl [&>button:last-child]:hidden">
-          <DialogHeader className="flex shrink-0 flex-row items-center justify-between border-b border-line px-5 py-4 text-left">
+        <DialogContent className="flex h-[min(92dvh,820px)] max-h-[min(92dvh,820px)] min-h-0 w-[calc(100%-1rem)] max-w-[500px] flex-col gap-0 overflow-hidden rounded-[1.5rem] border border-line bg-paper p-0 shadow-2xl [&>button:last-child]:hidden">
+          <DialogHeader className="flex shrink-0 flex-row items-center justify-between border-b border-line px-5 py-5 text-left">
             <div>
-              <DialogTitle className="text-xl font-semibold tracking-tight">Your cart <span className="text-muted-foreground">({items.length})</span></DialogTitle>
-              <p className="mt-1 text-xs text-muted-foreground">Review your selections before checkout.</p>
+              <DialogTitle className="text-xl font-bold tracking-tight">Your cart <span className="text-muted-foreground">({items.reduce((count, item) => count + item.quantity, 0)})</span></DialogTitle>
+              <p className="mt-1 text-xs text-muted-foreground">Review your print orders before checkout.</p>
             </div>
             <button type="button" aria-label="Close cart" onClick={() => setOpen(false)} className="grid h-9 w-9 place-items-center rounded-full text-muted-foreground transition hover:bg-paper-2 hover:text-ink"><X className="h-4 w-4" /></button>
           </DialogHeader>
@@ -194,9 +194,9 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
               <SavedPrintConfigurations items={items} onRestore={restored => { setItems(restored); setOpen(false); }} />
               </div>
 
-              <div className="shrink-0 border-t border-line bg-paper px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4">
+              <div className="shrink-0 border-t border-line bg-paper/95 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 backdrop-blur">
                 <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">{total.needsQuote ? "Priced items subtotal" : "Subtotal"}</span><span className="font-semibold tabular-nums">{total.needsQuote && total.knownTotal === 0 ? "Quote required" : money(total.knownTotal)}</span></div>
-                <div className="mt-2 flex items-center justify-between text-sm"><span className="text-muted-foreground">Delivery</span><span className="text-right text-xs text-muted-foreground">Address-based fee shown at checkout</span></div>
+                <div className="mt-2 flex items-center justify-between gap-3 text-sm"><span className="text-muted-foreground">Delivery</span><span className="text-right text-xs text-muted-foreground">Options and fees confirmed at checkout</span></div>
                 <div className="mt-3 flex items-center justify-between border-t border-line pt-3"><span className="font-semibold">Estimated total</span><span className="text-lg font-bold tracking-tight">{total.needsQuote ? "Quote required" : money(total.knownTotal)}</span></div>
                 <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{total.needsQuote ? "Some items require a custom quote. " : ""}Final pricing and fulfilment fees are confirmed at checkout.</p>
                  {itemsMissingArtwork.length > 0 && <p role="alert" className="mt-2 rounded-xl border border-destructive/25 bg-destructive/5 p-3 text-xs leading-5 text-destructive">{itemsMissingArtwork.length} {itemsMissingArtwork.length === 1 ? "item is" : "items are"} missing a valid artwork upload reservation. Re-upload the artwork from the relevant print service page before checkout.</p>}
