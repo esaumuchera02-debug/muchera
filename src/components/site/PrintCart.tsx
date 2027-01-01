@@ -76,7 +76,7 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
     }}>
       {children}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="flex h-[min(92dvh,820px)] max-h-[min(92dvh,820px)] min-h-0 w-[calc(100%-1rem)] max-w-[500px] flex-col gap-0 overflow-hidden rounded-[1.5rem] border border-line bg-paper p-0 shadow-2xl [&>button:last-child]:hidden">
+        <DialogContent className="flex h-[min(94dvh,860px)] max-h-[min(94dvh,860px)] min-h-0 w-[calc(100%-1rem)] max-w-[560px] flex-col gap-0 overflow-hidden rounded-[1.75rem] border border-line bg-paper p-0 shadow-2xl [&>button:last-child]:hidden">
           <DialogHeader className="flex shrink-0 flex-row items-center justify-between border-b border-line px-5 py-5 text-left">
             <div>
               <DialogTitle className="text-xl font-bold tracking-tight">Your cart <span className="text-muted-foreground">({items.reduce((count, item) => count + item.quantity, 0)})</span></DialogTitle>
@@ -127,19 +127,19 @@ export function PrintCartProvider({ children }: { children: ReactNode }) {
                 <section aria-label="Print products to help reach free delivery" className="mt-4 rounded-2xl border border-line bg-paper-2/50 p-3">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold">A little more unlocks free delivery</p>
+                      <p className="text-xs font-semibold">Complete your print order</p>
                       <p className="mt-0.5 text-[11px] leading-4 text-muted-foreground">Choose a product to configure it and upload your artwork before adding it to your cart.</p>
                     </div>
                   </div>
-                  <div className="mt-3 grid gap-2">
+                  <div className="mt-3 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1">
                     {[
                       { slug: "business-card-printing", name: "Business Cards" },
                       { slug: "flyer-printing", name: "Printed Flyers" },
                       { slug: "envelopes", name: "Printed Envelopes" },
                     ].map(product => (
-                      <div key={product.slug} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-paper px-3 py-2.5">
+                      <div key={product.slug} className="flex min-w-[12rem] shrink-0 snap-start flex-col items-start justify-between gap-3 rounded-xl border border-line bg-paper p-3">
                         <p className="min-w-0 text-xs font-semibold">{product.name}</p>
-                        <Button type="button" variant="outline" size="sm" asChild className="h-8 shrink-0 rounded-full px-3 text-xs">
+                        <Button type="button" variant="outline" size="sm" asChild className="h-8 w-full shrink-0 rounded-full px-3 text-xs">
                           <Link to="/services/printing/$service" params={{ service: product.slug }} onClick={() => setOpen(false)}>
                             Configure <ArrowRight className="ml-1 h-3.5 w-3.5" />
                           </Link>
