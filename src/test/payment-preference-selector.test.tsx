@@ -7,7 +7,7 @@ describe("PaymentPreferenceSelector", () => {
     render(<PaymentPreferenceSelector value="direct" onValueChange={() => undefined} />);
     expect(screen.getByText("How would you like to pay?")).toBeTruthy();
     for (const label of ["50/50 direct", "100% upfront", "Escrow.com", "Upwork", "Fiverr", "Discuss after quote"]) {
-      expect(screen.getByLabelText(label)).toBeTruthy();
+      expect(screen.getByRole("radio", { name: new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, "\\screen.getByLabelText(label)")) })).toBeTruthy();
     }
     expect(screen.getByText(/Upwork and Fiverr apply only when you choose to commission through those platforms/)).toBeTruthy();
   });
@@ -15,7 +15,7 @@ describe("PaymentPreferenceSelector", () => {
   it("forwards a selected payment preference", () => {
     let selected = "";
     render(<PaymentPreferenceSelector value="direct" onValueChange={value => { selected = value; }} />);
-    fireEvent.click(screen.getByLabelText("Escrow.com"));
+    fireEvent.click(screen.getByRole("radio", { name: /Escrow.com/ }));
     expect(selected).toBe("escrow");
   });
 });
