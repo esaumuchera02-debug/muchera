@@ -1,4 +1,5 @@
-import { BriefcaseBusiness, CreditCard, MessageCircleQuestion, ShieldCheck, Store, Wallet } from "lucide-react";
+import { CreditCard, MessageCircleQuestion, ShieldCheck, Wallet } from "lucide-react";
+import { SiFiverr, SiUpwork } from "react-icons/si";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { paymentPreferenceLabels, paymentPreferences } from "@/lib/creative-payments";
 
@@ -6,8 +7,8 @@ const options = [
   { value: "direct", icon: Wallet, detail: "50% to begin, 50% at the agreed completion stage. Paid directly to Muchera." },
   { value: "upfront", icon: CreditCard, detail: "Pay the agreed project total before work begins." },
   { value: "escrow", icon: ShieldCheck, detail: "Independent Escrow.com transaction, subject to its fees and terms." },
-  { value: "upwork", icon: BriefcaseBusiness, detail: "Commission through Muchera's Upwork profile; milestones stay on Upwork." },
-  { value: "fiverr", icon: Store, detail: "Place and manage the order through Muchera's Fiverr profile." },
+  { value: "upwork", icon: SiUpwork, detail: "Commission through Muchera's Upwork profile; milestones stay on Upwork." },
+  { value: "fiverr", icon: SiFiverr, detail: "Place and manage the order through Muchera's Fiverr profile." },
   { value: "discuss", icon: MessageCircleQuestion, detail: "Not sure yet? Decide after reviewing the written quotation." },
 ] as const;
 
@@ -15,7 +16,7 @@ type Props = { value: string; onValueChange: (value: string) => void };
 
 export function PaymentPreferenceSelector({ value, onValueChange }: Props) {
   return (
-    <section className="rounded-2xl border border-line bg-paper-2 p-4 sm:p-6" aria-labelledby="payment-choice-heading">
+    <section className="@container min-w-0 rounded-2xl border border-line bg-paper-2 p-3 sm:p-6" aria-labelledby="payment-choice-heading">
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line bg-paper">
           <ShieldCheck className="h-4 w-4 text-service-accent" aria-hidden="true" />
@@ -27,7 +28,7 @@ export function PaymentPreferenceSelector({ value, onValueChange }: Props) {
         </div>
       </div>
 
-      <RadioGroup value={value} onValueChange={onValueChange} className="mt-4 grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3" aria-label="Payment preference">
+      <RadioGroup value={value} onValueChange={onValueChange} className="mt-4 grid w-full min-w-0 auto-rows-fr grid-cols-2 gap-2 @lg:gap-3 @lg:gap-3 @3xl:grid-cols-3" aria-label="Payment preference">
         {options.filter(option => paymentPreferences.includes(option.value as typeof paymentPreferences[number])).map(option => {
           const Icon = option.icon;
           const selected = value === option.value;
@@ -35,16 +36,16 @@ export function PaymentPreferenceSelector({ value, onValueChange }: Props) {
             <label
               key={option.value}
               htmlFor={`payment-${option.value}`}
-              className={`group flex min-h-[88px] min-w-0 cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-left transition-all duration-200 focus-within:ring-2 focus-within:ring-service-accent sm:min-h-[96px] sm:gap-3 sm:p-3 ${selected ? "border-service-accent bg-paper shadow-sm ring-1 ring-service-accent/20" : "border-line bg-paper hover:border-service-accent/50 hover:bg-paper-2"}`}
+              className={`group grid min-w-0 cursor-pointer grid-cols-[auto_1fr] content-start items-center gap-y-2.5 rounded-xl border p-3 text-left transition-all duration-200 focus-within:ring-2 focus-within:ring-service-accent @lg:p-4 ${selected ? "border-service-accent bg-paper shadow-sm ring-1 ring-service-accent" : "border-line bg-paper hover:border-service-accent/50"}`}
             >
-              <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors ${selected ? "bg-service-accent text-white" : "border border-line bg-paper-2 text-foreground group-hover:border-service-accent/40"}`}>
-                <Icon className="h-4 w-4" aria-hidden="true" />
+              <span className={`col-start-1 row-start-1 flex h-9 w-9 items-center justify-center rounded-lg transition-colors ${selected ? "bg-service-accent text-white" : "border border-line bg-paper-2 text-foreground group-hover:border-service-accent/40"}`}>
+                <Icon className={option.value === "fiverr" ? "h-7 w-7" : "h-4 w-4"} aria-hidden="true" />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs font-semibold leading-snug sm:text-sm">{paymentPreferenceLabels[option.value]}</span>
-                <span className="mt-1 block text-[10px] leading-snug text-muted-foreground sm:text-[11px]">{option.detail}</span>
+              <span className="col-span-2 row-start-2 min-w-0">
+                <span className="block text-[13px] font-semibold leading-snug @lg:text-sm">{paymentPreferenceLabels[option.value]}</span>
+                <span className="mt-1 block text-[11px] leading-snug text-muted-foreground @lg:text-xs @lg:leading-relaxed">{option.detail}</span>
               </span>
-              <RadioGroupItem id={`payment-${option.value}`} value={option.value} className="mt-0.5 h-4 w-4 shrink-0" />
+              <RadioGroupItem id={`payment-${option.value}`} value={option.value} className="col-start-2 row-start-1 h-5 w-5 shrink-0 justify-self-end" />
             </label>
           );
         })}
