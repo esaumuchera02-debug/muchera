@@ -27,19 +27,19 @@ export function PaymentPreferenceSelector({ value, onValueChange }: Props) {
         </div>
       </div>
 
-      <RadioGroup value={value} onValueChange={onValueChange} className="payment-preference-scroll mt-4 flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3" aria-label="Payment preference">
+      <RadioGroup value={value} onValueChange={onValueChange} className="mt-4 grid w-full min-w-0 grid-cols-1 gap-3" aria-label="Payment preference">
         {options.filter(option => paymentPreferences.includes(option.value as typeof paymentPreferences[number])).map(option => {
           const Icon = option.icon;
           const selected = value === option.value;
           return (
-            <label key={option.value} htmlFor={`payment-${option.value}`} className={`flex w-full min-w-[calc(100%-0.25rem)] max-w-none flex-1 snap-start cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition-colors focus-within:ring-2 focus-within:ring-service-accent sm:min-w-0 sm:max-w-none sm:p-4 ${selected ? "border-service-accent bg-paper ring-1 ring-service-accent/20" : "border-line bg-paper hover:border-service-accent/50"}`}>
+            <label key={option.value} htmlFor={`payment-${option.value}`} className={`flex w-full min-w-0 max-w-full shrink-0 items-start gap-3 rounded-xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-service-accent ${selected ? "border-service-accent bg-paper ring-1 ring-service-accent/20" : "border-line bg-paper hover:border-service-accent/50"}`}>
               <RadioGroupItem id={`payment-${option.value}`} value={option.value} className="mt-0.5 shrink-0" />
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line bg-paper-2">
                 <Icon className="h-4 w-4" aria-hidden="true" />
               </span>
               <span className="min-w-0">
                 <span className="block text-sm font-semibold leading-snug">{paymentPreferenceLabels[option.value]}</span>
-                <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{option.detail}</span>
+                <span className="mt-1 block whitespace-normal text-xs leading-relaxed text-muted-foreground">{option.detail}</span>
               </span>
             </label>
           );
