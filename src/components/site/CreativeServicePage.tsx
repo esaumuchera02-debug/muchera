@@ -1,10 +1,8 @@
 import { serviceEditorial } from "@/lib/service-editorial";
 import { ServiceDetails } from "./ServiceDetails";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowUpRight, Check, MessageCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowLeft, Check } from "lucide-react";
 import type { StudioService } from "@/lib/service-catalog";
-import { contact } from "@/lib/site";
 import { EnquiryForm } from "./EnquiryForm";
 import { PaymentMethods } from "./PaymentMethods";
 import { ProtectedOrdering } from "./ProtectedOrdering";
@@ -16,10 +14,7 @@ export function CreativeServicePage({ service }: { service: StudioService }) {
   const design = service.department === "design";
   const webDevelopment = service.slug === "website-design-development";
   const departmentLabel = webDevelopment ? "Web Development" : design ? "Design Studio" : "Motion Studio";
-  const whatsapp = `${contact.whatsapp}?text=${encodeURIComponent(`Hi Muchera, I'd like a quote for ${service.name}.`)}`;
   const price = priceFor(service.department, service.slug);
-  const startingPrice = price?.options[0]?.amount;
-  const priceLabel = startingPrice !== undefined ? `From KSh ${startingPrice.toLocaleString("en-KE")}` : "Custom quote";
   return <div className="print-page creative-service-page bg-paper-2 pb-40">
     <div className="catalog-container pt-8">
       <nav className="flex flex-wrap gap-2 text-xs text-muted-foreground" aria-label="Breadcrumb"><Link to="/">Home</Link><span>›</span><Link to="/services">Services</Link><span>›</span><Link to={design ? "/services/design" : "/services/motion"}>{departmentLabel}</Link><span>›</span><span className="text-foreground">{editorial?.[0] ?? service.name}</span></nav>
@@ -39,8 +34,8 @@ export function CreativeServicePage({ service }: { service: StudioService }) {
           </section>
         </aside>
         <div className="order-1 min-w-0 space-y-6 pb-6 lg:order-2">
-          <header className="rounded-2xl bg-paper-2 p-5 sm:p-7"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-service-accent/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.16em] text-service-accent">Muchera Origin Studio</span><span className="rounded-full border border-line px-3 py-1.5 text-[10px] font-semibold text-muted-foreground">Private project request</span></div><h1 className="mt-5 max-w-2xl font-display text-3xl font-bold leading-tight sm:text-4xl">{editorial?.[0] ?? service.name}</h1><p className="mt-3 text-lg font-semibold text-service-accent">{priceLabel}</p><p className="mt-4 max-w-2xl text-sm leading-relaxed text-muted-foreground">{editorial?.[2] ?? service.description}</p><div className="mt-5 flex flex-wrap gap-3"><Button asChild variant="brand" size="lg"><a href="#creative-brief-details">Request a Quote <ArrowUpRight className="h-4 w-4" /></a></Button><a href={whatsapp} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line px-4 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"><MessageCircle className="h-4 w-4" />Ask on WhatsApp</a></div><div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground"><span className="inline-flex items-center gap-2"><Check className="h-4 w-4 text-service-accent" />Clear written quotation</span><span className="inline-flex items-center gap-2"><Check className="h-4 w-4 text-service-accent" />Flexible payment terms</span><span className="inline-flex items-center gap-2"><Check className="h-4 w-4 text-service-accent" />Private file submission</span></div></header>
-          <div className="rounded-2xl border border-line bg-paper-2 p-3 sm:p-5"><div className="mb-4 flex items-center justify-between gap-3 px-2 pt-2"><div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-service-accent">Start your project</p><h2 className="mt-1 font-display text-xl sm:text-2xl">Your project details</h2></div><span className="rounded-full bg-paper px-3 py-1.5 text-[10px] font-semibold text-muted-foreground">No payment yet</span></div><EnquiryForm key={service.slug} service={service} compact formId="creative-enquiry" /></div>
+
+          <div className="rounded-2xl border border-line bg-paper-2 p-3 sm:p-5"><div className="mb-4 flex items-start justify-between gap-3 px-2 pt-2"><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-service-accent">Project enquiry</p><h1 className="mt-1 font-display text-xl font-semibold sm:text-2xl">{editorial?.[0] ?? service.name}</h1></div><span className="shrink-0 rounded-full bg-paper px-3 py-1.5 text-[10px] font-semibold text-muted-foreground">No payment yet</span></div><EnquiryForm key={service.slug} service={service} compact formId="creative-enquiry" /></div>
         </div>
       </div>
       <ProtectedOrdering />
