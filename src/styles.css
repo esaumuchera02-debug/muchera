@@ -2279,15 +2279,15 @@ body:has(.client-portal) { padding-bottom:0; }
 .client-prompt-chip:hover { border-color:var(--admin-accent); }
 .client-ai-assistant { background:var(--admin-surface); }
 .client-trust-note { background:color-mix(in oklab,var(--admin-accent-soft) 58%,var(--admin-raised)); }
-.client-project-submission { padding-bottom:6rem; }
+.client-project-submission { padding-bottom:1.5rem; }
 .client-service-choice-compact { display:flex; min-height:4.5rem; align-items:center; gap:.75rem; padding:.75rem; }
-.client-form-actions { position:fixed; inset-inline:0; bottom:0; z-index:50; display:flex; margin:0; border-top:1px solid var(--admin-border); padding:.75rem max(1rem, calc((100vw - 48rem)/2)); background:var(--card); box-shadow:0 -6px 22px color-mix(in oklab,var(--ink) 8%,transparent); }
+.client-form-actions { position:sticky; inset-inline:auto; bottom:calc(4.15rem + env(safe-area-inset-bottom)); z-index:20; display:flex; margin-top:1.5rem; border:1px solid var(--admin-border); border-radius:1rem; padding:.75rem; background:var(--card); box-shadow:0 -6px 22px color-mix(in oklab,var(--ink) 8%,transparent); }
 @media (min-width:1024px) {
   .client-project-submission { padding-bottom:0; }
   .client-form-actions { position:sticky; inset-inline:auto; bottom:1rem; margin-top:1.5rem; border:1px solid var(--admin-border); border-radius:1rem; padding:.75rem; }
 }
 @media (max-width:767px) {
-  .client-project-submission { padding-bottom:7rem; }
+  .client-project-submission { padding-bottom:1.5rem; }
   .client-form-actions { bottom:calc(4.15rem + env(safe-area-inset-bottom)); }
 }
 .client-filter-chip { display:inline-flex; min-height:2.65rem; flex:none; align-items:center; gap:.5rem; border:1px solid var(--admin-border); border-radius:999px; padding:.45rem .9rem; color:var(--muted-foreground); background:var(--admin-raised); font-size:.75rem; font-weight:650; }
