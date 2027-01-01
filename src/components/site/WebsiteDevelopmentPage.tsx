@@ -35,7 +35,7 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
   const [activeSlide, setActiveSlide] = useState(0);
   const [selectedOffer, setSelectedOffer] = useState<string | null>(null);
   const [websiteType, setWebsiteType] = useState("");
-  const offerWebsiteTypes: Record<string, string> = { "Custom Website Design & Development": "Business website", "E-commerce & Online Stores": "Online store / e-commerce", "Landing Pages & Sales Funnels": "Landing page", "SEO-Optimised & Mobile-First": "Business website", "CMS Integration (WordPress / Headless)": "Blog / publication", "Ongoing Maintenance & Support": "Other / not sure" };
+  const offerWebsiteTypes: Record<string, string> = { "Custom Website Design & Development": "Business website", "E-commerce & Online Stores": "Online store / e-commerce", "Landing Pages & Sales Funnels": "Landing page", "SEO-Optimised & Mobile-First": "SEO-optimised website", "CMS Integration (WordPress / Headless)": "CMS-managed website", "Ongoing Maintenance & Support": "Website maintenance & support" };
   const active = showcaseSlides[activeSlide] ?? showcaseSlides[0];
   if (!active) return null;
   const ActiveIcon = active.icon;
