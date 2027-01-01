@@ -3,7 +3,7 @@ import { getCreativeServiceConfig } from "@/lib/creative-service-config";
 
 describe("creative service enquiry configuration", () => {
   it("gives wedding invitations event-specific prompts and real selectable deliverables", () => {
-    const config = getCreativeServiceConfig({ department: "design", slug: "wedding-invitations" } as never);
+    const config = getCreativeServiceConfig({ department: "design", slug: "wedding-invitations" });
     expect(config.scopeLabel).toContain("occasion");
     expect(config.deadlineLabel).toBe("Event date *");
     expect(config.deliverables).toEqual([
