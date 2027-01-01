@@ -27,12 +27,12 @@ export function PaymentPreferenceSelector({ value, onValueChange }: Props) {
         </div>
       </div>
 
-      <RadioGroup value={value} onValueChange={onValueChange} className="mt-4 grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-3" aria-label="Payment preference">
+      <RadioGroup value={value} onValueChange={onValueChange} className="mt-4 grid w-full min-w-0 grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-3" aria-label="Payment preference">
         {options.filter(option => paymentPreferences.includes(option.value as typeof paymentPreferences[number])).map(option => {
           const Icon = option.icon;
           const selected = value === option.value;
           return (
-            <label key={option.value} htmlFor={`payment-${option.value}`} className={`flex h-full min-w-0 cursor-pointer flex-col rounded-xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-service-accent sm:p-4 ${selected ? "border-service-accent bg-paper ring-1 ring-service-accent/20" : "border-line bg-paper hover:border-service-accent/50"}`}>
+            <label key={option.value} htmlFor={`payment-${option.value}`} className={`flex h-full min-w-0 cursor-pointer flex-col rounded-xl border p-3 transition-colors focus-within:ring-2 focus-within:ring-service-accent ${selected ? "border-service-accent bg-paper ring-1 ring-service-accent/20" : "border-line bg-paper hover:border-service-accent/50"}`}>
               <span className="flex w-full min-w-0 items-center justify-between gap-2">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-paper-2">
                   <Icon className="h-4 w-4" aria-hidden="true" />
