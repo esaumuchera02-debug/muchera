@@ -2472,17 +2472,11 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
 }
 
 
-/* Keep the creative-service action dock above the mobile tab bar. */
+/* Creative service pages keep the quote action inside the form.
+   No fixed purchase dock: it avoids covering the mobile navigation. */
 @media (width < 768px) {
-  .creative-service-page { padding-bottom: calc(14rem + env(safe-area-inset-bottom)) !important; }
-  .creative-service-purchase-bar {
-    bottom: calc(86px + env(safe-area-inset-bottom));
-    box-shadow: 0 -12px 32px -24px rgb(0 0 0 / 35%);
-  }
-  .creative-enquiry-submit { display: none !important; }
-}
-@media (width >= 768px) {
-  .creative-enquiry-submit { display: none !important; }
+  .creative-service-page { padding-bottom: calc(3rem + env(safe-area-inset-bottom)) !important; }
+  .creative-enquiry button[type="submit"] { width: 100%; min-height: 3.25rem; }
 }
 
 

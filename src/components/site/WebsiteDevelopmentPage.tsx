@@ -7,6 +7,7 @@ import { Reveal } from "./Reveal";
 import { SectionLabel } from "./SectionLabel";
 import { contact } from "@/lib/site";
 import type { StudioService } from "@/lib/service-catalog";
+import { priceFor } from "@/lib/service-prices";
 
 const showcaseSlides = [
   { eyebrow: "MADE TO FEEL INSTANT", title: "Speed.", description: "A clear, considered experience that gets visitors to the information they came for.", metric: "01", label: "A smoother first impression", icon: Zap, image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=90", alt: "Modern website analytics dashboard displayed on a desktop screen" },
@@ -33,10 +34,13 @@ const stages = [
 export function WebsiteDevelopmentPage({ service }: { service: StudioService }) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [selectedOffer, setSelectedOffer] = useState<string | null>(null);
+  const [websiteType, setWebsiteType] = useState("");
+  const offerWebsiteTypes: Record<string, string> = { "Custom Website Design & Development": "Business website", "E-commerce & Online Stores": "Online store / e-commerce", "Landing Pages & Sales Funnels": "Landing page", "SEO-Optimised & Mobile-First": "SEO-optimised website", "CMS Integration (WordPress / Headless)": "CMS-managed website", "Ongoing Maintenance & Support": "Website maintenance & support" };
   const active = showcaseSlides[activeSlide] ?? showcaseSlides[0];
   if (!active) return null;
   const ActiveIcon = active.icon;
   const whatsapp = `${contact.whatsapp}?text=${encodeURIComponent("Hi Muchera, I'd like to discuss a website design and development project.")}`;
+  const websitePrice = priceFor("design", service.slug)?.options[0]?.amount ?? 25000;
   const goToEnquiry = () => document.getElementById("website-enquiry")?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return <main className="website-dev-page">
@@ -49,7 +53,7 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
           <div className="wd-hero-copy">
             <Reveal>
               <SectionLabel>MUCHERA ORIGIN / DIGITAL</SectionLabel>
-              <h1>Website design <span>& development.</span></h1>
+              <h1>Website design <span>& development.</span></h1><p className="mt-4 inline-flex rounded-full border border-current/15 bg-white/70 px-4 py-2 text-sm font-semibold text-foreground">From KSh {websitePrice.toLocaleString("en-KE")}</p>
               <p className="wd-lead">A website should do more than look good. We design and build responsive digital experiences around your brand, your audience and what you need your website to achieve.</p>
             </Reveal>
             <Reveal delay={0.12}>
@@ -83,7 +87,7 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
     <section className="wd-offers" id="wd-offers">
       <div className="container-x">
         <Reveal className="wd-section-heading"><SectionLabel>WHAT WE OFFER</SectionLabel><h2>From first idea to <span>finished website.</span></h2><p>Every project starts with your goals. We shape the pages, design and functionality around the brief, then confirm the scope before work begins.</p></Reveal>
-        <div className="wd-offer-grid">{offers.map((offer, index) => { const Icon = offer.icon; return <Reveal key={offer.number} delay={index * 0.045}><article className="wd-offer-card"><div className="wd-offer-image-wrap"><img className="wd-offer-image" src={offer.image} alt={offer.alt} loading="lazy" decoding="async" /><span className="wd-offer-image-number">{offer.number}</span><span className="wd-offer-image-icon"><Icon /></span></div><div className="wd-offer-card-body"><h3>{offer.title}</h3><p>{offer.text}</p><div className="wd-offer-detail">{offer.detail}</div><Button type="button" size="lg" className="wd-offer-quote" onClick={() => { setSelectedOffer(offer.title); goToEnquiry(); }}>Get a quote <ArrowUpRight /></Button></div></article></Reveal>; })}</div>
+        <div className="wd-offer-grid">{offers.map((offer, index) => { const Icon = offer.icon; return <Reveal key={offer.number} delay={index * 0.045}><article className="wd-offer-card"><div className="wd-offer-image-wrap"><img className="wd-offer-image" src={offer.image} alt={offer.alt} loading="lazy" decoding="async" /><span className="wd-offer-image-number">{offer.number}</span><span className="wd-offer-image-icon"><Icon /></span></div><div className="wd-offer-card-body"><h3>{offer.title}</h3><p>{offer.text}</p><div className="wd-offer-detail">{offer.detail}</div><Button type="button" size="lg" className="wd-offer-quote" onClick={() => { setSelectedOffer(offer.title); setWebsiteType(offerWebsiteTypes[offer.title] ?? "Other / not sure"); goToEnquiry(); }}>Get a quote <ArrowUpRight /></Button></div></article></Reveal>; })}</div>
       </div>
     </section>
 
@@ -104,7 +108,7 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
     <section id="website-enquiry" className="wd-enquiry scroll-mt-24">
       <div className="container-x wd-enquiry-grid">
         <div><SectionLabel>START A PROJECT</SectionLabel><h2>Tell us about <span>your website.</span></h2><p>Share the purpose of your site, the pages you need and the features you have in mind. We’ll review the brief and confirm the scope and quotation with you.</p><div className="wd-enquiry-note"><Globe2 /><span>MUCHERA ORIGIN · Ngara, Nairobi, Kenya</span></div></div>
-        <div className="wd-enquiry-form">{selectedOffer && <div className="wd-selected-offer"><span>QUOTE REQUEST FOR</span><strong>{selectedOffer}</strong></div>}<EnquiryForm key={service.slug} service={service} /></div>
+        <div className="wd-enquiry-form">{selectedOffer && <div className="wd-selected-offer"><span>QUOTE REQUEST FOR</span><strong>{selectedOffer}</strong></div>}<EnquiryForm key={service.slug} service={service} initialWebsiteType={websiteType} /></div>
       </div>
     </section>
   </main>;
