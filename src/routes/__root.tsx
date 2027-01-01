@@ -263,7 +263,7 @@ function RootComponent() {
           <aside className="christmas-seasonal-banner" aria-label="Christmas season greeting">
             <span className="christmas-banner-sparkle" aria-hidden="true">✦</span>
             <Snowflake className="christmas-banner-icon" aria-hidden="true" />
-            <span><strong>Season’s greetings from Muchera Origin.</strong> Make the season memorable with thoughtful prints and creative work.</span>
+            <span><strong>Season’s greetings from Muchera Origin.</strong> <span className="hidden sm:inline">Make the season memorable with thoughtful prints and creative work.</span></span>
             <span className="christmas-banner-sparkle" aria-hidden="true">✦</span>
           </aside>
         </div>
