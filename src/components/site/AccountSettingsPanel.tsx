@@ -1,13 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
-import { Bell, Download, Globe2, KeyRound, LogOut, Mail, Moon, Sun, ShieldCheck, Trash2, UserRound, ReceiptText, LifeBuoy, Info } from "lucide-react";
+import { Bell, Download, KeyRound, LogOut, Mail, Moon, Sun, ShieldCheck, Trash2, UserRound, ReceiptText, LifeBuoy, Info } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const timeZones = ["Africa/Nairobi", "Africa/Kampala", "Africa/Dar_es_Salaam", "UTC", "Europe/London", "America/New_York"];
 const APP_VERSION = import.meta.env.VITE_APP_VERSION || "Build version unavailable";
 
 export function AccountSettingsPanel() {
@@ -15,7 +14,6 @@ export function AccountSettingsPanel() {
   const [email, setEmail] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [timezone, setTimezone] = useState("Africa/Nairobi");
   const [notifications, setNotifications] = useState(true);
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [busy, setBusy] = useState(false);
@@ -27,7 +25,6 @@ export function AccountSettingsPanel() {
       const user = data.user;
       setName(String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? ""));
       setEmail(user.email ?? "");
-      setTimezone(String(user.user_metadata?.timezone ?? "Africa/Nairobi"));
       setNotifications(user.user_metadata?.notifications_enabled !== false);
     });
     const currentTheme = document.documentElement.classList.contains("dark") ? "dark" : "light";
@@ -66,11 +63,14 @@ export function AccountSettingsPanel() {
     else { toast.success("Password updated."); setPassword(""); }
   }
 
-  async function savePreferences(next: { timezone?: string; notifications_enabled?: boolean }) {
-    const patch = { timezone: next.timezone ?? timezone, notifications_enabled: next.notifications_enabled ?? notifications };
-    const { error } = await supabase.auth.updateUser({ data: patch });
-    if (error) toast.error("Preference could not be saved.");
-    else toast.success("Preference saved.");
+  async function saveNotificationsPreference(value: boolean) {
+    const { error } = await supabase.auth.updateUser({ data: { notifications_enabled: value } });
+    if (error) {
+      setNotifications(!value);
+      toast.error("Notification preference could not be saved.");
+    } else {
+      toast.success("Notification preference saved.");
+    }
   }
 
   function changeTheme(next: "light" | "dark") {
@@ -99,11 +99,9 @@ export function AccountSettingsPanel() {
 
     <div className="rounded-2xl border border-line bg-card p-4 sm:p-6"><div className="flex items-center gap-3"><KeyRound className="h-5 w-5 text-muted-foreground"/><div><h3 className="font-semibold">Password</h3><p className="text-xs text-muted-foreground">Choose a new password for your account.</p></div></div><form onSubmit={changePassword} className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"><div className="grid flex-1 gap-1.5"><Label htmlFor="settings-password">New password</Label><Input id="settings-password" type="password" autoComplete="new-password" minLength={8} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" /></div><Button type="submit" variant="brand" disabled={busy || password.length < 8}>Update password</Button></form></div>
 
-    <div className="rounded-2xl border border-line bg-card p-4 sm:p-6"><div className="flex items-center gap-3"><Bell className="h-5 w-5 text-muted-foreground"/><div><h3 className="font-semibold">Notifications</h3><p className="text-xs text-muted-foreground">Save your account-level notification preference.</p></div></div><label className="mt-4 flex min-h-12 items-center justify-between gap-4 rounded-xl border border-line px-3"><span className="text-sm font-medium">Enable notifications</span><input type="checkbox" checked={notifications} onChange={e => { const value = e.target.checked; setNotifications(value); void savePreferences({ notifications_enabled: value }); }} className="h-5 w-5 accent-current"/></label><p className="mt-2 text-xs text-muted-foreground">This preference is saved to your account. Individual project message and email preferences may also apply.</p></div>
+    <div className="rounded-2xl border border-line bg-card p-4 sm:p-6"><div className="flex items-center gap-3"><Bell className="h-5 w-5 text-muted-foreground"/><div><h3 className="font-semibold">Notifications</h3><p className="text-xs text-muted-foreground">Save your account-level notification preference.</p></div></div><label className="mt-4 flex min-h-12 items-center justify-between gap-4 rounded-xl border border-line px-3"><span className="text-sm font-medium">Enable notifications</span><input type="checkbox" checked={notifications} onChange={e => { const value = e.target.checked; setNotifications(value); void saveNotificationsPreference(value); }} className="h-5 w-5 accent-current"/></label><p className="mt-2 text-xs text-muted-foreground">This preference is saved to your account. Individual project message and email preferences may also apply.</p></div>
 
     <div className="rounded-2xl border border-line bg-card p-4 sm:p-6"><div className="flex items-center gap-3"><Sun className="h-5 w-5 text-muted-foreground"/><div><h3 className="font-semibold">Appearance</h3><p className="text-xs text-muted-foreground">Choose how Muchera looks on this device.</p></div></div><div className="mt-4 flex flex-wrap gap-2"><Button type="button" variant={theme === "light" ? "brand" : "outline"} onClick={() => changeTheme("light")}><Sun className="mr-2 h-4 w-4"/>Light</Button><Button type="button" variant={theme === "dark" ? "brand" : "outline"} onClick={() => changeTheme("dark")}><Moon className="mr-2 h-4 w-4"/>Dark</Button></div></div>
-
-    <div className="rounded-2xl border border-line bg-card p-4 sm:p-6"><div className="flex items-center gap-3"><Globe2 className="h-5 w-5 text-muted-foreground"/><div><h3 className="font-semibold">Time zone</h3><p className="text-xs text-muted-foreground">Used for dates and times displayed in your workspace.</p></div></div><div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end"><div className="grid flex-1 gap-1.5"><Label htmlFor="settings-timezone">Your time zone</Label><select id="settings-timezone" value={timezone} onChange={e => { setTimezone(e.target.value); void savePreferences({ timezone: e.target.value }); }} className="h-10 rounded-md border border-input bg-background px-3 text-sm">{timeZones.map(zone => <option key={zone} value={zone}>{zone.replaceAll("_", " ")}</option>)}</select></div></div></div>
 
     <div className="rounded-2xl border border-line bg-card p-4 sm:p-6"><div className="flex items-center gap-3"><ReceiptText className="h-5 w-5 text-muted-foreground"/><div><h3 className="font-semibold">Receipts &amp; invoices</h3><p className="text-xs text-muted-foreground">Review project invoices and payment records.</p></div></div><Button asChild className="mt-4" variant="outline"><Link to="/projects" search={{ tab: "files-invoices" }}>Open invoices &amp; receipts</Link></Button></div>
 
