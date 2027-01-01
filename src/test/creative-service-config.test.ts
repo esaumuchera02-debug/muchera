@@ -14,13 +14,13 @@ describe("creative service enquiry configuration", () => {
   });
 
   it("explains motion duration choices and aspect ratios", () => {
-    const config = getCreativeServiceConfig({ department: "motion", slug: "reels-editing" } as never);
+    const config = getCreativeServiceConfig({ department: "motion", slug: "reels-editing" });
     expect(config.durations).toContain("30–60s");
     expect(config.aspectRatios).toContainEqual(["9:16", "Vertical · Reels / Shorts"]);
   });
 
   it("uses the shared configuration for website design and development", () => {
-    const config = getCreativeServiceConfig({ department: "design", slug: "website-design-development" } as never);
+    const config = getCreativeServiceConfig({ department: "design", slug: "website-design-development" });
     expect(config.scopeHeading).toBe("Your website requirements");
     expect(config.deadlineLabel).toBe("Target launch date *");
     expect(config.linksLabel).toContain("website");
