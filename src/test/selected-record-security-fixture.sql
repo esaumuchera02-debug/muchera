@@ -1,0 +1,4 @@
+-- Isolated test database only: these CREATEs deliberately fail on a real app database.
+CREATE TABLE public.client_support_tickets (id uuid,user_id uuid,client_email text,subject text,category text,reference text,message text,created_at timestamptz,updated_at timestamptz,admin_reply text,status text,responded_by uuid,responded_at timestamptz);
+CREATE TABLE public.privacy_data_requests (id uuid,request_type text,requester_name text,requester_email text,requester_phone text,record_reference text,request_details text,created_at timestamptz,updated_at timestamptz,completed_at timestamptz,status text,identity_status text,decision_notes text);
+CREATE TABLE public.project_artwork_reviews (id uuid,project_id uuid,file_path text,file_name text,version integer,created_by uuid,created_at timestamptz,status text,client_comment text,reviewed_at timestamptz);

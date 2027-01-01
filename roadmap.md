@@ -1,3 +1,8 @@
+# Selected security scan fixes
+- [x] Protect original support submissions, privacy receipt dates and artwork ownership; live triggers confirmed and isolated PostgreSQL tests pass.
+- [x] Remove mutations from welcome-discount eligibility checks; 14 regression tests pass and existing verified privacy, session and short-lived file-link protections were checked.
+- [ ] Recipient verification for payment prompts and custom-offer emails, sign-in for paid delivery quotes, and excluding guest accounts from private policies await owner approval because they change customer workflows.
+
 # Selected portal security fix
 - [x] Enforce registered, confirmed accounts for direct project and support submissions; 16 regression tests pass, live signed-out submissions are rejected, and only the selected findings are submitted for resolution.
 

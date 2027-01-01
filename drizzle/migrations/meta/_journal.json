@@ -43,6 +43,13 @@
       "when": 1798100165147,
       "tag": "0005_require_registered_client_submissions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798802734406,
+      "tag": "0006_protect_selected_customer_records",
+      "breakpoints": true
     }
   ]
 }

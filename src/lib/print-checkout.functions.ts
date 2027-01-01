@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { assertPrintDiscountAvailable } from "./print-discount-eligibility.server";
 import { getRequest, getRequestIP } from "@tanstack/react-start/server";
 import { isVerifiedSupabaseUser } from "./verified-supabase-user";
 import { z } from "zod";
@@ -191,7 +192,6 @@ async function reserveBurstLimit(namespace: "discount-request" | "discount-verif
 const discountEmailSchema = z.object({ email: z.string().trim().email().max(254) });
 const discountVerifySchema = z.object({ email: z.string().trim().email().max(254), code: z.string().regex(/^\d{6}$/), sessionToken: z.string().uuid() });
 
-function exactEmailPattern(email: string) { return email.replace(/[\\%_]/g, "\\$&"); }
 
 async function hashPrintDiscountSessionToken(token: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
@@ -206,26 +206,6 @@ async function hashPrintDiscountCode(email: string, code: string) {
   return Array.from(new Uint8Array(signature), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function assertPrintDiscountAvailable(db: any, email: string) {
-  const { data: priorPaidOrder, error: priorOrderError } = await db.from("print_orders")
-    .select("id").ilike("customer_email", exactEmailPattern(email)).in("status", ["paid", "processing", "ready", "completed"]).limit(1).maybeSingle();
-  if (priorOrderError) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
-  if (priorPaidOrder) throw new Error("We could not verify welcome-offer eligibility for this email. Check the details or contact Muchera for help.");
-  const { data: redemption, error } = await db.from("print_discount_redemptions")
-    .select("email,order_id,reserved_until,redeemed_at").eq("email", email).maybeSingle();
-  if (error) throw new Error("We couldn't check welcome-offer eligibility. Please try again.");
-  if (!redemption) return;
-  const { data: order } = await db.from("print_orders").select("status").eq("id", redemption.order_id).maybeSingle();
-  const alreadyPaid = redemption.redeemed_at || ["paid", "processing", "ready", "completed"].includes(String(order?.status ?? ""));
-  if (alreadyPaid) {
-    if (!redemption.redeemed_at) await db.from("print_discount_redemptions").update({ redeemed_at: new Date().toISOString() }).eq("email", email);
-    throw new Error("We could not verify welcome-offer eligibility for this email. Check the details or contact Muchera for help.");
-  }
-  if (new Date(redemption.reserved_until).getTime() > Date.now()) {
-    throw new Error("We could not verify welcome-offer eligibility for this email. Check the details or contact Muchera for help.");
-  }
-  await db.from("print_discount_redemptions").delete().eq("email", email);
-}
 
 export const requestPrintDiscountCode = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => discountEmailSchema.extend({ sessionToken: z.string().uuid().optional() }).parse(input))
