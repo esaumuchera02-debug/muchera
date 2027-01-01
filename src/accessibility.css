@@ -49,6 +49,10 @@
   min-width: 24px;
   min-height: 24px;
 }
+/* Radio dots are 16–20px inside a larger clickable label; keep them round. */
+:where(button[role="radio"]) {
+  min-height: 0;
+}
 :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
   max-width: 100%;
   font-size: max(1rem, 16px);
