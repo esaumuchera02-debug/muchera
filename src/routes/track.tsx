@@ -57,6 +57,8 @@ function PrintOrderTrackingPage() {
   const whatsappText = data
     ? "Hello Muchera Origin, please help me with order " + data.orderNumber + ". Tracking link: https://muchera.co.ke/track?order=" + encodeURIComponent(order) + "&token=" + encodeURIComponent(token)
     : "";
+  const whatsappNumber = contact.phone.replace(/\\D/g, "");
+  const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappText)}`;
 
   return (
     <main className="min-h-[75svh] bg-paper px-4 py-8 sm:px-6 sm:py-14">
@@ -132,7 +134,7 @@ function PrintOrderTrackingPage() {
               </div>
             </section>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <a href={contact.whatsapp + "?text=" + encodeURIComponent(whatsappText)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-foreground px-5 text-sm font-semibold text-background">Ask about this order on WhatsApp</a>
+              <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-foreground px-5 text-sm font-semibold text-background">Ask about this order on WhatsApp</a>
               <a href="/" className="inline-flex min-h-11 items-center justify-center rounded-full border border-line px-5 text-sm font-semibold">Back to Muchera</a>
             </div>
             <p className="mt-5 text-center text-[11px] leading-5 text-muted-foreground">This private link gives access to this order only. Keep it secure and do not post it publicly.</p>
