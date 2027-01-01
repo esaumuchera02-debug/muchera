@@ -27,7 +27,7 @@ export function PaymentPreferenceSelector({ value, onValueChange }: Props) {
         </div>
       </div>
 
-      <RadioGroup value={value} onValueChange={onValueChange} className="payment-preference-scroll mt-4 flex gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3" aria-label="Payment preference">
+      <RadioGroup value={value} onValueChange={onValueChange} className="payment-preference-scroll mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3" aria-label="Payment preference">
         {options.filter(option => paymentPreferences.includes(option.value as typeof paymentPreferences[number])).map(option => {
           const Icon = option.icon;
           const selected = value === option.value;
