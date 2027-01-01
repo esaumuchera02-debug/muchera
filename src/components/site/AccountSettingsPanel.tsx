@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-const APP_VERSION = import.meta.env.VITE_APP_VERSION || "Build version unavailable";
+const APP_VERSION = import.meta.env['VITE_APP_VERSION'] || "Build version unavailable";
 
 export function AccountSettingsPanel() {
   const [name, setName] = useState("");
@@ -23,9 +23,9 @@ export function AccountSettingsPanel() {
     void supabase.auth.getUser().then(({ data }) => {
       if (!active || !data.user) return;
       const user = data.user;
-      setName(String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? ""));
+      setName(String(user.user_metadata?.['full_name'] ?? user.user_metadata?.['name'] ?? ""));
       setEmail(user.email ?? "");
-      setNotifications(user.user_metadata?.notifications_enabled !== false);
+      setNotifications(user.user_metadata?.['notifications_enabled'] !== false);
     });
     const currentTheme = document.documentElement.classList.contains("dark") ? "dark" : "light";
     setTheme(currentTheme);
