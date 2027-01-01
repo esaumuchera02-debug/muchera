@@ -33,6 +33,8 @@ const stages = [
 export function WebsiteDevelopmentPage({ service }: { service: StudioService }) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [selectedOffer, setSelectedOffer] = useState<string | null>(null);
+  const [websiteType, setWebsiteType] = useState("");
+  const offerWebsiteTypes: Record<string, string> = { "Custom Website Design & Development": "Business website", "E-commerce & Online Stores": "Online store / e-commerce", "Landing Pages & Sales Funnels": "Landing page", "SEO-Optimised & Mobile-First": "Business website", "CMS Integration (WordPress / Headless)": "Blog / publication", "Ongoing Maintenance & Support": "Other / not sure" };
   const active = showcaseSlides[activeSlide] ?? showcaseSlides[0];
   if (!active) return null;
   const ActiveIcon = active.icon;
@@ -83,7 +85,7 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
     <section className="wd-offers" id="wd-offers">
       <div className="container-x">
         <Reveal className="wd-section-heading"><SectionLabel>WHAT WE OFFER</SectionLabel><h2>From first idea to <span>finished website.</span></h2><p>Every project starts with your goals. We shape the pages, design and functionality around the brief, then confirm the scope before work begins.</p></Reveal>
-        <div className="wd-offer-grid">{offers.map((offer, index) => { const Icon = offer.icon; return <Reveal key={offer.number} delay={index * 0.045}><article className="wd-offer-card"><div className="wd-offer-image-wrap"><img className="wd-offer-image" src={offer.image} alt={offer.alt} loading="lazy" decoding="async" /><span className="wd-offer-image-number">{offer.number}</span><span className="wd-offer-image-icon"><Icon /></span></div><div className="wd-offer-card-body"><h3>{offer.title}</h3><p>{offer.text}</p><div className="wd-offer-detail">{offer.detail}</div><Button type="button" size="lg" className="wd-offer-quote" onClick={() => { setSelectedOffer(offer.title); goToEnquiry(); }}>Get a quote <ArrowUpRight /></Button></div></article></Reveal>; })}</div>
+        <div className="wd-offer-grid">{offers.map((offer, index) => { const Icon = offer.icon; return <Reveal key={offer.number} delay={index * 0.045}><article className="wd-offer-card"><div className="wd-offer-image-wrap"><img className="wd-offer-image" src={offer.image} alt={offer.alt} loading="lazy" decoding="async" /><span className="wd-offer-image-number">{offer.number}</span><span className="wd-offer-image-icon"><Icon /></span></div><div className="wd-offer-card-body"><h3>{offer.title}</h3><p>{offer.text}</p><div className="wd-offer-detail">{offer.detail}</div><Button type="button" size="lg" className="wd-offer-quote" onClick={() => { setSelectedOffer(offer.title); setWebsiteType(offerWebsiteTypes[offer.title] ?? "Other / not sure"); goToEnquiry(); }}>Get a quote <ArrowUpRight /></Button></div></article></Reveal>; })}</div>
       </div>
     </section>
 
@@ -104,7 +106,7 @@ export function WebsiteDevelopmentPage({ service }: { service: StudioService }) 
     <section id="website-enquiry" className="wd-enquiry scroll-mt-24">
       <div className="container-x wd-enquiry-grid">
         <div><SectionLabel>START A PROJECT</SectionLabel><h2>Tell us about <span>your website.</span></h2><p>Share the purpose of your site, the pages you need and the features you have in mind. We’ll review the brief and confirm the scope and quotation with you.</p><div className="wd-enquiry-note"><Globe2 /><span>MUCHERA ORIGIN · Ngara, Nairobi, Kenya</span></div></div>
-        <div className="wd-enquiry-form">{selectedOffer && <div className="wd-selected-offer"><span>QUOTE REQUEST FOR</span><strong>{selectedOffer}</strong></div>}<EnquiryForm key={service.slug} service={service} /></div>
+        <div className="wd-enquiry-form">{selectedOffer && <div className="wd-selected-offer"><span>QUOTE REQUEST FOR</span><strong>{selectedOffer}</strong></div>}<EnquiryForm key={service.slug} service={service} initialWebsiteType={websiteType} /></div>
       </div>
     </section>
   </main>;
