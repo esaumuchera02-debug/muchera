@@ -119,27 +119,27 @@ function Home() {
         <div className="origin-hero-bg" aria-hidden="true"><img src={hero.url} alt="" fetchPriority="high" loading="eager" decoding="async" /></div>
         <div className="container-x origin-hero-grid">
           <div className="origin-hero-copy">
-            <Reveal>
+            <Reveal initial={false}>
               <h1 className="origin-title"><span className="origin-title-line"><span>Ideas you</span> <em>can see.</em></span><span className="origin-title-line"><span>Brands you</span> <em>remember.</em></span></h1>
               <p className="origin-lead">From thoughtful graphic design and professional printing to video editing and motion graphics, we turn your ideas into work people notice.</p>
             </Reveal>
-            <Reveal delay={0.1} className="origin-actions">
+            <Reveal initial={false} className="origin-actions">
               <Button asChild size="xl" className="origin-primary-btn"><Link to="/services">Explore our services <ArrowRight /></Link></Button>
               <Button asChild size="xl" variant="outline" className="origin-ghost-btn"><Link to="/work">View our work <ArrowRight /></Link></Button>
             </Reveal>
-            <Reveal delay={0.16} className="mt-4">
+            <Reveal initial={false} className="mt-4">
               <Link to="/track" search={{ order: "", token: "" }} className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-current/80 underline-offset-4 transition-colors hover:text-current hover:underline">
                 Already placed an order? Track it here <ArrowRight className="h-4 w-4" />
               </Link>
             </Reveal>
-            <Reveal delay={0.18} className="origin-chips">
+            <Reveal initial={false} className="origin-chips">
               <div className="origin-chip"><span><Palette /></span><div><b>Design with purpose</b><small>Identity, layout & creative</small></div></div>
               <div className="origin-chip"><span><Printer /></span><div><b>Print that delivers</b><small>Business, bulk & large format</small></div></div>
               <div className="origin-chip"><span><Video /></span><div><b>Motion that moves</b><small>Reels, promos & video edits</small></div></div>
             </Reveal>
           </div>
 
-          <Reveal delay={0.15} className="origin-hero-visual">
+          <Reveal initial={false} className="origin-hero-visual">
             <div className="origin-float origin-float-top"><b><CountUp value={39} suffix="+" /></b><small>Design, print & motion services</small></div>
             <div className="origin-tiles">
               {heroTiles.map((tile) => <div className="origin-tile" key={tile.label}><img src={tile.image} alt={tile.label} /><span>{tile.label}</span></div>)}
