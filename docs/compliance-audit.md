@@ -24,7 +24,8 @@ This register distinguishes repository changes from production and operational w
 A repository-level third-party service inventory has been added at `docs/third-party-data-inventory.md`. It is a static-code inventory only; production scripts, vendor contracts, regions, retention and transfer safeguards remain unverified.
 
 ### 1. Legal identity and notices
-- Confirm the legal person operating as MUCHERA ORIGIN (individual/sole proprietor or registered company), official service address, controller contact and any legally required registration details.
+- Confirm and record the operator's full legal name for customer-facing notices, invoices and contracts; the owner has confirmed that MUCHERA ORIGIN is operated by an individual using a trading name, not a limited company. Do not invent or imply incorporation. Confirm the official service address and controller contact before treating this gate as complete.
+- ODPC registration status is currently unknown. Complete the threshold and scheduled-purpose assessment in `docs/odpc-registration-assessment.md`; do not claim registration or exemption until annual revenue, employee count, processing purposes and any controller/processor roles are confirmed.
 - Have privacy, terms, refunds and cookies wording reviewed by a Kenya-qualified data-protection/legal professional.
 - Do not publish an invented company number, registered office or regulatory registration claim.
 
