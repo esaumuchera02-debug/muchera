@@ -100,7 +100,7 @@ export const notifyProjectMessage = createServerFn({ method: "POST" })
     if (role.error) return { notificationEmail: "failed" as const };
     const isStudioSender = !!role.data;
     if (isStudioSender) {
-      const preference = await context.supabase.rpc("project_message_email_enabled", { p_user_id: project.user_id });
+      const preference = await (context.supabase as any).rpc("project_message_email_enabled", { p_user_id: project.user_id });
       if (preference.error) return { notificationEmail: "failed" as const };
       if (preference.data === false) return { notificationEmail: "skipped" as const };
     }
