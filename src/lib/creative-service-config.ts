@@ -12,6 +12,7 @@ export type CreativeServiceConfig = {
   deliverables: readonly CreativeDeliverable[];
   durations: readonly string[];
   aspectRatios: readonly (readonly [value: string, label: string])[];
+  styles: readonly string[];
 };
 
 const designDeliverables = [
@@ -41,6 +42,7 @@ const defaults: CreativeServiceConfig = {
   deliverables: designDeliverables,
   durations: motionDurations,
   aspectRatios: motionRatios,
+  styles: ["Minimal & modern", "Bold & expressive", "Luxury / editorial", "Playful", "Match existing brand", "Help me choose"],
 };
 
 const wedding: CreativeServiceConfig = {
@@ -50,6 +52,7 @@ const wedding: CreativeServiceConfig = {
   scopePlaceholder: "e.g. Wedding, ruracio, engagement, anniversary or another celebration",
   descriptionPlaceholder: "Share the couple's names, event type, venue, invitation wording and the details guests need.",
   deadlineLabel: "Event date *",
+  styles: ["Minimal & modern", "Bold & expressive", "Luxury / editorial", "Playful", "Match an existing invitation style", "Help me choose"],
   linksLabel: "Invitation inspiration and event links (optional)",
   linksPlaceholder: "Share invitation references, venue details or a link to event information.",
   deliverables: [
@@ -80,6 +83,7 @@ const website: CreativeServiceConfig = {
   linksLabel: "Existing website and reference links (optional)",
   linksPlaceholder: "Share your current website, competitor references, Figma files or content folder.",
   deliverables: [],
+  styles: ["Clean & minimal", "Bold & expressive", "Editorial", "Match existing brand", "Help me choose"],
 };
 
 export function getCreativeServiceConfig(service: Pick<StudioService, "slug" | "department">): CreativeServiceConfig {
