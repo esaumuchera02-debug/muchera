@@ -13,6 +13,7 @@ import { enquirySchema, validateFiles, whatsappEnquiry, type Enquiry } from "@/l
 import type { StudioService } from "@/lib/service-catalog";
 import { PaymentPreferenceSelector } from "./PaymentPreferenceSelector";
 import { getCreativeServiceConfig } from "@/lib/creative-service-config";
+import { paymentPreferenceLabels } from "@/lib/creative-payments";
 import { supabase } from "@/integrations/supabase/client";
 
 function EnquiryField({ id, label, children, errors }: { id: string; label: string; children: ReactNode; errors: Record<string, string> }) {
