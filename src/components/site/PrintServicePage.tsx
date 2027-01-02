@@ -1,3 +1,5 @@
+import { UploadProgress } from "./UploadProgress";
+import { uploadToSignedUrlWithProgress } from "@/lib/upload-with-progress";
 import { serviceEditorial } from "@/lib/service-editorial";
 import { ServiceDetails } from "./ServiceDetails";
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +19,6 @@ import { usePrintCart } from "./PrintCart";
 import { PaymentMethods } from "./PaymentMethods";
 import { bulkOrderEstimate, bulkOrderWhatsApp, type BulkSelection } from "@/lib/bulk-order";
 import { createPrintArtworkUpload } from "@/lib/print-checkout.functions";
-import { supabase } from "@/integrations/supabase/client";
 
 const money = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
 function Choices({ label, values, value, onChange, hint, descriptions }: {label:string;values:string[];value:string;onChange:(v:string)=>void;hint?:string;descriptions?:string[]}) {
@@ -37,6 +38,7 @@ export function PrintServicePage({service}:{service:StudioService}) {
   const [quantityError,setQuantityError]=useState("");
   const [artworkUploading,setArtworkUploading]=useState(false);
   const [artworkError,setArtworkError]=useState("");
+  const [uploadPercent,setUploadPercent]=useState(0);
   const [artworkPreviews,setArtworkPreviews]=useState<Record<string,{url:string;name:string;type:string}>>({});
   const previewUrlsRef=useRef<Map<string,string>>(new Map());
   const [pageAnalysisMessages,setPageAnalysisMessages]=useState<Record<string,string>>({});
@@ -65,9 +67,9 @@ export function PrintServicePage({service}:{service:StudioService}) {
         if(file.size>50*1024*1024){errors.push(file.name+": larger than 50MB.");continue;}
         const documentId=crypto.randomUUID();
         try {
+          setUploadPercent(0);
           const prepared=await createPrintArtworkUpload({data:{fileName:file.name,contentType:file.type||"application/octet-stream",size:file.size}});
-          const uploaded=await supabase.storage.from("print-artwork").uploadToSignedUrl(prepared.path,prepared.token,file);
-          if(uploaded.error)throw uploaded.error;
+          await uploadToSignedUrlWithProgress("print-artwork",prepared.path,prepared.token,file,setUploadPercent);
           setOrder(prev=>({...prev,artwork:"Your design",artworkFiles:[...(prev.artworkFiles??[]),{path:prepared.path,reservationToken:prepared.reservationToken,name:file.name,size:file.size,type:file.type||"application/octet-stream",documentId}]}));
           setDocumentPreview(documentId,file);
         } catch(error) {
@@ -92,7 +94,7 @@ export function PrintServicePage({service}:{service:StudioService}) {
           <span className={"grid h-12 w-12 place-items-center rounded-2xl transition-colors "+(artworkUploading ? "bg-service-tint" : "bg-paper")}>{artworkUploading ? <FileUp className="h-6 w-6 animate-bounce text-service-accent motion-reduce:animate-none" /> : hasUploadedArtwork ? <CheckCircle2 className="h-6 w-6 text-emerald-600" /> : <FileUp className="h-6 w-6 text-service-accent" />}</span>
           <span className="mt-3 text-sm font-semibold">{artworkUploading ? "Uploading your document securely…" : hasUploadedArtwork ? "Document uploaded successfully" : "Upload document to detect pages"}</span>
           <span className="mt-1 text-xs text-muted-foreground">{artworkUploading ? "Keep this page open while the file is being transferred." : "PDF only · Max 50MB"}</span>
-          {artworkUploading ? <div className="mt-4 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-paper" role="status" aria-label="Document upload in progress"><div className="h-full w-2/5 rounded-full bg-service-accent animate-pulse motion-reduce:animate-none" /></div> : <span className="mt-3 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold">{hasUploadedArtwork ? "Choose another file" : "Choose file"}</span>}
+          {artworkUploading ? <UploadProgress percent={uploadPercent} label="Document upload progress" /> : <span className="mt-3 rounded-full border border-line bg-paper px-4 py-2 text-xs font-semibold">{hasUploadedArtwork ? "Choose another file" : "Choose file"}</span>}
           <input id={"artwork-"+service.slug+"-"+documentId} type="file" accept=".pdf,.ai,.psd,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/jpeg,image/png,image/tiff" disabled={artworkUploading} className="sr-only" onChange={async event=>{
             const input=event.currentTarget;
             const file=input.files?.[0]; if(!file)return;
@@ -100,6 +102,7 @@ export function PrintServicePage({service}:{service:StudioService}) {
             const extension=file.name.split(".").pop()?.toLowerCase() ?? "";
             if(extension!=="pdf"){setArtworkError("Bulk printing accepts PDF files only so we can count every page accurately. Please export your document as a PDF and upload it again.");input.value="";return;}
             if(file.size>50*1024*1024){setArtworkError("Your file is larger than 50MB. Please choose a smaller file.");input.value="";return;}
+            setUploadPercent(0);
             setArtworkUploading(true);
             try{
               // Parse the PDF with PDF.js and use its page tree count. Regex scanning
@@ -112,8 +115,7 @@ export function PrintServicePage({service}:{service:StudioService}) {
               await pdfDocument.destroy();
               if(!Number.isSafeInteger(detectedPages) || detectedPages < 1) throw new Error("We couldn't verify the page count in this PDF. Please export it again as a standard PDF.");
               const prepared=await createPrintArtworkUpload({data:{fileName:file.name,contentType:"application/pdf",size:file.size}});
-              const uploaded=await supabase.storage.from("print-artwork").uploadToSignedUrl(prepared.path,prepared.token,file);
-              if(uploaded.error)throw uploaded.error;
+              await uploadToSignedUrlWithProgress("print-artwork",prepared.path,prepared.token,file,setUploadPercent);
               update({artwork:order.artwork === "Need artwork/design" ? "Need artwork/design" : "Your design",artworkFiles:[...(order.artworkFiles??[]).filter(item=>item.documentId!==documentId),{path:prepared.path,name:file.name,size:file.size,type:file.type||"application/octet-stream",documentId}]});
               setDocumentPreview(documentId,file);
               if(detectedPages)onPageCountDetected(detectedPages);
@@ -147,6 +149,7 @@ export function PrintServicePage({service}:{service:StudioService}) {
         <label htmlFor={`service-artwork-${service.slug}`} className={`flex cursor-pointer flex-col items-center rounded-xl border border-dashed px-4 py-6 text-center ${artworkUploading?"pointer-events-none border-service-accent bg-service-tint/40":"border-line bg-paper-2/60 hover:border-service-accent"}`}>
           {artworkUploading?<LoaderCircle className="h-6 w-6 animate-spin text-service-accent"/>:<FileUp className="h-6 w-6 text-service-accent"/>}
           <span className="mt-2 text-sm font-semibold">{artworkUploading?"Uploading artwork securely…":"Choose artwork file"}</span><span className="mt-1 text-xs text-muted-foreground">Your file is attached privately to this print job.</span>
+          {artworkUploading && <UploadProgress percent={uploadPercent} label="Artwork upload progress" />}
           <input id={`service-artwork-${service.slug}`} type="file" multiple={isPhotoPrinting} accept={isPhotoPrinting?".jpg,.jpeg,.png,.tif,.tiff,image/jpeg,image/png,image/tiff":".pdf,.ai,.psd,.jpg,.jpeg,.png,.tif,.tiff,application/pdf,image/jpeg,image/png,image/tiff"} className="sr-only" disabled={artworkUploading} onChange={event=>{const files=Array.from(event.currentTarget.files??[]);if(files.length)void uploadServiceArtwork(files);event.currentTarget.value="";}}/>
         </label>
         {(order.artworkFiles??[]).map(file=><div key={file.path} className="flex items-center justify-between gap-3 rounded-lg bg-service-tint px-3 py-2 text-xs"><span className="min-w-0 truncate font-medium">{file.name}</span><button type="button" className="shrink-0 underline text-muted-foreground" onClick={()=>{update({artworkFiles:(order.artworkFiles??[]).filter(item=>item.path!==file.path)});if(file.documentId)clearDocumentPreview(file.documentId);}}>Remove</button></div>)}
