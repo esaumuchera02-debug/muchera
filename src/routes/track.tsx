@@ -4,6 +4,7 @@ import { ArrowLeft, CheckCircle2, Clock3, PackageCheck, RefreshCw, Truck, XCircl
 import { Button } from "@/components/ui/button";
 import { getPrintOrderTracking } from "@/lib/print-checkout.functions";
 import { contact } from "@/lib/site";
+import { ContentLoading } from "@/components/site/PageLoading";
 
 type TrackingStatus = "awaiting_payment" | "payment_pending" | "payment_failed" | "payment_cancelled" | "payment_timeout" | "paid" | "processing" | "ready" | "completed" | "cancelled";
 type TrackingItem = { name: string; quantity: number; unit: string };
@@ -80,7 +81,7 @@ function PrintOrderTrackingPage() {
         )}
 
         {validLink && tracking.isLoading && (
-          <section className="mt-7 rounded-2xl border border-line bg-card p-8 text-sm text-muted-foreground">Loading your secure order details…</section>
+          <ContentLoading label="Loading your secure order details…" className="mt-7" />
         )}
 
         {validLink && tracking.isError && !data && (

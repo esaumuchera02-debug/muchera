@@ -1,3 +1,8 @@
+# Page loading feedback
+- [ ] Add shared page-shaped skeletons and a non-blocking navigation animation.
+- [ ] Match private offers, tracking and workspace loading to the shared style.
+- [ ] Verify delayed navigation, phone layouts, both themes and reduced motion.
+
 # Client journey quick wins
 - [ ] Direct tracking WhatsApp questions to the studio number.
 - [ ] Use My Projects consistently in public navigation.

@@ -19,13 +19,14 @@ import { InvoicesPanel, ProfilePanel } from "@/components/site/ClientAccountPane
 import { ClientPrivacyRequests } from "@/components/site/ClientPrivacyRequests";
 import { AccountSettingsPanel } from "@/components/site/AccountSettingsPanel";
 import { useUnreadProjectMessageCount } from "@/lib/project-unread";
+import { PageLoading } from "@/components/site/PageLoading";
 
 const searchSchema = z.object({ tab: z.enum(["home", "orders", "files-invoices", "account", "projects", "invoices", "print-orders", "files", "profile", "new", "help", "connect"]).catch("home"), projectId: z.string().uuid().optional(), quoteId: z.string().uuid().optional(), serviceDepartment: z.string().optional() }).catch({ tab: "home" });
 export const Route = createFileRoute("/_authenticated/projects/")({
   staticData: { sitemap: false },
   validateSearch: searchSchema,
   loader: ({ context }) => context.queryClient.ensureQueryData(projectsQuery()),
-  pendingComponent: () => <main className="client-workspace container-x py-8"><div className="client-welcome h-52 animate-pulse rounded-3xl border border-line bg-card" /><div className="mt-6 h-12 animate-pulse rounded-2xl bg-muted" /><div className="mt-6 grid gap-3"><div className="h-48 animate-pulse rounded-2xl border border-line bg-card" /><div className="h-48 animate-pulse rounded-2xl border border-line bg-card" /></div></main>,
+  pendingComponent: PageLoading,
   head: () => { const head = pageHead("/projects", "My Projects & Briefs | MUCHERA ORIGIN", "Your private MUCHERA ORIGIN workspace to track creative projects, review invoices and receive completed files."); return { ...head, meta: [...head.meta, { name: "robots", content: "noindex" }] }; },
   component: ClientWorkspace,
   errorComponent: ProjectsRouteError,

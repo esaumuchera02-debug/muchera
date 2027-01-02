@@ -44,6 +44,7 @@ import { PrintCartProvider } from "@/components/site/PrintCart";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { installGlobalHaptics } from "@/lib/haptics";
+import { NavigationLoading } from "@/components/site/PageLoading";
 
 function NotFoundComponent() {
   return (
@@ -252,6 +253,7 @@ function RootComponent() {
       <PrintCartProvider>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <a href="#main-content" className="skip-to-content">Skip to main content</a>
+      <NavigationLoading />
       {!isStandaloneWorkspace && <SiteHeader />}
       {!isStandaloneWorkspace && isChristmasSeason && (
         <div className="christmas-seasonal-layer">

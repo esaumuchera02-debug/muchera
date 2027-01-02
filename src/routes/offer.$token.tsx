@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PaymentProviderMark } from "@/components/site/PaymentProviderMark";
+import { ContentLoading } from "@/components/site/PageLoading";
 import { getPublicCustomOffer, requestCustomOfferPayment, respondToCustomOffer } from "@/lib/custom-offers.functions";
 import { capturePayPalCustomOfferCheckout, createPayPalCustomOfferCheckout } from "@/lib/paypal-custom-offer.functions";
 
@@ -89,7 +90,7 @@ function PublicCustomOffer() {
     catch (error) { toast.error(error instanceof Error ? error.message : "Could not send the M-PESA prompt."); }
     finally { setBusy(false); }
   }
-  if (offerQuery.isLoading) return <main className="container-x py-20"><p className="text-sm text-muted-foreground">Loading your offer…</p></main>;
+  if (offerQuery.isLoading) return <ContentLoading label="Loading your offer…" className="container-x py-10 sm:py-16" />;
   if (offerQuery.isError || !offer) return <main className="container-x py-20"><section className="mx-auto max-w-xl rounded-3xl border bg-card p-8"><h1 className="font-display text-2xl">Offer unavailable</h1><p className="mt-2 text-sm text-muted-foreground">This private offer link may be invalid or expired. Contact Muchera Origin for help.</p></section></main>;
   const expired = !!offer.expires_at && new Date(offer.expires_at).getTime() < Date.now();
   return <main className="container-x min-h-screen py-10 sm:py-16"><section className="mx-auto max-w-3xl overflow-hidden rounded-3xl border bg-card shadow-sm">

@@ -4369,3 +4369,22 @@ html.dark footer {
 @media (prefers-reduced-motion: reduce) {
   .catalog-page #catalog-list .catalog-grid { scroll-behavior: auto; }
 }
+
+/* Real loading feedback: calm, theme-safe placeholders; never a blocking overlay. */
+.loading-skeleton { position: relative; overflow: hidden; isolation: isolate; }
+.loading-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in oklab, var(--foreground) 6%, transparent) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: loading-shimmer 1.8s ease-in-out infinite;
+}
+.navigation-loading { position: fixed; inset: 0 0 auto; height: 3px; z-index: 100; overflow: hidden; pointer-events: none; background: var(--muted); }
+.navigation-loading > span[aria-hidden] { display: block; width: 35%; height: 100%; background: var(--service-accent); animation: loading-navigation 1.2s ease-in-out infinite; }
+@keyframes loading-shimmer { to { transform: translateX(100%); } }
+@keyframes loading-navigation { from { transform: translateX(-100%); } to { transform: translateX(385%); } }
+@media (prefers-reduced-motion: reduce) {
+  .loading-skeleton::after { animation: none; transform: none; background: none; }
+  .navigation-loading > span[aria-hidden] { animation: none; transform: none; width: 100%; }
+}

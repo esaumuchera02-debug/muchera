@@ -36,7 +36,8 @@ export default async (env: ConfigEnv) => {
     ...config,
     define: {
       ...config.define,
-      ...cloudBrowserDefines(publicEnv, env.command === "build"),
+      // Managed development previews inject their connection after this config resolves.
+      ...cloudBrowserDefines(publicEnv, env.command === "build" && env.mode === "production"),
     },
   };
 };
