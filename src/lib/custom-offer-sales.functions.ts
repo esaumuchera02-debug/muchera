@@ -1,3 +1,4 @@
+import { assertPhonePromptAllowance } from "./payment-prompt-limit.server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -47,6 +48,7 @@ export const createCustomOfferSale = createServerFn({ method: "POST" })
       const { data: pending, error } = await db.from("custom_offer_sales").select("id").eq("client_phone", phone).eq("payment_method", "mpesa").gte("created_at", new Date(Date.now() - 60_000).toISOString()).limit(1);
       if (error) throw new Error("Could not check for an existing payment prompt.");
       if (pending?.length) throw new Error("An M-PESA attempt was made for this number recently. Wait one minute before trying again.");
+      await assertPhonePromptAllowance(db, phone!);
     }
     const offerNumber = "MO-CO-" + new Date().toISOString().slice(2,10).replace(/-/g,"") + "-" + crypto.randomUUID().slice(0,6).toUpperCase();
     const serviceDescription = data.items.map(item => item.description + " (x" + item.quantity + ")").join("; ");
