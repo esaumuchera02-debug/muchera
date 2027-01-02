@@ -37,6 +37,15 @@ const studioProjectsQuery = queryOptions({
 type Project = { id: string; title: string; description: string; service_slug: string; status: string; progress_note: string; delivery_files: unknown; payment_preference: string; payment_stage: string; contact_name: string; contact_email: string; contact_phone: string | null; created_at: string; updated_at: string };
 const isStatus = (s: string): s is Status => (projectStatuses as readonly string[]).includes(s);
 const label = (s: string) => (isStatus(s) ? projectStatusLabels[s] : s);
+function whatsappPhone(phone: string | null | undefined) {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("254")) return digits;
+  if (digits.startsWith("0")) return `254${digits.slice(1)}`;
+  if (digits.startsWith("7") || digits.startsWith("1")) return `254${digits}`;
+  return digits;
+}
+
 function relativeTime(value: string) {
   const delta = Math.max(0, Date.now() - new Date(value).getTime());
   const minutes = Math.floor(delta / 60000);
@@ -208,7 +217,7 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>
             <Button variant="brand-outline" size="pill" onClick={() => openProject(p, true)}><Send className="h-4 w-4" />Reply &amp; update</Button>
             <Button asChild variant="ghost" size="icon" aria-label={`Email ${p.contact_name}`}><a href={`mailto:${p.contact_email}?subject=${encodeURIComponent(`Your project: ${p.title}`)}`}><Mail className="h-4 w-4" /></a></Button>
-            <Button asChild variant="ghost" size="icon" aria-label={`WhatsApp about ${p.title}`}><a href={`https://wa.me/?text=${message}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /></a></Button>
+            <Button asChild variant="ghost" size="icon" aria-label={`WhatsApp about ${p.title}`}><a href={`https://wa.me/${whatsappPhone(p.contact_phone)}?text=${message}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /></a></Button>
             <span className="ml-auto inline-flex items-center gap-1 text-xs text-muted-foreground">Open project <ChevronRight className="h-3.5 w-3.5" /></span>
           </div>
         </motion.article>;
@@ -228,9 +237,9 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
                 {replying && <ReplyForm project={selected} onDone={()=>{setReplying(false);setSelected(null);}}/>}
               </section>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3"><div className="rounded-xl border border-line bg-card p-4"><p className="text-xs text-muted-foreground">Payment preference</p><p className="mt-1 text-sm font-semibold">{paymentPreferenceLabel(selected.payment_preference)}</p></div><div className="rounded-xl border border-line bg-card p-4"><p className="text-xs text-muted-foreground">Payment stage</p><p className="mt-1 text-sm font-semibold">{paymentStageLabel(selected.payment_stage)}</p></div><div className="col-span-2 rounded-xl border border-line bg-card p-4 sm:col-span-1"><p className="text-xs text-muted-foreground">Final files</p><p className="mt-1 text-sm font-semibold">{deliveryFiles(selected.delivery_files).length} available</p></div></div>
-              <div className="grid gap-3 rounded-xl bg-muted/50 p-4 text-sm sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Client email</p><a className="mt-1 inline-flex items-center gap-1 break-all underline" href={`mailto:${selected.contact_email}`}>{selected.contact_email} <ExternalLink className="h-3 w-3" /></a></div><div><p className="text-xs text-muted-foreground">M-PESA phone</p><a className="mt-1 inline-flex items-center gap-1 underline" href={`tel:${selected.contact_phone || ""}`}>{selected.contact_phone || "Not provided"}</a></div><div><p className="text-xs text-muted-foreground">Created</p><p className="mt-1 font-medium">{new Date(selected.created_at).toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Nairobi"})}</p></div><div><p className="text-xs text-muted-foreground">Last updated</p><p className="mt-1 font-medium">{relativeTime(selected.updated_at)}</p></div></div>
+              <div className="grid gap-3 rounded-xl bg-muted/50 p-4 text-sm sm:grid-cols-2"><div><p className="text-xs text-muted-foreground">Client email</p><a className="mt-1 inline-flex items-center gap-1 break-all underline" href={`mailto:${selected.contact_email}`}>{selected.contact_email} <ExternalLink className="h-3 w-3" /></a></div><div><p className="text-xs text-muted-foreground">M-PESA phone</p>{selected.contact_phone ? <a className="mt-1 inline-flex items-center gap-1 underline" href={`tel:${selected.contact_phone}`}>{selected.contact_phone}</a> : <p className="mt-1 font-medium text-muted-foreground">Not provided</p>}</div><div><p className="text-xs text-muted-foreground">Created</p><p className="mt-1 font-medium">{new Date(selected.created_at).toLocaleDateString("en-KE",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Nairobi"})}</p></div><div><p className="text-xs text-muted-foreground">Last updated</p><p className="mt-1 font-medium">{relativeTime(selected.updated_at)}</p></div></div>
               <ProjectActivityTimeline projectId={selected.id}/>
-              <div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="pill"><a href={`mailto:${selected.contact_email}?subject=${encodeURIComponent(`Your project: ${selected.title}`)}`}><Mail className="h-4 w-4"/>Email client</a></Button><Button asChild variant="outline" size="pill"><a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${selected.contact_name}, I'm following up on your project “${selected.title}”.`)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4"/>WhatsApp</a></Button></div>
+              <div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="pill"><a href={`mailto:${selected.contact_email}?subject=${encodeURIComponent(`Your project: ${selected.title}`)}`}><Mail className="h-4 w-4"/>Email client</a></Button><Button asChild variant="outline" size="pill"><a href={`https://wa.me/${whatsappPhone(selected.contact_phone)}?text=${encodeURIComponent(`Hi ${selected.contact_name}, I'm following up on your project “${selected.title}”.`)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4"/>WhatsApp</a></Button></div>
             </div>}
             {detailTab==="workroom" && <ProjectWorkroom key={selected.id} projectId={selected.id} studio/>}
             {detailTab==="payment" && <div className="space-y-4"><ProjectQuotes projectId={selected.id} studio/><ProjectPayments projectId={selected.id} studio/></div>}
