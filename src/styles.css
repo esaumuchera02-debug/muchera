@@ -2281,14 +2281,14 @@ body:has(.client-portal) { padding-bottom:0; }
 .client-trust-note { background:color-mix(in oklab,var(--admin-accent-soft) 58%,var(--admin-raised)); }
 .client-project-submission { padding-bottom:1.5rem; }
 .client-service-choice-compact { display:flex; min-height:4.5rem; align-items:center; gap:.75rem; padding:.75rem; }
-.client-form-actions { position:sticky; inset-inline:auto; bottom:calc(4.15rem + env(safe-area-inset-bottom)); z-index:20; display:flex; margin-top:1.5rem; border:1px solid var(--admin-border); border-radius:1rem; padding:.75rem; background:var(--card); box-shadow:0 -6px 22px color-mix(in oklab,var(--ink) 8%,transparent); }
+.client-form-actions { position:sticky; inset-inline:auto; bottom:calc(4.2rem + 10px + env(safe-area-inset-bottom)); z-index:20; display:flex; margin-top:1.5rem; border:1px solid var(--admin-border); border-radius:1rem; padding:.75rem; background:var(--card); box-shadow:0 -6px 22px color-mix(in oklab,var(--ink) 8%,transparent); }
 @media (min-width:1024px) {
   .client-project-submission { padding-bottom:0; }
   .client-form-actions { position:sticky; inset-inline:auto; bottom:1rem; margin-top:1.5rem; border:1px solid var(--admin-border); border-radius:1rem; padding:.75rem; }
 }
 @media (max-width:767px) {
   .client-project-submission { padding-bottom:1.5rem; }
-  .client-form-actions { bottom:calc(4.15rem + env(safe-area-inset-bottom)); }
+  .client-form-actions { bottom:calc(4.2rem + 10px + env(safe-area-inset-bottom)); }
 }
 .client-filter-chip { display:inline-flex; min-height:2.65rem; flex:none; align-items:center; gap:.5rem; border:1px solid var(--admin-border); border-radius:999px; padding:.45rem .9rem; color:var(--muted-foreground); background:var(--admin-raised); font-size:.75rem; font-weight:650; }
 .client-filter-chip span { display:grid; min-width:1.35rem; height:1.35rem; place-items:center; border-radius:999px; background:var(--admin-surface); font-size:.65rem; }
@@ -3676,11 +3676,11 @@ body { min-width: 320px; }
 @media (max-width: 767px) {
   .client-portal:has(.connect-chat-open) .client-portal-topbar,
   .client-portal:has(.connect-chat-open) .client-portal-bottom-nav { display: none !important; }
-  .client-portal:has(.connect-chat-open) .client-portal-content { height: 100dvh; min-height: 0; overflow: hidden; }
-  .client-portal:has(.connect-chat-open) .client-workspace { display: flex; flex-direction: column; min-height: 0; padding: 0 !important; height: 100dvh; overflow: hidden; }
+  .client-portal:has(.connect-chat-open) .client-portal-content { height: auto; min-height: 100dvh; overflow: visible; }
+  .client-portal:has(.connect-chat-open) .client-workspace { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 100dvh; padding: 0 !important; height: auto; overflow: visible; }
   .client-portal:has(.connect-chat-open) .client-workspace-private-note { display: none !important; }
-  .connect-chat-open { height: 100%; min-height: 0; overflow: hidden; }
-  .connect-chat-open > div { height: 100%; border-radius: 0; box-shadow: none; }
+  .connect-chat-open { display: flex; flex: 1 1 auto; height: auto; min-height: 0; overflow: hidden; }
+  .connect-chat-open > div { flex: 1 1 auto; min-height: 0; height: auto; border-radius: 0; box-shadow: none; }
 }
 
 @media (prefers-reduced-motion: reduce) { .connect-message-search { transition: none !important; } }
@@ -4238,12 +4238,33 @@ html.dark footer {
 /* Mobile dialog reliability: keep every Radix modal inside the visual viewport
    and above app chrome (floating actions, headers and bottom navigation). */
 @media (max-width: 767px) {
-  [data-radix-dialog-overlay] {
+  [data-radix-dialog-overlay],
+  [data-radix-alert-dialog-overlay] {
     position: fixed !important;
     inset: 0 !important;
     z-index: 10000 !important;
     width: 100vw !important;
     height: 100dvh !important;
+  }
+  [data-radix-alert-dialog-content] {
+    position: fixed !important;
+    z-index: 10002 !important;
+    top: 50% !important;
+    right: max(1rem, env(safe-area-inset-right)) !important;
+    bottom: auto !important;
+    left: max(1rem, env(safe-area-inset-left)) !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)) !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    transform: translateY(-50%) !important;
+    --tw-translate-x: 0px !important;
+    --tw-translate-y: 0px !important;
+    translate: none !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
   }
   [data-radix-dialog-content] {
     position: fixed !important;
