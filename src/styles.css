@@ -4025,7 +4025,9 @@ html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#07
     margin: 0 !important;
     border-radius: 1.25rem 1.25rem 0 0 !important;
     transform: none !important;
-    translate: 0 0 !important;
+    --tw-translate-x: 0px !important;
+    --tw-translate-y: 0px !important;
+    translate: none !important;
     animation: none !important;
     display: flex !important;
     flex-direction: column !important;
@@ -4257,7 +4259,9 @@ html.dark footer {
     box-sizing: border-box !important;
     margin: 0 !important;
     transform: translateY(-50%) !important;
-    translate: 0 0 !important;
+    --tw-translate-x: 0px !important;
+    --tw-translate-y: 0px !important;
+    translate: none !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
     overscroll-behavior: contain;
@@ -4288,6 +4292,9 @@ html.dark footer {
     padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
     padding-left: max(1rem, env(safe-area-inset-left)) !important;
     transform: none !important;
+    --tw-translate-x: 0px !important;
+    --tw-translate-y: 0px !important;
+    translate: none !important;
   }
 
   /* Project details follows the visual viewport without an exact-height lock. */
@@ -4305,7 +4312,9 @@ html.dark footer {
     border-radius: 0 !important;
     padding: 0 !important;
     transform: none !important;
-    translate: 0 0 !important;
+    --tw-translate-x: 0px !important;
+    --tw-translate-y: 0px !important;
+    translate: none !important;
     box-sizing: border-box !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
