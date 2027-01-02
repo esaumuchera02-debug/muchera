@@ -33,7 +33,12 @@ jobs:
 
       # TanStack Router generates src/routeTree.gen.ts during the Vite build.
       # Generate the route tree before TypeScript checks typed file routes.
+      # Stand-in values: this build only checks that the app compiles and is never
+      # published. Lovable supplies the real connection settings when publishing.
       - name: Generate routes and build production app
+        env:
+          VITE_SUPABASE_URL: https://ci-placeholder.invalid
+          VITE_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
         run: bun run build
 
       - name: Type-check

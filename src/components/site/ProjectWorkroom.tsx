@@ -8,6 +8,7 @@ import { projectQuery, projectStatuses, projectStatusLabels, projectUpdateInput,
 import { paymentStageSchema } from "@/lib/creative-payments";
 import { serviceCatalog } from "@/lib/service-catalog";
 import { canEditProjectMessage } from "@/lib/project-message-edit";
+import { recallChat, rememberChat } from "@/lib/chat-cache";
 import { ProjectQuotes } from "@/components/site/ProjectQuotes";
 import { ProjectPayments } from "@/components/site/ProjectPayments";
 import { ProjectArtworkReview } from "@/components/site/ProjectArtworkReview";
@@ -57,6 +58,10 @@ const formatDayDivider = (value: string) => {
   if (key === yesterday) return "Yesterday";
   return new Date(value).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Nairobi" });
 };
+
+// A chat's connection name is shared by everyone in it, so reopening a chat
+// has to wait for the previous connection of that name to finish closing.
+const closingChannels = new Map<string, Promise<unknown>>();
 
 export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen = false, searchOpen = false, openMeetingDialog = false, onMeetingDialogClose, onCloseSearch, projectTitle, projectReference, serviceName, projectStatus, participantName, participantEmail, paymentPreference, serviceSlug, initialMessage }: { projectId: string; studio: boolean; inbox?: boolean; detailsOpen?: boolean; searchOpen?: boolean; openMeetingDialog?: boolean; onMeetingDialogClose?: () => void; onCloseSearch?: () => void; projectTitle?: string; projectReference?: string; serviceName?: string; projectStatus?: string; participantName?: string; participantEmail?: string; paymentPreference?: string; serviceSlug?: string; initialMessage?: string }) {
   const navigate = useNavigate();
@@ -196,6 +201,15 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   const [meetingLinks, setMeetingLinks] = useState<Record<string, string>>({});
   const [meetingProviders, setMeetingProviders] = useState<Record<string, MeetingProvider>>({});
   const [loading, setLoading] = useState(true);
+  const showingCacheRef = useRef(false);
+  const [connectionNotice, setConnectionNotice] = useState(false);
+  // Normal handshakes take a moment; only mention a connection that stays down.
+  useEffect(() => {
+    if (chatConnection === "connected") { setConnectionNotice(false); return; }
+    if (chatConnection === "disconnected") { setConnectionNotice(true); return; }
+    const timer = setTimeout(() => setConnectionNotice(true), 3000);
+    return () => clearTimeout(timer);
+  }, [chatConnection]);
   const [nairobiTime, setNairobiTime] = useState(() => new Date().toLocaleTimeString("en-KE", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Nairobi" }));
   const canSend = body.trim().length > 0 && body.trim().length <= 5000;
   useEffect(() => {
@@ -354,6 +368,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     if (error) throw error;
     const messageRows = ((data ?? []) as Message[]).reverse();
     setHasOlderMessages(messageRows.length === 200);
+    showingCacheRef.current = false;
     setMessages(messageRows);
     void refreshMessageReactions();
     void refreshMessagePins();
@@ -405,14 +420,24 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     let active = true;
     void (async () => {
       try {
-        const { data, error: authError } = await supabase.auth.getUser();
-        if (authError || !data.user) throw new Error("Sign in to use your project workroom.");
+        // The stored session avoids a network round trip; the database still checks access.
+        const { data, error: authError } = await supabase.auth.getSession();
+        const user = data.session?.user;
+        if (authError || !user) throw new Error("Sign in to use your project workroom.");
         if (!active) return;
-        userIdRef.current = data.user.id;
-        setUserId(data.user.id);
+        userIdRef.current = user.id;
+        setUserId(user.id);
+        const cached = recallChat<Message>(user.id, projectId);
+        if (cached) {
+          showingCacheRef.current = true;
+          cached.forEach(message => messageIdsRef.current.add(message.id));
+          setMessages(cached);
+          setHasOlderMessages(cached.length === 200);
+          setLoading(false);
+        }
         // Presence is private to Muchera Connect. Standalone project pages must
         // never make a participant appear online in the Connect chat header.
-        if (inbox) void chatChannelRef.current?.track({ user_id: data.user.id, studio, online_at: new Date().toISOString() });
+        if (inbox) void chatChannelRef.current?.track({ user_id: user.id, studio, online_at: new Date().toISOString() });
         await refreshMessages();
         if (active) void refreshAuxiliary();
       } catch (e) {
@@ -450,7 +475,21 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
       };
       window.addEventListener("muchera-connect-message-updated", receiveInboxMessage);
       let hasSubscribedOnce = false;
-      const channel = supabase.channel(`workroom-${projectId}`, { config: { presence: { key: crypto.randomUUID() }, broadcast: { self: false } } })
+      const topic = `workroom-${projectId}`;
+      let retry: ReturnType<typeof setTimeout> | undefined;
+      let current: ReturnType<typeof supabase.channel> | null = null;
+      const close = () => {
+        if (!current) return;
+        const closing: Promise<unknown> = Promise.resolve(supabase.removeChannel(current)).finally(() => { if (closingChannels.get(topic) === closing) closingChannels.delete(topic); });
+        closingChannels.set(topic, closing);
+        current = null;
+        chatChannelRef.current = null;
+      };
+      const connect = () => {
+      if (!active) return;
+      const pending = closingChannels.get(topic);
+      if (pending) { void pending.then(connect, connect); return; }
+      const channel = supabase.channel(topic, { config: { presence: { key: crypto.randomUUID() }, broadcast: { self: false } } })
       .on("presence", { event: "sync" }, () => {
         if (!inbox) { setOtherOnline(false); return; }
         const presence = channel.presenceState() as Record<string, Array<{ user_id?: string }>>;
@@ -506,7 +545,11 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
         setReadMessageIds(previous => new Set([...previous, row.message_id]));
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "project_meetings", filter: `project_id=eq.${projectId}` }, () => { void refreshAuxiliary(); })      .on("postgres_changes", { event: "*", schema: "public", table: "project_files", filter: `project_id=eq.${projectId}` }, () => { void refreshAuxiliary(); })
-      .subscribe(async (status: string) => {
+      current = channel;
+      chatChannelRef.current = channel;
+      channel.subscribe(async (status: string) => {
+        // Ignore late signals from a chat that has already been closed.
+        if (!active || current !== channel) return;
         if (status === "SUBSCRIBED") {
           setChatConnection("connected");
           // Reconcile persisted rows only after a reconnect, not on the first
@@ -514,11 +557,15 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
           if (hasSubscribedOnce && active) void refresh().catch(() => undefined);
           hasSubscribedOnce = true;
           if (inbox && userIdRef.current) await channel.track({ user_id: userIdRef.current, studio, online_at: new Date().toISOString() });
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setChatConnection("reconnecting");
-        else if (status === "CLOSED") setChatConnection("disconnected");
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          setChatConnection(navigator.onLine ? "reconnecting" : "disconnected");
+          // A closed connection does not rejoin by itself.
+          if (status === "CLOSED") { close(); retry = setTimeout(connect, 2000); }
+        }
       });
-    chatChannelRef.current = channel;
-    return () => { active = false; window.removeEventListener("muchera-connect-message-updated", receiveInboxMessage); if (typingTimerRef.current) clearTimeout(typingTimerRef.current); if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current); chatChannelRef.current = null; void supabase.removeChannel(channel); };
+      };
+      connect();
+    return () => { active = false; window.removeEventListener("muchera-connect-message-updated", receiveInboxMessage); if (typingTimerRef.current) clearTimeout(typingTimerRef.current); if (remoteTypingTimerRef.current) clearTimeout(remoteTypingTimerRef.current); if (retry) clearTimeout(retry); close(); };
   }, [projectId, inbox]);
 
   function publishCommittedMessage(message: Message) {
@@ -590,11 +637,16 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
     };
   }, [chatConnection, loading, projectId]);
 
+  useEffect(() => {
+    if (loading || !userId || showingCacheRef.current) return;
+    rememberChat(userId, projectId, messages.filter(message => message.deliveryStatus !== "sending" && message.deliveryStatus !== "failed"));
+  }, [messages, loading, userId, projectId]);
+
   // Play the incoming chime however a message arrived: realtime or the 10-second refresh.
   // The first load is silent, and so are older pages of history.
   const heardMessagesRef = useRef<{ projectId: string; ids: Set<string>; latest: number } | null>(null);
   useEffect(() => {
-    if (loading || !userId) return;
+    if (loading || !userId || showingCacheRef.current) return;
     const heard = heardMessagesRef.current?.projectId === projectId ? heardMessagesRef.current : null;
     const hasNewIncoming = !!heard && messages.some(message => message.sender_id !== userId && !heard.ids.has(message.id) && Date.parse(message.created_at) >= heard.latest);
     heardMessagesRef.current = {
@@ -1009,7 +1061,7 @@ export function ProjectWorkroom({ projectId, studio, inbox = false, detailsOpen 
   return <section className={inbox ? "connect-chat-open connect-chat-room h-full w-full min-w-0 min-h-0" : "mt-6 space-y-4"} aria-label="Project workroom">
     {!inbox && <header className="flex items-center justify-between gap-3"><div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">MUCHERA CONNECT</p><h2 className="mt-1 font-display text-2xl tracking-tight">Project chat</h2></div><span className="text-xs text-muted-foreground">Private workspace</span></header>}
     <div className={inbox ? "grid h-full w-full min-w-0 min-h-0 grid-cols-1 gap-0" : "grid gap-4"}>
-      <section onPointerDownCapture={unlockChatAudio} className={inbox ? "flex h-full min-h-0 min-w-0 flex-col rounded-none border-0 bg-transparent p-0" : "rounded-xl border border-line/70 bg-card p-4 sm:p-5"}>{chatConnection !== "connected" && <div role="status" aria-live="polite" className="mx-2 mt-2 flex items-center gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs text-amber-800 dark:text-amber-200"><span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-amber-500"/>{chatConnection === "connecting" ? "Connecting to live updates…" : chatConnection === "reconnecting" ? "Reconnecting to live updates… Messages can still be sent." : "Live updates disconnected. Check your internet connection."}</div>}{(error || notice) && <div role={error ? "alert" : "status"} aria-live="polite" className={`mx-2 mt-2 flex shrink-0 items-start gap-2 rounded-xl p-3 text-sm ${error ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground"}`}><span className="min-w-0 flex-1">{error || notice}</span><button type="button" onClick={() => { setError(""); setNotice(""); }} aria-label="Dismiss notification" className="grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-70 transition hover:bg-black/5 hover:opacity-100"><X className="h-3.5 w-3.5"/></button></div>}<div className={`connect-message-search flex items-center gap-2 overflow-hidden transition-all duration-200 ease-out ${inbox && !searchOpen ? "pointer-events-none max-h-0 -translate-y-1 opacity-0" : "mb-2 max-h-14 translate-y-0 opacity-100"}`} aria-hidden={inbox && !searchOpen}><Search className="h-4 w-4 shrink-0 text-muted-foreground"/><Input ref={messageSearchInputRef} aria-label="Search project messages" tabIndex={inbox && !searchOpen ? -1 : 0} value={messageSearch} onChange={e => setMessageSearch(e.target.value)} placeholder="Search this conversation…" className="h-9 min-w-0 flex-1"/>{messageSearch && <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">{filteredMessages.length} found</span>}<Button type="button" size="icon" variant="ghost" aria-label="Close message search" className="h-8 w-8 shrink-0" onClick={() => { setMessageSearch(""); onCloseSearch?.(); }}><X className="h-4 w-4"/></Button></div>{nextConfirmedMeeting && <div role="status" aria-live="polite" className={`mt-3 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2.5 text-xs ${new Date(nextConfirmedMeeting.starts_at).getTime() - meetingClock <= 15 * 60 * 1000 ? "border-emerald-500/40 bg-emerald-500/10" : "border-line bg-card"}`}><CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground"/><span className="min-w-0 flex-1"><strong>{new Date(nextConfirmedMeeting.starts_at).getTime() - meetingClock <= 0 ? "Meeting is underway:" : new Date(nextConfirmedMeeting.starts_at).getTime() <= meetingClock + 15 * 60 * 1000 ? "Meeting starting soon:" : "Upcoming meeting:"}</strong> {nextConfirmedMeeting.title} · {formatDate(nextConfirmedMeeting.starts_at)}{new Date(nextConfirmedMeeting.starts_at).getTime() > meetingClock ? " · In " + Math.max(1, Math.ceil((new Date(nextConfirmedMeeting.starts_at).getTime() - meetingClock) / 60000)) + " min" : ""}</span><a href={nextConfirmedMeeting.meeting_url ?? undefined} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">Join call</a></div>}{messagePins.length > 0 && !messageSearch && <div className="sticky top-0 z-20 mb-2 flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card/95 px-3 py-2 shadow-sm backdrop-blur-xl"><Pin className="h-3.5 w-3.5 shrink-0 text-muted-foreground"/><button type="button" onClick={() => { const pin = messagePins[activePinnedMessageIndex % messagePins.length]; if (pin) jumpToMessage(pin.message_id); }} className="min-w-0 flex-1 truncate text-left text-xs font-medium">{(() => { const pin = messagePins[activePinnedMessageIndex % messagePins.length]; const pinned = pin ? messages.find(item => item.id === pin.message_id) : null; return pinned?.body || "Pinned message"; })()}</button>{messagePins.length > 1 && <button type="button" onClick={() => setActivePinnedMessageIndex(index => (index + 1) % messagePins.length)} aria-label="Next pinned message" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><ArrowRight className="h-3.5 w-3.5"/></button>}<button type="button" disabled={!!messageActionBusy} onClick={() => { const pin = messagePins[activePinnedMessageIndex % messagePins.length]; const target = pin && messages.find(item => item.id === pin.message_id); if (target) void manageMessage(target, "unpin"); }} aria-label="Unpin this message" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><X className="h-3.5 w-3.5"/></button></div>}<div ref={messageListRef} onScroll={event => { const element = event.currentTarget; const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80; shouldStickToBottomRef.current = atBottom; setShowJumpToLatest(!atBottom); }} className={`connect-message-list mt-2 space-y-3 overscroll-contain overflow-y-auto rounded-xl bg-muted/30 p-2 sm:p-3 ${inbox ? "min-h-0 flex-1 pb-3" : "min-h-[16rem] max-h-[26rem]"}`} aria-live="polite" aria-relevant="additions text">{hasOlderMessages && !messageSearch && <div className="flex justify-center py-2"><Button type="button" size="sm" variant="outline" disabled={loadingOlderMessages} onClick={() => void loadOlderMessages()}>{loadingOlderMessages ? "Loading older messages…" : "Load older messages"}</Button></div>}<>{filteredMessages.map((message, index) => { const previous = filteredMessages[index - 1]; const next = filteredMessages[index + 1]; const day = formatDayDivider(message.created_at); const previousDay = previous ? formatDayDivider(previous.created_at) : ""; const samePreviousGroup = !!previous && previous.kind === "text" && message.kind === "text" && previous.sender_id === message.sender_id && nairobiDateKey(previous.created_at) === nairobiDateKey(message.created_at); const sameNextGroup = !!next && next.kind === "text" && message.kind === "text" && next.sender_id === message.sender_id && nairobiDateKey(next.created_at) === nairobiDateKey(message.created_at); return <div key={message.id} className={`flex flex-col ${samePreviousGroup ? "space-y-1" : "space-y-3"} ${index === filteredMessages.length - 1 ? (message.sender_id === userId ? "connect-message-enter connect-message-own" : "connect-message-enter connect-message-incoming") : ""}`}>{day !== previousDay && <div className="flex items-center gap-3 py-1"><span className="h-px flex-1 bg-border"/><span className="text-[10px] font-semibold text-muted-foreground">{day}</span><span className="h-px flex-1 bg-border"/></div>}{message.kind === "event" ? <article key={message.id} className="mx-auto w-full max-w-xl rounded-xl border border-line bg-card px-4 py-3 shadow-sm"><div className="flex items-center gap-2"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold">↗</span><div className="min-w-0 flex-1"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground">Order activity</p><p className="mt-0.5 text-sm font-medium">{message.body}</p></div></div>{typeof message.metadata?.["amount"] === "number" && <p className="mt-2 text-sm font-semibold">KES {Number(message.metadata?.["amount"]).toLocaleString("en-KE")}</p>}{typeof message.metadata?.["version"] === "number" && <p className="mt-1 text-xs text-muted-foreground">Proof version {String(message.metadata?.["version"])}</p>}{typeof message.metadata?.["comment"] === "string" && message.metadata?.["comment"] && <p className="mt-2 rounded-lg bg-muted/60 p-2 text-xs text-muted-foreground">{message.metadata?.["comment"]}</p>}{typeof message.metadata?.["event_type"] === "string" && <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => { const eventType = String(message.metadata?.["event_type"]); const meetingEvent = ["meeting_requested","meeting_confirmed","meeting_cancelled","meeting_completed"].includes(eventType); const quickActionForEvent: Record<string, typeof quickAction> = { quote_sent: "quote", payment_paid: studio ? "payment" : "pay", proof_sent: studio ? "proof" : "approve", approved: studio ? "proof" : "approve", changes_requested: studio ? "proof" : "approve" }; const action = quickActionForEvent[eventType] ?? null; const target = meetingEvent ? "workroom-meetings" : action ? "workroom-quick-actions" : "workroom-activity"; if (inbox) { if (action) setQuickAction(action); window.dispatchEvent(new CustomEvent("muchera-connect-open-details", { detail: { target } })); } else document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{String(message.metadata?.["event_type"]) === "quote_sent" ? "Review quote" : String(message.metadata?.["event_type"]) === "payment_paid" ? "View payment" : ["proof_sent","approved","changes_requested"].includes(String(message.metadata?.["event_type"])) ? "Open proof review" : ["meeting_requested","meeting_confirmed","meeting_cancelled","meeting_completed"].includes(String(message.metadata?.["event_type"])) ? "View meeting" : ["milestone_created","milestone_updated","milestone_completed"].includes(String(message.metadata?.["event_type"])) ? "View milestone" : String(message.metadata?.["event_type"]) === "completed" ? "Leave a rating" : "View project details"}</Button>}<time className="mt-2 block text-[10px] text-muted-foreground" dateTime={message.created_at}>{formatDate(message.created_at)}</time></article> : message.kind === "file" ? (() => {
+      <section onPointerDownCapture={unlockChatAudio} className={inbox ? "flex h-full min-h-0 min-w-0 flex-col rounded-none border-0 bg-transparent p-0" : "rounded-xl border border-line/70 bg-card p-4 sm:p-5"}>{connectionNotice && chatConnection !== "connected" && <div role="status" aria-live="polite" className={`mx-2 mt-2 flex items-center gap-2 rounded-xl border px-3 py-2 text-xs ${chatConnection === "disconnected" ? "border-amber-500/25 bg-amber-500/5 text-amber-800 dark:text-amber-200" : "border-line bg-muted/30 text-muted-foreground"}`}><span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-current"/>{chatConnection === "connecting" ? "Connecting to live updates…" : chatConnection === "reconnecting" ? "Reconnecting to live updates… Messages can still be sent." : "You’re offline. Check your internet connection."}</div>}{(error || notice) && <div role={error ? "alert" : "status"} aria-live="polite" className={`mx-2 mt-2 flex shrink-0 items-start gap-2 rounded-xl p-3 text-sm ${error ? "bg-destructive/10 text-destructive" : "bg-muted text-foreground"}`}><span className="min-w-0 flex-1">{error || notice}</span><button type="button" onClick={() => { setError(""); setNotice(""); }} aria-label="Dismiss notification" className="grid h-6 w-6 shrink-0 place-items-center rounded-md opacity-70 transition hover:bg-black/5 hover:opacity-100"><X className="h-3.5 w-3.5"/></button></div>}<div className={`connect-message-search flex items-center gap-2 overflow-hidden transition-all duration-200 ease-out ${inbox && !searchOpen ? "pointer-events-none max-h-0 -translate-y-1 opacity-0" : "mb-2 max-h-14 translate-y-0 opacity-100"}`} aria-hidden={inbox && !searchOpen}><Search className="h-4 w-4 shrink-0 text-muted-foreground"/><Input ref={messageSearchInputRef} aria-label="Search project messages" tabIndex={inbox && !searchOpen ? -1 : 0} value={messageSearch} onChange={e => setMessageSearch(e.target.value)} placeholder="Search this conversation…" className="h-9 min-w-0 flex-1"/>{messageSearch && <span className="shrink-0 whitespace-nowrap text-[11px] text-muted-foreground">{filteredMessages.length} found</span>}<Button type="button" size="icon" variant="ghost" aria-label="Close message search" className="h-8 w-8 shrink-0" onClick={() => { setMessageSearch(""); onCloseSearch?.(); }}><X className="h-4 w-4"/></Button></div>{nextConfirmedMeeting && <div role="status" aria-live="polite" className={`mt-3 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2.5 text-xs ${new Date(nextConfirmedMeeting.starts_at).getTime() - meetingClock <= 15 * 60 * 1000 ? "border-emerald-500/40 bg-emerald-500/10" : "border-line bg-card"}`}><CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground"/><span className="min-w-0 flex-1"><strong>{new Date(nextConfirmedMeeting.starts_at).getTime() - meetingClock <= 0 ? "Meeting is underway:" : new Date(nextConfirmedMeeting.starts_at).getTime() <= meetingClock + 15 * 60 * 1000 ? "Meeting starting soon:" : "Upcoming meeting:"}</strong> {nextConfirmedMeeting.title} · {formatDate(nextConfirmedMeeting.starts_at)}{new Date(nextConfirmedMeeting.starts_at).getTime() > meetingClock ? " · In " + Math.max(1, Math.ceil((new Date(nextConfirmedMeeting.starts_at).getTime() - meetingClock) / 60000)) + " min" : ""}</span><a href={nextConfirmedMeeting.meeting_url ?? undefined} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-4">Join call</a></div>}{messagePins.length > 0 && !messageSearch && <div className="sticky top-0 z-20 mb-2 flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card/95 px-3 py-2 shadow-sm backdrop-blur-xl"><Pin className="h-3.5 w-3.5 shrink-0 text-muted-foreground"/><button type="button" onClick={() => { const pin = messagePins[activePinnedMessageIndex % messagePins.length]; if (pin) jumpToMessage(pin.message_id); }} className="min-w-0 flex-1 truncate text-left text-xs font-medium">{(() => { const pin = messagePins[activePinnedMessageIndex % messagePins.length]; const pinned = pin ? messages.find(item => item.id === pin.message_id) : null; return pinned?.body || "Pinned message"; })()}</button>{messagePins.length > 1 && <button type="button" onClick={() => setActivePinnedMessageIndex(index => (index + 1) % messagePins.length)} aria-label="Next pinned message" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><ArrowRight className="h-3.5 w-3.5"/></button>}<button type="button" disabled={!!messageActionBusy} onClick={() => { const pin = messagePins[activePinnedMessageIndex % messagePins.length]; const target = pin && messages.find(item => item.id === pin.message_id); if (target) void manageMessage(target, "unpin"); }} aria-label="Unpin this message" className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted"><X className="h-3.5 w-3.5"/></button></div>}<div ref={messageListRef} onScroll={event => { const element = event.currentTarget; const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 80; shouldStickToBottomRef.current = atBottom; setShowJumpToLatest(!atBottom); }} className={`connect-message-list mt-2 space-y-3 overscroll-contain overflow-y-auto rounded-xl bg-muted/30 p-2 sm:p-3 ${inbox ? "min-h-0 flex-1 pb-3" : "min-h-[16rem] max-h-[26rem]"}`} aria-live="polite" aria-relevant="additions text">{hasOlderMessages && !messageSearch && <div className="flex justify-center py-2"><Button type="button" size="sm" variant="outline" disabled={loadingOlderMessages} onClick={() => void loadOlderMessages()}>{loadingOlderMessages ? "Loading older messages…" : "Load older messages"}</Button></div>}<>{filteredMessages.map((message, index) => { const previous = filteredMessages[index - 1]; const next = filteredMessages[index + 1]; const day = formatDayDivider(message.created_at); const previousDay = previous ? formatDayDivider(previous.created_at) : ""; const samePreviousGroup = !!previous && previous.kind === "text" && message.kind === "text" && previous.sender_id === message.sender_id && nairobiDateKey(previous.created_at) === nairobiDateKey(message.created_at); const sameNextGroup = !!next && next.kind === "text" && message.kind === "text" && next.sender_id === message.sender_id && nairobiDateKey(next.created_at) === nairobiDateKey(message.created_at); return <div key={message.id} className={`flex flex-col ${samePreviousGroup ? "space-y-1" : "space-y-3"} ${index === filteredMessages.length - 1 ? (message.sender_id === userId ? "connect-message-enter connect-message-own" : "connect-message-enter connect-message-incoming") : ""}`}>{day !== previousDay && <div className="flex items-center gap-3 py-1"><span className="h-px flex-1 bg-border"/><span className="text-[10px] font-semibold text-muted-foreground">{day}</span><span className="h-px flex-1 bg-border"/></div>}{message.kind === "event" ? <article key={message.id} className="mx-auto w-full max-w-xl rounded-xl border border-line bg-card px-4 py-3 shadow-sm"><div className="flex items-center gap-2"><span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-muted text-xs font-semibold">↗</span><div className="min-w-0 flex-1"><p className="text-[10px] font-semibold uppercase tracking-[.14em] text-muted-foreground">Order activity</p><p className="mt-0.5 text-sm font-medium">{message.body}</p></div></div>{typeof message.metadata?.["amount"] === "number" && <p className="mt-2 text-sm font-semibold">KES {Number(message.metadata?.["amount"]).toLocaleString("en-KE")}</p>}{typeof message.metadata?.["version"] === "number" && <p className="mt-1 text-xs text-muted-foreground">Proof version {String(message.metadata?.["version"])}</p>}{typeof message.metadata?.["comment"] === "string" && message.metadata?.["comment"] && <p className="mt-2 rounded-lg bg-muted/60 p-2 text-xs text-muted-foreground">{message.metadata?.["comment"]}</p>}{typeof message.metadata?.["event_type"] === "string" && <Button type="button" size="sm" variant="outline" className="mt-3" onClick={() => { const eventType = String(message.metadata?.["event_type"]); const meetingEvent = ["meeting_requested","meeting_confirmed","meeting_cancelled","meeting_completed"].includes(eventType); const quickActionForEvent: Record<string, typeof quickAction> = { quote_sent: "quote", payment_paid: studio ? "payment" : "pay", proof_sent: studio ? "proof" : "approve", approved: studio ? "proof" : "approve", changes_requested: studio ? "proof" : "approve" }; const action = quickActionForEvent[eventType] ?? null; const target = meetingEvent ? "workroom-meetings" : action ? "workroom-quick-actions" : "workroom-activity"; if (inbox) { if (action) setQuickAction(action); window.dispatchEvent(new CustomEvent("muchera-connect-open-details", { detail: { target } })); } else document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>{String(message.metadata?.["event_type"]) === "quote_sent" ? "Review quote" : String(message.metadata?.["event_type"]) === "payment_paid" ? "View payment" : ["proof_sent","approved","changes_requested"].includes(String(message.metadata?.["event_type"])) ? "Open proof review" : ["meeting_requested","meeting_confirmed","meeting_cancelled","meeting_completed"].includes(String(message.metadata?.["event_type"])) ? "View meeting" : ["milestone_created","milestone_updated","milestone_completed"].includes(String(message.metadata?.["event_type"])) ? "View milestone" : String(message.metadata?.["event_type"]) === "completed" ? "Leave a rating" : "View project details"}</Button>}<time className="mt-2 block text-[10px] text-muted-foreground" dateTime={message.created_at}>{formatDate(message.created_at)}</time></article> : message.kind === "file" ? (() => {
             const isOwnFileMessage = message.sender_id === userId;
             const fileMimeType = String(message.metadata?.["mime_type"] ?? "").toLowerCase();
             const fileName = String(message.metadata?.["file_name"] ?? message.body.replace("Shared a file: ", ""));

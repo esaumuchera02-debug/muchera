@@ -232,7 +232,7 @@ export function StudioDashboard({ initialFilter = "all", focusedProjectId, onPro
               <ProjectActivityTimeline projectId={selected.id}/>
               <div className="flex flex-wrap gap-2"><Button asChild variant="outline" size="pill"><a href={`mailto:${selected.contact_email}?subject=${encodeURIComponent(`Your project: ${selected.title}`)}`}><Mail className="h-4 w-4"/>Email client</a></Button><Button asChild variant="outline" size="pill"><a href={`https://wa.me/?text=${encodeURIComponent(`Hi ${selected.contact_name}, I'm following up on your project “${selected.title}”.`)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4"/>WhatsApp</a></Button></div>
             </div>}
-            {detailTab==="workroom" && <ProjectWorkroom projectId={selected.id} studio/>}
+            {detailTab==="workroom" && <ProjectWorkroom key={selected.id} projectId={selected.id} studio/>}
             {detailTab==="payment" && <div className="space-y-4"><ProjectQuotes projectId={selected.id} studio/><ProjectPayments projectId={selected.id} studio/></div>}
             {detailTab==="review" && <ProjectArtworkReview projectId={selected.id} studio reviewType={serviceCatalog.find(item=>item.slug===selected.service_slug)?.department==="motion"?"motion":serviceCatalog.find(item=>item.slug===selected.service_slug)?.department==="printing"?"print":"design"}/>}
             {detailTab==="files" && <div className="space-y-4"><AdminDeliveryFiles project={selected}/><p className="text-xs text-muted-foreground">Shared workroom attachments and meeting files are available in the Workroom tab.</p></div>}
