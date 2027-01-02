@@ -2047,8 +2047,8 @@ body:has(.admin-shell) { padding-bottom: 0; }
 
 :root { --admin-scrim: color-mix(in oklab, var(--ink) 58%, transparent); }
 :root.dark { --admin-scrim: color-mix(in oklab, var(--paper) 76%, transparent); }
-body:has(.admin-project-drawer) [data-radix-dialog-overlay],
-body:has(.admin-lightbox) [data-radix-dialog-overlay] { background: var(--admin-scrim) !important; }
+body:has(.admin-project-drawer) [data-muchera-dialog-overlay],
+body:has(.admin-lightbox) [data-muchera-dialog-overlay] { background: var(--admin-scrim) !important; }
 .admin-sparkline { width: 4.4rem; height: 1.35rem; flex: none; overflow: visible; color: var(--admin-accent); }
 .admin-sparkline polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .admin-sparkline .spark-fill { fill: var(--admin-accent-soft); stroke: none; opacity: .85; }
@@ -2064,7 +2064,7 @@ body:has(.admin-lightbox) [data-radix-dialog-overlay] { background: var(--admin-
 }
 
 
-body:has([cmdk-root]) [data-radix-dialog-overlay] { background: var(--admin-scrim) !important; }
+body:has([cmdk-root]) [data-muchera-dialog-overlay] { background: var(--admin-scrim) !important; }
 .admin-command-list { max-height: min(65vh, 28rem); padding: .5rem; }
 .admin-command-list [cmdk-item] { min-height: 2.75rem; border-radius: .65rem; }
 .admin-shortcut { margin-left: auto; border: 1px solid var(--admin-border); border-radius: .35rem; padding: .1rem .35rem; color: var(--muted-foreground); font-size: .65rem; }
@@ -2213,7 +2213,7 @@ html.admin-theme-transition .admin-shell :is(header, main, section, article, nav
 }
 
 
-html.admin-theme-transition :is([data-radix-dialog-overlay], [data-radix-dialog-content], [data-radix-popper-content-wrapper], [data-sonner-toast], [cmdk-root]) {
+html.admin-theme-transition :is([data-muchera-dialog-overlay], [data-muchera-dialog-content], [data-radix-popper-content-wrapper], [data-sonner-toast], [cmdk-root]) {
   transition-property: background-color, border-color, color;
   transition-duration: 200ms;
   transition-timing-function: ease;
@@ -2346,7 +2346,7 @@ body:has(.client-portal) { padding-bottom:0; }
 
 .client-projects-underlay { min-height:calc(100dvh - 4.25rem); filter:saturate(.72); }
 .client-project-dialog { width:min(64rem,calc(100vw - 2rem)); border:1px solid var(--admin-border); border-radius:1.5rem; background:var(--admin-raised); box-shadow:var(--admin-shadow); }
-body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--admin-scrim); }
+body:has(.client-project-dialog) [data-muchera-dialog-overlay] { background:var(--admin-scrim); }
 
 
 /* Accessibility baseline: visible keyboard focus and a skip link for every route. */
@@ -2415,7 +2415,7 @@ body:has(.client-project-dialog) [data-radix-dialog-overlay] { background:var(--
   .client-project-dialog [aria-label="Project progress"] li { min-width: 0; }
   .client-project-dialog [aria-label="Project progress"] li > span:last-child { font-size: .78rem; line-height: 1.25; }
   .client-project-dialog table { display: block; width: 100%; max-width: 100%; overflow-x: auto; }
-  .client-portal [data-radix-dialog-content] { max-width: calc(100vw - 1rem); }
+  .client-portal [data-muchera-dialog-content] { max-width: calc(100vw - 1rem); }
   .client-portal :is(.client-form-layout, .client-project-detail) { min-width: 0; }
 }
 @media (max-width: 380px) {
@@ -4040,21 +4040,21 @@ html.dark .auth-page button[type="submit"]:hover { background:#83e0e2; color:#07
     padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
     padding-left: max(1rem, env(safe-area-inset-left)) !important;
   }
-  [data-radix-dialog-content].admin-project-drawer > * {
+  [data-muchera-dialog-content].admin-project-drawer > * {
     min-width: 0 !important;
     width: 100%;
     max-width: 100% !important;
     flex-shrink: 0;
   }
-  [data-radix-dialog-content].admin-project-drawer .connect-message-list,
-  [data-radix-dialog-content].admin-project-drawer .connect-chat-composer,
-  [data-radix-dialog-content].admin-project-drawer textarea,
-  [data-radix-dialog-content].admin-project-drawer input,
-  [data-radix-dialog-content].admin-project-drawer select {
+  [data-muchera-dialog-content].admin-project-drawer .connect-message-list,
+  [data-muchera-dialog-content].admin-project-drawer .connect-chat-composer,
+  [data-muchera-dialog-content].admin-project-drawer textarea,
+  [data-muchera-dialog-content].admin-project-drawer input,
+  [data-muchera-dialog-content].admin-project-drawer select {
     min-width: 0;
     max-width: 100%;
   }
-  [data-radix-dialog-content].admin-project-drawer .grid {
+  [data-muchera-dialog-content].admin-project-drawer .grid {
     min-width: 0;
   }
 }
@@ -4238,15 +4238,15 @@ html.dark footer {
 /* Mobile dialog reliability: keep every Radix modal inside the visual viewport
    and above app chrome (floating actions, headers and bottom navigation). */
 @media (max-width: 767px) {
-  [data-radix-dialog-overlay],
-  [data-radix-alert-dialog-overlay] {
+  [data-muchera-dialog-overlay],
+  [data-muchera-dialog-overlay] {
     position: fixed !important;
     inset: 0 !important;
     z-index: 10000 !important;
     width: 100vw !important;
     height: 100dvh !important;
   }
-  [data-radix-alert-dialog-content] {
+  [data-muchera-dialog-content] {
     position: fixed !important;
     z-index: 10002 !important;
     top: 50% !important;
@@ -4266,7 +4266,7 @@ html.dark footer {
     overflow-y: auto !important;
     overscroll-behavior: contain;
   }
-  [data-radix-dialog-content] {
+  [data-muchera-dialog-content] {
     position: fixed !important;
     z-index: 10001 !important;
     top: 50% !important;
@@ -4288,16 +4288,16 @@ html.dark footer {
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
-  [data-radix-dialog-content] > * {
+  [data-muchera-dialog-content] > * {
     min-width: 0;
     max-width: 100%;
   }
-  [data-radix-dialog-content] :is(input, textarea, select, button) {
+  [data-muchera-dialog-content] :is(input, textarea, select, button) {
     max-width: 100%;
   }
 
   /* Preserve the admin project editor's established bottom-sheet layout. */
-  [data-radix-dialog-content].admin-project-drawer {
+  [data-muchera-dialog-content].admin-project-drawer {
     inset: auto 0 0 0 !important;
     top: auto !important;
     right: 0 !important;
@@ -4319,7 +4319,7 @@ html.dark footer {
   }
 
   /* Project details follows the visual viewport without an exact-height lock. */
-  [data-radix-dialog-content].client-project-dialog {
+  [data-muchera-dialog-content].client-project-dialog {
     inset: max(.5rem, env(safe-area-inset-top)) 0 max(.5rem, env(safe-area-inset-bottom)) 0 !important;
     top: max(.5rem, env(safe-area-inset-top)) !important;
     right: 0 !important;
