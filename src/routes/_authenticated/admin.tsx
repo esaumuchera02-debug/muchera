@@ -10,6 +10,7 @@ import { StudioProfileForm } from "@/components/site/StudioProfileForm";
 import { AdminPrintOrders } from "@/components/site/AdminPrintOrders";
 import { AdminCustomOffers } from "@/components/site/AdminCustomOffers";
 import { AdminTasks } from "@/components/site/AdminTasks";
+import { StudioToday } from "@/components/site/StudioToday";
 import { AdminFinance } from "@/components/site/AdminFinance";
 import { AdminPaymentReconciliation } from "@/components/site/AdminPaymentReconciliation";
 import { AdminRefunds } from "@/components/site/AdminRefunds";
@@ -306,6 +307,14 @@ function AdminPage() {
           <div className="min-w-0">
             <div key={tab} id={`admin-panel-${tab}`} className="admin-panel" role="tabpanel" aria-label={tabs.find(item => item.id === tab)?.label} tabIndex={0}>
           {tab === "overview" && <section>
+            <StudioToday onOpen={item => {
+              if (item.kind === "task") changeTab("tasks");
+              else if (item.kind === "message") changeTab("messages");
+              else if (item.kind === "order") changeTab("print-orders");
+              else if (item.kind === "support") changeTab("support");
+              else if (item.kind === "enquiry") { if (changeTab("enquiries")) { setFilter("new"); setFocusedEnquiryId(item.id); } }
+              else if (changeTab("projects")) { setProjectFilter("all"); setFocusedProjectId(item.id); }
+            }} />
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-muted-foreground">OVERVIEW</p><h2 className="mt-1 font-display text-2xl">Your studio pulse</h2><p className="mt-1 text-sm text-muted-foreground">{attentionCount} items may need your attention today.</p></div><span className="admin-live inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs"><span className="admin-live-dot" />Live overview</span></div>
             <section className="admin-attention mt-6 rounded-2xl border p-5 sm:p-6"><div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-[var(--admin-accent)]" /><h3 className="font-semibold">Needs your attention</h3></div><div className="mt-3 grid gap-2 sm:grid-cols-2">
               {(list.isLoading || projectSummary.isLoading || quoteQueue.isLoading) && <p className="text-sm text-muted-foreground">Checking for items that need you…</p>}
