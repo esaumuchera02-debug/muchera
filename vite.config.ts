@@ -8,9 +8,11 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import path from "node:path";
+import { loadEnv, type ConfigEnv } from "vite";
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { cloudBrowserDefines } from "./src/lib/cloud-build-config";
 
-export default defineConfig({
+const configure = defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
@@ -26,3 +28,15 @@ export default defineConfig({
     },
   },
 });
+
+export default async (env: ConfigEnv) => {
+  const config = await configure(env);
+  const publicEnv = loadEnv(env.mode, process.cwd(), "VITE_");
+  return {
+    ...config,
+    define: {
+      ...config.define,
+      ...cloudBrowserDefines(publicEnv, env.command === "build"),
+    },
+  };
+};
